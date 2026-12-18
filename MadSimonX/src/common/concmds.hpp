@@ -11,6 +11,7 @@ namespace C
 	inline cvar_t *infinite_ammo;
 	inline cvar_t *nprintf_time;
 	inline cvar_t *show_info;
+	inline cvar_t *vsync;
 	inline cvar_t *ent_info;
 	inline cvar_t *ent_info_type;
 	inline cvar_t *ent_info_filter;

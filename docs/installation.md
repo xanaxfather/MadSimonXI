@@ -21,11 +21,13 @@ Delete `CrashRpt.dll` from `cl_dlls`. These files in `cryoffear` hold your setti
 | `madsimon.cfg` | Optional. Your own commands, run when the game starts. |
 | `madsimon_positions.txt` | Saved positions |
 | `madsimon_chaos.txt` | Chaos mode settings |
+| `madsimon_settings.txt` | Your keys, vertical sync, and whether the info text is shown |
 
 ## Problems
 
 | Problem | Reason |
 |---|---|
 | Nothing happens | The game is not the current Steam version, or it runs on another engine. The tool then stays inactive. |
-| The game does not start | Steam has to be running. |
-| Insert does nothing | Another key may be set. See [`smn_menu_key`](menu.md#commands). |
+| "Failed to initalize authentication interface" | The game cannot reach Steam. Start Steam, or restart it if it is already running. |
+| The picture tears | Switch on **Vertical sync** on the View tab. If that changes nothing, the NVIDIA settings force it off: add `cof.exe` there under **Program Settings** and set **Vertical sync** to **On**. |
+| Insert does nothing | Another key may be set. Type `smn_menu` into the console, or see [Other keys](menu.md#other-keys). |

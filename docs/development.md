@@ -16,8 +16,8 @@ Everything is in `MadSimonX/src`:
 
 | Folder | Contents |
 |---|---|
-| `core` | Start, hooks, addresses of the game, max quality |
-| `common` | Menu, console commands, positions, viewer, entity tools, event log |
+| `core` | Start, hooks, addresses of the game, frame rate and vertical sync, max quality |
+| `common` | Menu, console commands, positions, saved settings, viewer, entity tools, event log |
 | `chaos` | Chaos mode. `chaos.cpp` runs it, each `events_*.cpp` holds one or more categories. |
 | `utils` | Drawing, memory, entities and the list for the spawn menu (`catalog.cpp`) |
 

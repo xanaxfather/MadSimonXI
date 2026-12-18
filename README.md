@@ -23,10 +23,11 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 
 | | |
 |---|---|
-| **In-game menu** | Everything in one place, in the style of the game's own menus. Press **Insert**. |
+| **In-game menu** | Everything in one place, in the style of the game's own menus. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
 | **Chaos mode** | 265 random events with 708 variations that overlap and combine. |
 | **Spawn menu** | Weapons, ammunition, monsters, items and more, with search and undo. |
 | **Practice tools** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
+| **Smooth frame rates** | No more limit of 100 frames per second, and vertical sync against tearing. |
 | **Max quality launcher** | Real antialiasing, 16x filtering and full-size textures. |
 
 <table>

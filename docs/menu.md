@@ -14,12 +14,24 @@ Press **Insert** to open or close it. The panels and sounds come from your own g
 | **Esc** | Back, or close |
 | Letters | Search, on the Spawn and Chaos tabs |
 
+**Home** hides or shows the info text on the right of the screen, with the menu open or closed. The choice is kept.
+
+## Other keys
+
+No Insert key, or only with Fn? Choose another one:
+
+1. Open the menu. If you cannot, type `smn_menu` into the console.
+2. Go to **Menu key** on the Player tab and press **Enter**.
+3. Press the key you want. **Esc** cancels.
+
+**Info text key** on the View tab works the same way. Letters, digits and the keys of the menu itself cannot be used. A key you choose no longer does anything else in the game, so leave out F5 and F9 if you use quick save.
+
 ## Tabs
 
 | Tab | Contents |
 |---|---|
-| **Player** | God mode, noclip, infinite health, stamina and ammo, bunny hop |
-| **View** | Triggers, hitboxes and the event log |
+| **Player** | God mode, noclip, infinite health, stamina and ammo, bunny hop, the menu key |
+| **View** | Triggers, hitboxes, the event log, the info text and vertical sync |
 | **Entity** | Select, inspect, carry, move, rotate and freeze |
 | **Spawn** | Create things |
 | **Positions** | Save and load positions |
@@ -47,4 +59,5 @@ The roof boss is left out because it crashes every map except its own.
 | Command | What it does |
 |---|---|
 | `smn_menu` | Opens or closes the menu. |
-| `smn_menu_key` | Virtual key code of the menu key. Default is `45` (Insert), `0` disables it. |
+| `smn_menu_key` | Virtual key code of the menu key. Default is `45` (Insert), `0` disables it. Easier to set in the menu. |
+| `smn_info_key` | Virtual key code of the key for the info text. Default is `36` (Home), `0` disables it. |

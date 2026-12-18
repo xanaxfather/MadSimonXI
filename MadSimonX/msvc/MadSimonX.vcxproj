@@ -124,6 +124,7 @@
     <ClCompile Include="..\src\common\eventlog.cpp" />
     <ClCompile Include="..\src\common\menu.cpp" />
     <ClCompile Include="..\src\common\positions.cpp" />
+    <ClCompile Include="..\src\common\settings.cpp" />
     <ClCompile Include="..\src\common\viewer.cpp" />
     <ClCompile Include="..\src\common\precache.cpp" />
     <ClCompile Include="..\src\common\rawinput.cpp" />
@@ -156,6 +157,7 @@
     <ClInclude Include="..\src\common\eventlog.hpp" />
     <ClInclude Include="..\src\common\menu.hpp" />
     <ClInclude Include="..\src\common\positions.hpp" />
+    <ClInclude Include="..\src\common\settings.hpp" />
     <ClInclude Include="..\src\common\viewer.hpp" />
     <ClInclude Include="..\src\common\precache.hpp" />
     <ClInclude Include="..\src\common\rawinput.hpp" />

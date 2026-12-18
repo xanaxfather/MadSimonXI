@@ -46,5 +46,7 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_about` | Displays product information. |
 | `smn_kohtep` | The original author's favorite weapon. |
 | `smn_kohtep2` | Drops weapons, items and ammunition in front of you. |
-| `smn_showinfo` | Displays various debugging information about the game world. |
+| `smn_showinfo` | The info text on the right: health, speed, weapon, map. **Home** does the same, or the key you have [chosen](menu.md#other-keys). |
+| `fps_max` | The game's own frame limit. The tool lets it go above 100 and keeps the walking speed right. With vertical sync on, set it well above the refresh rate of your screen. |
+| `smn_vsync` | Vertical sync, on by default. The settings of the graphics card can override it. |
 | `hud_nprintf_time` | How long debugging information stays on the screen, in seconds. |

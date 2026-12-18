@@ -108,6 +108,9 @@
     <ClCompile Include="..\src\common\positions.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\common\settings.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\common\viewer.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
@@ -198,6 +201,9 @@
       <Filter>src\common</Filter>
     </ClInclude>
     <ClInclude Include="..\src\common\positions.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\settings.hpp">
       <Filter>src\common</Filter>
     </ClInclude>
     <ClInclude Include="..\src\common\viewer.hpp">

@@ -1,4 +1,5 @@
 #include "menu.hpp"
+#include "concmds.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -11,6 +12,7 @@
 
 #include "common/entedit.hpp"
 #include "common/positions.hpp"
+#include "common/settings.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/catalog.hpp"
@@ -69,6 +71,10 @@ constexpr float HintY = PanelY + PanelHeight + 6.0f;
 constexpr float FadeTime = 0.14f;
 
 static cvar_t *gKey;
+static cvar_t *gInfoKey;
+
+static cvar_t *gBinding; // The key that is being chosen
+static bool gWasRefused;
 
 static bool gIsOpen;
 static int gTab;
@@ -127,6 +133,55 @@ static void AddToggle(const char *label, const char *cvar, const char *help)
 	const bool is_on = G::Engine.pfnGetCvarFloat(const_cast<char *>(cvar)) > 0.0f;
 
 	AddSwitch(label, is_on, [=] { G::Engine.Cvar_SetValue(const_cast<char *>(cvar), is_on ? 0.0f : 1.0f); }, help);
+}
+
+static bool IsKey(cvar_t *cvar, WPARAM key)
+{
+	return cvar->value > 0.0f && key == static_cast<WPARAM>(cvar->value);
+}
+
+static std::string KeyName(int key)
+{
+	if (key <= 0)
+		return "None";
+
+	LONG code = MapVirtualKeyA(key, MAPVK_VK_TO_VSC) << 16;
+
+	// These share their code with the number pad.
+	if (key == VK_INSERT || key == VK_DELETE || key == VK_HOME || key == VK_END || key == VK_DIVIDE || key == VK_APPS)
+		code |= 1 << 24;
+
+	char name[32] = {};
+	return GetKeyNameTextA(code, name, sizeof(name)) ? name : "Key " + std::to_string(key);
+}
+
+// Letters and digits are for typing, the others are used by the menu or the game.
+static bool CanBind(WPARAM key)
+{
+	if ((key >= '0' && key <= '9') || (key >= 'A' && key <= 'Z'))
+		return false;
+
+	switch (key)
+	{
+	case VK_BACK: case VK_TAB: case VK_RETURN: case VK_ESCAPE: case VK_SPACE:
+	case VK_SHIFT: case VK_CONTROL: case VK_MENU: case VK_LWIN: case VK_RWIN:
+	case VK_UP: case VK_DOWN: case VK_LEFT: case VK_RIGHT: case VK_PRIOR: case VK_NEXT:
+	case VK_OEM_3: // The console
+		return false;
+	}
+
+	return !IsKey(gBinding == gKey ? gInfoKey : gKey, key);
+}
+
+static void AddKey(const char *label, cvar_t *cvar, const char *help)
+{
+	const bool is_binding = gBinding == cvar;
+
+	if (is_binding)
+		help = gWasRefused ? "That key is needed for something else. Press another one, or Esc to cancel." : "Press the key you want. Esc to cancel.";
+
+	gItems.push_back({ label, is_binding ? "Press a key" : KeyName(static_cast<int>(cvar->value)), help,
+		[cvar] { gBinding = gBinding == cvar ? nullptr : cvar; gWasRefused = false; } });
 }
 
 static void AddNumber(const char *label, const char *cvar, float step, float low, float high, const char *help)
@@ -410,6 +465,7 @@ static void BuildItems()
 		AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping without losing speed.");
 		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
 		AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
+		AddKey("Menu key", gKey, "Opens and closes this menu.");
 		break;
 	}
 
@@ -420,8 +476,10 @@ static void BuildItems()
 		AddNumber("Draw distance", "smn_show_distance", 250.0f, 250.0f, 8000.0f, "How far away triggers and hitboxes are drawn.");
 		AddToggle("Event log", "smn_eventlog", "Lists what happens on the map. Hidden while this menu is open.");
 		AddAction("Clear event log", "smn_eventlog_clear", "", "Removes every line from the log.");
+		AddToggle("Vertical sync", "smn_vsync", "Stops the picture from tearing. Off reacts a little faster.");
 		AddToggle("Entity names", "ent_info", "Shows a name on everything in the map.");
-		AddToggle("Player info", "smn_showinfo", "Shows health, speed and weapon details.");
+		AddToggle("Info text", "smn_showinfo", "The text on the right: health, speed, weapon and map.");
+		AddKey("Info text key", gInfoKey, "Hides and shows the text on the right, without this menu.");
 		break;
 
 	case TAB_ENTITY:
@@ -490,6 +548,8 @@ static void BuildItems()
 
 static void SetTab(int tab)
 {
+	gBinding = nullptr;
+
 	tab = (tab + TAB_COUNT) % TAB_COUNT;
 	if (tab != gTab)
 	{
@@ -538,6 +598,7 @@ void Menu::Close()
 		PlaySound("inventory/inventory_close.wav");
 
 	gIsOpen = false;
+	gBinding = nullptr;
 }
 
 bool Menu::IsOpen()
@@ -655,9 +716,37 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	const bool is_repeat = (lParam & (1 << 30)) != 0;
 
-	if (msg == WM_KEYDOWN && !is_repeat && gKey->value > 0.0f && wParam == static_cast<WPARAM>(gKey->value))
+	if (msg == WM_KEYDOWN && gBinding && IsOpen())
+	{
+		if (is_repeat)
+			return true;
+
+		gWasRefused = wParam != VK_ESCAPE && !CanBind(wParam);
+		if (gWasRefused)
+			return true;
+
+		if (wParam != VK_ESCAPE)
+		{
+			G::Engine.Cvar_SetValue(const_cast<char *>(gBinding->name), static_cast<float>(wParam));
+			PlaySound("inventory/inventory_click.wav");
+		}
+
+		gBinding = nullptr;
+		return true;
+	}
+
+	// Not while something is typed into the chat or the console.
+	const bool is_our_key = msg == WM_KEYDOWN && !is_repeat && *P::key_dest != 1 && !P::gameui->IsGameUIActive();
+
+	if (is_our_key && IsKey(gKey, wParam))
 	{
 		Toggle();
+		return true;
+	}
+
+	if (is_our_key && IsKey(gInfoKey, wParam))
+	{
+		G::Engine.Cvar_SetValue(const_cast<char *>("smn_showinfo"), C::show_info->value > 0.0f ? 0.0f : 1.0f);
 		return true;
 	}
 
@@ -890,7 +979,10 @@ void Menu::Draw()
 void Menu::Register()
 {
 	// Virtual key code, 45 is Insert.
-	gKey = G::Engine.pfnRegisterVariable("smn_menu_key", "45", 0);
+	gKey = Settings::Register("smn_menu_key", "45");
+
+	// 36 is Home.
+	gInfoKey = Settings::Register("smn_info_key", "36");
 
 	G::Engine.pfnAddCommand("smn_menu", Toggle);
 }

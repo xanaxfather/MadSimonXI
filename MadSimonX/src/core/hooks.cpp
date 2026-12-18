@@ -25,6 +25,7 @@
 #include "common/entedit.hpp"
 #include "common/eventlog.hpp"
 #include "common/menu.hpp"
+#include "common/settings.hpp"
 #include "common/viewer.hpp"
 
 extern void ApplyHooks();
@@ -101,8 +102,41 @@ static void hkHUD_Frame_Init(double time)
 	}
 }
 
+// The engine has no vertical sync of its own.
+static void UpdateVSync()
+{
+	static HGLRC last_context;
+	static int last_interval = -1;
+
+	// Looked up once, this runs every frame.
+	static const auto lib = GetModuleHandleA("opengl32.dll");
+	static const auto get_context = reinterpret_cast<HGLRC(WINAPI *)()>(GetProcAddress(lib, "wglGetCurrentContext"));
+	static const auto get_func = reinterpret_cast<PROC(WINAPI *)(LPCSTR)>(GetProcAddress(lib, "wglGetProcAddress"));
+	if (!get_context || !get_func)
+		return;
+
+	const HGLRC context = get_context();
+	const int interval = C::vsync && C::vsync->value > 0.0f ? 1 : 0;
+
+	if (!context || (context == last_context && interval == last_interval))
+		return;
+
+	last_context = context;
+	last_interval = interval;
+
+	auto set = reinterpret_cast<BOOL(WINAPI *)(int)>(get_func("wglSwapIntervalEXT"));
+	auto get = reinterpret_cast<int(WINAPI *)()>(get_func("wglGetSwapIntervalEXT"));
+
+	// The driver says yes even when its own settings win.
+	if (!set || !set(interval) || (get && get() != interval))
+		U::Console::Print("Vertical sync is decided by the settings of your graphics card.\n");
+}
+
 static void hkHUD_Frame(double time)
 {
+	UpdateVSync();
+	Settings::Update();
+
 	if (*P::cstate == ca_active && !IsInMainMenu())
 	{
 		CSimon::Instance().Update();
@@ -431,11 +465,48 @@ static void ProcessBunnyHop(usercmd_t *cmd)
 	}
 }
 
+// The engine reads the buttons of the mouse on its own, past the window messages.
+static void hkIN_MouseEvent(int mstate)
+{
+	G::Client.pIN_MouseEvent(Menu::IsOpen() ? 0 : mstate);
+}
+
+//
+// The engine cuts the time of every move down to whole milliseconds. At 144
+// frames per second that is 6 instead of 6.9, and the player walks slower. The
+// rest goes to the next move here. Up to 100 everything stays as it was.
+//
+static double gMoveTime;
+
+static void UpdateMoveTime(float frametime)
+{
+	static double rest;
+
+	if (frametime >= 0.0099f)
+	{
+		gMoveTime = frametime;
+		rest = 0.0;
+		return;
+	}
+
+	const double ms = frametime * 1000.0 + rest;
+	const double whole = floor(ms);
+
+	rest = ms - whole;
+	gMoveTime = (whole + 0.5) / 1000.0; // cut down again by the engine
+}
+
 static void hkCL_CreateMove(float frametime, usercmd_t *cmd, bool active)
 {
+	UpdateMoveTime(frametime);
+
 	Chaos::BeforeCreateMove();
 
 	G::Client.pCL_CreateMove(frametime, cmd, active);
+
+	// Nothing may be fired, swung or used while the menu has the keys.
+	if (Menu::IsOpen())
+		cmd->buttons = 0;
 
 	if (active)
 		Chaos::AfterCreateMove(frametime, cmd);
@@ -453,6 +524,8 @@ void BackupOriginalCode()
 	U::Memory::CreateMemoryBackup(P::NPrintfDelayFix1, sizeof(uint8_t));
 	U::Memory::CreateMemoryBackup(P::NPrintfDelayFix2, sizeof(float));
 	U::Memory::CreateMemoryBackup(P::UnlockGodmodeFunc, 6);
+	U::Memory::CreateMemoryBackup(P::FpsLimitJump, 1);
+	U::Memory::CreateMemoryBackup(P::MoveTimePtr, 4);
 	U::Memory::CreateMemoryBackup(P::UnlockNoclipFunc, 10);
 	U::Memory::CreateMemoryBackup(P::WorldPrecacheCall, sizeof(void *));
 }
@@ -493,6 +566,7 @@ void ApplyHooks()
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);
 	U::Memory::WritePointer(&P::Client->pCL_CreateMove, hkCL_CreateMove);
+	U::Memory::WritePointer(&P::Client->pIN_MouseEvent, hkIN_MouseEvent);
 	U::Memory::WritePointer(&P::Client->pDrawTransparentTriangles, hkDrawTransparentTriangles);
 	U::Memory::WritePointer(&P::Client->pCalcRefdef, hkCalcRefdef);
 	U::Memory::WritePointer(&P::Client->pHudUpdateClientDataFunc, hkUpdateClientData);
@@ -519,6 +593,12 @@ void ApplyHooks()
 
 	// Remove CBasePlayer::PostThink MOVETYPE_NOCLIP reset for 'noclip' cmd
 	U::Memory::FillNops(P::UnlockNoclipFunc, 10);
+
+	// The engine holds 'fps_max' at 100 unless 'developer' is on: je -> jmp
+	if (*P::FpsLimitJump == 0x74)
+		U::Memory::WriteU8(P::FpsLimitJump, 0xEB);
+
+	U::Memory::WritePointer(P::MoveTimePtr, &gMoveTime);
 
 	U::Ent::OpenDonatorWeapons();
 

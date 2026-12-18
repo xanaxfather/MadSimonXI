@@ -6,6 +6,7 @@
 #include "common/eventlog.hpp"
 #include "common/menu.hpp"
 #include "common/positions.hpp"
+#include "common/settings.hpp"
 #include "common/viewer.hpp"
 
 #include "core/global.hpp"
@@ -671,7 +672,8 @@ void InitConCmds()
 	C::infinite_ammo = G::Engine.pfnRegisterVariable("smn_infinite_ammo", "0", 0);
 	C::noviewpunch = G::Engine.pfnRegisterVariable("smn_noviewpunch", "0", 0);
 	C::bhop = G::Engine.pfnRegisterVariable("smn_bhop", "0", 0);
-	C::show_info = G::Engine.pfnRegisterVariable("smn_showinfo", "1", 0);
+	C::show_info = Settings::Register("smn_showinfo", "1");
+	C::vsync = Settings::Register("smn_vsync", "1");
 
 	// Find & register native stuff
 

@@ -128,6 +128,8 @@ bool InitGlobals()
 
 	SET_PTR(P::cstate, GetEngine, 0x10CF280);
 	SET_PTR(P::WriteConfig, GetEngine, 0x7DC01);
+	SET_PTR(P::FpsLimitJump, GetEngine, 0x7EB25);
+	SET_PTR(P::MoveTimePtr, GetEngine, 0x330E2);
 	SET_PTR(P::StartDynamicSound, GetEngine, 0xC8FE1);
 	SET_PTR(P::StartStaticSound, GetEngine, 0xC9469);
 	SET_PTR(P::PrecacheSound, GetEngine, 0xC8700);

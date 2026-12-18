@@ -174,6 +174,8 @@ namespace P
 	inline Internal::GiveNamedItem_t GiveNamedItem;
 	inline Internal::ViewPunch_t ViewPunch;
 	inline Internal::WriteConfig_t WriteConfig;
+	inline BYTE *FpsLimitJump;
+	inline void *MoveTimePtr;
 	inline Internal::StartSound_t StartDynamicSound;
 	inline Internal::StartSound_t StartStaticSound;
 	inline Internal::FindSound_t PrecacheSound;

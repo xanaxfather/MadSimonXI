@@ -30,4 +30,4 @@ Lower these at the top of the file, the first one first:
 | `SAMPLES` | `4` | 0 to 16 | `-samples` |
 | `ANISOTROPY` | `16` | 1 to 16 | `-anisotropy` |
 
-The launch options only work together with `-maxquality`. On an RTX 3050 Laptop at 2560x1440 the defaults held 60 frames per second in the forest, at about 65% load.
+The launch options only work together with `-maxquality`. On an RTX 3050 Laptop at 2560x1440 the defaults reach about 90 frames per second in the forest, the heaviest place measured, and about 135 in a small indoor one.

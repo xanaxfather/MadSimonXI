@@ -117,10 +117,21 @@ void CSimon::Update()
 
 	CalcGroundDistance();
 
-	if (C::show_info && C::show_info->value > 0.0f)
+	const bool is_shown = C::show_info && C::show_info->value > 0.0f;
+	static bool was_shown = is_shown;
+
+	if (is_shown)
 	{
 		PrintDebugInfo();
 	}
+	else if (was_shown)
+	{
+		// The lines would stay for some seconds otherwise.
+		for (int i = 0; i < 32; i++)
+			Engine.Con_NPrintf(i, const_cast<char *>(" "));
+	}
+
+	was_shown = is_shown;
 }
 
 void CSimon::Reset()
