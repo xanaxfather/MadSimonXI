@@ -1,0 +1,62 @@
+#pragma once
+
+#include "core/global.hpp"
+
+#include <string>
+#include <vector>
+
+//
+// Everything that can be created, sorted and with readable names. The spawn
+// menu, "ent_create", "ent_dump" and chaos mode use this list.
+//
+namespace U::Catalog
+{
+	enum Kind_t
+	{
+		KIND_WEAPON,
+		KIND_AMMO,
+		KIND_MONSTER,
+		KIND_ITEM,
+		KIND_MISC,
+
+		KIND_COUNT
+	};
+
+	enum Flags_t
+	{
+		// For the classes of monsters
+		IS_WEAK = 1 << 0,	// Fine in larger groups
+		IS_STRONG = 1 << 1,	// One of them is enough
+		IS_BOSS = 1 << 2,	// Belongs to a certain place, chaos mode has special events for them
+
+		IS_UNUSED = 1 << 3,	// On no map of the game
+		IS_SOLID = 1 << 4,	// Props that stand in the way
+		IS_FLOATING = 1 << 5,	// Is not put on the floor
+	};
+
+	struct Entry_t
+	{
+		std::string id; // For the console
+		std::string name;
+		Kind_t kind;
+		std::string classname;
+		const char *model; // Props and effects only: what it looks like
+		int flags;
+		std::string help;
+	};
+
+	struct KindInfo_t
+	{
+		const char *name;
+		const char *help;
+	};
+
+	extern const KindInfo_t &Kind(int kind);
+
+	// Only what this version of the game has.
+	extern const std::vector<Entry_t> &All();
+	extern const Entry_t *Find(const char *id);
+
+	// Null if it could not be created.
+	extern edict_t *Spawn(const Entry_t &entry, const Vector &pos, float yaw);
+}

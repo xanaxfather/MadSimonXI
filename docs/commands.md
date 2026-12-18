@@ -1,0 +1,50 @@
+[← Back to the README](../README.md)
+
+# Commands
+
+Open the console and type them in. Other pages have their own lists: [menu](menu.md#commands), [chaos mode](chaos-mode.md#commands), [practice tools](practice-tools.md).
+
+`noclip`, `god` and `notarget` work as well.
+
+## Player
+
+| Command | What it does |
+|---|---|
+| `give` | Gives the player an item. Example: `weapon_rifle`. Works for every weapon, also before it is unlocked, and for the TMP and the MP5, which the game otherwise keeps for its donators. |
+| `hurtme` | Deals damage to the player. |
+| `smn_nofear` | Meant to stop Simon's breathing in the forest scene. |
+| `smn_infinite_stamina` | Infinite stamina. |
+| `smn_infinite_health` | Infinite health. |
+| `smn_infinite_ammo` | Infinite ammo. |
+| `smn_noviewpunch` | Disables view shaking, including camera shake from jumping or side dashing. |
+| `smn_bhop` | When set to `1`, enables bunny hopping. |
+| `smn_always_first_deploy` | Always plays the animation of drawing a weapon for the first time. |
+| `m_rawinput` | Raw mouse input, as in other GoldSrc games. |
+
+## Entities
+
+| Command | What it does |
+|---|---|
+| `ent_create` | Spawns an entity at the position the player is currently looking at. Takes the names from `ent_dump` and any other class of the game, and loads what the map does not have. |
+| `ent_remove` | Removes the entity the player is currently looking at. |
+| `ent_killed` | Kills the entity the player is currently looking at. |
+| `ent_setname` | Changes the entity's name. |
+| `ent_getname` | Retrieves the entity's name. |
+| `ent_undo [all]` | Removes the last thing created with `ent_create` or the Spawn tab, then the one before, or all of them. |
+| `ent_killall` | Kills all monsters near the player that can be hurt. |
+| `ent_dump` | Prints everything on the Spawn tab to the console: weapons, ammunition, monsters and entities, items, and miscellaneous things. |
+| `ent_find` | Collects a list of all entities with filtering. |
+| `ent_info` | If set to `1`, displays information about all entities on screen. |
+| `ent_info_type` | Displays only entities of the specified type. |
+| `ent_info_filter` | Displays only entities with the specified name. |
+
+## Other
+
+| Command | What it does |
+|---|---|
+| `find` | Search for console commands and variables by substring. |
+| `smn_about` | Displays product information. |
+| `smn_kohtep` | The original author's favorite weapon. |
+| `smn_kohtep2` | Drops weapons, items and ammunition in front of you. |
+| `smn_showinfo` | Displays various debugging information about the game world. |
+| `hud_nprintf_time` | How long debugging information stays on the screen, in seconds. |

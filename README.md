@@ -1,0 +1,66 @@
+<div align="center">
+
+# MadSimon X
+
+**A practice, debugging and chaos toolkit for [Cry of Fear](https://store.steampowered.com/app/223710/Cry_of_Fear/)**
+
+![Platform](https://img.shields.io/badge/platform-Windows%20x86-8b0000?style=flat-square)
+![Language](https://img.shields.io/badge/C%2B%2B-20-8b0000?style=flat-square)
+![Engine](https://img.shields.io/badge/engine-GoldSrc-8b0000?style=flat-square)
+![License](https://img.shields.io/badge/license-BSD--2--Clause-8b0000?style=flat-square)
+
+<img src="docs/images/chaos-mode.jpg" alt="Nine chaos events in the game" width="820">
+
+[Install](docs/installation.md) · [Menu](docs/menu.md) · [Chaos mode](docs/chaos-mode.md) · [Practice tools](docs/practice-tools.md) · [Max quality](docs/max-quality.md) · [Commands](docs/commands.md)
+
+</div>
+
+---
+
+This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSimonX) by kohtep. It keeps the original debugging tools and builds a lot on top of them.
+
+## What's new
+
+| | |
+|---|---|
+| **In-game menu** | Everything in one place, in the style of the game's own menus. Press **Insert**. |
+| **Chaos mode** | 265 random events with 708 variations that overlap and combine. |
+| **Spawn menu** | Weapons, ammunition, monsters, items and more, with search and undo. |
+| **Practice tools** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
+| **Max quality launcher** | Real antialiasing, 16x filtering and full-size textures. |
+
+<table>
+<tr>
+<td width="45%"><img src="docs/images/menu.jpg" alt="The spawn menu"></td>
+<td width="55%"><img src="docs/images/max-quality.jpg" alt="Normal picture on the left, max quality on the right"></td>
+</tr>
+<tr>
+<td align="center"><sub>The spawn menu</sub></td>
+<td align="center"><sub>Normal and max quality</sub></td>
+</tr>
+</table>
+
+## Quick start
+
+1. [Build the DLL](docs/development.md#building). It comes out as `CrashRpt.dll`.
+2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
+3. Start the game and press **Insert**.
+
+> [!IMPORTANT]
+> Only the current Steam version on its original engine is supported. With any other version the tool stays inactive.
+
+## Documentation
+
+| Page | |
+|---|---|
+| [Installation](docs/installation.md) | Install, remove, fix problems |
+| [Menu](docs/menu.md) | Keys, tabs and the spawn menu |
+| [Chaos mode](docs/chaos-mode.md) | Settings, categories and the full event guide |
+| [Practice tools](docs/practice-tools.md) | Positions, triggers, hitboxes, entities, event log |
+| [Max quality](docs/max-quality.md) | The launcher and its settings |
+| [Commands](docs/commands.md) | General console commands |
+| [Development](docs/development.md) | Building and the layout of the source |
+
+## Credits and license
+
+The original MadSimonX is by Aleksandr Belkin ([kohtep](https://github.com/kohtep)), under the [BSD 2-Clause License](LICENSE), which also covers this project. Third-party code: [HDE](MadSimonX/vendor/hde/LICENSE) by Vyacheslav Patkov and the [Half-Life SDK](MadSimonX/vendor/hlsdk/LICENSE) by Valve, each under its own license.

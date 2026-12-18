@@ -1,0 +1,300 @@
+#include "events.hpp"
+
+#include <Windows.h>
+#include <gl/GL.h>
+
+#include "utils/ent_utils.hpp"
+#include "utils/gfx.hpp"
+#include "utils/mem_utils.hpp"
+
+using namespace Chaos;
+
+//
+// Changes the way monsters look while they are drawn. The entities are not
+// touched, so it can not break anything in the game's logic.
+//
+
+struct
+{
+	decltype(&::glMatrixMode) MatrixMode;
+	decltype(&::glPushMatrix) PushMatrix;
+	decltype(&::glPopMatrix) PopMatrix;
+	decltype(&::glTranslatef) Translatef;
+	decltype(&::glRotatef) Rotatef;
+	decltype(&::glScalef) Scalef;
+	decltype(&::glDepthRange) DepthRange;
+	decltype(&::glGetFloatv) GetFloatv;
+} static mat;
+
+static engine_studio_api_t *gStudio; // The client's copy
+static r_studio_interface_t *gInterface;
+
+static int (*orgDrawModel)(int flags);
+static void (*orgEntityLight)(alight_s *light);
+
+static const ModelFx_t *gCurrent;
+
+static bool IsAffected(const cl_entity_t *ent)
+{
+	if (!gFrame.has_models || !ent || ent->index < 2 || ent == gStudio->GetViewEntity())
+		return false;
+
+	auto edict = U::Ent::Get(ent->index);
+	return edict && (edict->v.flags & FL_MONSTER);
+}
+
+static studiohdr_t *GetHeader(model_s *model)
+{
+	return model && model->type == mod_studio ? static_cast<studiohdr_t *>(gStudio->Mod_Extradata(model)) : nullptr;
+}
+
+// Some models keep animations in files of their own, and the game does not have
+// all of those. Playing one that is missing would crash it.
+static bool IsInside(studiohdr_t *header, int sequence)
+{
+	auto sequences = reinterpret_cast<mstudioseqdesc_t *>(reinterpret_cast<byte *>(header) + header->seqindex);
+	return sequence >= 0 && sequence < header->numseq && !sequences[sequence].seqgroup;
+}
+
+// The first animation with this text in its name.
+static int FindIn(studiohdr_t *header, const char *part)
+{
+	auto sequences = reinterpret_cast<mstudioseqdesc_t *>(reinterpret_cast<byte *>(header) + header->seqindex);
+	for (int i = 0; i < header->numseq; i++)
+	{
+		if (!sequences[i].seqgroup && strstr(sequences[i].label, part))
+			return i;
+	}
+
+	return -1;
+}
+
+// Called after the bones are set up and before they are used.
+static void hkEntityLight(alight_s *light)
+{
+	orgEntityLight(light);
+
+	if (!gCurrent || gCurrent->head == 1.0f)
+		return;
+
+	auto header = GetHeader(gStudio->GetCurrentEntity()->model);
+	if (!header || header->numbones > MAXSTUDIOBONES)
+		return;
+
+	auto names = reinterpret_cast<mstudiobone_t *>(reinterpret_cast<byte *>(header) + header->boneindex);
+	auto bones = *reinterpret_cast<float(*)[MAXSTUDIOBONES][3][4]>(gStudio->StudioGetBoneTransform());
+
+	int head = -1;
+	for (int i = 0; i < header->numbones && head < 0; i++)
+	{
+		char name[33] = {};
+		strncpy_s(name, names[i].name, 32);
+		_strlwr_s(name);
+		if (strstr(name, "head"))
+			head = i;
+	}
+
+	if (head < 0)
+		return;
+
+	bool is_part[MAXSTUDIOBONES] = {};
+	const float center[3] = { bones[head][0][3], bones[head][1][3], bones[head][2][3] };
+
+	// Parents always go before their children.
+	for (int i = head; i < header->numbones; i++)
+	{
+		is_part[i] = i == head || (names[i].parent >= 0 && is_part[names[i].parent]);
+		if (!is_part[i])
+			continue;
+
+		for (int j = 0; j < 3; j++)
+		{
+			for (int k = 0; k < 3; k++)
+				bones[i][j][k] *= gCurrent->head;
+
+			bones[i][j][3] = center[j] + (bones[i][j][3] - center[j]) * gCurrent->head;
+		}
+	}
+}
+
+static int hkDrawModel(int flags)
+{
+	auto ent = gStudio->GetCurrentEntity();
+
+	if (!(flags & STUDIO_RENDER))
+		return orgDrawModel(flags);
+
+	if (const float drop = PhantomDrop(ent); drop > 0.0f)
+	{
+		mat.MatrixMode(GL_MODELVIEW);
+		mat.PushMatrix();
+		mat.Translatef(0.0f, 0.0f, -drop);
+		const int result = orgDrawModel(flags);
+		mat.MatrixMode(GL_MODELVIEW);
+		mat.PopMatrix();
+		return result;
+	}
+
+	if (!IsAffected(ent))
+		return orgDrawModel(flags);
+
+	const ModelFx_t &fx = gFrame.models;
+
+	if (fx.hidden)
+		return orgDrawModel(flags & ~STUDIO_RENDER);
+
+	const auto cur = ent->curstate;
+	const auto latched = ent->latched;
+	const auto model = ent->model;
+
+	if (fx.rendermode >= 0)
+		ent->curstate.rendermode = fx.rendermode;
+	if (fx.renderfx >= 0)
+	{
+		ent->curstate.renderfx = fx.renderfx;
+		ent->curstate.renderamt = fx.renderamt;
+		ent->curstate.rendercolor = { fx.color.r, fx.color.g, fx.color.b };
+	}
+	else if (fx.rendermode >= 0)
+		ent->curstate.renderamt = fx.renderamt;
+
+	if (fx.model)
+	{
+		if (auto header = GetHeader(fx.model); header && header->numseq > 0)
+		{
+			// The numbers of the animations are different in every model.
+			const auto edict = U::Ent::Get(ent->index);
+			const bool moves = edict && edict->v.velocity.Length2D() > 15.0f;
+
+			int sequence = FindIn(header, moves ? "walk" : "idle");
+			if (sequence < 0)
+				sequence = max(FindIn(header, "run"), 0);
+
+			ent->model = fx.model;
+			ent->curstate.sequence = ent->latched.prevsequence = sequence;
+			ent->curstate.animtime = ent->latched.prevanimtime = 1.0f;
+			ent->curstate.frame = 0.0f;
+			ent->curstate.framerate = 1.0f;
+			ent->curstate.body = 0;
+			ent->curstate.skin = 0;
+		}
+	}
+
+	if (fx.anim)
+	{
+		const float now = G::Engine.GetClientTime();
+		const auto header = GetHeader(ent->model);
+
+		if (fx.anim == ANIM_WRONG && header && header->numseq > 1)
+		{
+			// The same one for a while, then the next.
+			const int sequence = (ent->index * 7 + static_cast<int>(now / 2.5f)) % header->numseq;
+			if (IsInside(header, sequence))
+				ent->curstate.sequence = ent->latched.prevsequence = sequence;
+			ent->curstate.framerate = 1.0f;
+		}
+		else
+		{
+			ent->curstate.frame = fx.anim == ANIM_STUCK ? static_cast<float>(ent->index * 53 % 255) : Random(0.0f, 255.0f);
+			ent->curstate.animtime = ent->latched.prevanimtime = now;
+			ent->curstate.framerate = 0.0f;
+			ent->latched.prevsequence = ent->curstate.sequence;
+		}
+	}
+
+	float range[2];
+	if (fx.through_walls)
+	{
+		mat.GetFloatv(GL_DEPTH_RANGE, range);
+		mat.DepthRange(range[0], range[0] + (range[1] - range[0]) * 0.32);
+	}
+
+	// Simon is measured from the waist, monsters are from the feet.
+	const float lift = fx.lift + (fx.model && strstr(fx.model->name, "player.mdl") ? 36.0f : 0.0f);
+	const Vector center = ent->origin;
+	const float middle = 36.0f;
+
+	mat.MatrixMode(GL_MODELVIEW);
+	mat.PushMatrix();
+	mat.Translatef(center.x, center.y, center.z + lift);
+	mat.Rotatef(fx.spin, 0.0f, 0.0f, 1.0f);
+	if (fx.tip != 0.0f)
+	{
+		mat.Translatef(0.0f, 0.0f, middle);
+		mat.Rotatef(fx.tip, 1.0f, 0.0f, 0.0f);
+		mat.Translatef(0.0f, 0.0f, -middle);
+	}
+	mat.Scalef(fx.x, fx.y, fx.z);
+	mat.Translatef(-center.x, -center.y, -center.z);
+
+	gCurrent = &fx;
+	const int result = orgDrawModel(flags);
+	gCurrent = nullptr;
+
+	mat.MatrixMode(GL_MODELVIEW);
+	mat.PopMatrix();
+
+	if (fx.through_walls)
+		mat.DepthRange(range[0], range[1]);
+
+	ent->curstate = cur;
+	ent->latched = latched;
+	ent->model = model;
+
+	return result;
+}
+
+void Models::Init()
+{
+	auto lib = GetModuleHandleA("opengl32.dll");
+	if (!lib || !U::Gfx::IsReady())
+		return;
+
+	bool ok = true;
+	auto load = [&](auto &func, const char *name)
+		{
+			func = reinterpret_cast<std::remove_reference_t<decltype(func)>>(GetProcAddress(lib, name));
+			ok = ok && func;
+		};
+
+	load(mat.MatrixMode, "glMatrixMode");
+	load(mat.PushMatrix, "glPushMatrix");
+	load(mat.PopMatrix, "glPopMatrix");
+	load(mat.Translatef, "glTranslatef");
+	load(mat.Rotatef, "glRotatef");
+	load(mat.Scalef, "glScalef");
+	load(mat.DepthRange, "glDepthRange");
+	load(mat.GetFloatv, "glGetFloatv");
+
+	if (!ok)
+		return;
+
+	const auto client = reinterpret_cast<BYTE *>(M::GetClient().Handle);
+
+	gInterface = reinterpret_cast<r_studio_interface_t *>(client + 0x18F830);
+	gStudio = reinterpret_cast<engine_studio_api_t *>(client + 0x5457B0);
+
+	orgDrawModel = gInterface->StudioDrawModel;
+	orgEntityLight = gStudio->StudioEntityLight;
+
+	U::Memory::CreateMemoryBackup(&gInterface->StudioDrawModel, sizeof(void *));
+	U::Memory::CreateMemoryBackup(&gStudio->StudioEntityLight, sizeof(void *));
+	U::Memory::WritePointer(&gInterface->StudioDrawModel, hkDrawModel);
+	U::Memory::WritePointer(&gStudio->StudioEntityLight, hkEntityLight);
+}
+
+int Chaos::FindSequence(const char *model, const char *part)
+{
+	auto header = gStudio ? GetHeader(ClientModelPtr(model)) : nullptr;
+	return header ? FindIn(header, part) : -1;
+}
+
+Vector Chaos::Lift(const char *model)
+{
+	auto header = gStudio ? GetHeader(ClientModelPtr(model)) : nullptr;
+	if (!header || header->numseq < 1)
+		return G::ZeroVec;
+
+	auto sequences = reinterpret_cast<mstudioseqdesc_t *>(reinterpret_cast<byte *>(header) + header->seqindex);
+	return Vector(0.0f, 0.0f, max(0.0f, -sequences[max(FindIn(header, "idle"), 0)].bbmin.z));
+}
