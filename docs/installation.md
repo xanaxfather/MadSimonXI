@@ -6,7 +6,7 @@
 
 1. [Build](development.md#building) `CrashRpt.dll`.
 2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. The Medkit has separate models, pictures and inventory text. The original syringe files stay in place.
+3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. Include `sprites/cof_medkit_icon.spr` for the red case beside the HUD count. The original syringe files stay in place.
 4. Start the game. The window title now says **MadSimonX**.
 
 The game loads a file with this name by itself, so nothing else has to be changed.
@@ -15,7 +15,7 @@ For the best picture, also copy the [max quality launcher](max-quality.md) next 
 
 ## Remove
 
-Delete `CrashRpt.dll` from `cl_dlls`. To remove the Medkit, delete `models/weapons/medkit`, `gfx/vgui/weapons/medkit` and `inventoryitems/weapons/weapon_medkit.txt` under `cryoffear`. Keep the assets if you plan to load saves containing the Medkit.
+Delete `CrashRpt.dll` from `cl_dlls`. To remove the Medkit, delete `models/weapons/medkit`, `gfx/vgui/weapons/medkit`, `inventoryitems/weapons/weapon_medkit.txt` and `sprites/cof_medkit_icon.spr` under `cryoffear`. Keep the assets if you plan to load saves containing the Medkit.
 
 These files in `cryoffear` hold your settings and can go, too:
 

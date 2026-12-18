@@ -1,15 +1,12 @@
 #include "catalog.hpp"
 
 #include "utils/ent_utils.hpp"
+#include "utils/medkit.hpp"
 
 #include <algorithm>
 #include <map>
 
 using namespace U::Catalog;
-
-static constexpr char MedkitView[] = "models/weapons/medkit/v_medkit.mdl";
-static constexpr char MedkitWorld[] = "models/weapons/medkit/w_medkit.mdl";
-static constexpr char MedkitScript[] = "inventoryitems/weapons/weapon_medkit.txt";
 
 struct Row_t
 {
@@ -99,7 +96,7 @@ static const Row_t c_rows[] =
 	// Items
 
 	{ "weapon_syringe", "Syringe", KIND_ITEM, "Morphine, gives health back." },
-	{ MedkitId, "Medkit", KIND_ITEM, "Syringe healing with a new animation.", 0, MedkitWorld, "weapon_syringe" },
+	{ MedkitId, "Medkit", KIND_ITEM, "Syringe healing with a new animation.", 0, Medkit::World, "weapon_syringe" },
 	{ "aom_pills", "Pills", KIND_ITEM, "From the Afraid of Monsters part." },
 	{ "weapon_mobile", "Phone", KIND_ITEM, "The light for one hand." },
 	{ "weapon_flashlight", "Flashlight", KIND_ITEM, "A better light." },
@@ -190,7 +187,7 @@ static std::vector<Entry_t> MakeList()
 	{
 		const char *classname = row.classname ? row.classname : row.model ? "env_model" : row.id;
 		if (!U::Ent::Exists(classname) || (row.model && !HasFile(row.model)) ||
-			(!strcmp(row.id, MedkitId) && (!HasFile(MedkitView) || !HasFile(MedkitScript) ||
+			(!strcmp(row.id, MedkitId) && (!HasFile(Medkit::View) || !HasFile(Medkit::Script) ||
 				!HasFile("gfx/vgui/weapons/medkit/640_medkit_slot.tga") ||
 				!HasFile("gfx/vgui/weapons/medkit/640_medkit_check.tga"))))
 			continue;
@@ -282,14 +279,7 @@ static edict_t *SpawnEntry(const Entry_t &entry, const Vector &pos, float yaw, e
 
 		// The native weapon reads these map keys during Spawn and precaches
 		// the two models itself. Keep its class for inventory and healing.
-		auto set = [&](const char *key, const char *value)
-		{
-			KeyValueData data{ const_cast<char *>(entry.classname.c_str()),
-				const_cast<char *>(key), const_cast<char *>(value), 0 };
-			G::EntityInterface.pfnKeyValue(ent, &data);
-			return data.fHandled != 0;
-		};
-		if (!set("customv", MedkitView) || !set("customw", MedkitWorld) || !set("customscript", MedkitScript))
+		if (!Medkit::Configure(ent))
 		{
 			G::Server.pfnRemoveEntity(ent);
 			return nullptr;

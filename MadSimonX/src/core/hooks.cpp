@@ -11,6 +11,7 @@
 #include "chaos/chaos.hpp"
 
 #include "utils/gfx.hpp"
+#include "utils/medkit.hpp"
 #include "utils/rendering.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/app_utils.hpp"
@@ -235,7 +236,8 @@ static int hkHUD_Redraw(float Time, int Intermission)
 	if (is_playing)
 		Chaos::DrawPost();
 
-	int ret = is_playing && Chaos::HidesHud() ? 1 : G::Client.pHudRedrawFunc(Time, Intermission);
+	int ret = !is_playing ? G::Client.pHudRedrawFunc(Time, Intermission) :
+		Chaos::HidesHud() ? 1 : Medkit::DrawHud(Time, Intermission);
 
 	if (!is_playing)
 	{
@@ -354,6 +356,7 @@ static void __cdecl hkFireTargets(const char *targetName, CBaseEntity *pActivato
 
 static void hkServerDeactivate()
 {
+	Medkit::ResetHud();
 	CSimon::Instance().Reset();
 
 	EntEdit::Reset();
@@ -544,6 +547,7 @@ void RestoreHooks()
 	}
 
 	U::Memory::RestoreMemoryBackups();
+	Medkit::Remove();
 
 	U::Memory::Unsplice(orgCBasePlayer_ViewPunch);
 	U::Memory::Unsplice(orgWriteConfig);
@@ -562,6 +566,7 @@ void ApplyCoreHooks()
 void ApplyHooks()
 {
 	BackupOriginalCode();
+	Medkit::Install();
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);

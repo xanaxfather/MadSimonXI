@@ -137,6 +137,7 @@
     <ClCompile Include="..\src\utils\console_utils.cpp" />
     <ClCompile Include="..\src\utils\ent_utils.cpp" />
     <ClCompile Include="..\src\utils\catalog.cpp" />
+    <ClCompile Include="..\src\utils\medkit.cpp" />
     <ClCompile Include="..\src\utils\file_utils.cpp" />
     <ClCompile Include="..\src\utils\gfx.cpp" />
     <ClCompile Include="..\src\utils\mdl_utils.cpp" />
@@ -171,6 +172,7 @@
     <ClInclude Include="..\src\utils\console_utils.hpp" />
     <ClInclude Include="..\src\utils\ent_utils.hpp" />
     <ClInclude Include="..\src\utils\catalog.hpp" />
+    <ClInclude Include="..\src\utils\medkit.hpp" />
     <ClInclude Include="..\src\utils\file_utils.hpp" />
     <ClInclude Include="..\src\utils\gfx.hpp" />
     <ClInclude Include="..\src\utils\mdl_utils.hpp" />

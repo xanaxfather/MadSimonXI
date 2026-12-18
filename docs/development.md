@@ -35,8 +35,9 @@ Install the [assets](installation.md) and load a single-player map with no syrin
 
 1. Run `ent_create weapon_medkit`. Check the red kit on the ground, then use `ent_undo`.
 2. Run `give weapon_medkit`. Open the bag and check the Medkit name, slot art and inspection picture.
-3. Equip it with health below the maximum. Use it and check that health increases and the count falls by one.
-4. With the stack empty, run `give weapon_syringe` and check the original syringe model and icon.
+3. Equip it and check the red case next to the count. Drop it, check the world model and pick it back up. Check for “Picked up a medkit” and the same red case.
+4. Use it with health below the maximum. Check that health increases and the count falls by one.
+5. With the stack empty, run `give weapon_syringe` and check the original syringe model, pickup text and icon.
 
 ## Game version
 

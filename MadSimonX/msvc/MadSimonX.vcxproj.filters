@@ -117,6 +117,9 @@
     <ClCompile Include="..\src\utils\ent_utils.cpp">
       <Filter>src\utils</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\utils\medkit.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\utils\catalog.cpp">
       <Filter>src\utils</Filter>
     </ClCompile>
@@ -210,6 +213,9 @@
       <Filter>src\common</Filter>
     </ClInclude>
     <ClInclude Include="..\src\utils\ent_utils.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\medkit.hpp">
       <Filter>src\utils</Filter>
     </ClInclude>
     <ClInclude Include="..\src\utils\catalog.hpp">
