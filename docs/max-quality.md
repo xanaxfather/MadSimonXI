@@ -10,6 +10,16 @@ Starts the game with the best picture its engine can show.
 
 Copy [`Cry of Fear - Max Quality.bat`](../launcher/Cry%20of%20Fear%20-%20Max%20Quality.bat) next to `cof.exe` and double-click it. It needs the MadSimon X DLL.
 
+## Unlockables
+
+Choose an option before the game starts.
+
+- **Y** enables all 34 unlock settings for this session. Closing the game restores your previous unlocks. If the launcher gets interrupted, run it again to restore them before playing.
+- **N** leaves your current unlocks alone. Use this for normal progress.
+- **R** asks for confirmation before clearing unlocks. Answering No launches with your current progress. A reset that changes progress saves the old file as `cryoffear/scriptsettings.dat.before-reset-*.bak`. To undo it, close the game and copy that backup over `cryoffear/scriptsettings.dat`.
+
+Keep the launcher open until the game exits. The temporary session restores the entire `scriptsettings.dat` file, so new unlocks from that session do not carry over. Campaign save slots are separate.
+
 ## What it does
 
 - **Antialiasing:** draws at twice the width and height with 4 samples per pixel, then scales down. The engine has none of its own.
