@@ -127,8 +127,22 @@ void ResetHud()
 	iconIndex = -1;
 }
 
-// The client indexes its sprite table by HUD name. Swap just this handle
-// during the native draw so the counter keeps its normal layout and tint.
+static pfnEngSrc_pfnSPR_Set_t setSprite;
+static pfnEngSrc_pfnSPR_DrawHoles_t drawSprite;
+static bool drawingKit;
+
+static void SelectIcon(HSPRITE sprite, int r, int g, int b)
+{
+	drawingKit = sprite == kitIcon;
+	setSprite(sprite, r, g, b);
+}
+
+static void DrawIcon(int frame, int x, int y, const rect_s *rect)
+{
+	// Center the 32px case on the shorter count glyphs.
+	drawSprite(frame, x, y - (drawingKit ? 8 : 0), rect);
+}
+
 int DrawHud(float time, int intermission)
 {
 	auto hands = G::Engine.GetViewModel();
@@ -156,10 +170,21 @@ int DrawHud(float time, int intermission)
 	if (!sprites || !kitIcon || iconIndex < 0 || iconIndex >= count)
 		return G::Client.pHudRedrawFunc(time, intermission);
 
+	// The supported client keeps its own engine callbacks. Limit the offset
+	// to the medkit during this redraw, leaving the digits and other HUD alone.
+	auto &set = *reinterpret_cast<pfnEngSrc_pfnSPR_Set_t *>(client + 0x1B2618);
+	auto &draw = *reinterpret_cast<pfnEngSrc_pfnSPR_DrawHoles_t *>(client + 0x1B2620);
+	setSprite = set;
+	drawSprite = draw;
+	drawingKit = false;
+	set = SelectIcon;
+	draw = DrawIcon;
 	const auto saved = sprites[iconIndex];
 	sprites[iconIndex] = kitIcon;
 	const int result = G::Client.pHudRedrawFunc(time, intermission);
 	sprites[iconIndex] = saved;
+	set = setSprite;
+	draw = drawSprite;
 	return result;
 }
 }
