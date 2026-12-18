@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -104,6 +104,24 @@
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\common\entinfo.cpp" />
+    <ClCompile Include="..\src\common\ent_cmds.cpp" />
+    <ClCompile Include="..\src\chaos\chaos_hud.cpp" />
+    <ClCompile Include="..\src\chaos\chaos_hooks.cpp" />
+    <ClCompile Include="..\src\chaos\chaos_settings.cpp" />
+    <ClCompile Include="..\src\chaos\phantoms.cpp" />
+    <ClCompile Include="..\src\chaos\toolbox_world.cpp" />
+    <ClCompile Include="..\src\chaos\toolbox_monsters.cpp" />
+    <ClCompile Include="..\src\chaos\toolbox_player.cpp" />
+    <ClCompile Include="..\src\chaos\blend.cpp" />
+    <ClCompile Include="..\src\common\menu_draw.cpp" />
+    <ClCompile Include="..\src\common\menu_rows.cpp" />
+    <ClCompile Include="..\src\common\outfits.cpp" />
+    <ClCompile Include="..\src\common\ui.cpp" />
+    <ClCompile Include="..\src\utils\gfx_texture.cpp" />
+    <ClCompile Include="..\src\utils\gfx_text.cpp" />
+    <ClCompile Include="..\src\items\item_files.cpp" />
+    <ClCompile Include="..\src\items\custom_items.cpp" />
     <ClCompile Include="..\src\chaos\chaos.cpp" />
     <ClCompile Include="..\src\chaos\events_broken.cpp" />
     <ClCompile Include="..\src\chaos\events_entity.cpp" />
@@ -137,7 +155,6 @@
     <ClCompile Include="..\src\utils\console_utils.cpp" />
     <ClCompile Include="..\src\utils\ent_utils.cpp" />
     <ClCompile Include="..\src\utils\catalog.cpp" />
-    <ClCompile Include="..\src\utils\medkit.cpp" />
     <ClCompile Include="..\src\utils\file_utils.cpp" />
     <ClCompile Include="..\src\utils\gfx.cpp" />
     <ClCompile Include="..\src\utils\mdl_utils.cpp" />
@@ -149,6 +166,15 @@
     <ClCompile Include="..\vendor\hde\src\hde_utils.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\common\entinfo.hpp" />
+    <ClInclude Include="..\src\common\ent_cmds.hpp" />
+    <ClInclude Include="..\src\chaos\chaos_internal.hpp" />
+    <ClInclude Include="..\src\common\menu_internal.hpp" />
+    <ClInclude Include="..\src\common\outfits.hpp" />
+    <ClInclude Include="..\src\common\ui.hpp" />
+    <ClInclude Include="..\src\utils\gfx_internal.hpp" />
+    <ClInclude Include="..\src\items\item_files.hpp" />
+    <ClInclude Include="..\src\items\custom_items.hpp" />
     <ClInclude Include="..\resources\resource.h" />
     <ClInclude Include="..\src\chaos\chaos.hpp" />
     <ClInclude Include="..\src\chaos\events.hpp" />
@@ -172,7 +198,6 @@
     <ClInclude Include="..\src\utils\console_utils.hpp" />
     <ClInclude Include="..\src\utils\ent_utils.hpp" />
     <ClInclude Include="..\src\utils\catalog.hpp" />
-    <ClInclude Include="..\src\utils\medkit.hpp" />
     <ClInclude Include="..\src\utils\file_utils.hpp" />
     <ClInclude Include="..\src\utils\gfx.hpp" />
     <ClInclude Include="..\src\utils\mdl_utils.hpp" />

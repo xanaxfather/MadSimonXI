@@ -192,6 +192,23 @@ bool U::Ent::Give(const char *name)
 	return true;
 }
 
+void U::Ent::PickUp(edict_t *item, edict_t *player)
+{
+	NoUnlocks no_unlocks;
+	G::EntityInterface.pfnTouch(item, player);
+}
+
+CBasePlayerItem *U::Ent::HeldItem()
+{
+	// The player of the game is bigger than in the headers of this project. This
+	// is where the saved games of the game have it.
+	constexpr size_t Offset = 0x252C;
+
+	auto me = Get(1);
+	auto player = me ? static_cast<BYTE *>(me->pvPrivateData) : nullptr;
+	return player ? *reinterpret_cast<CBasePlayerItem **>(player + Offset) : nullptr;
+}
+
 void U::Ent::Spawn(const char *name, const Vector &pos)
 {
 	if (!name || !*name)

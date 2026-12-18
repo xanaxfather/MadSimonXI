@@ -1,0 +1,302 @@
+#include "items/custom_items.hpp"
+
+#include "items/item_files.hpp"
+
+#include "utils/ent_utils.hpp"
+#include "utils/mem_utils.hpp"
+
+#include <algorithm>
+
+using namespace Items;
+
+const std::vector<Item_t> &Items::All()
+{
+	static const std::vector<Item_t> s_items = ReadFiles();
+	return s_items;
+}
+
+// The weapon with the script of an item is that item, null for the normal ones.
+static const Item_t *ItemOf(CBasePlayerItem *weapon)
+{
+	static_assert(offsetof(CBasePlayerItem, script) == 0x110);
+
+	if (!weapon || !weapon->pev || !weapon->script)
+		return nullptr;
+
+	const char *classname = U::Ent::Str(weapon->pev->classname), *script = U::Ent::Str(weapon->script);
+
+	for (auto &&item : All())
+	{
+		if (item.script == script && item.base == classname)
+			return &item;
+	}
+
+	return nullptr;
+}
+
+// All weapons of the game read these keys, they are meant for the makers of maps.
+bool Items::Configure(edict_t *ent, const Item_t &item)
+{
+	auto set = [&](const char *key, const std::string &value)
+	{
+		KeyValueData data{ const_cast<char *>(item.base.c_str()), const_cast<char *>(key), const_cast<char *>(value.c_str()), 0 };
+		G::EntityInterface.pfnKeyValue(ent, &data);
+		return data.fHandled != 0;
+	};
+
+	return set("customv", item.view_model) && set("customw", item.world_model) && set("customscript", item.script);
+}
+
+// Dropping
+
+//
+// Weapons keep their entity when they are dropped. Syringes and flares are
+// stacked, the game makes a new entity for the one that is dropped and forgets
+// what it was made from.
+//
+struct DropSite_t
+{
+	uintptr_t code;      // push classname, call CBaseEntity::Create
+	uintptr_t classname;
+};
+
+static constexpr DropSite_t c_drops[] = { { 0xDE5D6, 0x1AC2BC }, { 0xDE7ED, 0x1A8AB8 } };
+
+static BYTE *ServerAt(uintptr_t offset)
+{
+	return reinterpret_cast<BYTE *>(M::GetModLib().Handle) + offset;
+}
+
+static BYTE *CallTarget(const BYTE *call)
+{
+	return const_cast<BYTE *>(call) + 5 + *reinterpret_cast<const int *>(call + 1);
+}
+
+template <size_t Site>
+static CBaseEntity *Drop(CBasePlayerItem *source, const Vector *pos, const Vector *angles, edict_t *owner)
+{
+	const Item_t *item = ItemOf(source);
+
+	if (!item)
+	{
+		using Create_t = CBaseEntity *(*)(const char *, const Vector *, const Vector *, edict_t *);
+		return reinterpret_cast<Create_t>(P::CBaseEntity_Create)(reinterpret_cast<const char *>(ServerAt(c_drops[Site].classname)), pos, angles, owner);
+	}
+
+	auto ent = G::Server.pfnCreateNamedEntity(source->pev->classname);
+	if (!ent || !ent->pvPrivateData)
+		return nullptr;
+
+	ent->v.origin = *pos;
+	ent->v.angles = *angles;
+	ent->v.owner = owner;
+
+	if (!Configure(ent, *item))
+	{
+		G::Server.pfnRemoveEntity(ent);
+		return nullptr;
+	}
+
+	if (G::EntityInterface.pfnSpawn(ent) < 0 || ent->free)
+		return nullptr;
+
+	return static_cast<CBaseEntity *>(ent->pvPrivateData);
+}
+
+template <size_t Site>
+static void InstallDrop()
+{
+	auto code = ServerAt(c_drops[Site].code);
+
+	// Leave the changes of another mod alone.
+	if (code[0] != 0x68 || *reinterpret_cast<BYTE **>(code + 1) != ServerAt(c_drops[Site].classname) ||
+		code[5] != 0xE8 || CallTarget(code + 5) != ServerAt(0x17950) || !U::Memory::CreateMemoryBackup(code, 10))
+		return;
+
+	// push esi: the weapon it comes from, in place of the name of the class
+	BYTE patch[] = { 0x56, 0x90, 0x90, 0x90, 0x90, 0xE8, 0, 0, 0, 0 };
+	const int delta = reinterpret_cast<BYTE *>(Drop<Site>) - (code + 10);
+	memcpy(patch + 6, &delta, sizeof(delta));
+	U::Memory::WriteMemory(code, patch, sizeof(patch));
+}
+
+// Messages
+
+static void(__fastcall *orgTouch)(CBasePlayerItem *, int, CBaseEntity *);
+static void(*orgMessage)(CBaseEntity *, const char *, int, int);
+
+static CBasePlayerItem *gTouched;
+
+// The game talks about what is picked up from in here.
+static void __fastcall hkTouch(CBasePlayerItem *weapon, int, CBaseEntity *other)
+{
+	const auto before = gTouched;
+
+	gTouched = weapon;
+	orgTouch(weapon, 0, other);
+	gTouched = before;
+}
+
+static void hkMessage(CBaseEntity *player, const char *text, int type, int flags)
+{
+	if (const Item_t *item = text ? ItemOf(gTouched ? gTouched : U::Ent::HeldItem()) : nullptr)
+	{
+		for (auto &&[from, to] : item->texts)
+		{
+			if (from == text)
+			{
+				text = to.c_str();
+				break;
+			}
+		}
+	}
+
+	orgMessage(player, text, type, flags);
+}
+
+void Items::Install()
+{
+	if (All().empty())
+		return;
+
+	InstallDrop<0>();
+	InstallDrop<1>();
+	static_assert(std::size(c_drops) == 2);
+
+	if (U::Memory::Splice(ServerAt(0x11C7D0), hkTouch, &orgTouch, false))
+		U::Memory::Splice(ServerAt(0x119810), hkMessage, &orgMessage, false);
+}
+
+void Items::Remove()
+{
+	if (orgMessage)
+		U::Memory::Unsplice(orgMessage);
+	if (orgTouch)
+		U::Memory::Unsplice(orgTouch);
+
+	orgMessage = nullptr;
+	orgTouch = nullptr;
+}
+
+// HUD
+
+// The place of an icon in the sprites of the client, and our sprite for it.
+struct Swap_t
+{
+	const Item_t *item;
+	int index;
+	HSPRITE sprite;
+	int offset;
+};
+
+static std::vector<Swap_t> gSwaps;
+static bool gHasLooked;
+static const Item_t *gShown;
+
+void Items::ResetHud()
+{
+	gSwaps.clear();
+	gHasLooked = false;
+	gShown = nullptr;
+}
+
+// Once on every map, as the engine forgets its sprites in between.
+static void FindIcons(const char *names, int count)
+{
+	constexpr int NameSize = 24;
+
+	gHasLooked = true;
+
+	for (auto &&item : All())
+	{
+		for (auto &&icon : item.icons)
+		{
+			for (int i = 0; i < count; i++)
+			{
+				if (strncmp(names + i * NameSize, icon.sprite.c_str(), NameSize))
+					continue;
+
+				gSwaps.push_back({ &item, i, G::Engine.pfnSPR_Load(icon.file.c_str()), icon.offset });
+				break;
+			}
+		}
+	}
+}
+
+//
+// The last one of a stack leaves the hand before the HUD stops showing its icon,
+// so an empty hand does not change anything yet.
+//
+static const Item_t *ShownItem()
+{
+	auto hand = G::Engine.GetViewModel();
+
+	if (hand && hand->model && hand->model->name[0])
+	{
+		auto &&items = All();
+		auto it = std::find_if(items.begin(), items.end(), [=](auto &&item) { return !_stricmp(item.view_model.c_str(), hand->model->name); });
+		gShown = it != items.end() ? &*it : nullptr;
+	}
+
+	return gShown;
+}
+
+static pfnEngSrc_pfnSPR_Set_t orgSetSprite;
+static pfnEngSrc_pfnSPR_DrawHoles_t orgDrawSprite;
+static int gOffset;
+
+static void hkSetSprite(HSPRITE sprite, int r, int g, int b)
+{
+	gOffset = 0;
+	for (auto &&swap : gSwaps)
+	{
+		if (swap.item == gShown && swap.sprite == sprite)
+			gOffset = swap.offset;
+	}
+
+	orgSetSprite(sprite, r, g, b);
+}
+
+static void hkDrawSprite(int frame, int x, int y, const rect_s *rect)
+{
+	orgDrawSprite(frame, x, y + gOffset, rect);
+}
+
+int Items::DrawHud(float time, int intermission)
+{
+	auto client = reinterpret_cast<BYTE *>(M::GetClient().Handle);
+	auto sprites = *reinterpret_cast<HSPRITE **>(client + 0x18D2E0);
+	auto names = *reinterpret_cast<const char **>(client + 0x18D2E8);
+	const int count = *reinterpret_cast<int *>(client + 0x18A0CC);
+
+	if (!gHasLooked && sprites && names && count > 0)
+		FindIcons(names, count);
+
+	const Item_t *item = gSwaps.empty() || !sprites ? nullptr : ShownItem();
+	if (!item)
+		return G::Client.pHudRedrawFunc(time, intermission);
+
+	// Only for this one call, the rest of the game keeps its own sprites and functions.
+	auto exchange = [=]
+	{
+		for (auto &&swap : gSwaps)
+		{
+			if (swap.item == item && swap.sprite && swap.index < count)
+				std::swap(sprites[swap.index], swap.sprite);
+		}
+	};
+
+	auto &set = *reinterpret_cast<pfnEngSrc_pfnSPR_Set_t *>(client + 0x1B2618);
+	auto &draw = *reinterpret_cast<pfnEngSrc_pfnSPR_DrawHoles_t *>(client + 0x1B2620);
+
+	orgSetSprite = std::exchange(set, hkSetSprite);
+	orgDrawSprite = std::exchange(draw, hkDrawSprite);
+	exchange();
+
+	const int result = G::Client.pHudRedrawFunc(time, intermission);
+
+	exchange();
+	set = orgSetSprite;
+	draw = orgDrawSprite;
+	return result;
+}

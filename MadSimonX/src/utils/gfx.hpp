@@ -1,6 +1,7 @@
 #pragma once
 
-#include <type_traits>
+#include <initializer_list>
+#include <string>
 
 #include <Windows.h>
 #include <gl/GL.h>
@@ -41,6 +42,7 @@ namespace U::Gfx
 		decltype(&::glTexCoord2f) TexCoord2f;
 		decltype(&::glBindTexture) BindTexture;
 		decltype(&::glTexImage2D) TexImage2D;
+		decltype(&::glPixelStorei) PixelStorei;
 		decltype(&::glTexParameteri) TexParameteri;
 		decltype(&::glTexEnvi) TexEnvi;
 
@@ -77,8 +79,17 @@ namespace U::Gfx
 	extern void Panel(float x, float y, float w, float h);
 	extern void Slot(float x, float y, float w, float h);
 	extern void HintBar(float x, float y, float w, float h);
-	extern void MedkitArt(float x, float y, float height, bool preview);
 	extern void Cursor(float x, float y);
+
+	// A TGA of the game, with its path from the folder "cryoffear". As wide as its
+	// shape wants, nothing is drawn if it does not exist.
+	extern void Picture(const std::string &path, float x, float y, float h);
+	extern float PictureWidth(const std::string &path, float h);
+
+	// Makes fonts in the background, so the first text does not stop the game.
+	extern void PrepareFonts(std::initializer_list<int> sizes);
+	extern bool AreFontsReady();
+	extern void PrepareSmear(const char *text, int size);
 
 	extern float TextWidth(const char *text, int size);
 	extern void Text(float x, float y, const char *text, int size, const Color &c);

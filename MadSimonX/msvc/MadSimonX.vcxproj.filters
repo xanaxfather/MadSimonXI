@@ -13,6 +13,9 @@
     <Filter Include="src\common">
       <UniqueIdentifier>{5907f242-5ffa-4319-9a32-a02989513d2b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\items">
+      <UniqueIdentifier>{89d1f7a1-6dfe-4e1f-9c3f-4b4ab59a24db}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\shared">
       <UniqueIdentifier>{58254f31-9b35-49ba-aa3b-91435b3d730d}</UniqueIdentifier>
     </Filter>
@@ -36,6 +39,60 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\common\entinfo.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\ent_cmds.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\chaos_hud.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\chaos_hooks.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\chaos_settings.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\phantoms.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\toolbox_world.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\toolbox_monsters.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\toolbox_player.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\blend.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\menu_draw.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\menu_rows.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\outfits.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\ui.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\gfx_texture.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\gfx_text.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\items\item_files.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\items\custom_items.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\core\main.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
@@ -117,9 +174,6 @@
     <ClCompile Include="..\src\utils\ent_utils.cpp">
       <Filter>src\utils</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\utils\medkit.cpp">
-      <Filter>src\utils</Filter>
-    </ClCompile>
     <ClCompile Include="..\src\utils\catalog.cpp">
       <Filter>src\utils</Filter>
     </ClCompile>
@@ -167,6 +221,33 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\common\entinfo.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\ent_cmds.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\chaos\chaos_internal.hpp">
+      <Filter>src\chaos</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\menu_internal.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\outfits.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\ui.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\gfx_internal.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\items\item_files.hpp">
+      <Filter>src\items</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\items\custom_items.hpp">
+      <Filter>src\items</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\shared\build_number.h">
       <Filter>src\shared</Filter>
     </ClInclude>
@@ -213,9 +294,6 @@
       <Filter>src\common</Filter>
     </ClInclude>
     <ClInclude Include="..\src\utils\ent_utils.hpp">
-      <Filter>src\utils</Filter>
-    </ClInclude>
-    <ClInclude Include="..\src\utils\medkit.hpp">
       <Filter>src\utils</Filter>
     </ClInclude>
     <ClInclude Include="..\src\utils\catalog.hpp">

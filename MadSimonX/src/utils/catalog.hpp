@@ -9,6 +9,8 @@
 // Everything that can be created, sorted and with readable names. The spawn
 // menu, "ent_create", "ent_dump" and chaos mode use this list.
 //
+namespace Items { struct Item_t; }
+
 namespace U::Catalog
 {
 	enum Kind_t
@@ -43,6 +45,7 @@ namespace U::Catalog
 		const char *model;
 		int flags;
 		std::string help;
+		const Items::Item_t *custom = nullptr; // For the items of this mod
 	};
 
 	struct KindInfo_t
@@ -59,6 +62,11 @@ namespace U::Catalog
 
 	// Null if it could not be created.
 	extern edict_t *Spawn(const Entry_t &entry, const Vector &pos, float yaw);
-	inline constexpr char MedkitId[] = "weapon_medkit";
-	extern bool GiveMedkit(edict_t *player);
+
+	// Puts anything that can be carried into the inventory, also things that are
+	// not on the list. Custom items go by their own name.
+	extern void Give(const char *id);
+
+	// Every frame, for the ones that had to wait.
+	extern void Update(bool is_playing);
 }

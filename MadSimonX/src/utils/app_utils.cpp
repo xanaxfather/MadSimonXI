@@ -13,11 +13,6 @@ bool U::App::HasCommandLineParam(const char *param)
     return strstr(cmd, param) != NULL;
 }
 
-bool U::App::HasDebugParam()
-{
-    return HasCommandLineParam(" -debug");
-}
-
 bool U::App::AppendWindowTag(const char *tag)
 {
     if (!tag)

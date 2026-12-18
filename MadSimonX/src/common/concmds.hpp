@@ -12,9 +12,6 @@ namespace C
 	inline cvar_t *nprintf_time;
 	inline cvar_t *show_info;
 	inline cvar_t *vsync;
-	inline cvar_t *ent_info;
-	inline cvar_t *ent_info_type;
-	inline cvar_t *ent_info_filter;
 	inline cvar_t *noviewpunch;
 
 	inline cvar_t *sv_cheats;

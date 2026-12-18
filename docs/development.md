@@ -17,9 +17,12 @@ Everything is in `MadSimonX/src`:
 | Folder | Contents |
 |---|---|
 | `core` | Start, hooks, addresses of the game, frame rate and vertical sync, max quality |
-| `common` | Menu, console commands, positions, saved settings, viewer, entity tools, event log |
-| `chaos` | Chaos mode. `chaos.cpp` runs it, each `events_*.cpp` holds one or more categories. |
-| `utils` | Drawing, memory, entities and the list for the spawn menu (`catalog.cpp`) |
+| `common` | Menu (`menu*.cpp`), outfit screen, what both share (`ui.cpp`), console commands, positions, saved settings, viewer, entity tools, event log |
+| `items` | [Custom items](custom-items.md): reading their files, and the hooks that make them work |
+| `chaos` | Chaos mode. `chaos.cpp` runs it, each `events_*.cpp` holds one or more categories, `toolbox*.cpp` is what the events may use. |
+| `utils` | Drawing (`gfx*.cpp`), memory, entities and the list for the spawn menu (`catalog.cpp`) |
+
+Files named `*_internal.hpp` are only for the files of the same part.
 
 `MadSimonX/vendor` has the third-party code.
 
@@ -29,14 +32,18 @@ Add an entry to the `events_*.cpp` file that fits. It has an id, a name, a categ
 
 Try it with `smn_chaos_event <id> [variation]`.
 
-## Medkit smoke test
+## Adding a weapon or an item
 
-Install the [assets](installation.md) and load a single-player map with no syringes in your bag.
+That takes a text file and no code, see [Custom items](custom-items.md).
+
+## Testing the Medkit
+
+Install the [assets](installation.md) and load a single-player map with no syringes in your bag. This covers everything that custom items do.
 
 1. Run `ent_create weapon_medkit`. Check the red kit on the ground, then use `ent_undo`.
 2. Run `give weapon_medkit`. Open the bag and check the Medkit name, slot art and inspection picture.
 3. Equip it and check the red case next to the count. Drop it, check the world model and pick it back up. Check for “Picked up a medkit” and the same red case.
-4. Use it with health below the maximum. Check that health increases and the count falls by one.
+4. Use the last one with health below the maximum. Check that health increases, and that the red case stays until the count disappears.
 5. With the stack empty, run `give weapon_syringe` and check the original syringe model, pickup text and icon.
 
 ## Game version

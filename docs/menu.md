@@ -49,8 +49,9 @@ No Insert key, or only with Fn? Choose another one:
 
 - **Enter** creates it where you are looking.
 - **Right** puts a weapon or an item straight into your inventory.
-- **Items → Medkit** uses the syringe's healing rules with its own models, animation, inventory art and HUD icon. Install the [asset files](../assets/cryoffear) with the DLL.
+- **Items → Medkit** heals like a syringe. It needs the [asset files](../assets/cryoffear).
 - Medkits and syringes share one inventory stack. Pick up the Medkit first to see its name, icon and animation. If you already have syringes, use or drop them first.
+- [Your own weapons and items](custom-items.md) are listed here, too.
 - **Undo** removes the last thing you created, then the one before.
 - Every weapon can be used before it is unlocked, including the TMP and the MP5.
 

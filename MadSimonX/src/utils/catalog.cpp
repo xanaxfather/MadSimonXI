@@ -1,10 +1,13 @@
 #include "catalog.hpp"
 
+#include "items/custom_items.hpp"
+
 #include "utils/ent_utils.hpp"
-#include "utils/medkit.hpp"
 
 #include <algorithm>
+#include <deque>
 #include <map>
+#include <string>
 
 using namespace U::Catalog;
 
@@ -96,7 +99,6 @@ static const Row_t c_rows[] =
 	// Items
 
 	{ "weapon_syringe", "Syringe", KIND_ITEM, "Morphine, gives health back." },
-	{ MedkitId, "Medkit", KIND_ITEM, "Syringe healing with a new animation.", 0, Medkit::World, "weapon_syringe" },
 	{ "aom_pills", "Pills", KIND_ITEM, "From the Afraid of Monsters part." },
 	{ "weapon_mobile", "Phone", KIND_ITEM, "The light for one hand." },
 	{ "weapon_flashlight", "Flashlight", KIND_ITEM, "A better light." },
@@ -186,16 +188,22 @@ static std::vector<Entry_t> MakeList()
 	for (auto &&row : c_rows)
 	{
 		const char *classname = row.classname ? row.classname : row.model ? "env_model" : row.id;
-		if (!U::Ent::Exists(classname) || (row.model && !HasFile(row.model)) ||
-			(!strcmp(row.id, MedkitId) && (!HasFile(Medkit::View) || !HasFile(Medkit::Script) ||
-				!HasFile("gfx/vgui/weapons/medkit/640_medkit_slot.tga") ||
-				!HasFile("gfx/vgui/weapons/medkit/640_medkit_check.tga"))))
+		if (!U::Ent::Exists(classname) || (row.model && !HasFile(row.model)))
 			continue;
 
 		std::string help = row.help;
 		if (row.flags & IS_UNUSED)
 			help += " On no map of the game.";
 		list.push_back({ row.id, row.name, row.kind, classname, row.model, row.flags, help });
+	}
+
+	for (auto &&item : Items::All())
+	{
+		if (!U::Ent::Exists(item.base.c_str()))
+			continue;
+
+		const Kind_t kind = item.kind == "item" ? KIND_ITEM : item.kind == "ammo" ? KIND_AMMO : KIND_WEAPON;
+		list.push_back({ item.id, item.name, kind, item.base, item.world_model.c_str(), 0, item.help, &item });
 	}
 
 	// Classes that this list does not know, in case of another version
@@ -266,20 +274,18 @@ static edict_t *SpawnEntry(const Entry_t &entry, const Vector &pos, float yaw, e
 	ent->v.origin = pos + up;
 	ent->v.angles = angles;
 
-	if (entry.id == MedkitId)
+	if (entry.custom)
 	{
 		if (recipient)
 		{
-			// Match GiveNamedItem's direct pickup flags before DispatchSpawn.
+			// The flags of GiveNamedItem, they let the player take it at once.
 			ent->v.origin = recipient->v.origin;
 			ent->v.spawnflags |= SF_NORESPAWN;
 			static_assert(offsetof(edict_t, v.iuser4) == 0x2D4);
 			ent->v.iuser4 = 1;
 		}
 
-		// The native weapon reads these map keys during Spawn and precaches
-		// the two models itself. Keep its class for inventory and healing.
-		if (!Medkit::Configure(ent))
+		if (!Items::Configure(ent, *entry.custom))
 		{
 			G::Server.pfnRemoveEntity(ent);
 			return nullptr;
@@ -315,16 +321,56 @@ edict_t *U::Catalog::Spawn(const Entry_t &entry, const Vector &pos, float yaw)
 	return SpawnEntry(entry, pos, yaw, nullptr);
 }
 
-bool U::Catalog::GiveMedkit(edict_t *player)
+static bool GiveNow(const std::string &id)
 {
-	auto entry = Find(MedkitId);
-	if (!player || !entry)
+	auto entry = U::Catalog::Find(id.c_str());
+	if (!entry || !entry->custom)
+		return U::Ent::Give(id.c_str());
+
+	auto player = U::Ent::Get(1);
+	auto item = player ? SpawnEntry(*entry, player->v.origin, 0.0f, player) : nullptr;
+	if (!item)
 		return false;
 
-	auto kit = SpawnEntry(*entry, player->v.origin, 0.0f, player);
-	if (!kit)
-		return false;
-
-	G::EntityInterface.pfnTouch(kit, player);
+	U::Ent::PickUp(item, player);
 	return true;
+}
+
+//
+// The game takes the place in the inventory of a weapon with its own script for a
+// free one until the next frame. Something else that comes in the same frame would
+// replace it, so the rest of them wait.
+//
+static std::deque<std::string> gWaiting;
+static bool gHasGiven;
+
+static void GiveOrComplain(const std::string &id)
+{
+	gHasGiven = true;
+	if (!GiveNow(id))
+		G::Engine.Con_Printf("Could not give '%s'.\n", id.c_str());
+}
+
+void U::Catalog::Give(const char *id)
+{
+	if (gHasGiven)
+		gWaiting.push_back(id);
+	else
+		GiveOrComplain(id);
+}
+
+void U::Catalog::Update(bool is_playing)
+{
+	if (!is_playing)
+		gWaiting.clear();
+
+	if (gHasGiven || gWaiting.empty())
+	{
+		gHasGiven = false;
+		return;
+	}
+
+	const auto id = gWaiting.front();
+	gWaiting.pop_front();
+	GiveOrComplain(id);
 }

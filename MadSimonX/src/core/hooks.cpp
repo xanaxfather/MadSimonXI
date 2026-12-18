@@ -1,7 +1,5 @@
 #include "hooks.hpp"
 
-#include <memory>
-
 #include "core/global.hpp"
 #include "core/quality.hpp"
 
@@ -10,11 +8,12 @@
 
 #include "chaos/chaos.hpp"
 
+#include "items/custom_items.hpp"
+
 #include "utils/gfx.hpp"
-#include "utils/medkit.hpp"
-#include "utils/rendering.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/app_utils.hpp"
+#include "utils/catalog.hpp"
 #include "utils/nprintf.hpp"
 #include "utils/mem_utils.hpp"
 #include "utils/file_utils.hpp"
@@ -24,9 +23,12 @@
 #include "common/rawinput.hpp"
 
 #include "common/entedit.hpp"
+#include "common/entinfo.hpp"
 #include "common/eventlog.hpp"
 #include "common/menu.hpp"
+#include "common/outfits.hpp"
 #include "common/settings.hpp"
+#include "common/ui.hpp"
 #include "common/viewer.hpp"
 
 extern void ApplyHooks();
@@ -42,12 +44,6 @@ static bool IsInMainMenu()
 {
 	auto level = G::Engine.pfnGetLevelName();
 	return level && !strncmp(level, "maps/c_game_menu", 16);
-}
-
-static bool IsPickableItem(const char *pszName)
-{
-	return (!_strnicmp(pszName, "item_", 5)) || (!_strnicmp(pszName, "weapon_", 7))
-		|| (!_strnicmp(pszName, "ammo_", 5));
 }
 
 // Impl
@@ -138,7 +134,10 @@ static void hkHUD_Frame(double time)
 	UpdateVSync();
 	Settings::Update();
 
-	if (*P::cstate == ca_active && !IsInMainMenu())
+	const bool is_playing = *P::cstate == ca_active && !IsInMainMenu();
+	U::Catalog::Update(is_playing);
+
+	if (is_playing)
 	{
 		CSimon::Instance().Update();
 
@@ -152,82 +151,6 @@ static void hkHUD_Frame(double time)
 	G::Client.pHudFrame(time);
 }
 
-static void DrawEntInfo()
-{
-	if (C::ent_info->value == 0.0f || !*P::sv_edicts)
-		return;
-
-	for (int i = 0; i < *P::sv_numedicts; i++)
-	{
-		auto edict = &(*P::sv_edicts)[i];
-
-		if (C::ent_info_type->value < 255.0f && edict->v.movetype != C::ent_info_type->value)
-			continue;
-
-		auto name = (char *)&(*P::gGlobals)->pStringBase[edict->v.classname];
-
-		char *model;
-
-		if (edict->v.model)
-			model = (char *)&(*P::gGlobals)->pStringBase[edict->v.model];
-		else
-			model = nullptr;
-
-		if (*C::ent_info_filter->string && strncmp(name, C::ent_info_filter->string, strlen(C::ent_info_filter->string)))
-			continue;
-
-		Vector2D screen;
-
-		if (U::Draw::ToScreen(edict->v.origin, &screen.x))
-		{
-			//screen.y -= 300;
-
-			if (IsPickableItem(name))
-				G::Engine.pfnDrawSetTextColor(0.90f, 0.90f, 0.0f);
-			else
-			{
-				//if (!strcmp(name, "statue_puzzle_complete"))
-				//	Engine.pfnDrawSetTextColor(0.9f, 0.1f, 0.1f);
-				//
-
-				if (!strncmp(name, "statue_", 7))
-					G::Engine.pfnDrawSetTextColor(0.9f, 0.1f, 0.1f);
-				else
-					G::Engine.pfnDrawSetTextColor(0.5f, 0.5f, 0.5f);
-			}
-
-			G::Engine.pfnDrawConsoleString(screen.x, screen.y, name);
-
-			char buf[256];
-			sprintf(buf, "movetype: %s (%d)", U::Ent::MoveTypeName(edict->v.movetype), edict->v.movetype);
-
-			screen = screen + Vector2D(0.0f, 20.0f);
-			G::Engine.pfnDrawSetTextColor(0.5f, 0.5f, 0.5f);
-			G::Engine.pfnDrawConsoleString(screen.x, screen.y, buf);
-
-			screen = screen + Vector2D(0.0f, 20.0f);
-
-			if (model)
-			{
-				sprintf(buf, "model: %s", model);
-
-				G::Engine.pfnDrawSetTextColor(0.5f, 0.5f, 0.5f);
-				G::Engine.pfnDrawConsoleString(screen.x, screen.y, buf);
-				screen = screen + Vector2D(0.0f, 20.0f);
-			}
-
-			bool healthable =
-				((edict->v.movetype == MOVETYPE_STEP) || (edict->v.movetype == MOVETYPE_FLY))
-				&& edict->v.max_health != 0.0f;
-
-			if (healthable)
-			{
-				U::Draw::HealthBar(screen.x, screen.y, edict->v.health, edict->v.max_health);
-			}
-		}
-	}
-}
-
 static int hkHUD_Redraw(float Time, int Intermission)
 {
 	const bool is_playing = *P::cstate == ca_active && !IsInMainMenu();
@@ -237,15 +160,16 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Chaos::DrawPost();
 
 	int ret = !is_playing ? G::Client.pHudRedrawFunc(Time, Intermission) :
-		Chaos::HidesHud() ? 1 : Medkit::DrawHud(Time, Intermission);
+		Chaos::HidesHud() ? 1 : Items::DrawHud(Time, Intermission);
 
 	if (!is_playing)
 	{
 		Menu::Close();
+		Outfits::Reset();
 		return ret;
 	}
 
-	DrawEntInfo();
+	EntInfo::Draw();
 
 	if (U::Gfx::IsReady())
 	{
@@ -255,6 +179,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		EventLog::Draw();
 		EntEdit::DrawInspector();
 		Chaos::DrawHud();
+		Outfits::Draw();
 		Menu::Draw();
 
 		U::Gfx::End();
@@ -356,7 +281,8 @@ static void __cdecl hkFireTargets(const char *targetName, CBaseEntity *pActivato
 
 static void hkServerDeactivate()
 {
-	Medkit::ResetHud();
+	Items::ResetHud();
+	Outfits::Reset();
 	CSimon::Instance().Reset();
 
 	EntEdit::Reset();
@@ -389,7 +315,7 @@ static BOOL WINAPI hkGetCursorPos(LPPOINT lpPoint)
 	if (!is_client_lib)
 		return orgGetCursorPos(lpPoint);
 
-	if (P::gameui->IsGameUIActive() || Menu::IsOpen())
+	if (P::gameui->IsGameUIActive() || Ui::IsOpen())
 	{
 		//
 		// The camera must stay still while the mouse is driving our menu.
@@ -434,7 +360,7 @@ static BOOL WINAPI hkGetCursorPos(LPPOINT lpPoint)
 
 static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-	if (Menu::ProcessInput(hwnd, msg, wParam, lParam))
+	if (Outfits::ProcessInput(hwnd, msg, wParam, lParam) || Menu::ProcessInput(hwnd, msg, wParam, lParam))
 		return 0;
 
 	if (msg == WM_KEYDOWN && *P::key_dest != 1 && Chaos::OnKeyDown(wParam))
@@ -471,7 +397,7 @@ static void ProcessBunnyHop(usercmd_t *cmd)
 // The engine reads the buttons of the mouse on its own, past the window messages.
 static void hkIN_MouseEvent(int mstate)
 {
-	G::Client.pIN_MouseEvent(Menu::IsOpen() ? 0 : mstate);
+	G::Client.pIN_MouseEvent(Ui::IsOpen() ? 0 : mstate);
 }
 
 //
@@ -507,8 +433,8 @@ static void hkCL_CreateMove(float frametime, usercmd_t *cmd, bool active)
 
 	G::Client.pCL_CreateMove(frametime, cmd, active);
 
-	// Nothing may be fired, swung or used while the menu has the keys.
-	if (Menu::IsOpen())
+	// Nothing may be fired, swung or used while one of our screens has the keys.
+	if (Ui::IsOpen())
 		cmd->buttons = 0;
 
 	if (active)
@@ -547,7 +473,8 @@ void RestoreHooks()
 	}
 
 	U::Memory::RestoreMemoryBackups();
-	Medkit::Remove();
+	Items::Remove();
+	Outfits::Remove();
 
 	U::Memory::Unsplice(orgCBasePlayer_ViewPunch);
 	U::Memory::Unsplice(orgWriteConfig);
@@ -566,7 +493,8 @@ void ApplyCoreHooks()
 void ApplyHooks()
 {
 	BackupOriginalCode();
-	Medkit::Install();
+	Items::Install();
+	Outfits::Install();
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);

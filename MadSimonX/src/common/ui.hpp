@@ -1,0 +1,54 @@
+#pragma once
+
+#include "core/global.hpp"
+
+#include <string>
+
+//
+// What our screens have in common: a pointer, sounds, and fading in and out.
+//
+namespace Ui
+{
+	// One of our screens has the keyboard and the mouse.
+	extern bool IsOpen();
+
+	// The real cursor is held in the middle of the window by the game, ours is
+	// moved by raw input instead. Measured in the units of U::Gfx.
+	struct Pointer_t
+	{
+		float x = 0.0f, y = 0.0f;
+		bool moved = false, clicked = false; // Since the last picture
+
+		bool IsOver(float x, float y, float w, float h) const;
+	};
+
+	extern Pointer_t Pointer;
+
+	enum Handled_t
+	{
+		NOT_HANDLED, // It is up to the screen
+		PASS_ON,     // Seen, the game needs it as well
+		SWALLOW,
+	};
+
+	// For the window messages of a screen that is open.
+	extern Handled_t ProcessMouse(HWND hwnd, UINT msg, LPARAM lParam);
+
+	// Takes the keyboard from the player, who may be holding some keys.
+	extern void OnOpen();
+
+	class Fade
+	{
+		float _opacity = 0.0f;
+		float _last = 0.0f;
+
+	public:
+		float Update(bool is_open);
+	};
+
+	extern void Run(const std::string &command);
+	extern void PlaySound(const char *name); // The inventory has fitting ones
+
+	// Moves the list so that the row can be seen.
+	extern int ScrollTo(int row, int scroll, int visible);
+}

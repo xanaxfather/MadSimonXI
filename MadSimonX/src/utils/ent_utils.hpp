@@ -60,6 +60,10 @@ namespace U::Ent
 	// Puts a weapon or an item straight into the inventory, even if it has not been
 	// unlocked yet.
 	extern bool Give(const char *name);
+	extern void PickUp(edict_t *item, edict_t *player); // For one that exists already
+
+	// What the player has in the hand, or null.
+	extern CBasePlayerItem *HeldItem();
 
 	// Lets everybody carry the TMP and the MP5. Once, when the game has loaded.
 	extern void OpenDonatorWeapons();

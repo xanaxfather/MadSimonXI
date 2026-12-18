@@ -6,7 +6,7 @@
 
 1. [Build](development.md#building) `CrashRpt.dll`.
 2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. Include `sprites/cof_medkit_icon.spr` for the red case beside the HUD count. The original syringe files stay in place.
+3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the Medkit and replaces none of the game's files.
 4. Start the game. The window title now says **MadSimonX**.
 
 The game loads a file with this name by itself, so nothing else has to be changed.
@@ -15,7 +15,7 @@ For the best picture, also copy the [max quality launcher](max-quality.md) next 
 
 ## Remove
 
-Delete `CrashRpt.dll` from `cl_dlls`. To remove the Medkit, delete `models/weapons/medkit`, `gfx/vgui/weapons/medkit`, `inventoryitems/weapons/weapon_medkit.txt` and `sprites/cof_medkit_icon.spr` under `cryoffear`. Keep the assets if you plan to load saves containing the Medkit.
+Delete `CrashRpt.dll` from `cl_dlls`. To remove the Medkit, delete `madsimon/items/weapon_medkit.txt`, `models/weapons/medkit`, `gfx/vgui/weapons/medkit`, `inventoryitems/weapons/weapon_medkit.txt` and `sprites/cof_medkit_icon.spr` under `cryoffear`. Keep the assets if you plan to load saves containing the Medkit.
 
 These files in `cryoffear` hold your settings and can go, too:
 
@@ -33,4 +33,5 @@ These files in `cryoffear` hold your settings and can go, too:
 | Nothing happens | The game is not the current Steam version, or it runs on another engine. The tool then stays inactive. |
 | "Failed to initalize authentication interface" | The game cannot reach Steam. Start Steam, or restart it if it is already running. |
 | The picture tears | Switch on **Vertical sync** on the View tab. If that changes nothing, the NVIDIA settings force it off: add `cof.exe` there under **Program Settings** and set **Vertical sync** to **On**. |
+| The Medkit is missing | One of its files is. The console says which one when the game starts. |
 | Insert does nothing | Another key may be set. Type `smn_menu` into the console, or see [Other keys](menu.md#other-keys). |

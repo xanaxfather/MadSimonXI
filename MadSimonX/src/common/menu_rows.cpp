@@ -1,0 +1,456 @@
+#include "menu_internal.hpp"
+
+#include <algorithm>
+
+#include "chaos/chaos.hpp"
+
+#include "common/entedit.hpp"
+#include "common/positions.hpp"
+#include "common/ui.hpp"
+
+#include "utils/catalog.hpp"
+#include "utils/ent_utils.hpp"
+
+using namespace Menu;
+
+std::vector<Row_t> Menu::gRows;
+
+static int gMoveStep = 8;
+static int gTurnStep = 15;
+
+static void AddAction(const std::string &label, const std::string &command, const std::string &value, const char *help)
+{
+	gRows.push_back({ label, value, help, [command] { Ui::Run(command); } });
+}
+
+static void AddSwitch(const char *label, bool is_on, std::function<void()> toggle, const char *help)
+{
+	gRows.push_back({ label, is_on ? "On" : "Off", help, toggle, [toggle](int) { toggle(); }, true, is_on });
+}
+
+static void AddToggle(const char *label, const char *cvar, const char *help)
+{
+	const bool is_on = G::Engine.pfnGetCvarFloat(const_cast<char *>(cvar)) > 0.0f;
+
+	AddSwitch(label, is_on, [=] { G::Engine.Cvar_SetValue(const_cast<char *>(cvar), is_on ? 0.0f : 1.0f); }, help);
+}
+
+bool Menu::IsKey(cvar_t *cvar, WPARAM key)
+{
+	return cvar->value > 0.0f && key == static_cast<WPARAM>(cvar->value);
+}
+
+static std::string KeyName(int key)
+{
+	if (key <= 0)
+		return "None";
+
+	LONG code = MapVirtualKeyA(key, MAPVK_VK_TO_VSC) << 16;
+
+	// These share their code with the number pad.
+	if (key == VK_INSERT || key == VK_DELETE || key == VK_HOME || key == VK_END || key == VK_DIVIDE || key == VK_APPS)
+		code |= 1 << 24;
+
+	char name[32] = {};
+	return GetKeyNameTextA(code, name, sizeof(name)) ? name : "Key " + std::to_string(key);
+}
+
+// Letters and digits are for typing, the others are used by the menu or the game.
+bool Menu::CanBind(WPARAM key)
+{
+	if ((key >= '0' && key <= '9') || (key >= 'A' && key <= 'Z'))
+		return false;
+
+	switch (key)
+	{
+	case VK_BACK: case VK_TAB: case VK_RETURN: case VK_ESCAPE: case VK_SPACE:
+	case VK_SHIFT: case VK_CONTROL: case VK_MENU: case VK_LWIN: case VK_RWIN:
+	case VK_UP: case VK_DOWN: case VK_LEFT: case VK_RIGHT: case VK_PRIOR: case VK_NEXT:
+	case VK_OEM_3: // The console
+		return false;
+	}
+
+	return !IsKey(gBinding == gKey ? gInfoKey : gKey, key);
+}
+
+static void AddKey(const char *label, cvar_t *cvar, const char *help)
+{
+	const bool is_binding = gBinding == cvar;
+
+	if (is_binding)
+		help = gWasRefused ? "That key is needed for something else. Press another one, or Esc to cancel." : "Press the key you want. Esc to cancel.";
+
+	gRows.push_back({ label, is_binding ? "Press a key" : KeyName(static_cast<int>(cvar->value)), help,
+		[cvar] { gBinding = gBinding == cvar ? nullptr : cvar; gWasRefused = false; } });
+}
+
+static void AddNumber(const char *label, const char *cvar, float step, float low, float high, const char *help)
+{
+	const float value = G::Engine.pfnGetCvarFloat(const_cast<char *>(cvar));
+	auto adjust = [=](int dir) { G::Engine.Cvar_SetValue(const_cast<char *>(cvar), std::clamp(value + step * dir, low, high)); };
+
+	gRows.push_back({ label, "<  " + std::to_string(static_cast<int>(value)) + "  >", help, [=] { adjust(1); }, adjust });
+}
+
+// Picks one of the steps used by the buttons below it.
+static void AddStep(const char *label, int &step, std::vector<int> choices, const char *help)
+{
+	auto adjust = [&step, choices](int dir)
+		{
+			const int count = static_cast<int>(choices.size());
+			const int i = static_cast<int>(std::find(choices.begin(), choices.end(), step) - choices.begin());
+			step = choices[(i + dir + count) % count];
+		};
+
+	gRows.push_back({ label, "<  " + std::to_string(step) + "  >", help, [=] { adjust(1); }, adjust });
+}
+
+// One row that moves or turns in both directions along an axis.
+static void AddAxis(const char *label, const char *command, int axis, int step, const char *help)
+{
+	auto adjust = [=](int dir)
+		{
+			int v[3] = {};
+			v[axis] = step * dir;
+			Ui::Run(std::string(command) + ' ' + std::to_string(v[0]) + ' ' + std::to_string(v[1]) + ' ' + std::to_string(v[2]));
+		};
+
+	gRows.push_back({ label, "<    >", help, [=] { adjust(1); }, adjust });
+}
+
+// The name has the typed text in it, in any case of letters.
+static bool IsFound(const std::string &name)
+{
+	return std::search(name.begin(), name.end(), gSearch.begin(), gSearch.end(),
+		[](char a, char b) { return tolower(a) == tolower(b); }) != name.end();
+}
+
+static void AddPage(const char *label, int page, const std::string &value, const char *help)
+{
+	gRows.push_back({ label, value, help, [=] { OpenPage(page); }, [=](int dir) { if (dir > 0) OpenPage(page); } });
+}
+
+// One of some fixed values
+struct Choice_t
+{
+	float value;
+	const char *name;
+};
+
+static void AddChoice(const char *label, const char *cvar, std::vector<Choice_t> choices, const char *help)
+{
+	const float value = G::Engine.pfnGetCvarFloat(const_cast<char *>(cvar));
+
+	// The value can be anything in the console, the closest one counts here.
+	int now = 0;
+	for (int i = 1; i < static_cast<int>(choices.size()); i++)
+	{
+		if (fabsf(choices[i].value - value) < fabsf(choices[now].value - value))
+			now = i;
+	}
+
+	auto set = [=](int i) { G::Engine.Cvar_SetValue(const_cast<char *>(cvar), choices[i].value); };
+	const int count = static_cast<int>(choices.size());
+	gRows.push_back({ label, std::string("<  ") + choices[now].name + "  >", help,
+		[=] { set((now + 1) % count); }, [=](int dir) { set(std::clamp(now + dir, 0, count - 1)); } });
+}
+
+// Spawn
+
+static void AddSpawnable(int kind)
+{
+	for (auto &&entry : U::Catalog::All())
+	{
+		if ((kind >= 0 && entry.kind != kind) || !(IsFound(entry.name) || IsFound(entry.id)))
+			continue;
+
+		const std::string create = "ent_create " + entry.id, give = "give " + (entry.custom ? entry.id : entry.classname);
+		const bool can_have = entry.kind == U::Catalog::KIND_WEAPON || entry.kind == U::Catalog::KIND_AMMO || entry.kind == U::Catalog::KIND_ITEM;
+
+		Row_t row{ entry.name, entry.flags & U::Catalog::IS_UNUSED ? "Unused" : "", entry.help, [=] { Ui::Run(create); } };
+		row.custom = entry.custom;
+		if (can_have)
+			row.adjust = [=](int dir) { Ui::Run(dir > 0 ? give : create); };
+		gRows.push_back(std::move(row));
+	}
+}
+
+static void AddSpawnKinds()
+{
+	auto &&all = U::Catalog::All();
+
+	for (int i = 0; i < U::Catalog::KIND_COUNT; i++)
+	{
+		const auto count = std::count_if(all.begin(), all.end(), [=](auto &&e) { return e.kind == i; });
+		AddPage(U::Catalog::Kind(i).name, i, std::to_string(count) + "  >", U::Catalog::Kind(i).help);
+	}
+
+	AddAction("Undo", "ent_undo", "", "Removes the last thing you have created, and then the one before.");
+	AddAction("Undo all", "ent_undo all", "", "Removes everything you have created on this map.");
+	AddAction("Remove what you look at", "ent_remove", "", "Takes a thing or a monster away again.");
+	AddAction("Kill what you look at", "ent_killed", "", "Not all of them can die.");
+	AddAction("Kill all monsters", "ent_killall", "", "Everyone near you who can be hurt.");
+}
+
+// Chaos
+
+static void AddChaosEvents()
+{
+	auto &&entries = Chaos::Entries();
+
+	if (gPage >= 0)
+	{
+		static const char *const c_often[] = { "Rarely", "Normal", "Often" };
+		const int page = gPage, often = Chaos::HowOften(page);
+		auto adjust = [=](int dir) { Chaos::SetHowOften(page, often + dir); };
+		if (gSearch.empty())
+			gRows.push_back({ "How often", std::string("<  ") + c_often[often + 1] + "  >", "Compared to the other kinds of events.", [=] { Chaos::SetHowOften(page, often == 1 ? -1 : often + 1); }, adjust });
+	}
+
+	for (size_t i = 0; i < entries.size(); i++)
+	{
+		auto &&e = entries[i];
+		if ((gPage >= 0 && e.category != gPage) || !IsFound(e.name))
+			continue;
+
+		const bool is_on = e.is_on;
+		const std::string id = e.id;
+		auto toggle = [=] { Chaos::SetEntry(i, !is_on); };
+
+		gRows.push_back({ e.name, is_on ? "On" : "Off", e.help, toggle, [=](int dir) { dir > 0 ? (void)Chaos::Fire(id) : toggle(); }, true, is_on });
+	}
+}
+
+static const std::vector<Choice_t> c_intervals =
+{
+	{ 0.1f, "0.1" }, { 0.2f, "0.2" }, { 0.3f, "0.3" }, { 0.5f, "0.5" }, { 0.75f, "0.75" }, { 1.0f, "1" }, { 1.5f, "1.5" }, { 2.0f, "2" }, { 3.0f, "3" }, { 4.0f, "4" },
+	{ 5.0f, "5" }, { 7.0f, "7" }, { 10.0f, "10" }, { 12.0f, "12" }, { 15.0f, "15" }, { 20.0f, "20" }, { 25.0f, "25" }, { 30.0f, "30" }, { 40.0f, "40" }, { 50.0f, "50" },
+	{ 60.0f, "60" }, { 90.0f, "90" }, { 120.0f, "120" }, { 180.0f, "180" }, { 240.0f, "240" }, { 300.0f, "300" },
+};
+
+// The two settings that matter most, in one row
+static void AddSpeed()
+{
+	struct Speed_t { const char *name; float interval, at_once; };
+	static const Speed_t c_speeds[] = { { "Calm", 60.0f, 2.0f }, { "Normal", 25.0f, 5.0f }, { "Busy", 12.0f, 6.0f }, { "Frantic", 5.0f, 8.0f }, { "Mayhem", 2.0f, 12.0f }, { "Extreme", 0.5f, 20.0f } };
+	constexpr int Count = static_cast<int>(std::size(c_speeds));
+
+	char interval[] = "smn_chaos_interval", at_once[] = "smn_chaos_max";
+	const float now_interval = G::Engine.pfnGetCvarFloat(interval), now_at_once = G::Engine.pfnGetCvarFloat(at_once);
+
+	// Own values are somewhere between two of them.
+	int now = -1, above = 0;
+	for (int i = 0; i < Count; i++)
+	{
+		if (c_speeds[i].interval == now_interval && c_speeds[i].at_once == now_at_once)
+			now = i;
+		if (c_speeds[i].interval > now_interval)
+			above = i;
+	}
+
+	auto adjust = [=](int dir)
+		{
+			const int i = now >= 0 ? now + dir : dir > 0 ? above + 1 : above;
+			const auto &speed = c_speeds[std::clamp(i, 0, Count - 1)];
+			G::Engine.Cvar_SetValue(const_cast<char *>("smn_chaos_interval"), speed.interval);
+			G::Engine.Cvar_SetValue(const_cast<char *>("smn_chaos_max"), speed.at_once);
+		};
+
+	static const char *const c_help[] =
+	{
+		"One event a minute, two at once.", "An event every 25 seconds, five at once.", "An event every 12 seconds, six at once.",
+		"An event every 5 seconds, eight at once.", "An event every 2 seconds, twelve at once.", "Two events a second, twenty at once. Good luck.",
+	};
+	gRows.push_back({ "Speed", std::string("<  ") + (now < 0 ? "Custom" : c_speeds[now].name) + "  >", now < 0 ? "Your own values from the page Timing and overlap." : c_help[now],
+		[=] { adjust(now == Count - 1 ? 1 - Count : 1); }, adjust });
+}
+
+static void AddTiming()
+{
+	AddChoice("Seconds between events", "smn_chaos_interval", c_intervals, "How often something happens.");
+	AddChoice("Randomness", "smn_chaos_jitter", { { 0.0f, "None" }, { 15.0f, "15%" }, { 30.0f, "30%" }, { 50.0f, "50%" }, { 75.0f, "75%" }, { 100.0f, "100%" } }, "How far the time between two events may be off.");
+	AddChoice("Faster over time", "smn_chaos_ramp", { { 0.0f, "No" }, { 1.0f, "Slowly" }, { 2.0f, "Quickly" } }, "Slowly: twice as fast after 10 minutes. Quickly: after 3.");
+	AddNumber("Events each time", "smn_chaos_burst", 1.0f, 1.0f, 5.0f, "So many of them start together.");
+	AddNumber("Events at once", "smn_chaos_max", 1.0f, 1.0f, 24.0f, "The oldest one ends when there are too many.");
+	AddToggle("Mix similar events", "smn_chaos_mix", "On: effects of the same kind are combined. Off: the new one replaces the old one.");
+	AddChoice("Length of events", "smn_chaos_length", { { 0.25f, "25%" }, { 0.5f, "50%" }, { 0.75f, "75%" }, { 1.0f, "100%" }, { 1.5f, "150%" }, { 2.0f, "200%" }, { 3.0f, "300%" }, { 4.0f, "400%" } }, "How long they last.");
+	AddNumber("Monsters from events", "smn_chaos_monsters", 2.0f, 2.0f, 40.0f, "So many at the same time, the oldest one leaves for a new one.");
+	AddToggle("Grace period", "smn_chaos_grace", "Some quiet time when it starts, and a bit on every new map.");
+	AddNumber("Grace period, seconds", "smn_chaos_grace_time", 5.0f, 5.0f, 180.0f, "How long nothing happens after you turn it on.");
+}
+
+static void AddRules()
+{
+	AddToggle("Events can kill you", "smn_chaos_lethal", "Off: an event itself never takes your last health.");
+	AddToggle("Spawned monsters leave", "smn_chaos_leave", "Monsters that came with an event go away after a while.");
+	AddToggle("Flashing lights", "smn_chaos_flashing", "Turn this off if flashing is bad for you.");
+	AddToggle("Sound of a new event", "smn_chaos_sound", "One sound for nice events, others for the rest.");
+	AddToggle("Name of a new event", "smn_chaos_banner", "Shows it in the middle of the screen.");
+	AddToggle("List of active events", "smn_chaos_list", "Shows the timer and what is going on in the corner.");
+}
+
+static void AddChaosSettings()
+{
+	auto act = [](const char *label, void (*action)(), const char *help) { gRows.push_back({ label, "", help, action }); };
+
+	AddToggle("Chaos mode", "smn_chaos", "Random things happen until you turn it off.");
+	AddSpeed();
+	act("Random event now", Chaos::FireRandom, "Does not wait for the timer. Works with chaos mode off, too.");
+	act("Stop all events", Chaos::StopAll, "Everything goes back to normal.");
+	AddPage("Timing and overlap", PAGE_TIMING, ">", "How often, how many at once, how long, and the grace period.");
+	AddPage("Rules and display", PAGE_RULES, ">", "What events may do, and what you see and hear of them.");
+
+	// What may happen
+
+	auto &&entries = Chaos::Entries();
+	auto &&categories = Chaos::Categories();
+
+	for (int i = -1; i < static_cast<int>(categories.size()); i++)
+	{
+		auto belongs = [=](const Chaos::Entry_t &e) { return i < 0 || e.category == i; };
+		const auto total = std::count_if(entries.begin(), entries.end(), belongs);
+		const auto on = std::count_if(entries.begin(), entries.end(), [=](auto &&e) { return belongs(e) && e.is_on; });
+
+		const std::string value = "<  " + std::to_string(on) + " of " + std::to_string(total) + "  >";
+		auto set = [=](int dir) { Chaos::SetCategory(i, dir > 0); };
+
+		if (i < 0)
+			gRows.push_back({ "All events", value, "Left turns all of them off, right turns all of them on.", [=] { set(on == total ? -1 : 1); }, set });
+		else
+			gRows.push_back({ categories[i].name, value, categories[i].help, [=] { OpenPage(i); }, set });
+	}
+}
+
+// Enter on these rows opens a page, left and right do something else.
+bool Menu::HasPages() { return gTab == TAB_SPAWN || gTab == TAB_CHAOS; }
+
+std::string Menu::PageName()
+{
+	if (gPage < 0)
+		return c_tabNames[gTab];
+	if (gTab == TAB_SPAWN)
+		return U::Catalog::Kind(gPage).name;
+	return gPage == PAGE_TIMING ? "Timing and overlap" : gPage == PAGE_RULES ? "Rules and display" : Chaos::Categories()[gPage].name;
+}
+
+void Menu::BuildRows()
+{
+	gRows.clear();
+
+	auto me = U::Ent::Get(1);
+
+	switch (gTab)
+	{
+	case TAB_PLAYER:
+	{
+		const int flags = me ? me->v.flags : 0;
+
+		AddSwitch("God mode", flags & FL_GODMODE, [] { Ui::Run("god"); }, "Nothing can hurt you.");
+		AddSwitch("Noclip", me && me->v.movetype == MOVETYPE_NOCLIP, [] { Ui::Run("noclip"); }, "Fly through walls.");
+		AddSwitch("No target", flags & FL_NOTARGET, [] { Ui::Run("notarget"); }, "Monsters do not notice you.");
+
+		AddToggle("Infinite health", "smn_infinite_health", "Your health never goes down.");
+		AddToggle("Infinite stamina", "smn_infinite_stamina", "Run and dodge without getting tired.");
+		AddToggle("Infinite ammo", "smn_infinite_ammo", "Weapons never run dry.");
+		AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping without losing speed.");
+		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
+		AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
+		AddKey("Menu key", gKey, "Opens and closes this menu.");
+		break;
+	}
+
+	case TAB_VIEW:
+		AddToggle("Triggers", "smn_show_triggers", "Shows the invisible areas that start events.");
+		AddToggle("Hitboxes", "smn_show_hitboxes", "Shows where monsters can be hit.");
+		AddToggle("See through walls", "smn_show_xray", "Draws triggers and hitboxes behind walls too.");
+		AddNumber("Draw distance", "smn_show_distance", 250.0f, 250.0f, 8000.0f, "How far away triggers and hitboxes are drawn.");
+		AddToggle("Event log", "smn_eventlog", "Lists what happens on the map. Hidden while this menu is open.");
+		AddAction("Clear event log", "smn_eventlog_clear", "", "Removes every line from the log.");
+		AddToggle("Vertical sync", "smn_vsync", "Stops the picture from tearing. Off reacts a little faster.");
+		AddToggle("Entity names", "ent_info", "Shows a name on everything in the map.");
+		AddToggle("Info text", "smn_showinfo", "The text on the right: health, speed, weapon and map.");
+		AddKey("Info text key", gInfoKey, "Hides and shows the text on the right, without this menu.");
+		break;
+
+	case TAB_ENTITY:
+	{
+		auto selected = EntEdit::GetSelected();
+		auto target = EntEdit::GetTarget();
+
+		AddAction(selected ? "Change selection" : "Select", "ent_select",
+			selected ? U::Ent::Str(selected->v.classname) : "None", "Selects what you are looking at.");
+
+		AddToggle("Inspector", "smn_inspect", "Shows details about the entity.");
+		AddAction(EntEdit::IsGrabbing() ? "Release" : "Grab and carry", "ent_grab", "", "Carries it in front of you until you release it.");
+		AddAction("Bring to crosshair", "ent_here", "", "Puts the selected entity where you are looking.");
+		AddSwitch("Freeze", target && EntEdit::IsFrozen(target), [] { Ui::Run("ent_freeze"); }, "Stops it from moving and thinking.");
+		AddAction("Unfreeze all", "ent_unfreeze_all", "", "Use this before saving your game.");
+
+		AddStep("Move step", gMoveStep, { 1, 8, 32, 128 }, "How far each press moves it.");
+		AddAxis("Move X", "ent_move", 0, gMoveStep, "Moves it along the X axis.");
+		AddAxis("Move Y", "ent_move", 1, gMoveStep, "Moves it along the Y axis.");
+		AddAxis("Move Z", "ent_move", 2, gMoveStep, "Moves it up or down.");
+
+		AddStep("Turn step", gTurnStep, { 1, 15, 45, 90 }, "How far each press turns it, in degrees.");
+		AddAxis("Turn", "ent_rotate", 1, gTurnStep, "Turns it left or right. Freeze monsters first.");
+		AddAxis("Tilt", "ent_rotate", 0, gTurnStep, "Tilts it forward or back.");
+		AddAxis("Roll", "ent_rotate", 2, gTurnStep, "Rolls it sideways.");
+		break;
+	}
+
+	case TAB_SPAWN:
+		if (gPage < 0 && gSearch.empty())
+			AddSpawnKinds();
+		else
+			AddSpawnable(gPage);
+		break;
+
+	case TAB_POSITIONS:
+		for (int i = 1; i <= Positions::MaxSlots; i++)
+		{
+			const std::string slot = std::to_string(i);
+			const std::string save = "smn_savepos " + slot, load = "smn_loadpos " + slot;
+
+			if (Positions::IsUsed(i))
+			{
+				gRows.push_back({ "Position " + slot, "Save  <   >  Load", "Left saves over it, right takes you back to it.",
+					[=] { Ui::Run(load); }, [=](int dir) { Ui::Run(dir > 0 ? load : save); } });
+			}
+			else
+				AddAction("Position " + slot, save, "Empty", "Saves where you are standing.");
+		}
+		break;
+
+	case TAB_CHAOS:
+		if (gPage < 0 && gSearch.empty())
+			AddChaosSettings();
+		else if (gPage == PAGE_TIMING)
+			AddTiming();
+		else if (gPage == PAGE_RULES)
+			AddRules();
+		else
+			AddChaosEvents();
+		break;
+	}
+}
+
+static DWORD gBuiltAt;
+static bool gIsStale = true;
+
+void Menu::Invalidate()
+{
+	gIsStale = true;
+}
+
+void Menu::RefreshRows()
+{
+	constexpr DWORD Interval = 50;
+
+	const DWORD now = GetTickCount();
+	if (!gIsStale && now - gBuiltAt < Interval)
+		return;
+
+	gIsStale = false;
+	gBuiltAt = now;
+	BuildRows();
+}

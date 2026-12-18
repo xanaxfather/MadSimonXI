@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "common/menu.hpp"
+#include "common/ui.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
@@ -225,7 +225,7 @@ void EventLog::Reset()
 void EventLog::Draw()
 {
 	// They share the left side of the screen.
-	if (!IsEnabled() || Menu::IsOpen())
+	if (!IsEnabled() || Ui::IsOpen())
 		return;
 
 	const float now = G::Engine.GetClientTime();

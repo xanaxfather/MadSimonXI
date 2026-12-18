@@ -1,0 +1,154 @@
+#include "chaos_internal.hpp"
+
+#include <algorithm>
+
+using namespace Chaos;
+
+// Hooks
+
+void Chaos::OnCalcRefdef(ref_params_t *params)
+{
+	gViewEntity = params->viewentity;
+	gCamera = Vector(params->vieworg[0], params->vieworg[1], params->vieworg[2]);
+
+	Fx::Before3D();
+
+	if (!gIsPlaying)
+		return;
+
+	const Frame_t &f = gFrame;
+
+	if (f.thirdperson)
+	{
+		Vector angles(params->cl_viewangles[0] * 0.6f + f.tilt, params->cl_viewangles[1] + f.orbit, 0.0f);
+		Vector forward;
+		G::Engine.pfnAngleVectors(angles, forward, nullptr, nullptr);
+
+		const Vector eyes(params->vieworg[0], params->vieworg[1], params->vieworg[2]);
+		const Vector end = Trace(eyes, eyes - forward * f.distance) + forward * 6.0f;
+
+		for (int i = 0; i < 3; i++)
+		{
+			params->vieworg[i] = end[i];
+			params->viewangles[i] = angles[i];
+		}
+	}
+
+	params->viewangles[0] += f.pitch;
+	params->viewangles[1] += f.yaw;
+	params->viewangles[2] += f.roll;
+
+	// The hands with the gun
+	if (f.gun_down != 0.0f || f.gun_roll != 0.0f)
+	{
+		if (auto hands = G::Engine.GetViewModel())
+		{
+			hands->origin.z -= f.gun_down;
+			hands->angles.z += f.gun_roll;
+			hands->curstate.origin = hands->latched.prevorigin = hands->origin;
+			hands->curstate.angles = hands->latched.prevangles = hands->angles;
+		}
+	}
+
+	Vector shift = f.shift;
+	shift.z += f.height;
+
+	if (shift.Length() > 0.1f)
+	{
+		// Never through a wall.
+		const Vector from(params->vieworg[0], params->vieworg[1], params->vieworg[2]);
+		const Vector dir = shift.Normalize();
+		const Vector to = f.through_walls ? from + shift : Trace(from, from + shift + dir * 4.0f) - dir * 4.0f;
+
+		for (int i = 0; i < 3; i++)
+			params->vieworg[i] = to[i];
+	}
+}
+
+bool Chaos::OnUpdateClientData(client_data_t *data)
+{
+	if (!gIsPlaying || gFrame.fov <= 0.0f)
+		return false;
+
+	data->fov = gFrame.fov;
+	return true;
+}
+
+bool Chaos::HidesHud()
+{
+	return gIsPlaying && gFrame.hide_hud;
+}
+
+bool Chaos::IsThirdPerson()
+{
+	return gIsPlaying && gFrame.thirdperson;
+}
+
+static Vector gAnglesBefore;
+
+void Chaos::BeforeCreateMove()
+{
+	G::Engine.GetViewAngles(gAnglesBefore);
+}
+
+void Chaos::AfterCreateMove(float frametime, usercmd_t *cmd)
+{
+	if (!gIsPlaying)
+		return;
+
+	const Frame_t &f = gFrame;
+
+	// Aiming
+
+	if (f.yaw_scale != 1.0f || f.pitch_scale != 1.0f || f.add_yaw != 0.0f || f.add_pitch != 0.0f)
+	{
+		Vector angles;
+		G::Engine.GetViewAngles(angles);
+
+		const float pitch = angles.x - gAnglesBefore.x;
+		const float yaw = remainderf(angles.y - gAnglesBefore.y, 360.0f);
+
+		angles.x = std::clamp(gAnglesBefore.x + pitch * f.pitch_scale + f.add_pitch, -88.0f, 88.0f);
+		angles.y = gAnglesBefore.y + yaw * f.yaw_scale + f.add_yaw;
+
+		G::Engine.SetViewAngles(angles);
+		cmd->viewangles = angles;
+	}
+
+	// Movement
+
+	float forward = cmd->forwardmove, side = cmd->sidemove;
+
+	if (f.swap_move)
+		std::swap(forward, side);
+
+	forward *= f.forward_scale;
+	side *= f.side_scale;
+
+	if (f.force_move)
+		forward = side = 0.0f;
+
+	cmd->forwardmove = std::clamp(forward + f.add_forward, -900.0f, 900.0f);
+	cmd->sidemove = std::clamp(side + f.add_side, -900.0f, 900.0f);
+
+	cmd->buttons |= f.press;
+	cmd->buttons &= ~f.release;
+}
+
+void Chaos::DrawWorld()
+{
+	if (gIsPlaying)
+		DrawWeather();
+	Fx::After3D();
+}
+
+void Chaos::DrawPost()
+{
+	if (!gIsPlaying)
+	{
+		gFrame = {};
+		ForgetLights();
+	}
+
+	Fx::Draw();
+}

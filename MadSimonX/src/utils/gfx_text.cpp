@@ -1,0 +1,369 @@
+#include "gfx_internal.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <future>
+#include <map>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+using namespace U::Gfx;
+
+// Fonts
+
+constexpr int FirstChar = 32;
+constexpr int CharCount = 256 - FirstChar;
+constexpr int AtlasColumns = 16;
+
+struct Font_t
+{
+	HFONT handle;
+	int cell_w, cell_h;
+	int baseline;
+	ABC widths[CharCount];
+
+	// All letters, one byte per pixel. Only Text needs them, and they are big.
+	std::vector<BYTE> pixels;
+	int atlas_w, atlas_h;
+	Texture_t atlas;
+};
+
+// Draws text with GDI and gives back its coverage, one byte per pixel.
+class Canvas
+{
+	HDC _dc = CreateCompatibleDC(nullptr);
+	HBITMAP _bitmap;
+	BYTE *_bits = nullptr;
+
+public:
+	const int w, h;
+
+	Canvas(int w, int h, HFONT font) : w(w), h(h)
+	{
+		BITMAPINFO info{};
+		info.bmiHeader = { sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB };
+
+		_bitmap = CreateDIBSection(_dc, &info, DIB_RGB_COLORS, reinterpret_cast<void **>(&_bits), nullptr, 0);
+
+		SelectObject(_dc, _bitmap);
+		SelectObject(_dc, font);
+		SetTextColor(_dc, RGB(255, 255, 255));
+		SetBkMode(_dc, TRANSPARENT);
+		SetTextAlign(_dc, TA_LEFT | TA_BASELINE);
+	}
+
+	~Canvas()
+	{
+		DeleteDC(_dc);
+		DeleteObject(_bitmap);
+	}
+
+	void Write(int x, int y, const char *text, int length) { TextOutA(_dc, x, y, text, length); }
+
+	void Clear()
+	{
+		GdiFlush();
+		if (_bits)
+			memset(_bits, 0, w * h * 4);
+	}
+
+	// Nothing is there if the game has run out of memory.
+	BYTE Get(int x, int y) const { return _bits ? _bits[(y * w + x) * 4 + 1] : 0; }
+	HDC GetDC() const { return _dc; }
+};
+
+static std::unique_ptr<Font_t> MakeFont(int size, float scale)
+{
+	auto font = std::make_unique<Font_t>();
+
+	const int px = static_cast<int>(roundf(size * scale));
+
+	font->handle = CreateFontA(-px, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_TT_PRECIS,
+		CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, "Arial");
+
+	font->baseline = static_cast<int>(roundf(px * 0.905f));
+	font->cell_w = px * 3 / 2 + 2;
+	font->cell_h = px * 5 / 4 + 2;
+	font->atlas_w = font->cell_w * AtlasColumns;
+	font->atlas_h = font->cell_h * ((CharCount + AtlasColumns - 1) / AtlasColumns);
+
+	const HDC dc = CreateCompatibleDC(nullptr);
+	const auto before = SelectObject(dc, font->handle);
+	GetCharABCWidthsA(dc, FirstChar, 255, font->widths);
+	SelectObject(dc, before);
+	DeleteDC(dc);
+
+	return font;
+}
+
+//
+// This takes about 25 milliseconds, and a menu needs many sizes at once. It can
+// run on any thread, as it does not touch OpenGL.
+//
+static void DrawLetters(Font_t &font)
+{
+	// One row at a time, a bitmap for all of them may not fit into the memory.
+	Canvas canvas(font.atlas_w, font.cell_h, font.handle);
+	font.pixels.resize(font.atlas_w * font.atlas_h);
+
+	for (int first = 0; first < CharCount; first += AtlasColumns)
+	{
+		canvas.Clear();
+
+		for (int i = first; i < min(first + AtlasColumns, CharCount); i++)
+		{
+			const char c = static_cast<char>(FirstChar + i);
+
+			// Some letters start to the left of their origin.
+			canvas.Write(font.cell_w * (i - first) + 1 - min(font.widths[i].abcA, 0), font.baseline, &c, 1);
+		}
+
+		GdiFlush();
+
+		BYTE *out = &font.pixels[first / AtlasColumns * font.cell_h * font.atlas_w];
+		for (int y = 0; y < canvas.h; y++)
+			for (int x = 0; x < canvas.w; x++)
+				*out++ = canvas.Get(x, y);
+	}
+}
+
+static std::map<int, std::unique_ptr<Font_t>> gFonts;
+static std::map<int, std::future<std::unique_ptr<Font_t>>> gComing;
+
+void U::Gfx::PrepareFonts(std::initializer_list<int> sizes)
+{
+	std::vector<std::pair<int, std::promise<std::unique_ptr<Font_t>>>> work;
+
+	for (int size : sizes)
+	{
+		if (gFonts.count(size) || gComing.count(size))
+			continue;
+
+		work.emplace_back(size, std::promise<std::unique_ptr<Font_t>>());
+		gComing[size] = work.back().second.get_future();
+	}
+
+	if (work.empty())
+		return;
+
+	// Nobody waits for the thread itself, so leaving the game cannot get stuck on it.
+	std::thread([work = std::move(work), scale = Scale()]() mutable
+		{
+			for (auto &&[size, promise] : work)
+			{
+				auto font = MakeFont(size, scale);
+				DrawLetters(*font);
+				promise.set_value(std::move(font));
+			}
+		}).detach();
+}
+
+bool U::Gfx::AreFontsReady()
+{
+	return std::all_of(gComing.begin(), gComing.end(),
+		[](auto &&coming) { return coming.second.wait_for(std::chrono::seconds(0)) == std::future_status::ready; });
+}
+
+static Font_t &GetFont(int size)
+{
+	auto &&font = gFonts[size];
+	if (font)
+		return *font;
+
+	if (auto coming = gComing.extract(size))
+		font = coming.mapped().get();
+	else
+		font = MakeFont(size, Scale());
+
+	return *font;
+}
+
+// Big letters that grow and shrink would need a new font for every picture, so
+// they are scaled down from one of these.
+static int DrawnSize(int size)
+{
+	for (int big : { 64, 100, 150 })
+	{
+		if (size > 48 && size <= big)
+			return big;
+	}
+
+	return size > 150 ? 200 : size;
+}
+
+static void UploadAtlas(Font_t &font)
+{
+	if (font.pixels.empty())
+		DrawLetters(font);
+
+	Upload(font.atlas, font.atlas_w, font.atlas_h, font.pixels.data(), GL_ALPHA);
+	std::vector<BYTE>().swap(font.pixels);
+}
+
+static int GetCharIndex(char c)
+{
+	const int code = static_cast<BYTE>(c);
+	return (code >= FirstChar ? code : '?') - FirstChar;
+}
+
+static int GetPixelWidth(const Font_t &font, const char *text)
+{
+	int width = 0;
+	for (; *text; text++)
+	{
+		auto &&abc = font.widths[GetCharIndex(*text)];
+		width += abc.abcA + static_cast<int>(abc.abcB) + abc.abcC;
+	}
+
+	return width;
+}
+
+static void DrawGlyphs(Font_t &font, float x, float y, const char *text, float scale)
+{
+	if (!font.atlas.id)
+		UploadAtlas(font);
+
+	const float tw = static_cast<float>(font.atlas.w), th = static_cast<float>(font.atlas.h);
+	const float w = font.cell_w * scale, h = font.cell_h * scale;
+	const float cell_u = font.cell_w / tw, cell_v = font.cell_h / th;
+
+	gl.Enable(GL_TEXTURE_2D);
+	gl.BindTexture(GL_TEXTURE_2D, font.atlas.id);
+	gl.Begin(GL_QUADS);
+
+	for (; *text; text++)
+	{
+		const int i = GetCharIndex(*text);
+		auto &&abc = font.widths[i];
+
+		const float left = x + (min(abc.abcA, 0) - 1) * scale;
+		const float u = cell_u * (i % AtlasColumns), v = cell_v * (i / AtlasColumns);
+
+		gl.TexCoord2f(u, v); gl.Vertex2f(left, y);
+		gl.TexCoord2f(u + cell_u, v); gl.Vertex2f(left + w, y);
+		gl.TexCoord2f(u + cell_u, v + cell_v); gl.Vertex2f(left + w, y + h);
+		gl.TexCoord2f(u, v + cell_v); gl.Vertex2f(left, y + h);
+
+		x += (abc.abcA + static_cast<int>(abc.abcB) + abc.abcC) * scale;
+	}
+
+	gl.End();
+	gl.Disable(GL_TEXTURE_2D);
+}
+
+// Smeared text
+
+struct Smear_t
+{
+	std::string text;
+	int size = 0;
+	int pad = 0;
+	Texture_t tex;
+};
+
+static void BlurRows(std::vector<float> &data, int w, int h, int radius)
+{
+	std::vector<float> row(w);
+
+	for (int y = 0; y < h; y++)
+	{
+		float *line = &data[y * w];
+		std::copy(line, line + w, row.begin());
+
+		float sum = 0.0f;
+		for (int x = -radius; x < w; x++)
+		{
+			if (x + radius < w) sum += row[x + radius];
+			if (x - radius - 1 >= 0) sum -= row[x - radius - 1];
+			if (x >= 0) line[x] = sum / (2 * radius + 1);
+		}
+	}
+}
+
+static const Smear_t &GetSmear(const char *text, int size)
+{
+	// Only headings and the highlighted row are smeared, so few are needed at once.
+	static Smear_t s_cache[48];
+	static int s_oldest = 0;
+
+	for (auto &&smear : s_cache)
+	{
+		if (smear.size == size && smear.text == text)
+			return smear;
+	}
+
+	auto &&smear = s_cache[s_oldest];
+	s_oldest = (s_oldest + 1) % ARRAYSIZE(s_cache);
+
+	auto &&font = GetFont(size);
+	const int radius = static_cast<int>(roundf(size * Scale() * 0.55f));
+
+	smear.text = text;
+	smear.size = size;
+	smear.pad = radius * 2 + 2;
+
+	Canvas canvas(GetPixelWidth(font, text) + smear.pad * 2, font.cell_h, font.handle);
+	canvas.Write(smear.pad, font.baseline, text, static_cast<int>(smear.text.size()));
+
+	std::vector<float> sharp(canvas.w * canvas.h);
+	for (int y = 0; y < canvas.h; y++)
+		for (int x = 0; x < canvas.w; x++)
+			sharp[y * canvas.w + x] = canvas.Get(x, y) / 255.0f;
+
+	std::vector<float> blur = sharp;
+	BlurRows(blur, canvas.w, canvas.h, radius);
+	BlurRows(blur, canvas.w, canvas.h, radius);
+
+	// Small letters would drown in a strong one.
+	const float strength = size >= 20 ? 1.15f : 0.6f;
+
+	std::vector<BYTE> rgba(sharp.size() * 4);
+	for (size_t i = 0; i < sharp.size(); i++)
+	{
+		const float rest = 1.0f - sharp[i];
+		const BYTE light = static_cast<BYTE>((sharp[i] + rest * 0.8f) * 255.0f);
+
+		rgba[i * 4 + 0] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = light;
+		rgba[i * 4 + 3] = static_cast<BYTE>((sharp[i] + rest * min(0.85f, blur[i] * strength)) * 255.0f);
+	}
+
+	Upload(smear.tex, canvas.w, canvas.h, rgba.data());
+	return smear;
+}
+
+void U::Gfx::PrepareSmear(const char *text, int size)
+{
+	GetSmear(text, DrawnSize(size));
+}
+
+float U::Gfx::TextWidth(const char *text, int size)
+{
+	const int drawn = DrawnSize(size);
+	return GetPixelWidth(GetFont(drawn), text) * size / (drawn * Scale());
+}
+
+void U::Gfx::Text(float x, float y, const char *text, int size, const Color &c)
+{
+	// All letters of a bigger font would take tens of megabytes.
+	const int drawn = min(DrawnSize(size), 64);
+	const float scale = static_cast<float>(size) / drawn;
+	auto &&font = GetFont(drawn);
+
+	SetColor(Black, 0.8f);
+	DrawGlyphs(font, ToPixels(x) + 1.0f, ToPixels(y) + 1.0f, text, scale);
+
+	SetColor(c, 1.0f);
+	DrawGlyphs(font, ToPixels(x), ToPixels(y), text, scale);
+}
+
+void U::Gfx::SmearText(float x, float y, const char *text, int size, const Color &c)
+{
+	const int drawn = DrawnSize(size);
+	const float scale = static_cast<float>(size) / drawn;
+	auto &&smear = GetSmear(text, drawn);
+
+	SetColor(c, 1.0f);
+	DrawTexture(smear.tex, ToPixels(x) - smear.pad * scale, ToPixels(y), smear.tex.w * scale, smear.tex.h * scale);
+}

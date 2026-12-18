@@ -1,0 +1,18 @@
+// The medkit: heals like a syringe, with its own models, pictures and texts.
+// How these files work: docs/custom-items.md
+
+name         "Medkit"
+kind         item
+help         "Syringe healing with a new animation."
+
+base         weapon_syringe
+view_model   models/weapons/medkit/v_medkit.mdl
+world_model  models/weapons/medkit/w_medkit.mdl
+script       inventoryitems/weapons/weapon_medkit.txt
+
+hud_icon     cof_syringe_icon  sprites/cof_medkit_icon.spr  -8
+
+text  "Picked up a syringe"  "Picked up a medkit"
+text  "Looks like morphine. This is strong stuff, so I'd better be careful with it."  "A medkit. I can use this to patch myself up."
+text  "I can't carry any more syringes."  "I can't carry any more medkits."
+text  "I can't carry any more syringes"   "I can't carry any more medkits"

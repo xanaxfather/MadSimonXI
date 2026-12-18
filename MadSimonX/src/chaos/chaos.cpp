@@ -1,206 +1,18 @@
-#include "events.hpp"
+#include "chaos_internal.hpp"
 
 #include <algorithm>
 #include <deque>
 #include <format>
-#include <fstream>
 #include <map>
 #include <memory>
-#include <set>
-#include <sstream>
 #include <utility>
 
 #include "common/eventlog.hpp"
-#include "common/menu.hpp"
-#include "common/simon.h"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
 
 using namespace Chaos;
-
-namespace Chaos
-{
-	// toolbox.cpp
-	void BeginFrame();
-	void EndFrame();
-	void ForgetHeld();
-	void CountShots();
-	void UpdateSpawned();
-	void ForgetSpawned();
-	void PrecacheSpawnable();
-	std::string HeldNames();
-
-	// events_move.cpp
-	void RememberPosition();
-}
-
-// Settings
-
-static cvar_t *gEnabled;
-static cvar_t *gGrace;
-static cvar_t *gGraceTime;
-static cvar_t *gInterval;
-static cvar_t *gLength;
-static cvar_t *gMaxActive;
-static cvar_t *gJitter;
-static cvar_t *gBurst;
-static cvar_t *gRamp;
-static cvar_t *gMix;
-static cvar_t *gFlashing;
-static cvar_t *gCue;
-static cvar_t *gBanner;
-static cvar_t *gList;
-cvar_t *gChaosLethal;
-cvar_t *gChaosLeave;
-cvar_t *gChaosMonsters;
-
-static std::set<std::string> gDisabled; // Events that were turned off
-
-// Saved between the games. Chaos itself always starts turned off.
-static const std::vector<cvar_t **> c_saved = { &gGrace, &gGraceTime, &gInterval, &gLength, &gMaxActive, &gJitter, &gBurst, &gRamp, &gMix,
-	&gFlashing, &gCue, &gBanner, &gList, &gChaosLethal, &gChaosLeave, &gChaosMonsters };
-
-// How often the events of a category are picked.
-constexpr int MaxCategories = 16;
-static int gOften[MaxCategories]; // -1 is rarely, 1 is often
-
-static std::string SettingsPath()
-{
-	return std::string(G::Engine.pfnGetGameDirectory()) + "\\madsimon_chaos.txt";
-}
-
-static std::string DescribeSettings()
-{
-	std::ostringstream out;
-
-	for (auto var : c_saved)
-		out << (*var)->name << ' ' << (*var)->value << '\n';
-	for (auto &&id : gDisabled)
-		out << "off " << id << '\n';
-	for (int i = 0; i < MaxCategories; i++)
-	{
-		if (gOften[i])
-			out << "often_" << i << ' ' << gOften[i] << '\n';
-	}
-
-	return out.str();
-}
-
-static std::string gSavedSettings;
-
-static void LoadSettings()
-{
-	std::ifstream file(SettingsPath());
-	std::string key, value;
-
-	while (file >> key >> value)
-	{
-		if (key == "off")
-			gDisabled.insert(value);
-		if (key.starts_with("often_"))
-			gOften[std::clamp(atoi(key.c_str() + 6), 0, MaxCategories - 1)] = std::clamp(atoi(value.c_str()), -1, 1);
-
-		for (auto var : c_saved)
-		{
-			if (key == (*var)->name)
-				G::Engine.Cvar_SetValue((*var)->name, static_cast<float>(atof(value.c_str())));
-		}
-	}
-
-	gSavedSettings = DescribeSettings();
-}
-
-static void SaveSettings()
-{
-	const std::string now = DescribeSettings();
-	if (now == gSavedSettings)
-		return;
-
-	gSavedSettings = now;
-	std::ofstream(SettingsPath()) << now;
-}
-
-// Events
-
-std::vector<Event_t> &Chaos::Events()
-{
-	static std::vector<Event_t> s_events;
-	return s_events;
-}
-
-const std::vector<Category_t> &Chaos::Categories()
-{
-	static const std::vector<Category_t> c_categories =
-	{
-		{ "Screen effects", "Changes the picture: mirrors, old film, drawings and more." },
-		{ "Camera", "Turns, moves and zooms the camera." },
-		{ "Lighting", "Blackouts, colors, fog, disco lights and storms." },
-		{ "Movement and time", "Controls, gravity, speed and the flow of time." },
-		{ "Monsters", "Ambushes, and strange things that happen to monsters." },
-		{ "Weapons", "Odd bullets, recoil and ammo." },
-		{ "Health", "Helps or hurts you." },
-		{ "World", "Earthquakes, explosions and weather." },
-		{ "Visitors and things", "Objects, strangers and crowds that should not be here." },
-		{ "Scares and tricks", "Visions, messages and bad jokes." },
-		{ "Sounds", "Noises from nowhere, and sounds that went wrong." },
-		{ "Broken game", "Looks like something broke for good. All of it comes back." },
-		{ "Chaos itself", "Votes, double events and a faster timer." },
-	};
-
-	return c_categories;
-}
-
-const std::vector<Entry_t> &Chaos::Entries()
-{
-	static std::vector<Entry_t> s_entries;
-
-	if (s_entries.empty())
-	{
-		for (auto &&e : Events())
-		{
-			std::string help;
-			for (auto name : e.variants)
-				help += (help.empty() ? "" : ", ") + std::string(name);
-
-			s_entries.push_back({ e.id, e.name, e.category, true, help.empty() ? "Always the same." : help + "." });
-		}
-	}
-
-	for (auto &&entry : s_entries)
-		entry.is_on = !gDisabled.contains(entry.id);
-
-	return s_entries;
-}
-
-void Chaos::SetEntry(size_t index, bool is_on)
-{
-	const std::string id = Events()[index].id;
-
-	if (is_on)
-		gDisabled.erase(id);
-	else
-		gDisabled.insert(id);
-}
-
-void Chaos::SetCategory(int category, bool is_on)
-{
-	for (size_t i = 0; i < Events().size(); i++)
-	{
-		if (category < 0 || Events()[i].category == category)
-			SetEntry(i, is_on);
-	}
-}
-
-int Chaos::HowOften(int category)
-{
-	return gOften[category];
-}
-
-void Chaos::SetHowOften(int category, int often)
-{
-	gOften[category] = std::clamp(often, -1, 1);
-}
 
 // Events that share something
 
@@ -281,7 +93,7 @@ static const Combo_t c_combos[] =
 
 // State
 
-static std::vector<std::unique_ptr<Run_t>> gRuns;
+std::vector<std::unique_ptr<Run_t>> gRuns;
 static std::vector<std::pair<int, int>> gPending; // Asked for by other events: event, variation
 
 static bool IsMixing()
@@ -303,54 +115,28 @@ static bool CanNotMeet(const Event_t &a, const Event_t &b)
 	return shared && (!IsMixing() || ((a.flags | b.flags) & IS_ALONE));
 }
 
-static float gGraceLeft;
-static float gNext;      // Seconds until the next event
-static float gNextTotal;
+float gGraceLeft;
+float gNext;      // Seconds until the next event
+float gNextTotal;
 static float gRush = 1.0f;
 static float gExtend = 1.0f;
 static bool gWasEnabled;
-static bool gIsPlaying;
+bool gIsPlaying;
 static int gQueued;
 
 static std::deque<int> gHistory;
 static std::vector<int> gLastVariant;
 static int gLastEvent = -1, gLastEventVariant;
 
-struct Banner_t
-{
-	std::string name;
-	std::string variant;
-	int category;
-	bool is_nice;
-	bool is_combo = false;
-	float age = 0.0f;
-};
+std::deque<Banner_t> gBanners;
+std::vector<Caption_t> gCaptions;
 
-static std::deque<Banner_t> gBanners;
-constexpr float BannerTime = 4.5f;
+std::vector<std::pair<void (*)(const Run_t &), const Run_t *>> gDraws;
 
-struct Caption_t
-{
-	std::string text;
-	float left;
-	int size;
-	float x, y;
-};
+Vote_t gVote;
 
-static std::vector<Caption_t> gCaptions;
-
-static std::vector<std::pair<void (*)(const Run_t &), const Run_t *>> gDraws;
-
-struct
-{
-	bool active = false;
-	float left = 0.0f;
-	int events[3] = {};
-	int variants[3] = {};
-} static gVote;
-
-static Vector gCamera; // Where the picture was last drawn from
-static int gViewEntity = 1;
+Vector gCamera; // Where the picture was last drawn from
+int gViewEntity = 1;
 
 // Maps that are menus.
 static bool IsMenuMap()
@@ -391,7 +177,7 @@ static float PickInterval()
 	return max(gInterval->value / faster * Random(1.0f - jitter, 1.0f + jitter), ShortestInterval);
 }
 
-static std::string NameOf(int event, int variant)
+std::string NameOf(int event, int variant)
 {
 	auto &&e = Events()[event];
 	return e.name + (e.variants.empty() ? std::string() : ": " + std::string(e.variants[variant]));
@@ -788,7 +574,7 @@ bool Chaos::OnKeyDown(WPARAM key)
 
 // Frame
 
-static bool gIsFaking; // Something pretends to be the whole screen
+bool gIsFaking; // Something pretends to be the whole screen
 
 // Since the last time somebody asked
 static int gFrameCount;
@@ -834,8 +620,15 @@ static void UpdateTimer(float dt)
 		gBreakRest = 0.0f;
 
 		if (!enabled)
+		{
 			StopAll();
-		else if (gCue->value > 0.0f)
+			return;
+		}
+
+		// The sizes that the events use, drawn before the first one needs them.
+		U::Gfx::PrepareFonts({ 13, 14, 15, 16, 17, 18, 20, 24, 26, 28 });
+
+		if (gCue->value > 0.0f)
 			Sound("inventory/game_start.wav", 0.8f);
 	}
 
@@ -887,7 +680,7 @@ static void State_f()
 	print(std::format("state time {:.2f} origin {:.0f} {:.0f} {:.0f} velocity {:.0f} {:.0f} {:.0f} view {:.0f} {:.0f} {:.0f} health {:.0f} flags {:x} move {} button {:x} stamina {:.0f}",
 		Now(), v.origin.x, v.origin.y, v.origin.z, v.velocity.x, v.velocity.y, v.velocity.z, view.x, view.y, view.z, v.health, v.flags, v.movetype, v.button, Player()->m_fStamina));
 	const auto monsters = Monsters(2000.0f);
-	const auto item = ActiveItem();
+	const auto item = U::Ent::HeldItem();
 	print(std::format("gun {} clip {} | monsters {} nearest {} health {:.0f} at {:.0f}", item && item->pev ? U::Ent::Str(item->pev->classname) : "none", Gun() ? Gun()->m_iClip : -1, monsters.size(),
 		monsters.empty() ? "none" : U::Ent::Str(monsters[0]->v.classname), monsters.empty() ? 0.0f : monsters[0]->v.health, monsters.empty() ? 0.0f : (monsters[0]->v.origin - v.origin).Length()));
 	const Vector eyes = Eyes();
@@ -1020,306 +813,6 @@ void Chaos::OnSave()
 	StopAll();
 }
 
-// Hooks
-
-void Chaos::OnCalcRefdef(ref_params_t *params)
-{
-	gViewEntity = params->viewentity;
-	gCamera = Vector(params->vieworg[0], params->vieworg[1], params->vieworg[2]);
-
-	Fx::Before3D();
-
-	if (!gIsPlaying)
-		return;
-
-	const Frame_t &f = gFrame;
-
-	if (f.thirdperson)
-	{
-		Vector angles(params->cl_viewangles[0] * 0.6f + f.tilt, params->cl_viewangles[1] + f.orbit, 0.0f);
-		Vector forward;
-		G::Engine.pfnAngleVectors(angles, forward, nullptr, nullptr);
-
-		const Vector eyes(params->vieworg[0], params->vieworg[1], params->vieworg[2]);
-		const Vector end = Trace(eyes, eyes - forward * f.distance) + forward * 6.0f;
-
-		for (int i = 0; i < 3; i++)
-		{
-			params->vieworg[i] = end[i];
-			params->viewangles[i] = angles[i];
-		}
-	}
-
-	params->viewangles[0] += f.pitch;
-	params->viewangles[1] += f.yaw;
-	params->viewangles[2] += f.roll;
-
-	// The hands with the gun
-	if (f.gun_down != 0.0f || f.gun_roll != 0.0f)
-	{
-		if (auto hands = G::Engine.GetViewModel())
-		{
-			hands->origin.z -= f.gun_down;
-			hands->angles.z += f.gun_roll;
-			hands->curstate.origin = hands->latched.prevorigin = hands->origin;
-			hands->curstate.angles = hands->latched.prevangles = hands->angles;
-		}
-	}
-
-	Vector shift = f.shift;
-	shift.z += f.height;
-
-	if (shift.Length() > 0.1f)
-	{
-		// Never through a wall.
-		const Vector from(params->vieworg[0], params->vieworg[1], params->vieworg[2]);
-		const Vector dir = shift.Normalize();
-		const Vector to = f.through_walls ? from + shift : Trace(from, from + shift + dir * 4.0f) - dir * 4.0f;
-
-		for (int i = 0; i < 3; i++)
-			params->vieworg[i] = to[i];
-	}
-}
-
-bool Chaos::OnUpdateClientData(client_data_t *data)
-{
-	if (!gIsPlaying || gFrame.fov <= 0.0f)
-		return false;
-
-	data->fov = gFrame.fov;
-	return true;
-}
-
-bool Chaos::HidesHud()
-{
-	return gIsPlaying && gFrame.hide_hud;
-}
-
-bool Chaos::IsThirdPerson()
-{
-	return gIsPlaying && gFrame.thirdperson;
-}
-
-static Vector gAnglesBefore;
-
-void Chaos::BeforeCreateMove()
-{
-	G::Engine.GetViewAngles(gAnglesBefore);
-}
-
-void Chaos::AfterCreateMove(float frametime, usercmd_t *cmd)
-{
-	if (!gIsPlaying)
-		return;
-
-	const Frame_t &f = gFrame;
-
-	// Aiming
-
-	if (f.yaw_scale != 1.0f || f.pitch_scale != 1.0f || f.add_yaw != 0.0f || f.add_pitch != 0.0f)
-	{
-		Vector angles;
-		G::Engine.GetViewAngles(angles);
-
-		const float pitch = angles.x - gAnglesBefore.x;
-		const float yaw = remainderf(angles.y - gAnglesBefore.y, 360.0f);
-
-		angles.x = std::clamp(gAnglesBefore.x + pitch * f.pitch_scale + f.add_pitch, -88.0f, 88.0f);
-		angles.y = gAnglesBefore.y + yaw * f.yaw_scale + f.add_yaw;
-
-		G::Engine.SetViewAngles(angles);
-		cmd->viewangles = angles;
-	}
-
-	// Movement
-
-	float forward = cmd->forwardmove, side = cmd->sidemove;
-
-	if (f.swap_move)
-		std::swap(forward, side);
-
-	forward *= f.forward_scale;
-	side *= f.side_scale;
-
-	if (f.force_move)
-		forward = side = 0.0f;
-
-	cmd->forwardmove = std::clamp(forward + f.add_forward, -900.0f, 900.0f);
-	cmd->sidemove = std::clamp(side + f.add_side, -900.0f, 900.0f);
-
-	cmd->buttons |= f.press;
-	cmd->buttons &= ~f.release;
-}
-
-void Chaos::DrawWorld()
-{
-	if (gIsPlaying)
-		DrawWeather();
-	Fx::After3D();
-}
-
-void Chaos::DrawPost()
-{
-	if (!gIsPlaying)
-	{
-		gFrame = {};
-		ForgetLights();
-	}
-
-	Fx::Draw();
-}
-
-// HUD
-
-void Chaos::Caption(const char *text, float seconds, int size, float x, float y)
-{
-	gCaptions.push_back({ text, seconds, size, x, y });
-}
-
-void Chaos::Draw2D(void (*draw)(const Run_t &r), const Run_t &r)
-{
-	if (!r.last)
-		gDraws.push_back({ draw, &r });
-}
-
-static void DrawBanners()
-{
-	using namespace U::Gfx;
-
-	// The menu takes the left side.
-	const float center = (Menu::IsOpen() ? Width() + 470.0f : Width()) / 2.0f;
-	float y = 64.0f;
-
-	for (auto it = gBanners.rbegin(); it != gBanners.rend(); ++it)
-	{
-		auto &&b = *it;
-		const bool is_newest = it == gBanners.rbegin();
-		const int size = is_newest ? 36 : 20;
-
-		const float in = std::clamp(b.age / 0.18f, 0.0f, 1.0f);
-		const float out = std::clamp((BannerTime - b.age) / 0.6f, 0.0f, 1.0f);
-		SetOpacity(min(in, out) * (is_newest ? 1.0f : 0.6f));
-
-		// Comes in from the side, along its own smear.
-		const float shift = (1.0f - in) * (1.0f - in) * 90.0f;
-		const float w = TextWidth(b.name.c_str(), size);
-		const float half = max(w / 2.0f + 70.0f, 170.0f);
-
-		Fade(center, y - 4.0f, half, size * 1.3f + 8.0f, Color(0, 0, 0), 0.55f);
-		FadeIn(center - half, y - 4.0f, half, size * 1.3f + 8.0f, Color(0, 0, 0), 0.55f);
-
-		SmearText(center - w / 2.0f + shift, y, b.name.c_str(), size, b.is_nice ? Color(190, 222, 180) : is_newest ? White : Normal);
-		y += size * 1.3f;
-
-		if (is_newest)
-		{
-			FadeIn(center - half, y + 3.0f, half, 1.5f, b.is_nice ? Color(90, 160, 80) : Red, 0.9f);
-			Fade(center, y + 3.0f, half, 1.5f, b.is_nice ? Color(90, 160, 80) : Red, 0.9f);
-			y += 8.0f;
-
-			if (!b.variant.empty())
-			{
-				Text(center - TextWidth(b.variant.c_str(), 15) / 2.0f - shift * 0.5f, y, b.variant.c_str(), 15, b.is_nice ? Color(150, 190, 140) : Color(220, 120, 110));
-				y += 20.0f;
-			}
-		}
-
-		y += 10.0f;
-	}
-
-	SetOpacity(1.0f);
-}
-
-static void DrawList()
-{
-	using namespace U::Gfx;
-
-	constexpr float Wide = 190.0f;
-	const float right = Width() - 28.0f;
-	float y = 24.0f;
-
-	auto row = [&](const std::string &name, float part, const Color &text, const Color &bar)
-		{
-			FadeIn(right - Wide - 50.0f, y - 2.0f, Wide + 60.0f, 23.0f, Color(0, 0, 0), 0.6f);
-			Text(right - TextWidth(name.c_str(), 13), y, name.c_str(), 13, text);
-			Rect(right - Wide, y + 17.0f, Wide, 2.0f, Color(90, 88, 84), 0.5f);
-			Rect(right - Wide * std::clamp(part, 0.0f, 1.0f), y + 17.0f, Wide * std::clamp(part, 0.0f, 1.0f), 2.0f, bar, 0.95f);
-			y += 27.0f;
-		};
-
-	if (gEnabled->value > 0.0f)
-	{
-		if (gGraceLeft > 0.0f)
-			row("Chaos begins in " + std::to_string(static_cast<int>(ceilf(gGraceLeft))), gGraceLeft / max(gGraceTime->value, 1.0f), Normal, Color(120, 150, 110));
-		else
-			row("Next event", gNext / max(gNextTotal, 1.0f), gNext < 3.0f ? Color(236, 34, 26) : Dim, Red);
-	}
-
-	for (auto &&run : gRuns)
-	{
-		if (run->duration > 0.0f && !(run->event->flags & IS_PRANK))
-			row(run->event->name, run->Left() / run->duration, Normal, (run->event->flags & IS_NICE) ? Color(110, 170, 100) : Color(196, 192, 186));
-	}
-}
-
-static void DrawVote()
-{
-	using namespace U::Gfx;
-
-	constexpr float w = 420.0f, h = 152.0f;
-	const float x = (Width() - w) / 2.0f, y = Height - h - 60.0f;
-
-	Panel(x, y, w, h);
-	SmearText(x + 18.0f, y + 12.0f, "CHOOSE ONE", 22, White);
-
-	const std::string left = std::to_string(static_cast<int>(ceilf(gVote.left)));
-	Text(x + w - 18.0f - TextWidth(left.c_str(), 20), y + 14.0f, left.c_str(), 20, Red);
-
-	Slot(x + 14.0f, y + 48.0f, w - 28.0f, 90.0f);
-	for (int i = 0; i < 3; i++)
-	{
-		const std::string key = std::to_string(i + 1);
-		Text(x + 28.0f, y + 56.0f + i * 26.0f, key.c_str(), 15, Red);
-		Text(x + 50.0f, y + 56.0f + i * 26.0f, NameOf(gVote.events[i], gVote.variants[i]).c_str(), 15, Normal);
-	}
-}
-
-void Chaos::DrawHud()
-{
-	if (!gIsPlaying)
-		return;
-
-	for (auto &&draw : gDraws)
-		draw.first(*draw.second);
-
-	// A list of what is going on would give it away.
-	if (gIsFaking)
-		return;
-
-	for (auto &&c : gCaptions)
-	{
-		const float w = U::Gfx::TextWidth(c.text.c_str(), c.size);
-		const float x = c.x < 0.0f ? (U::Gfx::Width() - w) / 2.0f : c.x * U::Gfx::Width() - w / 2.0f;
-		const float y = c.y < 0.0f ? 520.0f : c.y * U::Gfx::Height;
-
-		U::Gfx::SetOpacity(std::clamp(c.left / 0.5f, 0.0f, 1.0f));
-		U::Gfx::SmearText(x, y, c.text.c_str(), c.size, U::Gfx::White);
-	}
-	U::Gfx::SetOpacity(1.0f);
-
-	if (gVote.active)
-		DrawVote();
-	if (gList->value > 0.0f)
-		DrawList();
-	if (gBanner->value > 0.0f)
-		DrawBanners();
-}
-
-void Chaos::Remove()
-{
-	SoundFx::Remove();
-}
-
 // Commands
 
 static void Event_f()
@@ -1402,4 +895,9 @@ void Chaos::Register()
 		Models::Init();
 	else
 		G::Engine.Con_Printf("MadSimonX: the graphics driver can not run the screen effects of chaos mode.\n");
+}
+
+void Chaos::Remove()
+{
+	SoundFx::Remove();
 }

@@ -303,7 +303,6 @@ namespace Chaos
 
 	// Weapons
 
-	extern CBasePlayerItem *ActiveItem();
 	extern CBasePlayerWeapon *Gun(); // Null if it has no bullets to count
 	extern int Shots();              // Fired since the last frame
 	extern bool Aim(TraceResult *tr);
