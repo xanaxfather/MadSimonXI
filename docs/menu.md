@@ -44,11 +44,13 @@ No Insert key, or only with Fn? Choose another one:
 | Weapons | 23 |
 | Ammunition | 9 |
 | Monsters and entities | 32 |
-| Items | 11 |
+| Items | 12 with the Medkit installed |
 | Miscellaneous | 35 |
 
 - **Enter** creates it where you are looking.
 - **Right** puts a weapon or an item straight into your inventory.
+- **Items → Medkit** uses the syringe's healing rules with its own models, animation and inventory art. It appears when all five [asset files](../assets/cryoffear) are installed.
+- Medkits and syringes share one inventory stack. Pick up the Medkit first to see its name, icon and animation. If you already have syringes, use or drop them first.
 - **Undo** removes the last thing you created, then the one before.
 - Every weapon can be used before it is unlocked, including the TMP and the MP5.
 

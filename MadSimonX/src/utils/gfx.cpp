@@ -138,6 +138,7 @@ static bool LoadArt(Texture_t &tex, const char *name, int left = 0, int top = 0,
 }
 
 static Texture_t gPanelArt, gHintArt;
+static Texture_t gMedkitSlot, gMedkitPreview;
 
 // Fonts
 
@@ -414,6 +415,8 @@ bool U::Gfx::Init()
 		// The empty part of the inventory's background.
 		LoadArt(gPanelArt, "640_inventory_three.tga", 10, 180, 356, 153);
 		LoadArt(gHintArt, "640_hint_bar.tga");
+		LoadArt(gMedkitSlot, "weapons/medkit/640_medkit_slot.tga");
+		LoadArt(gMedkitPreview, "weapons/medkit/640_medkit_check.tga");
 
 		gl.PopAttrib();
 	}
@@ -556,6 +559,16 @@ void U::Gfx::Slot(float x, float y, float w, float h)
 {
 	Rect(x, y, w, h, Color(3, 3, 3), 0.62f);
 	Outline(x, y, w, h, Edge, 0.38f);
+}
+
+void U::Gfx::MedkitArt(float x, float y, float height, bool preview)
+{
+	const auto &art = preview ? gMedkitPreview : gMedkitSlot;
+	if (art.id)
+	{
+		SetColor(White, 1.0f);
+		DrawTexture(art, ToPixels(x), ToPixels(y), ToPixels(height * art.w / art.h), ToPixels(height));
+	}
 }
 
 void U::Gfx::HintBar(float x, float y, float w, float h)

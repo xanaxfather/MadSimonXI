@@ -77,6 +77,7 @@ namespace U::Gfx
 	extern void Panel(float x, float y, float w, float h);
 	extern void Slot(float x, float y, float w, float h);
 	extern void HintBar(float x, float y, float w, float h);
+	extern void MedkitArt(float x, float y, float height, bool preview);
 	extern void Cursor(float x, float y);
 
 	extern float TextWidth(const char *text, int size);

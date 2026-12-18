@@ -26,6 +26,8 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | Command | What it does |
 |---|---|
 | `ent_create` | Spawns an entity at the position the player is currently looking at. Takes the names from `ent_dump` and any other class of the game, and loads what the map does not have. |
+| `ent_create weapon_medkit` | Spawns a Medkit at the spot you aim at. Requires the [Medkit assets](../assets/cryoffear). |
+| `give weapon_medkit` | Places a Medkit at your feet and attempts pickup using the game's normal inventory limits. |
 | `ent_remove` | Removes the entity the player is currently looking at. |
 | `ent_killed` | Kills the entity the player is currently looking at. |
 | `ent_setname` | Changes the entity's name. |

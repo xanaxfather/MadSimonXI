@@ -7,6 +7,10 @@
 
 using namespace U::Catalog;
 
+static constexpr char MedkitView[] = "models/weapons/medkit/v_medkit.mdl";
+static constexpr char MedkitWorld[] = "models/weapons/medkit/w_medkit.mdl";
+static constexpr char MedkitScript[] = "inventoryitems/weapons/weapon_medkit.txt";
+
 struct Row_t
 {
 	const char *id, *name;
@@ -95,6 +99,7 @@ static const Row_t c_rows[] =
 	// Items
 
 	{ "weapon_syringe", "Syringe", KIND_ITEM, "Morphine, gives health back." },
+	{ MedkitId, "Medkit", KIND_ITEM, "Syringe healing with a new animation.", 0, MedkitWorld, "weapon_syringe" },
 	{ "aom_pills", "Pills", KIND_ITEM, "From the Afraid of Monsters part." },
 	{ "weapon_mobile", "Phone", KIND_ITEM, "The light for one hand." },
 	{ "weapon_flashlight", "Flashlight", KIND_ITEM, "A better light." },
@@ -184,7 +189,10 @@ static std::vector<Entry_t> MakeList()
 	for (auto &&row : c_rows)
 	{
 		const char *classname = row.classname ? row.classname : row.model ? "env_model" : row.id;
-		if (!U::Ent::Exists(classname) || (row.model && !HasFile(row.model)))
+		if (!U::Ent::Exists(classname) || (row.model && !HasFile(row.model)) ||
+			(!strcmp(row.id, MedkitId) && (!HasFile(MedkitView) || !HasFile(MedkitScript) ||
+				!HasFile("gfx/vgui/weapons/medkit/640_medkit_slot.tga") ||
+				!HasFile("gfx/vgui/weapons/medkit/640_medkit_check.tga"))))
 			continue;
 
 		std::string help = row.help;
@@ -242,7 +250,7 @@ static string_t Keep(const char *text)
 	return MAKE_STRING(kept);
 }
 
-edict_t *U::Catalog::Spawn(const Entry_t &entry, const Vector &pos, float yaw)
+static edict_t *SpawnEntry(const Entry_t &entry, const Vector &pos, float yaw, edict_t *recipient)
 {
 	const Vector angles(0.0f, yaw, 0.0f), up(0.0f, 0.0f, entry.flags & IS_FLOATING ? 70.0f : 1.0f);
 
@@ -261,7 +269,33 @@ edict_t *U::Catalog::Spawn(const Entry_t &entry, const Vector &pos, float yaw)
 	ent->v.origin = pos + up;
 	ent->v.angles = angles;
 
-	if (entry.classname == "env_particle")
+	if (entry.id == MedkitId)
+	{
+		if (recipient)
+		{
+			// Match GiveNamedItem's direct pickup flags before DispatchSpawn.
+			ent->v.origin = recipient->v.origin;
+			ent->v.spawnflags |= SF_NORESPAWN;
+			static_assert(offsetof(edict_t, v.iuser4) == 0x2D4);
+			ent->v.iuser4 = 1;
+		}
+
+		// The native weapon reads these map keys during Spawn and precaches
+		// the two models itself. Keep its class for inventory and healing.
+		auto set = [&](const char *key, const char *value)
+		{
+			KeyValueData data{ const_cast<char *>(entry.classname.c_str()),
+				const_cast<char *>(key), const_cast<char *>(value), 0 };
+			G::EntityInterface.pfnKeyValue(ent, &data);
+			return data.fHandled != 0;
+		};
+		if (!set("customv", MedkitView) || !set("customw", MedkitWorld) || !set("customscript", MedkitScript))
+		{
+			G::Server.pfnRemoveEntity(ent);
+			return nullptr;
+		}
+	}
+	else if (entry.classname == "env_particle")
 		ent->v.message = Keep(entry.model);
 	else if (entry.model)
 		ent->v.model = Keep(entry.model);
@@ -284,4 +318,23 @@ edict_t *U::Catalog::Spawn(const Entry_t &entry, const Vector &pos, float yaw)
 		U::Ent::CallVirtual<void, void *>(ent->pvPrivateData, U::Ent::SLOT_PARTICLE_SEND, nullptr);
 
 	return ent;
+}
+
+edict_t *U::Catalog::Spawn(const Entry_t &entry, const Vector &pos, float yaw)
+{
+	return SpawnEntry(entry, pos, yaw, nullptr);
+}
+
+bool U::Catalog::GiveMedkit(edict_t *player)
+{
+	auto entry = Find(MedkitId);
+	if (!player || !entry)
+		return false;
+
+	auto kit = SpawnEntry(*entry, player->v.origin, 0.0f, player);
+	if (!kit)
+		return false;
+
+	G::EntityInterface.pfnTouch(kit, player);
+	return true;
 }

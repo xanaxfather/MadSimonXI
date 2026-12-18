@@ -29,6 +29,7 @@ struct Item_t
 
 	bool is_toggle = false;
 	bool is_on = false;
+	bool medkit = false;
 };
 
 enum Tab
@@ -275,10 +276,12 @@ static void AddSpawnable(int kind)
 		if ((kind >= 0 && entry.kind != kind) || !(IsFound(entry.name) || IsFound(entry.id)))
 			continue;
 
-		const std::string create = "ent_create " + entry.id, give = "give " + entry.classname;
+		const bool medkit = entry.id == U::Catalog::MedkitId;
+		const std::string create = "ent_create " + entry.id, give = "give " + (medkit ? entry.id : entry.classname);
 		const bool can_have = entry.kind == U::Catalog::KIND_WEAPON || entry.kind == U::Catalog::KIND_AMMO || entry.kind == U::Catalog::KIND_ITEM;
 
 		Item_t item{ entry.name, entry.flags & U::Catalog::IS_UNUSED ? "Unused" : "", entry.help, [=] { Run(create); } };
+		item.medkit = medkit;
 		if (can_have)
 			item.adjust = [=](int dir) { Run(dir > 0 ? give : create); };
 		gItems.push_back(item);
@@ -934,6 +937,8 @@ void Menu::Draw()
 			U::Gfx::Text(ListX + 14.0f, y + 3.0f, item.label.c_str(), 15, U::Gfx::Normal);
 
 		DrawValue(item, y, i == gRow);
+		if (item.medkit)
+			U::Gfx::MedkitArt(ListX + ListWidth - RowHeight - 10, y, RowHeight, false);
 	}
 
 	if (count > VisibleRows)
@@ -950,8 +955,11 @@ void Menu::Draw()
 	U::Gfx::Slot(ListX, HelpY + 18.0f, ListWidth, 38.0f);
 
 	std::string help = count ? gItems[gRow].help : "Nothing has this name.";
+	const bool medkit = count && gItems[gRow].medkit;
+	if (medkit)
+		U::Gfx::MedkitArt(ListX + ListWidth - 104, HelpY + 21, 32, true);
 	int help_size = 13;
-	while (U::Gfx::TextWidth(help.c_str(), help_size) > ListWidth - 24.0f && help_size > 10)
+	while (U::Gfx::TextWidth(help.c_str(), help_size) > ListWidth - (medkit ? 120.0f : 24.0f) && help_size > 10)
 		help_size--;
 	U::Gfx::Text(ListX + 12.0f, HelpY + 29.0f, help.c_str(), help_size, U::Gfx::Normal);
 

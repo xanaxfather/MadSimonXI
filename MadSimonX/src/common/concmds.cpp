@@ -572,7 +572,15 @@ static void Cmd_Give_f()
 		return;
 	}
 
-	if (!U::Ent::Give(G::Engine.Cmd_Argv(1)))
+	const char *name = G::Engine.Cmd_Argv(1);
+	if (!_stricmp(name, U::Catalog::MedkitId))
+	{
+		if (!U::Catalog::GiveMedkit(U::Ent::Get(1)))
+			G::Engine.Con_Printf("Could not give medkit. Check the medkit assets and map limits.\n");
+		return;
+	}
+
+	if (!U::Ent::Give(name))
 		G::Engine.Con_Printf("Could not give '%s'.\n", G::Engine.Cmd_Argv(1));
 }
 

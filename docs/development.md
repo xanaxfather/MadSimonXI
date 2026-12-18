@@ -29,6 +29,15 @@ Add an entry to the `events_*.cpp` file that fits. It has an id, a name, a categ
 
 Try it with `smn_chaos_event <id> [variation]`.
 
+## Medkit smoke test
+
+Install the [assets](installation.md) and load a single-player map with no syringes in your bag.
+
+1. Run `ent_create weapon_medkit`. Check the red kit on the ground, then use `ent_undo`.
+2. Run `give weapon_medkit`. Open the bag and check the Medkit name, slot art and inspection picture.
+3. Equip it with health below the maximum. Use it and check that health increases and the count falls by one.
+4. With the stack empty, run `give weapon_syringe` and check the original syringe model and icon.
+
 ## Game version
 
 The tool uses fixed addresses of one build of `hw.dll`, `hl.dll` and `client.dll`. It stays inactive with any other. After a game update the addresses in `core/global.cpp` have to be found again.

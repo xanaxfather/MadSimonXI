@@ -40,7 +40,7 @@ namespace U::Catalog
 		std::string name;
 		Kind_t kind;
 		std::string classname;
-		const char *model; // Props and effects only: what it looks like
+		const char *model;
 		int flags;
 		std::string help;
 	};
@@ -59,4 +59,6 @@ namespace U::Catalog
 
 	// Null if it could not be created.
 	extern edict_t *Spawn(const Entry_t &entry, const Vector &pos, float yaw);
+	inline constexpr char MedkitId[] = "weapon_medkit";
+	extern bool GiveMedkit(edict_t *player);
 }
