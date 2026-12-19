@@ -274,6 +274,7 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 		std::swap(shape->end, other);
 
 	shape->has_two_ends = Has(lower, { "nightstick" });
+	shape->switchblade = Has(lower, { "switchblade" });
 	shape->reach = Has(lower, { "shovel" }) ? 1.6f : Has(lower, { "branch" }) ? 1.35f : 1.0f;
 	shape->length = std::max(Length(shape->grip - shape->end), shape->size);
 	shape->other_length = std::max(Length(shape->grip - other), shape->size);
@@ -394,8 +395,79 @@ static float Cover(float noise, float amount)
 	return std::clamp(((noise - 0.5f) * 1.7f + amount - 0.5f) / 0.30f, 0.0f, 1.0f);
 }
 
-static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Vec3 &axis, const Vec3 &pos, float texel)
+extern "C" IMAGE_DOS_HEADER __ImageBase;
+
+// Single-channel mask embedded in the DLL. Mirror the edges to avoid seams.
+static float Smear(float u, float v)
 {
+	static constexpr int width = 512;
+	static const auto mask = []() -> const uint8_t *
+	{
+		auto module = reinterpret_cast<HMODULE>(&__ImageBase);
+		auto resource = FindResourceA(module, "BLOOD_MASK", MAKEINTRESOURCEA(10));
+		if (!resource || SizeofResource(module, resource) != width * width)
+			return nullptr;
+		return static_cast<const uint8_t *>(LockResource(LoadResource(module, resource)));
+	}();
+	if (!mask)
+		return 0.5f;
+
+	auto mirror = [](int i) {
+		i &= 2 * width - 1;
+		return i < width ? i : 2 * width - 1 - i;
+	};
+	const int x = int(std::floor(u)), y = int(std::floor(v));
+	const int left = mirror(x), right = mirror(x + 1);
+	auto row = [&](int j) {
+		const auto p = mask + mirror(j) * width;
+		return Mix(p[left], p[right], u - x);
+	};
+	return Mix(row(y), row(y + 1), v - y) / 255.0f;
+}
+
+struct Projection_t
+{
+	Vec3 axis, side, up;
+};
+
+// The switchblade already has a painted blade. Layer individual impacts in
+// texture space to keep the small satellite drops round on the narrow clip.
+static uint32_t SwitchbladeColor(uint32_t pixel, float u, float v, int stage)
+{
+	if (stage <= 4)
+		return pixel;
+
+	const float x = u * 512, y = v * 512;
+	const float red = float(pixel & 255), green = float((pixel >> 8) & 255);
+	const float existing = Step(10, 45, red - green);
+	const float tint = 1.0f - 0.12f * (stage - 4) * existing;
+	float rgb[] = { red * tint, green * tint, float((pixel >> 16) & 255) * tint };
+
+	// Retain the thin translucent edges and gaps in the splash texture.
+	auto impact = [&](float s, float t, float strength) {
+		const float density = Smear(s, t);
+		const float opacity = density * strength;
+		const float stainRed = Mix(96.0f, 43.0f, density) * (0.60f + red / 320.0f);
+		rgb[0] = Mix(rgb[0], stainRed, opacity);
+		rgb[1] = Mix(rgb[1], 2.0f, opacity);
+		rgb[2] = Mix(rgb[2], 4.0f, opacity);
+	};
+
+	impact(146 + x, 110 + y * 1.35f, 0.96f);
+	if (stage >= 6)
+		impact(482 - x, 117 - y * 1.35f, 0.95f);
+	if (stage >= 7)
+	{
+		impact(222 + x * 0.88f, 92 + y * 1.20f, 0.96f);
+		impact(492 - x * 1.25f, 374 - y * 1.32f, 0.98f);
+	}
+
+	return (pixel & 0xFF000000) | uint32_t(rgb[0]) | (uint32_t(rgb[1]) << 8) | (uint32_t(rgb[2]) << 16);
+}
+
+static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projection_t &plane, const Vec3 &pos, float texel)
+{
+	const auto &axis = plane.axis;
 	const Vec3 rel = pos - shape.end;
 	const float along = Dot(rel, axis), size = shape.size, reach = stage.reach * shape.reach;
 	const Vec3 across = rel - axis * along;
@@ -412,15 +484,22 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Vec3 &
 
 	if (const float amount = Mix(stage.at_hand, stage.at_end, edge); amount > 0.05f)
 	{
-		const float pools = RoughNoise(stretched(1.9f, 4.5f), 11);
-		const float streaks = Noise(stretched(0.42f, 5.5f), 14) * 0.6f + Noise(stretched(0.17f, 3.2f), 15) * 0.4f;
-		const float rough = Noise(rel * (1.0f / (size * 0.16f)), 21) - 0.5f;
-
-		point.thick = Cover(pools * 0.5f + streaks * 0.5f + rough * 0.07f, amount);
+		// Follow the long axis, bending the trails around uneven deposits.
+		const float x = Dot(across, plane.side) / size, y = Dot(across, plane.up) / size, z = along / size;
+		const float pools = RoughNoise(stretched(1.3f, 2.6f), 11);
+		const float bend = 24.0f * (Noise(stretched(0.55f, 1.25f), 14) - 0.5f);
+		const float trail = Smear(79 + 46 * z + 13 * y, 203 + 110 * x + 61 * y + bend);
+		const float spray = Smear(313 - 72 * z + 23 * x, 68 + 117 * y - 57 * x + bend);
+		const float deposit = 0.64f * pools + 0.36f * point.clot;
+		point.thick = Step(0.96f - amount, 1.28f - amount, deposit) * (0.29f + 0.43f * deposit);
+		point.thick = std::max({ point.thick, trail * Step(0.04f, 0.55f, amount), spray * Step(0.15f, 0.65f, amount) });
+		// Vary the color inside a stain without roughening its outline.
+		const float mottling = Noise(rel * (8.0f / size), 21);
+		point.clot = Mix(point.clot, deposit, 0.38f) + 0.28f * (mottling - 0.5f);
 	}
 
 	// Long ones that were flung, round ones, and a fine spray
-	const float chance = stage.drops * Mix(0.12f, 1.0f, edge), pixel = texel / size;
+	const float chance = stage.drops * Mix(0.32f, 1.0f, edge), pixel = texel / size;
 	const float flung = Drops(stretched(1.0f, 4.5f), 31, chance * 0.8f, 0.05f, 0.17f, pixel);
 	const float round = Drops(rel * (1.0f / (size * 0.9f)), 41, chance * 0.7f, 0.06f, 0.22f, pixel / 0.9f);
 	const float spray = Drops(rel * (1.0f / (size * 0.38f)), 45, chance * 0.8f, 0.07f, 0.24f, pixel / 0.38f);
@@ -457,16 +536,16 @@ static uint32_t Color(uint32_t pixel, const Point_t &point, float slope)
 	const float rgb[3] = { float(pixel & 0xFF), float(pixel >> 8 & 0xFF), float(pixel >> 16 & 0xFF) };
 	const float light = (rgb[0] * 0.3f + rgb[1] * 0.59f + rgb[2] * 0.11f) / 255.0f;
 
-	// Thin blood is bright and lets the picture through, thick blood is dark, and old blood almost black.
-	static constexpr float c_thin[3] = { 152.0f, 8.0f, 7.0f }, c_thick[3] = { 92.0f, 2.0f, 4.0f }, c_clot[3] = { 36.0f, 1.0f, 2.0f };
+	// Limit reflected light so stains on polished steel stay dark red.
+	static constexpr float c_thin[3] = { 98.0f, 5.0f, 6.0f }, c_thick[3] = { 64.0f, 2.0f, 4.0f }, c_clot[3] = { 29.0f, 1.0f, 3.0f };
 
 	const float depth = Step(0.15f, 0.8f, point.thick);
 	const float clot = Step(0.42f, 0.62f, point.clot) * Step(0.35f, 0.95f, point.thick) * 0.85f;
-	const float alpha = Step(0.0f, 0.30f, point.thick) * Mix(0.66f, 0.93f, depth) * Mix(1.0f, 0.86f, point.cloth);
+	const float alpha = Step(0.0f, 0.44f, point.thick) * Mix(0.88f, 0.98f, depth) * Mix(1.0f, 0.86f, point.cloth);
 
-	const float shade = Mix(Mix(0.62f, 0.50f, point.cloth) + 0.85f * light, 0.85f + 0.4f * light, depth * (1.0f - point.cloth) * 0.6f);
-	const float relief = std::clamp(slope * 1.6f, -0.35f, 0.45f) * (1.0f - point.cloth * 0.8f);
-	const float shine = std::max(relief - 0.12f, 0.0f) * 120.0f;
+	const float shade = Mix(0.48f, 0.64f, depth) + 0.48f * light;
+	const float relief = std::clamp(slope * 0.65f, -0.15f, 0.24f) * (1.0f - point.cloth);
+	const float shine = std::max(relief - 0.10f, 0.0f) * 55.0f;
 
 	uint32_t result = pixel & 0xFF000000;
 	for (int i = 0; i < 3; i++)
@@ -556,6 +635,9 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 	const TextureKind_t kind = shape.kinds[texture];
 	const Stage_t &look = c_stages[std::clamp(stage, 2, 7) - 2];
 	const Vec3 axis = (shape.grip - shape.end) * (1.0f / shape.length);
+	const Vec3 side = Cross(axis, std::abs(axis[2]) < 0.9f ? Vec3{0, 0, 1} : Vec3{0, 1, 0});
+	const Vec3 unit = side * (1.0f / std::max(Length(side), 0.0001f));
+	const Projection_t plane{ axis, unit, Cross(axis, unit) };
 
 	std::vector<Point_t> points(w * h);
 	std::vector<uint8_t> is_done(w * h);
@@ -610,8 +692,14 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 
 					is_done[at] = 1;
 
+					if (shape.switchblade && kind == TEXTURE_WEAPON)
+					{
+						image.pixels[at] = SwitchbladeColor(image.pixels[at], (px + 0.5f) / w, (py + 0.5f) / h, stage);
+						continue;
+					}
+
 					const Vec3 pos = triangle.pos[0] * a + triangle.pos[1] * b + triangle.pos[2] * c;
-					points[at] = kind == TEXTURE_WEAPON ? OnWeapon(shape, look, axis, pos, texel) : OnHand(shape, kind == TEXTURE_SLEEVE, pos, texel);
+					points[at] = kind == TEXTURE_WEAPON ? OnWeapon(shape, look, plane, pos, texel) : OnHand(shape, kind == TEXTURE_SLEEVE, pos, texel);
 				}
 			}
 		}

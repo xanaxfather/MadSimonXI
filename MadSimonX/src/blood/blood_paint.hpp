@@ -40,6 +40,7 @@ namespace Blood
 		float size = 0.0f; // How large a hand is in this model, as they are made in different sizes
 		float reach = 1.0f;
 		bool has_two_ends = false;
+		bool switchblade = false;
 	};
 
 	struct Image_t
