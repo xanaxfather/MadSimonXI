@@ -69,19 +69,27 @@ namespace Menu
 		PAGE_RULES,
 	};
 
+	enum PlayerPage
+	{
+		PAGE_INVENTORY = 200,
+		PAGE_CLEAR, // One for each kind of items, asks before it is done
+	};
+
 	extern cvar_t *gKey, *gInfoKey;
 	extern cvar_t *gBinding; // The key that is being chosen
 	extern bool gWasRefused;
 
 	extern int gTab, gRow, gScroll;
 	extern std::string gSearch;
-	extern int gPage; // The page that is open inside of the spawn or the chaos tab
+	extern int gPage; // The page that is open inside of a tab, or -1
 
 	extern std::vector<Row_t> gRows;
 
 	extern void SetTab(int tab);
 	extern void SetRow(int row);
 	extern void OpenPage(int page);
+	extern void LeavePage();    // To the one that it was opened from
+	extern int ParentOf(int page);
 	extern void Use(int dir); // 0 for Enter and for a click on the label
 
 	// Rows show values that can change at any time. Making them again for every

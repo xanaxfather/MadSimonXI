@@ -1,6 +1,7 @@
 #pragma once
 
 #include <initializer_list>
+#include <vector>
 #include <string>
 
 #include <Windows.h>
@@ -95,4 +96,8 @@ namespace U::Gfx
 	extern float TextWidth(const char *text, int size);
 	extern void Text(float x, float y, const char *text, int size, const Color &c);
 	extern void SmearText(float x, float y, const char *text, int size, const Color &c);
+
+	// The same as a picture of its own, 4 bytes for each pixel from the top down. The
+	// size is in pixels.
+	extern std::vector<BYTE> DrawSmearedText(const char *text, int size, int &w, int &h);
 }

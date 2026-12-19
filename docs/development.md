@@ -20,6 +20,7 @@ Everything is in `MadSimonX/src`:
 | `common` | Menu (`menu*.cpp`), outfit screen, what both share (`ui.cpp`), console commands, positions, saved settings, viewer, entity tools, event log, movement and ladders, doors, the tab in the options of the game (`game_options.cpp`) |
 | `fixes` | [Bug fixes](fixes.md) of the game. Each one checks the code first and stays off if it is not what it expects |
 | `items` | [Custom items](custom-items.md): reading their files, and the hooks that make them work |
+| `inventory` | [Inventory](inventory.md). `pages.cpp` keeps the pages around the six places of the game and the variants of a weapon, `stacks.cpp` the limits, `saves.cpp` adds both to saved games, `clear.cpp` clears and undoes, `panel.cpp` draws into the inventory screen. |
 | `chaos` | Chaos mode. `chaos.cpp` runs it, each `events_*.cpp` holds one or more categories, `toolbox*.cpp` is what the events may use. |
 | `blood` | [Weapon blood](weapon-blood.md) uses `blood.cpp` to count hits, `blood_paint.cpp` to paint textures, `blood_pictures.cpp` to display them and `clean_button.cpp` for the inventory button. |
 | `utils` | Drawing (`gfx*.cpp`), memory, entities and the list for the spawn menu (`catalog.cpp`) |

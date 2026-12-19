@@ -30,7 +30,7 @@ No Insert key, or only with Fn? Choose another one:
 
 | Tab | Contents |
 |---|---|
-| **Player** | God mode, noclip, infinite health, stamina and ammo, bunny hop, the menu key |
+| **Player** | God mode, noclip, infinite health, stamina and ammo, bunny hop, the [inventory](inventory.md), the menu key |
 | **View** | Triggers, hitboxes, the event log, the info text and vertical sync |
 | **Entity** | Select, inspect, carry, move, rotate and freeze |
 | **Spawn** | Create things |
@@ -52,7 +52,7 @@ Options that change how the game itself plays are not in here, but in the game's
 - **Enter** creates it where you are looking.
 - **Right** puts a weapon or an item straight into your inventory.
 - **Items → Medkit** heals like a syringe. It needs the [asset files](../assets/cryoffear).
-- Medkits and syringes share one inventory stack. Pick up the Medkit first to see its name, icon and animation. If you already have syringes, use or drop them first.
+- Medkits and syringes share one inventory stack, unless one of the options for the [inventory](inventory.md) is on. Without them, pick up the Medkit first to see its name, icon and animation. If you already have syringes, use or drop them first.
 - [Your own weapons and items](custom-items.md) are listed here, too.
 - **Undo** removes the last thing you created, then the one before.
 - Every weapon can be used before it is unlocked, including the TMP and the MP5.

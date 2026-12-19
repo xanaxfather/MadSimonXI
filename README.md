@@ -27,6 +27,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **Chaos mode** | 265 random events with 708 variations that overlap and combine. |
 | **Spawn menu** | Weapons, ammunition, monsters, items and more, with search and undo. |
 | **Outfit screen** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
+| **Inventory** | [More pages, larger stacks](docs/inventory.md), clearing with undo, and Simon's backpack back after chapter 5. |
 | **Your own items** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |
 | **Half-Life movement** | Walk, duck and climb [like in Half-Life 1](docs/movement.md), and skip the fades of doors. |
 | **Weapon blood** | Blood builds up across seven stages on all melee weapons. [Compare the stages](docs/weapon-blood.md) or use **CLEAN** in the inventory. |
@@ -62,6 +63,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 |---|---|
 | [Installation](docs/installation.md) | Install, remove, fix problems |
 | [Menu](docs/menu.md) | Keys, tabs and the spawn menu |
+| [Inventory](docs/inventory.md) | Pages, stacks, the backpack and clearing |
 | [Outfits](docs/outfits.md) | The wardrobe and your own hoodies |
 | [Custom items](docs/custom-items.md) | Add your own weapons and items |
 | [Chaos mode](docs/chaos-mode.md) | Settings, categories and the full event guide |

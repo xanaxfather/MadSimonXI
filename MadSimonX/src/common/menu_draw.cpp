@@ -223,6 +223,8 @@ void Menu::Draw()
 	std::string hint = "Arrows and Enter to use    Tab to switch    Esc to close";
 	if (!gSearch.empty())
 		hint = "Search: " + gSearch + (gTab == TAB_CHAOS ? "    Right to try it now" : "    Enter to create");
+	else if (gTab == TAB_PLAYER && gPage >= 0)
+		hint = "Arrows and Enter to use    Esc to go back";
 	else if (gTab == TAB_SPAWN && gPage < 0)
 		hint = "Enter to open    Type to search in all of them";
 	else if (gTab == TAB_SPAWN)

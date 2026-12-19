@@ -22,6 +22,9 @@
     <Filter Include="src\blood">
       <UniqueIdentifier>{07dbb0f3-f657-4328-83b0-e4d7174a37fd}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\inventory">
+      <UniqueIdentifier>{5b1c7a52-3c0e-4b1f-9d64-7e2f8a90c3d1}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\shared">
       <UniqueIdentifier>{58254f31-9b35-49ba-aa3b-91435b3d730d}</UniqueIdentifier>
     </Filter>
@@ -45,6 +48,27 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\inventory\clear.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\game.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\inventory.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\pages.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\panel.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\saves.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\stacks.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\blood\clean_button.cpp">
       <Filter>src\blood</Filter>
     </ClCompile>
@@ -274,6 +298,12 @@
     </ClInclude>
     <ClInclude Include="..\src\blood\blood_internal.hpp">
       <Filter>src\blood</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\inventory\inventory.hpp">
+      <Filter>src\inventory</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\inventory\inventory_internal.hpp">
+      <Filter>src\inventory</Filter>
     </ClInclude>
     <ClInclude Include="..\src\blood\blood.hpp">
       <Filter>src\blood</Filter>

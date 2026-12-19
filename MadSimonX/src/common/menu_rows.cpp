@@ -8,6 +8,8 @@
 #include "common/positions.hpp"
 #include "common/ui.hpp"
 
+#include "inventory/inventory.hpp"
+
 #include "utils/catalog.hpp"
 #include "utils/ent_utils.hpp"
 
@@ -321,6 +323,64 @@ static void AddChaosSettings()
 	}
 }
 
+// Inventory
+
+struct Clear_t
+{
+	const char *label, *command, *yes, *help;
+};
+
+static constexpr Clear_t c_clears[] = {
+	{ "Clear inventory", "smn_clear_inventory", "Yes, clear everything", "Takes away all items, weapons and spare ammunition." },
+	{ "Clear weapons", "smn_clear_weapons", "Yes, clear all weapons", "Takes away all weapons. Spare ammunition stays." },
+	{ "Clear ammunition", "smn_clear_ammo", "Yes, clear the ammunition", "Takes away spare ammunition. What is loaded stays." },
+	{ "Clear healing items", "smn_clear_healing", "Yes, clear all healing items", "Takes away syringes and Medkits." },
+	{ "Clear utility items", "smn_clear_utility", "Yes, clear all utility items", "Takes away lights, flares, the camera, tapes and the like." },
+	{ "Clear quest items", "smn_clear_quest", "Yes, clear all quest items", "Keys and parts can be needed to finish the game!" },
+};
+
+static void AddInventory()
+{
+	const auto reason = Inventory::WhyNot();
+
+	AddToggle("Unlimited inventory", "smn_unlimited_inventory", reason ? reason : "Opens another page when the inventory is full. Items on other pages are never lost.");
+	AddToggle("Unlimited stacking", "smn_unlimited_stacking", reason ? reason : "Carry any amount of ammunition, syringes, Medkits, flares and tapes.");
+	AddToggle("Preserve quest items", "smn_preserve_quest_items", reason ? reason : "Clearing leaves keys, parts, the phone and the radio alone.");
+
+	const auto toggle = [=] { reason ? Ui::PlaySound("inventory/inventory_no.wav") : Ui::Run("smn_backpack"); };
+	AddSwitch("Backpack", Inventory::HasBackpack(), toggle, reason ? reason : "Three more places. Simon loses it in chapter 5. What was in there moves to the next page.");
+
+	for (size_t i = 0; i < std::size(c_clears); i++)
+	{
+		const auto &clear = c_clears[i];
+		const bool is_kept = i == std::size(c_clears) - 1 && Inventory::KeepsQuestItems();
+
+		// The game says why it does not do it.
+		if (reason)
+			gRows.push_back({ clear.label, ">", reason, [] { Ui::PlaySound("inventory/inventory_no.wav"); } });
+		else if (is_kept)
+			gRows.push_back({ clear.label, "Kept", "Turn off \"Preserve quest items\" first.", [=] { Ui::Run(clear.command); } });
+		else
+			AddPage(clear.label, PAGE_CLEAR + i, ">", clear.help);
+	}
+
+	if (reason || !Inventory::CanUndo())
+		gRows.push_back({ "Undo last clear", "Nothing", reason ? reason : "There is nothing to undo on this map.", [] { Ui::PlaySound("inventory/inventory_no.wav"); } });
+	else
+		AddAction("Undo last clear", "smn_undo_clear", ">", "Brings back what was taken away last. Until the map changes or a game is loaded.");
+}
+
+static void AddClear(const Clear_t &clear)
+{
+	gRows.push_back({ "No, go back", "", "Nothing happens.", [] { LeavePage(); } });
+	gRows.push_back({ clear.yes, "", clear.help, [&clear] { Ui::Run(clear.command); LeavePage(); } });
+}
+
+int Menu::ParentOf(int page)
+{
+	return page >= PAGE_CLEAR ? PAGE_INVENTORY : -1;
+}
+
 // Enter on these rows opens a page, left and right do something else.
 bool Menu::HasPages() { return gTab == TAB_SPAWN || gTab == TAB_CHAOS; }
 
@@ -330,6 +390,8 @@ std::string Menu::PageName()
 		return c_tabNames[gTab];
 	if (gTab == TAB_SPAWN)
 		return U::Catalog::Kind(gPage).name;
+	if (gTab == TAB_PLAYER)
+		return gPage == PAGE_INVENTORY ? "Inventory" : c_clears[gPage - PAGE_CLEAR].label;
 	return gPage == PAGE_TIMING ? "Timing and overlap" : gPage == PAGE_RULES ? "Rules and display" : Chaos::Categories()[gPage].name;
 }
 
@@ -343,6 +405,12 @@ void Menu::BuildRows()
 	{
 	case TAB_PLAYER:
 	{
+		if (gPage >= 0)
+		{
+			gPage == PAGE_INVENTORY ? AddInventory() : AddClear(c_clears[gPage - PAGE_CLEAR]);
+			break;
+		}
+
 		const int flags = me ? me->v.flags : 0;
 
 		AddSwitch("God mode", flags & FL_GODMODE, [] { Ui::Run("god"); }, "Nothing can hurt you.");
@@ -355,6 +423,7 @@ void Menu::BuildRows()
 		AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping.");
 		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
 		AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
+		AddPage("Inventory", PAGE_INVENTORY, ">", "More pages, larger stacks, and taking items away.");
 		AddKey("Menu key", gKey, "Opens and closes this menu.");
 		break;
 	}

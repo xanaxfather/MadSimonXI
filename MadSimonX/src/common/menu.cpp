@@ -3,6 +3,7 @@
 #include "concmds.hpp"
 
 #include <algorithm>
+#include <map>
 
 #include "common/outfits.hpp"
 #include "common/settings.hpp"
@@ -26,20 +27,25 @@ std::string Menu::gSearch;
 int Menu::gPage = -1;
 
 static bool gIsOpen;
-static std::string gPageRow; // The row that has opened the page
+static std::map<int, std::string> gPageRows; // The rows that have opened the pages
 
 // State
 
-void Menu::OpenPage(int page)
+static void ShowPage(int page)
 {
-	if (page >= 0 && gRow < static_cast<int>(gRows.size()))
-		gPageRow = gRows[gRow].label;
-
 	gPage = page;
 	gSearch.clear();
 	gRow = 0;
 	gScroll = 0;
 	Invalidate();
+}
+
+void Menu::OpenPage(int page)
+{
+	if (gRow < static_cast<int>(gRows.size()))
+		gPageRows[page] = gRows[gRow].label;
+
+	ShowPage(page);
 }
 
 void Menu::SetTab(int tab)
@@ -124,26 +130,26 @@ void Menu::Use(int dir)
 	Invalidate();
 }
 
-static void LeavePage()
+void Menu::LeavePage()
 {
-	const bool was_page = gPage >= 0;
+	const int old = gPage;
 
 	Ui::PlaySound("inventory/inventory_toggle.wav");
 
 	// A search on a page goes first, the page stays.
 	if (!gSearch.empty())
 	{
-		OpenPage(gPage);
+		ShowPage(gPage);
 		return;
 	}
 
-	OpenPage(-1);
+	ShowPage(ParentOf(gPage));
 
 	// Back to the row that has opened it
 	BuildRows();
-	for (int i = 0; was_page && i < static_cast<int>(gRows.size()); i++)
+	for (int i = 0; old >= 0 && i < static_cast<int>(gRows.size()); i++)
 	{
-		if (gRows[i].label == gPageRow)
+		if (gRows[i].label == gPageRows[old])
 			SetRow(i);
 	}
 }

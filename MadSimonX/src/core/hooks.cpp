@@ -7,6 +7,7 @@
 #include "common/concmds.hpp"
 
 #include "blood/blood.hpp"
+#include "inventory/inventory.hpp"
 #include "chaos/chaos.hpp"
 
 #include "fixes/fixes.hpp"
@@ -151,6 +152,7 @@ static void hkHUD_Frame(double time)
 		EntEdit::Update();
 		EventLog::Update();
 		Chaos::Update();
+		Inventory::UpdatePanel();
 	}
 
 	U::NPrintf::Reset();
@@ -296,6 +298,7 @@ static void hkServerDeactivate()
 	Outfits::Reset();
 	CSimon::Instance().Reset();
 
+	Inventory::Reset();
 	EntEdit::Reset();
 	EventLog::Reset();
 	Chaos::Reset();
@@ -372,6 +375,9 @@ static BOOL WINAPI hkGetCursorPos(LPPOINT lpPoint)
 static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	if (Outfits::ProcessInput(hwnd, msg, wParam, lParam) || Menu::ProcessInput(hwnd, msg, wParam, lParam))
+		return 0;
+
+	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Inventory::ProcessInput(msg, wParam))
 		return 0;
 
 	if (msg == WM_KEYDOWN && *P::key_dest != 1 && Chaos::OnKeyDown(wParam))
@@ -515,6 +521,7 @@ void ApplyHooks()
 	Fixes::Check("doors", Doors::Install());
 	Fixes::Check("game options", GameOptions::Install());
 	Fixes::Check("blood", Blood::Install());
+	Fixes::Check("inventory", Inventory::Install());
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);

@@ -298,6 +298,30 @@ static bool FixCustomMonsterSave(const Fixes::Module &server)
 	return U::Memory::WriteMemory(field, &fixed, sizeof(fixed));
 }
 
+//
+// After loading, the game replaces every TMP, MP5, FAMAS, camera and axe that is not
+// unlocked, even one in the player's hands. The next weapon went on pointing at it,
+// and the game crashed: such a saved game could never be opened again. What the player
+// carries stays.
+//
+static void __fastcall hkInitMessage(BYTE *entity, int, BYTE *player)
+{
+	constexpr uintptr_t SendInitMessage = 0x118, Weapons = 0x2514, NextWeapon = 0x164;
+	constexpr int SlotCount = 6;
+
+	for (int slot = 0; slot < SlotCount; slot++)
+	{
+		for (auto weapon = *reinterpret_cast<BYTE **>(player + Weapons + slot * 4); weapon; weapon = *reinterpret_cast<BYTE **>(weapon + NextWeapon))
+		{
+			if (weapon == entity)
+				return;
+		}
+	}
+
+	using SendInitMessage_t = void(__thiscall *)(void *, void *);
+	(*reinterpret_cast<SendInitMessage_t **>(entity))[SendInitMessage / 4](entity, player);
+}
+
 void Fixes::InstallServer()
 {
 	const Module server(M::GetModLib());
@@ -348,6 +372,7 @@ void Fixes::InstallServer()
 		&& server.Address(0x3A12D, 0x2267B4, server.At(0x2267EC)));
 
 	// The player and the story
+	Check("held weapons", server.Code(0xF29D4, { 0xFF, 0x90, 0x18, 0x01, 0x00, 0x00 }, hkInitMessage));
 	Check("B022", server.Hook(0x5D210, hkNightstick, &orgNightstick));
 	Check("B289", server.Code(0xEB715, { 0x8B, 0x4F, 0x04, 0xF3, 0x0F, 0x10, 0x81, 0x68, 0x02, 0x00, 0x00 }, hkDoctorMask));
 	Check("B569", server.Hook(0xA5BB0, hkBlurUse, &orgBlurUse));

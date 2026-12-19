@@ -2,7 +2,7 @@
 
 # Commands
 
-Open the console and type them in. Other pages have their own lists: [menu](menu.md#commands), [chaos mode](chaos-mode.md#commands), [practice tools](practice-tools.md).
+Open the console and type them in. Other pages have their own lists: [menu](menu.md#commands), [inventory](inventory.md#commands), [chaos mode](chaos-mode.md#commands), [practice tools](practice-tools.md).
 
 `noclip`, `god` and `notarget` work as well.
 

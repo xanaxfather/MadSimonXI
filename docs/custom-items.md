@@ -46,5 +46,5 @@ Paths start in `cryoffear`. Put quotes around anything with spaces. `//` starts 
 - Restart the game after a change.
 - Each item needs **its own script file**. The game takes two weapons with the same script for one.
 - If something is wrong, the item is left out and the console says why.
-- An item shares its stack and ammunition with its base. If you carry syringes, a Medkit joins them, so use or drop them first.
+- An item shares its stack and ammunition with its base. If you carry syringes, a Medkit joins them, so use or drop them first. With one of the options for the [inventory](inventory.md) on, every item has its own stack and place, and only the spare ammunition is shared.
 - Everybody who loads a saved game with the item needs its files.

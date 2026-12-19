@@ -1,6 +1,7 @@
 #include "concmds.hpp"
 
 #include "blood/blood.hpp"
+#include "inventory/inventory.hpp"
 
 #include "chaos/chaos.hpp"
 
@@ -319,6 +320,7 @@ void InitConCmds()
 	Movement::Register();
 	Doors::Register();
 	Blood::Register();
+	Inventory::Register();
 	EventLog::Register();
 	Chaos::Register();
 	Menu::Register();

@@ -282,6 +282,45 @@ static void BlurRows(std::vector<float> &data, int w, int h, int radius)
 	}
 }
 
+// White letters and their smear, 4 bytes for each pixel from the top down
+static std::vector<BYTE> DrawSmear(const Font_t &font, const char *text, int pad, int radius, float strength, int &w, int &h)
+{
+	Canvas canvas(GetPixelWidth(font, text) + pad * 2, font.cell_h, font.handle);
+	canvas.Write(pad, font.baseline, text, static_cast<int>(strlen(text)));
+
+	w = canvas.w;
+	h = canvas.h;
+
+	std::vector<float> sharp(w * h);
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++)
+			sharp[y * w + x] = canvas.Get(x, y) / 255.0f;
+
+	std::vector<float> blur = sharp;
+	BlurRows(blur, w, h, radius);
+	BlurRows(blur, w, h, radius);
+
+	std::vector<BYTE> rgba(sharp.size() * 4);
+	for (size_t i = 0; i < sharp.size(); i++)
+	{
+		const float rest = 1.0f - sharp[i];
+		const BYTE light = static_cast<BYTE>((sharp[i] + rest * 0.8f) * 255.0f);
+
+		rgba[i * 4 + 0] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = light;
+		rgba[i * 4 + 3] = static_cast<BYTE>((sharp[i] + rest * min(0.85f, blur[i] * strength)) * 255.0f);
+	}
+
+	return rgba;
+}
+
+std::vector<BYTE> U::Gfx::DrawSmearedText(const char *text, int size, int &w, int &h)
+{
+	const auto font = MakeFont(size, 1.0f);
+	const int radius = static_cast<int>(roundf(size * 0.55f));
+
+	return DrawSmear(*font, text, radius + 2, radius, 0.9f, w, h);
+}
+
 static const Smear_t &GetSmear(const char *text, int size)
 {
 	// Only headings and the highlighted row are smeared, so few are needed at once.
@@ -304,32 +343,11 @@ static const Smear_t &GetSmear(const char *text, int size)
 	smear.size = size;
 	smear.pad = radius * 2 + 2;
 
-	Canvas canvas(GetPixelWidth(font, text) + smear.pad * 2, font.cell_h, font.handle);
-	canvas.Write(smear.pad, font.baseline, text, static_cast<int>(smear.text.size()));
-
-	std::vector<float> sharp(canvas.w * canvas.h);
-	for (int y = 0; y < canvas.h; y++)
-		for (int x = 0; x < canvas.w; x++)
-			sharp[y * canvas.w + x] = canvas.Get(x, y) / 255.0f;
-
-	std::vector<float> blur = sharp;
-	BlurRows(blur, canvas.w, canvas.h, radius);
-	BlurRows(blur, canvas.w, canvas.h, radius);
-
 	// Small letters would drown in a strong one.
-	const float strength = size >= 20 ? 1.15f : 0.6f;
+	int w, h;
+	const auto rgba = DrawSmear(font, text, smear.pad, radius, size >= 20 ? 1.15f : 0.6f, w, h);
 
-	std::vector<BYTE> rgba(sharp.size() * 4);
-	for (size_t i = 0; i < sharp.size(); i++)
-	{
-		const float rest = 1.0f - sharp[i];
-		const BYTE light = static_cast<BYTE>((sharp[i] + rest * 0.8f) * 255.0f);
-
-		rgba[i * 4 + 0] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = light;
-		rgba[i * 4 + 3] = static_cast<BYTE>((sharp[i] + rest * min(0.85f, blur[i] * strength)) * 255.0f);
-	}
-
-	Upload(smear.tex, canvas.w, canvas.h, rgba.data());
+	Upload(smear.tex, w, h, rgba.data());
 	return smear;
 }
 
