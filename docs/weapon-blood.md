@@ -2,13 +2,17 @@
 
 # Weapon blood
 
-The switchblade gets bloody when you hit a monster. With MadSimon X every melee weapon does, and the blood goes further: there are seven stages instead of four, and the last one reaches Simon's hands and sleeves.
+In the original game, only the switchblade gets bloody. MadSimon X gives all seven melee weapons seven stages of blood buildup, even when you hold a weapon in each hand. At stage 7, blood reaches Simon's hands and sleeves.
 
-![The axe at the stages 1, 3, 5 and 7](images/weapon-blood.jpg)
+## How the weapons change
 
-It works for the switchblade, nightstick, branch, axe, sledgehammer, shovel and pickaxe, also when you hold one in each hand.
+- **Nightstick (baton)** — Blood collects at both ends. Broken streaks run along the shaft, with finer droplets around the ribbed grip. Thick drops catch the light.
+- **Axe, branch, sledgehammer, pickaxe and shovel** — The first splash lands near the striking end. Later hits spread flecks and smears toward the handle, leaving some of the wood grain and metal visible.
+- **Switchblade** — Stages 1–4 use the original textures. Stages 5–7 deepen the existing stains and add separate splashes near the hinge, clip and grip.
 
-The blood starts at the end that hits and runs along the weapon in streaks and drops. Thick blood is dark and shines, and gloves and sleeves soak it up.
+![Nightstick, axe, branch, sledgehammer, pickaxe and shovel at stages 2, 4 and 7](images/weapon-blood.jpg)
+
+*Model previews at stages 2, 4 and 7, from left to right. In-game lighting varies.*
 
 ## How it builds up
 
@@ -32,10 +36,9 @@ Select the weapon in the inventory and choose **CLEAN**, below COMBINE. The othe
 
 Switch it off under **Options → Gameplay → Blood on every melee weapon**, or with `smn_weapon_blood 0`. The switchblade then works like in the original game, and the blood comes back when you switch it on again.
 
-`smn_blood` tells you the stage of the weapon in your hand. `smn_blood 7` sets it, from 1 (clean) to 7.
+Use `smn_blood` in the console to check the stage of the weapon in your hand. To compare the stages shown above, equip a weapon and enter `smn_blood 2`, `smn_blood 4` and `smn_blood 7` in turn. Use `smn_blood 1` to clean it.
 
 ## Good to know
 
 - No file of the game is changed. The blood is painted over the weapon's own pictures while you play, in the background, so it also fits replaced models, textures and [outfits](outfits.md).
-- The game has four pictures of the switchblade. The stages 2 to 4 show those, and 5 to 7 add to the last one.
 - In co-op, the host and the players who join all need MadSimon X to see it. For players who join, the switchblade stops at stage 4.

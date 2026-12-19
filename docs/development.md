@@ -21,12 +21,18 @@ Everything is in `MadSimonX/src`:
 | `fixes` | [Bug fixes](fixes.md) of the game. Each one checks the code first and stays off if it is not what it expects |
 | `items` | [Custom items](custom-items.md): reading their files, and the hooks that make them work |
 | `chaos` | Chaos mode. `chaos.cpp` runs it, each `events_*.cpp` holds one or more categories, `toolbox*.cpp` is what the events may use. |
-| `blood` | [Weapon blood](weapon-blood.md): `blood.cpp` counts the hits, `blood_paint.cpp` paints the pictures without using the game, `blood_pictures.cpp` shows them, `clean_button.cpp` is the CLEAN button |
+| `blood` | [Weapon blood](weapon-blood.md) uses `blood.cpp` to count hits, `blood_paint.cpp` to paint textures, `blood_pictures.cpp` to display them and `clean_button.cpp` for the inventory button. |
 | `utils` | Drawing (`gfx*.cpp`), memory, entities and the list for the spawn menu (`catalog.cpp`) |
 
 Files named `*_internal.hpp` are only for the files of the same part.
 
 `MadSimonX/vendor` has the third-party code.
+
+### Weapon blood textures
+
+The DLL embeds `MadSimonX/resources/blood.gray` as `BLOOD_MASK`. Keep it at 512 × 512 pixels with one byte per pixel and no file header. Players only need the DLL for this effect.
+
+In `blood_paint.cpp`, `OnNightstick` handles both ends of the baton. `OnWeapon` projects splashes onto the other melee models except the switchblade, which uses `SwitchbladeColor` on its original stage 4 texture. To check a change, compare both sides at [stages 2, 4 and 7](weapon-blood.md#settings) and check the switchblade separately at stages 5–7.
 
 ## Adding an event
 

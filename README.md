@@ -29,7 +29,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **Outfit screen** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
 | **Your own items** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |
 | **Half-Life movement** | Walk, duck and climb [like in Half-Life 1](docs/movement.md), and skip the fades of doors. |
-| **Weapon blood** | Every melee weapon gets bloodier with each hit, up to your hands. [Clean it](docs/weapon-blood.md) in the inventory. |
+| **Weapon blood** | Blood builds up across seven stages on all melee weapons. [Compare the stages](docs/weapon-blood.md) or use **CLEAN** in the inventory. |
 | **Practice tools** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
 | **Bug fixes** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
 | **Smooth frame rates** | No more limit of 100 frames per second, and vertical sync against tearing. |

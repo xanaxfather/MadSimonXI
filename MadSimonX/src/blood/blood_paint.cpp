@@ -374,8 +374,8 @@ struct Stage_t
 // The stages 2 to 7
 static constexpr Stage_t c_stages[] =
 {
-	{ 0.34f, 0.40f, 0.00f, 0.16f },
-	{ 0.50f, 0.48f, 0.08f, 0.28f },
+	{ 0.38f, 0.44f, 0.00f, 0.23f },
+	{ 0.52f, 0.50f, 0.08f, 0.32f },
 	{ 0.68f, 0.55f, 0.20f, 0.40f },
 	{ 0.86f, 0.59f, 0.28f, 0.52f },
 	{ 1.05f, 0.63f, 0.36f, 0.64f },
@@ -465,16 +465,55 @@ static uint32_t SwitchbladeColor(uint32_t pixel, float u, float v, int stage)
 	return (pixel & 0xFF000000) | uint32_t(rgb[0]) | (uint32_t(rgb[1]) << 8) | (uint32_t(rgb[2]) << 16);
 }
 
+// The nightstick has a long striking end, a short cap and a raised side grip.
+// Project splashes along the shaft and keep the grip mostly clear of smears.
+static Point_t OnNightstick(const Shape_t &shape, const Stage_t &stage, const Projection_t &plane, const Vec3 &rel, float texel)
+{
+	const Vec3 p = rel * (1.0f / shape.size);
+	const float x = Dot(p, plane.side), y = Dot(p, plane.up), z = Dot(p, plane.axis);
+	const float along = z * shape.size;
+	const float tip = 1.0f - Step(0.04f, stage.reach, along / shape.length);
+	const float cap = 1.0f - Step(0.0f, stage.reach, (shape.length + shape.other_length - along) / shape.other_length);
+	const float contact = std::max(tip, 0.74f * cap);
+	const float load = Mix(stage.at_hand * 0.73f, stage.at_end, contact);
+
+	const float bend = 13.0f * (Noise(p * 0.78f, 83) - 0.5f);
+	const float strike = Smear(44 + 21 * z - 6 * y, 76 + 40 * x + 21 * y + bend);
+	const float splash = Smear(397 - 38 * z + 9 * x, 181 + 58 * y - 20 * x + bend);
+	const float flecks = Smear(143 + 73 * z - 21 * y, 319 + 77 * x + 58 * y);
+	const float pixel = texel / shape.size;
+	const float beads = Drops(p * 1.65f, 47, stage.drops * (0.29f + 0.71f * contact), 0.065f, 0.22f, pixel * 1.65f);
+
+	// Repeated contact leaves a broken film on the ends, with bare rubber between runs.
+	const float grain = Noise(p * 3.5f, 81);
+	const float runs = RoughNoise(p * 1.8f - plane.axis * (1.52f * z), 89);
+	const float film = Step(1.02f - load, 1.22f - load, 0.72f * runs + 0.28f * grain);
+	const float transfer = Smear(329 + 19 * z, 174 + 27 * y - 19 * x + bend);
+
+	Point_t result;
+	result.thick = std::max({
+		film * (0.30f + 0.36f * grain),
+		transfer * Step(0.42f, 0.65f, load),
+		strike * Step(0.09f, 0.43f, load),
+		splash * Step(0.18f, 0.59f, load),
+		flecks * Step(0.02f, 0.38f, load),
+		beads * 0.61f
+	});
+	result.clot = 0.70f * RoughNoise(p * 1.5f, 91) + 0.23f * grain;
+	return result;
+}
+
 static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projection_t &plane, const Vec3 &pos, float texel)
 {
 	const auto &axis = plane.axis;
 	const Vec3 rel = pos - shape.end;
+	if (shape.has_two_ends)
+		return OnNightstick(shape, stage, plane, rel, texel);
+
 	const float along = Dot(rel, axis), size = shape.size, reach = stage.reach * shape.reach;
 	const Vec3 across = rel - axis * along;
 
-	float edge = 1.0f - Step(reach * 0.10f, reach, along / shape.length);
-	if (shape.has_two_ends)
-		edge = std::max(edge, 1.0f - Step(reach * 0.10f, reach, (shape.length + shape.other_length - along) / shape.other_length));
+	const float edge = 1.0f - Step(reach * 0.10f, reach, along / shape.length);
 
 	// Along the weapon everything is stretched, as the blood is flung and runs that way.
 	auto stretched = [&](float width, float length) { return across * (1.0f / (size * width)) + axis * (along / (size * length)); };
@@ -490,9 +529,20 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 		const float bend = 24.0f * (Noise(stretched(0.55f, 1.25f), 14) - 0.5f);
 		const float trail = Smear(79 + 46 * z + 13 * y, 203 + 110 * x + 61 * y + bend);
 		const float spray = Smear(313 - 72 * z + 23 * x, 68 + 117 * y - 57 * x + bend);
-		const float deposit = 0.64f * pools + 0.36f * point.clot;
-		point.thick = Step(0.96f - amount, 1.28f - amount, deposit) * (0.29f + 0.43f * deposit);
-		point.thick = std::max({ point.thick, trail * Step(0.04f, 0.55f, amount), spray * Step(0.15f, 0.65f, amount) });
+		// Anchor the first splash at the striking end. Keep separate flecks visible
+		// between the larger stains even when the weapon is heavily coated.
+		const float impact = Smear(64 + 31 * z - 8 * x, 74 + 27 * x - 39 * y);
+		const float spread = Smear(385 - 24 * z + 5 * y, 169 - 34 * x - 12 * y + bend);
+		const float grain = Noise(stretched(0.26f, 0.55f), 17);
+		const float deposit = 0.50f * pools + 0.25f * point.clot + 0.25f * grain;
+		const float film = Step(1.02f - amount, 1.28f - amount, deposit);
+		point.thick = std::max({
+			film * (0.18f + 0.44f * deposit),
+			impact * Step(0.08f, 0.44f, amount) * edge,
+			spread * Step(0.37f, 0.61f, amount),
+			trail * Step(0.04f, 0.46f, amount),
+			spray * Step(0.10f, 0.55f, amount)
+		});
 		// Vary the color inside a stain without roughening its outline.
 		const float mottling = Noise(rel * (8.0f / size), 21);
 		point.clot = Mix(point.clot, deposit, 0.38f) + 0.28f * (mottling - 0.5f);
@@ -531,7 +581,7 @@ static Point_t OnHand(const Shape_t &shape, bool is_sleeve, const Vec3 &pos, flo
 	return point;
 }
 
-static uint32_t Color(uint32_t pixel, const Point_t &point, float slope)
+static uint32_t Color(uint32_t pixel, const Point_t &point, float slope, bool nightstick)
 {
 	const float rgb[3] = { float(pixel & 0xFF), float(pixel >> 8 & 0xFF), float(pixel >> 16 & 0xFF) };
 	const float light = (rgb[0] * 0.3f + rgb[1] * 0.59f + rgb[2] * 0.11f) / 255.0f;
@@ -541,11 +591,14 @@ static uint32_t Color(uint32_t pixel, const Point_t &point, float slope)
 
 	const float depth = Step(0.15f, 0.8f, point.thick);
 	const float clot = Step(0.42f, 0.62f, point.clot) * Step(0.35f, 0.95f, point.thick) * 0.85f;
-	const float alpha = Step(0.0f, 0.44f, point.thick) * Mix(0.88f, 0.98f, depth) * Mix(1.0f, 0.86f, point.cloth);
+	const float coverage = nightstick ? std::sqrt(point.thick) : Step(0.0f, 0.44f, point.thick);
+	const float alpha = coverage * Mix(0.88f, 0.98f, depth) * Mix(1.0f, 0.86f, point.cloth);
 
-	const float shade = Mix(0.48f, 0.64f, depth) + 0.48f * light;
+	const float shade = Mix(0.48f, 0.64f, depth) + 0.48f * light
+		+ 0.14f * (1.0f - Step(0.0f, 0.20f, light)) * (1.0f - point.cloth);
 	const float relief = std::clamp(slope * 0.65f, -0.15f, 0.24f) * (1.0f - point.cloth);
-	const float shine = std::max(relief - 0.10f, 0.0f) * 55.0f;
+	const float shine = nightstick ? 32.0f * light * depth + 41.0f * Step(0.05f, 0.59f, slope)
+		: std::max(relief - 0.10f, 0.0f) * 55.0f;
 
 	uint32_t result = pixel & 0xFF000000;
 	for (int i = 0; i < 3; i++)
@@ -716,7 +769,7 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 			// The side that faces the light shines, the other one is darker.
 			const int next = (y + 1 < h ? w : 0) + (x + 1 < w ? 1 : 0);
 			const float slope = is_done[at + next] ? points[at + next].thick - points[at].thick : 0.0f;
-			image.pixels[at] = Color(image.pixels[at], points[at], slope);
+			image.pixels[at] = Color(image.pixels[at], points[at], slope, shape.has_two_ends && kind == TEXTURE_WEAPON);
 		}
 	}
 
