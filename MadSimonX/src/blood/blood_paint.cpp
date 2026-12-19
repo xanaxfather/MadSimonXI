@@ -321,8 +321,12 @@ static float RoughNoise(const Vec3 &p, uint32_t seed)
 }
 
 // Round drops, at most one in each cell of the grid. 1 in the middle of a drop.
-static float Drops(const Vec3 &p, uint32_t seed, float chance, float smallest, float largest)
+// The edge is at least as soft as a pixel, so small ones do not turn into squares.
+static float Drops(const Vec3 &p, uint32_t seed, float chance, float smallest, float largest, float pixel)
 {
+	if (largest < pixel * 0.7f)
+		return 0.0f;
+
 	int low[3], high[3];
 	for (int i = 0; i < 3; i++)
 	{
@@ -346,7 +350,7 @@ static float Drops(const Vec3 &p, uint32_t seed, float chance, float smallest, f
 				const float radius = smallest + (largest - smallest) * k * k;
 				const Vec3 center = { x + Fraction(where), y + Fraction(where >> 8), z + Fraction(where >> 16) };
 
-				best = std::max(best, (radius - Length(p - center)) / (radius * 0.25f));
+				best = std::max(best, (radius - Length(p - center)) / std::max(radius * 0.45f, pixel));
 			}
 		}
 	}
@@ -369,88 +373,106 @@ struct Stage_t
 // The stages 2 to 7
 static constexpr Stage_t c_stages[] =
 {
-	{ 0.30f, 0.50f, 0.00f, 0.10f },
-	{ 0.45f, 0.57f, 0.10f, 0.22f },
-	{ 0.62f, 0.63f, 0.20f, 0.36f },
-	{ 0.80f, 0.68f, 0.32f, 0.50f },
-	{ 1.00f, 0.73f, 0.44f, 0.65f },
-	{ 1.15f, 0.78f, 0.56f, 0.80f },
+	{ 0.34f, 0.40f, 0.00f, 0.16f },
+	{ 0.50f, 0.48f, 0.08f, 0.28f },
+	{ 0.68f, 0.55f, 0.20f, 0.40f },
+	{ 0.86f, 0.59f, 0.28f, 0.52f },
+	{ 1.05f, 0.63f, 0.36f, 0.64f },
+	{ 1.25f, 0.67f, 0.44f, 0.76f },
 };
 
 struct Point_t
 {
-	float smear, drop;
-	float fine; // Makes the edges rough and the color uneven
+	float thick = 0.0f;
+	float clot = 0.0f;  // Where it has gone dark
+	float cloth = 0.0f; // Cloth soaks it up: no shine, and the threads stay visible
 };
 
-static float Smear(float noise, float fine, float amount)
+// The noise is mostly close to the middle. This spreads it, so the amount is about the part that is covered.
+static float Cover(float noise, float amount)
 {
-	return std::clamp((amount - (1.0f - noise) + (fine - 0.5f) * 0.22f) / 0.22f, 0.0f, 1.0f);
+	return std::clamp(((noise - 0.5f) * 1.7f + amount - 0.5f) / 0.30f, 0.0f, 1.0f);
 }
 
-static float Fine(const Vec3 &rel, float size)
-{
-	return Noise(rel * (1.0f / (size * 0.42f)), 21) * 0.6f + Noise(rel * (1.0f / (size * 0.2f)), 22) * 0.4f;
-}
-
-static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Vec3 &axis, const Vec3 &pos)
+static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Vec3 &axis, const Vec3 &pos, float texel)
 {
 	const Vec3 rel = pos - shape.end;
 	const float along = Dot(rel, axis), size = shape.size, reach = stage.reach * shape.reach;
+	const Vec3 across = rel - axis * along;
 
-	float edge = 1.0f - Step(reach * 0.15f, reach, along / shape.length);
+	float edge = 1.0f - Step(reach * 0.10f, reach, along / shape.length);
 	if (shape.has_two_ends)
-		edge = std::max(edge, 1.0f - Step(reach * 0.15f, reach, (shape.length + shape.other_length - along) / shape.other_length));
+		edge = std::max(edge, 1.0f - Step(reach * 0.10f, reach, (shape.length + shape.other_length - along) / shape.other_length));
 
-	Point_t point{ 0.0f, 0.0f, Fine(rel, size) };
+	// Along the weapon everything is stretched, as the blood is flung and runs that way.
+	auto stretched = [&](float width, float length) { return across * (1.0f / (size * width)) + axis * (along / (size * length)); };
 
-	// It runs along the weapon, so it is stretched in that direction.
-	if (const float amount = Mix(stage.at_hand, stage.at_end, edge); amount > 0.12f)
+	Point_t point;
+	point.clot = RoughNoise(stretched(1.3f, 3.5f), 91);
+
+	if (const float amount = Mix(stage.at_hand, stage.at_end, edge); amount > 0.05f)
 	{
-		const Vec3 p = (rel - axis * along) * (1.0f / (size * 1.7f)) + axis * (along / (size * 6.0f));
-		point.smear = Smear(RoughNoise(p, 11), point.fine, amount);
+		const float pools = RoughNoise(stretched(1.9f, 4.5f), 11);
+		const float streaks = Noise(stretched(0.42f, 5.5f), 14) * 0.6f + Noise(stretched(0.17f, 3.2f), 15) * 0.4f;
+		const float rough = Noise(rel * (1.0f / (size * 0.16f)), 21) - 0.5f;
+
+		point.thick = Cover(pools * 0.5f + streaks * 0.5f + rough * 0.07f, amount);
 	}
 
-	const float chance = stage.drops * Mix(0.2f, 1.0f, edge);
-	point.drop = std::max(Drops(rel * (1.0f / (size * 1.3f)), 31, chance, 0.08f, 0.30f), Drops(rel * (1.0f / (size * 0.6f)), 41, chance, 0.10f, 0.32f));
+	// Long ones that were flung, round ones, and a fine spray
+	const float chance = stage.drops * Mix(0.12f, 1.0f, edge), pixel = texel / size;
+	const float flung = Drops(stretched(1.0f, 4.5f), 31, chance * 0.8f, 0.05f, 0.17f, pixel);
+	const float round = Drops(rel * (1.0f / (size * 0.9f)), 41, chance * 0.7f, 0.06f, 0.22f, pixel / 0.9f);
+	const float spray = Drops(rel * (1.0f / (size * 0.38f)), 45, chance * 0.8f, 0.07f, 0.24f, pixel / 0.38f);
+
+	point.thick = std::max({ point.thick, flung * 0.75f, round * 0.8f, spray * 0.55f });
 	return point;
 }
 
-static Point_t OnHand(const Shape_t &shape, bool is_sleeve, const Vec3 &pos)
+static Point_t OnHand(const Shape_t &shape, bool is_sleeve, const Vec3 &pos, float texel)
 {
 	const Vec3 rel = pos - shape.grip;
-	const float size = shape.size, close = 1.0f - Step(5.0f, 24.0f, Length(rel) / size);
+	const float size = shape.size, close = 1.0f - Step(4.0f, 20.0f, Length(rel) / size);
 
-	Point_t point{ 0.0f, 0.0f, Fine(rel, size) };
+	Point_t point;
+	point.cloth = 1.0f;
+	point.clot = RoughNoise(rel * (1.0f / (size * 2.0f)), 91);
 
-	if (const float amount = is_sleeve ? 0.55f * close : Mix(0.30f, 0.66f, close); amount > 0.12f)
-		point.smear = Smear(RoughNoise(rel * (1.0f / (size * 2.4f)), 51), point.fine, amount);
+	if (const float amount = is_sleeve ? 0.50f * close : Mix(0.34f, 0.64f, close); amount > 0.05f)
+	{
+		const float noise = RoughNoise(rel * (1.0f / (size * 2.6f)), 51) * 0.7f + RoughNoise(rel * (1.0f / (size * 0.8f)), 55) * 0.3f;
+		point.thick = Cover(noise, amount);
+	}
 
-	const float chance = 0.55f * Mix(is_sleeve ? 0.1f : 0.3f, 1.0f, close);
-	point.drop = std::max(Drops(rel * (1.0f / (size * 1.4f)), 61, chance, 0.08f, 0.30f), Drops(rel * (1.0f / (size * 0.7f)), 71, chance, 0.10f, 0.32f));
+	const float chance = 0.6f * Mix(is_sleeve ? 0.12f : 0.3f, 1.0f, close), pixel = texel / size;
+	const float round = Drops(rel * (1.0f / (size * 1.1f)), 61, chance, 0.06f, 0.24f, pixel / 1.1f);
+	const float spray = Drops(rel * (1.0f / (size * 0.45f)), 71, chance, 0.07f, 0.25f, pixel / 0.45f);
+
+	point.thick = std::max({ point.thick, round * 0.8f, spray * 0.6f });
 	return point;
 }
 
-static uint32_t Color(uint32_t pixel, const Point_t &point)
+static uint32_t Color(uint32_t pixel, const Point_t &point, float slope)
 {
-	const float thick = std::max(point.smear, point.drop * 0.75f);
-	if (thick <= 0.0f)
-		return pixel;
-
-	float rgb[3] = { float(pixel & 0xFF), float(pixel >> 8 & 0xFF), float(pixel >> 16 & 0xFF) };
+	const float rgb[3] = { float(pixel & 0xFF), float(pixel >> 8 & 0xFF), float(pixel >> 16 & 0xFF) };
 	const float light = (rgb[0] * 0.3f + rgb[1] * 0.59f + rgb[2] * 0.11f) / 255.0f;
 
-	// Thin blood is bright and lets the picture through.
-	static constexpr float c_thin[3] = { 150.0f, 8.0f, 6.0f }, c_thick[3] = { 78.0f, 2.0f, 3.0f };
-	const float depth = Step(0.25f, 1.0f, thick);
-	const float alpha = Step(0.0f, 0.18f, thick) * Mix(0.62f, 0.95f, thick) * Mix(0.82f, 1.0f, point.fine);
-	const float shade = Mix(0.62f, 1.05f, point.fine) * (0.65f + 0.85f * light);
+	// Thin blood is bright and lets the picture through, thick blood is dark, and old blood almost black.
+	static constexpr float c_thin[3] = { 152.0f, 8.0f, 7.0f }, c_thick[3] = { 92.0f, 2.0f, 4.0f }, c_clot[3] = { 36.0f, 1.0f, 2.0f };
+
+	const float depth = Step(0.15f, 0.8f, point.thick);
+	const float clot = Step(0.42f, 0.62f, point.clot) * Step(0.35f, 0.95f, point.thick) * 0.85f;
+	const float alpha = Step(0.0f, 0.30f, point.thick) * Mix(0.66f, 0.93f, depth) * Mix(1.0f, 0.86f, point.cloth);
+
+	const float shade = Mix(Mix(0.62f, 0.50f, point.cloth) + 0.85f * light, 0.85f + 0.4f * light, depth * (1.0f - point.cloth) * 0.6f);
+	const float relief = std::clamp(slope * 1.6f, -0.35f, 0.45f) * (1.0f - point.cloth * 0.8f);
+	const float shine = std::max(relief - 0.12f, 0.0f) * 120.0f;
 
 	uint32_t result = pixel & 0xFF000000;
 	for (int i = 0; i < 3; i++)
 	{
-		const float value = Mix(rgb[i], Mix(c_thin[i], c_thick[i], depth) * shade, alpha);
-		result |= static_cast<uint32_t>(std::clamp(value, 0.0f, 255.0f)) << (i * 8);
+		const float blood = Mix(Mix(c_thin[i], c_thick[i], depth), c_clot[i], clot) * shade * (1.0f + relief) + shine;
+		result |= static_cast<uint32_t>(std::clamp(Mix(rgb[i], blood, alpha), 0.0f, 255.0f)) << (i * 8);
 	}
 
 	return result;
@@ -535,6 +557,7 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 	const Stage_t &look = c_stages[std::clamp(stage, 2, 7) - 2];
 	const Vec3 axis = (shape.grip - shape.end) * (1.0f / shape.length);
 
+	std::vector<Point_t> points(w * h);
 	std::vector<uint8_t> is_done(w * h);
 
 	// A little more than the triangle, so no clean line is left at its edges.
@@ -557,6 +580,9 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 			const float area = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2]);
 			if (std::fabs(area) < 1e-6f)
 				continue;
+
+			// How large a pixel is on the weapon
+			const float texel = std::sqrt(Length(Cross(triangle.pos[1] - triangle.pos[0], triangle.pos[2] - triangle.pos[0])) / std::fabs(area));
 
 			// How much each weight changes from one pixel to the next
 			const float ax = (y[1] - y[2]) / area, ay = (x[2] - x[1]) / area;
@@ -585,10 +611,24 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 					is_done[at] = 1;
 
 					const Vec3 pos = triangle.pos[0] * a + triangle.pos[1] * b + triangle.pos[2] * c;
-					const Point_t point = kind == TEXTURE_WEAPON ? OnWeapon(shape, look, axis, pos) : OnHand(shape, kind == TEXTURE_SLEEVE, pos);
-					image.pixels[at] = Color(image.pixels[at], point);
+					points[at] = kind == TEXTURE_WEAPON ? OnWeapon(shape, look, axis, pos, texel) : OnHand(shape, kind == TEXTURE_SLEEVE, pos, texel);
 				}
 			}
+		}
+	}
+
+	for (int y = 0; y < h; y++)
+	{
+		for (int x = 0; x < w; x++)
+		{
+			const int at = y * w + x;
+			if (points[at].thick <= 0.0f)
+				continue;
+
+			// The side that faces the light shines, the other one is darker.
+			const int next = (y + 1 < h ? w : 0) + (x + 1 < w ? 1 : 0);
+			const float slope = is_done[at + next] ? points[at + next].thick - points[at].thick : 0.0f;
+			image.pixels[at] = Color(image.pixels[at], points[at], slope);
 		}
 	}
 

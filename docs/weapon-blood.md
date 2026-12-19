@@ -8,6 +8,8 @@ The switchblade gets bloody when you hit a monster. With MadSimon X every melee 
 
 It works for the switchblade, nightstick, branch, axe, sledgehammer, shovel and pickaxe, also when you hold one in each hand.
 
+The blood starts at the end that hits and runs along the weapon in streaks and drops. Thick blood is dark and shines, and gloves and sleeves soak it up.
+
 ## How it builds up
 
 | Stage | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
