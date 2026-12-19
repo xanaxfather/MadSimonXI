@@ -57,6 +57,33 @@ static void FreeMenuFile(void *)
 {
 }
 
+// The words of the game are smeared to the sides. This is how much of it one pixel gets.
+static float SmearAt(const float(&line)[MenuWidth], int x)
+{
+	constexpr int Reach = 9;
+
+	float sum = 0.0f;
+	for (int i = max(x - Reach, 0); i <= min(x + Reach, MenuWidth - 1); i++)
+		sum += line[i];
+
+	return min(sum / (Reach * 2 + 1) * 0.9f, 0.8f);
+}
+
+// Finds the letters that look like this when they are smeared, step by step.
+static void RemoveSmear(const float(&seen)[MenuWidth], float(&line)[MenuWidth])
+{
+	memcpy(line, seen, sizeof(line));
+
+	for (int step = 0; step < 30; step++)
+	{
+		float next[MenuWidth];
+		for (int x = 0; x < MenuWidth; x++)
+			next[x] = (line[x] + std::clamp(1.0f - (1.0f - seen[x]) / (1.0f - SmearAt(line, x)), 0.0f, 1.0f)) * 0.5f;
+
+		memcpy(line, next, sizeof(line));
+	}
+}
+
 // Rows from the bottom up, 4 bytes for each pixel
 static bool MakePicture()
 {
@@ -102,10 +129,11 @@ static bool MakePicture()
 	struct Letter_t
 	{
 		int row, left, right;
+		int down; // The last row of the game is a little higher than the others.
 	};
 
-	// From COMBINE, DUAL WIELD, EQUIP, DUAL WIELD and COMBINE
-	constexpr Letter_t c_letters[] = { { 1, 30, 40 }, { 3, 50, 58 }, { 0, 41, 50 }, { 3, 39, 49 }, { 1, 78, 90 } };
+	// From COMBINE, DUAL WIELD, COMBINE, DUAL WIELD and COMBINE
+	constexpr Letter_t c_letters[] = { { 1, 30, 40, 0 }, { 3, 50, 58, 1 }, { 1, 90, 98, 0 }, { 3, 39, 50, 1 }, { 1, 79, 88, 0 } };
 	constexpr int Space = 1;
 
 	int width = Space * (std::size(c_letters) - 1);
@@ -117,33 +145,30 @@ static bool MakePicture()
 
 	for (auto &&letter : c_letters)
 	{
-		for (int y = Top; y < Bottom; y++)
+		for (int y = Top; y < Bottom - letter.down; y++)
 		{
-			for (int x = letter.left; x < letter.right; x++)
+			float seen[MenuWidth];
+			for (int x = 0; x < MenuWidth; x++)
 			{
 				const BYTE *p = pixel(x, letter.row * RowHeight + y);
-				word[y][left + x - letter.left] = std::clamp((max(max(p[0], p[1]), p[2]) - 105) / 120.0f, 0.0f, 1.0f);
+				seen[x] = std::clamp((max(max(p[0], p[1]), p[2]) - 26) / 229.0f, 0.0f, 1.0f);
 			}
+
+			float line[MenuWidth];
+			RemoveSmear(seen, line);
+
+			for (int x = letter.left; x < letter.right; x++)
+				word[y + letter.down][left + x - letter.left] = line[x] < 0.06f ? 0.0f : line[x];
 		}
 
 		left += letter.right - letter.left + Space;
 	}
 
-	// The words of the game are smeared to the sides.
-	constexpr int Smear = 9;
-
 	for (int y = Top; y < Bottom; y++)
 	{
 		for (int x = 0; x < MenuWidth; x++)
 		{
-			float smear = 0.0f;
-			for (int d = -Smear; d <= Smear; d++)
-			{
-				if (d && x + d >= 0 && x + d < MenuWidth)
-					smear += word[y][x + d] * (Smear + 1 - abs(d)) * 0.007f;
-			}
-
-			const float alpha = max(word[y][x], min(smear, 0.5f));
+			const float alpha = 1.0f - (1.0f - word[y][x]) * (1.0f - SmearAt(word[y], x));
 			BYTE *p = out(x, y);
 			for (int i = 0; i < 3; i++)
 				p[i] = static_cast<BYTE>(p[i] + (255 - p[i]) * alpha);
