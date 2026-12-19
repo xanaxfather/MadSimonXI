@@ -3,6 +3,8 @@
 #include <Windows.h>
 #include <gl/GL.h>
 
+#include "blood/blood.hpp"
+
 #include "common/viewer.hpp"
 
 #include "utils/ent_utils.hpp"
@@ -248,7 +250,16 @@ static int DrawModel(int flags)
 
 static int hkDrawModel(int flags)
 {
+	const auto held = gStudio->GetCurrentEntity();
+	const bool is_held = (flags & STUDIO_RENDER) && held && held == gStudio->GetViewEntity() && held->model;
+
+	if (is_held)
+		Blood::BeginModel(held->model->name, false);
+
 	const int result = DrawModel(flags);
+
+	if (is_held)
+		Blood::EndModel();
 
 	// The bones are still the ones that have just been drawn.
 	if (result && (flags & STUDIO_RENDER))

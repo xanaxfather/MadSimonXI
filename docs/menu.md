@@ -30,12 +30,14 @@ No Insert key, or only with Fn? Choose another one:
 
 | Tab | Contents |
 |---|---|
-| **Player** | God mode, noclip, infinite health, stamina and ammo, [bunny hop, Half-Life movement, door fades](movement.md), the menu key |
+| **Player** | God mode, noclip, infinite health, stamina and ammo, bunny hop, the menu key |
 | **View** | Triggers, hitboxes, the event log, the info text and vertical sync |
 | **Entity** | Select, inspect, carry, move, rotate and freeze |
 | **Spawn** | Create things |
 | **Positions** | Save and load positions |
 | **Chaos** | [Chaos mode](chaos-mode.md) |
+
+Options that change how the game itself plays are not in here, but in the game's own menu under **Options → Gameplay**: [Half-Life movement, the bunny hop speed cap, door fades](movement.md) and [weapon blood](weapon-blood.md).
 
 ## Spawn menu
 

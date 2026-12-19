@@ -1,0 +1,332 @@
+#include "blood_internal.hpp"
+
+#include "common/settings.hpp"
+
+#include "fixes/patch.hpp"
+
+#include "utils/ent_utils.hpp"
+
+#include <algorithm>
+#include <intrin.h>
+
+using Fixes::Member;
+
+// Places in the classes of the game
+constexpr uintptr_t PlayerKnifeHits = 0x1F08;
+constexpr uintptr_t PlayerDualLeft = 0x1E70, PlayerDualRight = 0x1E74;
+constexpr uintptr_t PlayerSlots = 0x21FC;
+constexpr uintptr_t WeaponId = 0x168;
+constexpr int BloodColorSlot = 28;
+constexpr int RedBlood = 247;
+
+constexpr int DualWeapon = 15, Knife = 6;
+
+struct Weapon_t
+{
+	int id;
+	int strength; // How much blood a hit brings
+	uintptr_t first, last; // The functions of the game in which it hits
+	const char *classnames[2];
+};
+
+static constexpr Weapon_t c_weapons[] =
+{
+	{ Knife, 1, 0xE80B0, 0xE8B40, { "weapon_switchblade", "weapon_knife" } },
+	{ 12, 1, 0xE7140, 0xE7AF0, { "weapon_nightstick", "weapon_hammer" } },
+	{ 16, 1, 0xE6E90, 0xE7140, { "weapon_branch", "weapon_branch" } },
+	{ 24, 2, 0xE6BC0, 0xE6E90, { "weapon_axe", "weapon_axe" } },
+	{ 18, 3, 0xE7DA0, 0xE80B0, { "weapon_sledgehammer", "weapon_sledgehammer" } }, // The shovel and the pickaxe too
+};
+
+// What it takes to get to the stages 2 to 7
+static constexpr float c_amounts[] = { 1, 4, 7, 10, 14, 18 };
+
+// The number of hits that makes the game show the same on the switchblade
+static constexpr int c_knife_hits[] = { 0, 2, 6, 9 };
+
+static cvar_t *gIsOn;
+static BYTE *gServer;
+static void *gKnives[33]; // The switchblade that each player had in the last frame
+
+static void(*orgApplyMultiDamage)(entvars_t *inflictor, entvars_t *attacker);
+static void(*orgPostThink)(edict_t *);
+static void(*orgClientCommand)(edict_t *);
+
+// This entity variable is a part of every saved game, and the game only uses it for
+// the player and for effects. Others look free as well, but are not: a weapon with
+// iuser3 is gone when it is dropped.
+static float &AmountOf(void *weapon)
+{
+	return Member<entvars_t *>(weapon, 4)->dmg_save;
+}
+
+static int StageOfAmount(float amount)
+{
+	int stage = Blood::FirstStage;
+	while (stage < Blood::LastStage && amount >= c_amounts[stage - 1])
+		stage++;
+
+	return stage;
+}
+
+static void *WeaponOf(void *player, int id)
+{
+	return reinterpret_cast<void *(__thiscall *)(void *, int)>(gServer + 0xE0310)(player, id);
+}
+
+static const Weapon_t *Find(int id)
+{
+	auto it = std::find_if(std::begin(c_weapons), std::end(c_weapons), [&](const Weapon_t &w) { return w.id == id; });
+	return it != std::end(c_weapons) ? it : nullptr;
+}
+
+static bool HasName(const Weapon_t &weapon, const char *classname)
+{
+	return !strcmp(classname, weapon.classnames[0]) || !strcmp(classname, weapon.classnames[1]);
+}
+
+static void *PlayerOf(edict_t *ent)
+{
+	return ent && !ent->free && (ent->v.flags & FL_CLIENT) ? ent->pvPrivateData : nullptr;
+}
+
+// The one who plays on this computer, null in the game of somebody else.
+static edict_t *Me()
+{
+	auto me = G::Engine.GetLocalPlayer();
+	auto ent = me ? U::Ent::Get(me->index) : nullptr;
+	return PlayerOf(ent) ? ent : nullptr;
+}
+
+bool Blood::IsOn()
+{
+	return gIsOn->value > 0.0f;
+}
+
+bool Blood::IsMelee(const char *classname)
+{
+	return std::any_of(std::begin(c_weapons), std::end(c_weapons), [&](const Weapon_t &w) { return HasName(w, classname); });
+}
+
+int Blood::StageOf(const char *model, bool is_left)
+{
+	if (!IsOn())
+		return FirstStage;
+
+	if (auto me = Me())
+	{
+		void *weapon = U::Ent::HeldItem(me);
+		if (!weapon)
+			return FirstStage;
+
+		if (Member<int>(weapon, WeaponId) == DualWeapon)
+			weapon = WeaponOf(me->pvPrivateData, Member<int>(me->pvPrivateData, is_left ? PlayerDualLeft : PlayerDualRight));
+		else if (is_left)
+			return FirstStage;
+
+		// The old weapon can still be seen when the next one has been chosen.
+		if (!weapon || !Find(Member<int>(weapon, WeaponId)) || (!is_left && strcmp(U::Ent::Str(me->v.viewmodel), model)))
+			return FirstStage;
+
+		return StageOfAmount(AmountOf(weapon));
+	}
+
+	// The computer that runs the game sends it, see TellClient. Two weapons at once
+	// only exist in single player.
+	auto view = is_left ? nullptr : G::Engine.GetViewModel();
+	if (!view || strstr(model, "switchblade"))
+		return FirstStage;
+
+	for (auto &&weapon : c_weapons)
+	{
+		for (auto &&classname : weapon.classnames)
+		{
+			if (strstr(model, classname + sizeof("weapon_") - 1))
+				return std::clamp(view->curstate.body + FirstStage, FirstStage, LastStage);
+		}
+	}
+
+	return FirstStage;
+}
+
+bool Blood::IsDirty(const char *classname)
+{
+	auto me = Me();
+	if (!me)
+		return true;
+
+	for (auto &&entry : c_weapons)
+	{
+		auto weapon = HasName(entry, classname) ? WeaponOf(me->pvPrivateData, entry.id) : nullptr;
+		if (weapon)
+			return AmountOf(weapon) > 0;
+	}
+
+	return false;
+}
+
+// All hits go through here, so the place they come from tells the weapon.
+static void hkApplyMultiDamage(entvars_t *inflictor, entvars_t *attacker)
+{
+	const uintptr_t from = static_cast<BYTE *>(_ReturnAddress()) - gServer;
+	const auto hit = std::find_if(std::begin(c_weapons), std::end(c_weapons), [&](const Weapon_t &w) { return from >= w.first && from < w.last; });
+
+	// Read first, as a hit can be the end of the monster.
+	auto target = *reinterpret_cast<void **>(gServer + 0x231F34);
+	const bool bleeds = hit != std::end(c_weapons) && Blood::IsOn() && target
+		&& (*static_cast<int(__thiscall ***)(void *)>(target))[BloodColorSlot](target) == RedBlood;
+
+	orgApplyMultiDamage(inflictor, attacker);
+
+	auto player = bleeds && attacker ? PlayerOf(attacker->pContainingEntity) : nullptr;
+	void *weapon = player ? U::Ent::HeldItem(attacker->pContainingEntity) : nullptr;
+
+	if (weapon && Member<int>(weapon, WeaponId) != hit->id)
+		weapon = WeaponOf(player, hit->id);
+
+	if (weapon)
+		AmountOf(weapon) = min(AmountOf(weapon) + hit->strength, c_amounts[std::size(c_amounts) - 1]);
+}
+
+//
+// The game counts the hits of the switchblade for itself. It only keeps showing the
+// right one of its four models if it has the same opinion.
+//
+static void UpdateKnife(edict_t *ent, void *player)
+{
+	auto &known = gKnives[U::Ent::IndexOf(ent)];
+	auto &hits = Member<int>(player, PlayerKnifeHits);
+	auto knife = WeaponOf(player, Knife);
+
+	if (!knife)
+		hits = 0;
+	else
+	{
+		auto &amount = AmountOf(knife);
+
+		// From a game that was saved without this
+		if (knife != known && !amount && hits >= c_knife_hits[1])
+			amount = c_amounts[hits >= c_knife_hits[3] ? 2 : hits >= c_knife_hits[2] ? 1 : 0];
+
+		hits = c_knife_hits[min(StageOfAmount(amount), 4) - 1];
+	}
+
+	known = knife;
+}
+
+//
+// In co-op the others only know their weapon by its model and the number of its
+// body. These models have one body, which the game shows for any number, so the
+// number is free. Somebody without this mod sees no difference.
+//
+static void TellClient(edict_t *ent, void *player)
+{
+	void *weapon = U::Ent::HeldItem(ent);
+	const auto entry = weapon ? Find(Member<int>(weapon, WeaponId)) : nullptr;
+
+	if (!entry || entry->id == Knife)
+		return;
+
+	auto &body = Member<entvars_t *>(weapon, 4)->body;
+	const int wanted = StageOfAmount(AmountOf(weapon)) - Blood::FirstStage;
+
+	if (body != wanted)
+	{
+		body = wanted;
+		reinterpret_cast<void(__thiscall *)(void *, void *, int)>(gServer + 0x11F640)(weapon, player, body);
+	}
+}
+
+static void hkPostThink(edict_t *ent)
+{
+	orgPostThink(ent);
+
+	auto player = Blood::IsOn() ? PlayerOf(ent) : nullptr;
+	if (!player)
+		return;
+
+	UpdateKnife(ent, player);
+
+	if ((*P::gGlobals)->maxClients > 1)
+		TellClient(ent, player);
+}
+
+// "inventoryclean 2" cleans what is in the second place of the inventory.
+static void hkClientCommand(edict_t *ent)
+{
+	if (strcmp(G::Server.pfnCmd_Argv(0), "inventoryclean"))
+		return orgClientCommand(ent);
+
+	auto player = PlayerOf(ent);
+	const int slot = atoi(G::Server.pfnCmd_Argv(1));
+
+	if (!player || slot < 1 || slot > 6)
+		return;
+
+	auto item = const_cast<char *>(U::Ent::Str(Member<string_t>(player, PlayerSlots + slot * sizeof(string_t))));
+	const char *classname = reinterpret_cast<const char *(__thiscall *)(void *, const char *, char *)>(gServer + 0xDFF70)(player, "classname", item);
+
+	if (!classname)
+		return;
+
+	for (auto &&entry : c_weapons)
+	{
+		auto weapon = HasName(entry, classname) ? WeaponOf(player, entry.id) : nullptr;
+		if (weapon)
+			AmountOf(weapon) = 0;
+	}
+}
+
+// "smn_blood 7" makes the weapon in the hand as bloody as it gets.
+static void SetStage()
+{
+	auto me = Me();
+	void *weapon = me ? U::Ent::HeldItem(me) : nullptr;
+
+	if (weapon && Member<int>(weapon, WeaponId) == DualWeapon)
+	{
+		const int left = Member<int>(me->pvPrivateData, PlayerDualLeft);
+		weapon = WeaponOf(me->pvPrivateData, Find(left) ? left : Member<int>(me->pvPrivateData, PlayerDualRight));
+	}
+
+	if (!weapon || !Find(Member<int>(weapon, WeaponId)))
+	{
+		G::Engine.Con_Printf("Take a melee weapon into your hand first.\n");
+		return;
+	}
+
+	if (G::Engine.Cmd_Argc() > 1)
+	{
+		const int stage = std::clamp(atoi(G::Engine.Cmd_Argv(1)), Blood::FirstStage, Blood::LastStage);
+		AmountOf(weapon) = stage > Blood::FirstStage ? c_amounts[stage - Blood::FirstStage - 1] : 0;
+	}
+
+	G::Engine.Con_Printf("Blood on this weapon: %i of %i. 1 is clean.\n", StageOfAmount(AmountOf(weapon)), Blood::LastStage);
+}
+
+void Blood::Register()
+{
+	gIsOn = Settings::Register("smn_weapon_blood", "1");
+	G::Engine.pfnAddCommand("smn_blood", SetStage);
+}
+
+void Blood::OnMapStart()
+{
+	std::fill(std::begin(gKnives), std::end(gKnives), nullptr);
+}
+
+bool Blood::Install()
+{
+	const Fixes::Module server(M::GetModLib());
+	gServer = server.At<BYTE>(0);
+
+	if (!server.Hook(0x11B8F0, hkApplyMultiDamage, &orgApplyMultiDamage))
+		return false;
+
+	orgPostThink = P::EntityInterface->pfnPlayerPostThink;
+	P::EntityInterface->pfnPlayerPostThink = hkPostThink;
+	orgClientCommand = P::EntityInterface->pfnClientCommand;
+	P::EntityInterface->pfnClientCommand = hkClientCommand;
+
+	return InstallPictures() && InstallButton();
+}

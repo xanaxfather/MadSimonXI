@@ -19,6 +19,9 @@
     <Filter Include="src\fixes">
       <UniqueIdentifier>{7902578b-e0a4-47c3-bd06-4c4cab58409a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\blood">
+      <UniqueIdentifier>{07dbb0f3-f657-4328-83b0-e4d7174a37fd}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\shared">
       <UniqueIdentifier>{58254f31-9b35-49ba-aa3b-91435b3d730d}</UniqueIdentifier>
     </Filter>
@@ -42,6 +45,21 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\blood\clean_button.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\blood\blood_pictures.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\blood\blood_paint.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\blood\blood.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\game_options.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\fixes\coop.cpp">
       <Filter>src\fixes</Filter>
     </ClCompile>
@@ -251,6 +269,18 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\blood\blood_paint.hpp">
+      <Filter>src\blood</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\blood\blood_internal.hpp">
+      <Filter>src\blood</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\blood\blood.hpp">
+      <Filter>src\blood</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\game_options.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\common\movement.hpp">
       <Filter>src\common</Filter>
     </ClInclude>

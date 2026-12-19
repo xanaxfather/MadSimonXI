@@ -64,6 +64,7 @@ namespace U::Ent
 
 	// What the player has in the hand, or null.
 	extern CBasePlayerItem *HeldItem();
+	extern CBasePlayerItem *HeldItem(const edict_t *player);
 
 	// Lets everybody carry the TMP and the MP5. Once, when the game has loaded.
 	extern void OpenDonatorWeapons();

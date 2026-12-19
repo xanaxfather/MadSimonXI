@@ -6,6 +6,7 @@
 #include "common/simon.h"
 #include "common/concmds.hpp"
 
+#include "blood/blood.hpp"
 #include "chaos/chaos.hpp"
 
 #include "fixes/fixes.hpp"
@@ -28,6 +29,7 @@
 #include "common/entedit.hpp"
 #include "common/entinfo.hpp"
 #include "common/eventlog.hpp"
+#include "common/game_options.hpp"
 #include "common/menu.hpp"
 #include "common/movement.hpp"
 #include "common/outfits.hpp"
@@ -171,6 +173,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 	{
 		Menu::Close();
 		Outfits::Reset();
+		Blood::Reset();
 		return ret;
 	}
 
@@ -242,6 +245,7 @@ static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 
 	Chaos::OnServerActivate();
 	Movement::OnMapStart();
+	Blood::OnMapStart();
 }
 
 static void __cdecl hkWriteConfig()
@@ -509,6 +513,8 @@ void ApplyHooks()
 	Outfits::Install();
 	Fixes::Check("movement", Movement::Install());
 	Fixes::Check("doors", Doors::Install());
+	Fixes::Check("game options", GameOptions::Install());
+	Fixes::Check("blood", Blood::Install());
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);

@@ -21,6 +21,8 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_bhop_cap` | When set to `1`, the game limits the speed of bunny hopping again. |
 | `smn_hl_movement` | When set to `1`, you [move like in Half-Life 1](movement.md). |
 | `smn_door_skip` | When set to `1`, doors have no black screen. |
+| `smn_weapon_blood` | [Blood on every melee weapon](weapon-blood.md), on by default. `0` switches it off. |
+| `smn_blood` | Shows how bloody the weapon in your hand is. `smn_blood 1` cleans it, `smn_blood 7` is the most. |
 | `smn_always_first_deploy` | Always plays the animation of drawing a weapon for the first time. |
 | `m_rawinput` | Raw mouse input, as in other GoldSrc games. |
 

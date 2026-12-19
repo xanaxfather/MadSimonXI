@@ -104,6 +104,11 @@
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\blood\clean_button.cpp" />
+    <ClCompile Include="..\src\blood\blood_pictures.cpp" />
+    <ClCompile Include="..\src\blood\blood_paint.cpp" />
+    <ClCompile Include="..\src\blood\blood.cpp" />
+    <ClCompile Include="..\src\common\game_options.cpp" />
     <ClCompile Include="..\src\fixes\coop.cpp" />
     <ClCompile Include="..\src\common\movement.cpp" />
     <ClCompile Include="..\src\common\ladders.cpp" />
@@ -175,6 +180,10 @@
     <ClCompile Include="..\vendor\hde\src\hde_utils.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\blood\blood_paint.hpp" />
+    <ClInclude Include="..\src\blood\blood_internal.hpp" />
+    <ClInclude Include="..\src\blood\blood.hpp" />
+    <ClInclude Include="..\src\common\game_options.hpp" />
     <ClInclude Include="..\src\common\movement.hpp" />
     <ClInclude Include="..\src\common\ladders.hpp" />
     <ClInclude Include="..\src\common\doors.hpp" />

@@ -2,7 +2,9 @@
 
 # Movement and doors
 
-Three options on the Player tab of the [menu](menu.md). They are off at first, are saved, and can be changed at any time, also together with everything else. Saved games stay the same as without them.
+Three options in the game's own menu, under **Options → Gameplay**. They are off at first and are saved. You can change them at any time, also while playing: tick them and press **OK**. Saved games stay the same as without them.
+
+The **Gameplay** tab is added by MadSimon X. It also has the switch for [weapon blood](weapon-blood.md).
 
 ## Half-Life movement
 
