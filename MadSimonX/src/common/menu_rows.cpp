@@ -8,6 +8,7 @@
 #include "common/entedit.hpp"
 #include "common/positions.hpp"
 #include "common/ui.hpp"
+#include "common/weapons.hpp"
 
 #include "inventory/inventory.hpp"
 
@@ -438,6 +439,11 @@ void Menu::BuildRows()
 		AddToggle("No reload", "smn_no_reload", "Keeps rounds in the current magazine. Load an empty gun once first.");
 		AddToggle("Full auto", "smn_full_auto", "Hold fire to keep shooting with a semi-automatic gun.");
 		AddNumber("Fire rate", "smn_fire_rate", 1, 1, 10, "Shortens the delay between shots. 1 is normal speed.");
+		AddToggle("Infinite penetration", "smn_infinite_penetration", "Hit monsters through walls and other targets along the whole shot.");
+		AddNumber("Faster melee", "smn_melee_speed", 1, 1, 5, "Swing speed multiplier. 1 is normal.");
+		AddNumber("Melee reach", "smn_melee_reach", 1, 1, 10, "Swing distance multiplier. Walls still block melee hits.");
+		AddToggle("Dual wield anything", "smn_dual_anything", "Pin the current weapon below, equip another, then use secondary fire for the pinned weapon.");
+		AddAction("Pin or release offhand", "smn_offhand", Weapons::Offhand(), "Extra pairs show the main model only. Equip the pinned weapon to reload it.");
 		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
 		AddToggle("Always first draw", "smn_always_first_deploy", "Replay the first draw animation when equipping a weapon.");
 		AddToggle("One-hit kills", "smn_one_hit_kills", "Overrides the multiplier on direct hits against monsters in single player.");

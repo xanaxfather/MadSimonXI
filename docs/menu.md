@@ -31,7 +31,7 @@ No Insert key, or only with Fn? Choose another one:
 | Tab | Contents |
 |---|---|
 | **Player** | God mode, noclip, infinite health and stamina, bunny hop, the [inventory](inventory.md), the menu key |
-| **Weapons** | Infinite ammo, no recoil, no spread, no reload, full auto, fire rate, no view shake, first draw, one-hit kills, damage multiplier, [blood stage](weapon-blood.md) and shortcuts to weapons and ammunition |
+| **Weapons** | Infinite ammo, no recoil, no spread, no reload, full auto, fire rate, infinite penetration, melee speed and reach, offhand pairing, no view shake, first draw, one-hit kills, damage multiplier, [blood stage](weapon-blood.md) and shortcuts to weapons and ammunition |
 | **View** | Triggers, hitboxes, the event log, the info text and vertical sync |
 | **Entity** | Select, inspect, carry, move, rotate and freeze |
 | **Spawn** | Create things |
@@ -39,6 +39,12 @@ No Insert key, or only with Fn? Choose another one:
 | **Chaos** | [Chaos mode](chaos-mode.md) |
 
 Options that change how the game itself plays are not in here, but in the game's own menu under **Options → Gameplay**: [Half-Life movement, the bunny hop speed cap, door fades](movement.md) and [weapon blood](weapon-blood.md).
+
+## Extra weapon pairs
+
+Enable **Dual wield anything** under **Weapons**. Hold a weapon and choose **Pin or release offhand**, then equip a different weapon. Primary fire uses the visible weapon. Secondary fire (`+attack2`) uses the pinned weapon. Turn on **Full auto** to repeat shots. Equip the pinned weapon to reload it.
+
+Use the regular inventory pairing for built-in combinations with two animated hands. Extra pairs show only the main weapon. The offhand uses the weapon's primary attack. Special actions like aiming through a scope stay with the main weapon. Changing maps clears the pin.
 
 ## Spawn menu
 

@@ -30,7 +30,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **Inventory** | [More pages, larger stacks](docs/inventory.md), map keys, infinite cassette tapes, clearing with undo and Simon's backpack. |
 | **Your own items** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |
 | **Half-Life movement** | Walk, duck and climb [like in Half-Life 1](docs/movement.md), and skip the fades of doors. |
-| **Weapons** | Control recoil, spread, reloads, full auto, fire rate and damage, toggle one-hit kills, change the blood stage or jump straight to weapons and ammo in Spawn. |
+| **Weapons** | Control recoil, spread, reloads, full auto, fire rate, penetration, melee speed, reach, offhand pairing and damage, toggle one-hit kills, change the blood stage or jump straight to weapons and ammo in Spawn. |
 | **Weapon blood** | Blood builds up across seven stages on all melee weapons. [Compare the stages](docs/weapon-blood.md) or use **CLEAN** in the inventory. |
 | **Practice tools** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
 | **Bug fixes** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
