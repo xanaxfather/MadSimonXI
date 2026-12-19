@@ -21,6 +21,7 @@ namespace U::Catalog
 		KIND_ITEM,
 		KIND_MISC,
 
+		KIND_QUEST,
 		KIND_COUNT
 	};
 
@@ -45,7 +46,8 @@ namespace U::Catalog
 		const char *model;
 		int flags;
 		std::string help;
-		const Items::Item_t *custom = nullptr; // For the items of this mod
+		std::string slot, preview;
+		const Items::Item_t *custom = nullptr; // Variant or custom item configuration
 	};
 
 	struct KindInfo_t

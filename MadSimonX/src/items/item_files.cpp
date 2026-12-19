@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <map>
 #include <sstream>
 
 using namespace Items;
@@ -36,28 +37,34 @@ static std::vector<std::string> Split(const std::string &line)
 }
 
 // The inventory has its own format, the name of a value stands before its brackets.
-static std::string FromScript(const std::string &path, const std::string &name)
+std::string Items::FromScript(const std::string &path, const std::string &name)
 {
-	int size = 0;
-	auto data = reinterpret_cast<char *>(G::Engine.COM_LoadFile(const_cast<char *>(path.c_str()), 5, &size));
-	if (!data)
-		return {};
-
-	std::istringstream text(std::string(data, size));
-	G::Engine.COM_FreeFile(data);
-
-	bool is_found = false;
-	for (std::string line; std::getline(text, line);)
+	// The catalog reads several fields per script. Load each file only once.
+	using Fields = std::map<std::string, std::string>;
+	static std::map<std::string, Fields> scripts;
+	auto [script, first] = scripts.try_emplace(path);
+	auto &fields = script->second;
+	if (first)
 	{
-		const auto words = Split(line);
+		int size = 0;
+		auto data = reinterpret_cast<char *>(G::Engine.COM_LoadFile(const_cast<char *>(path.c_str()), 5, &size));
+		if (!data)
+			return {};
 
-		if (words.size() == 1 && words[0] == name)
-			is_found = true;
-		else if (is_found && words.size() == 2 && words[0] == "data")
-			return words[1];
+		std::istringstream text(std::string(data, size));
+		G::Engine.COM_FreeFile(data);
+		std::string key;
+		for (std::string line; std::getline(text, line);)
+		{
+			auto words = Split(line);
+			if (words.size() == 1 && words[0] != "{")
+				key = words[0] == "}" ? "" : words[0];
+			else if (!key.empty() && words.size() == 2 && words[0] == "data")
+				fields.emplace(key, words[1]);
+		}
 	}
-
-	return {};
+	auto value = fields.find(name);
+	return value == fields.end() ? std::string{} : value->second;
 }
 
 // Returns what is wrong with the line, or nothing.

@@ -1,4 +1,5 @@
 #include "gfx_internal.hpp"
+#include "pickup.hpp"
 
 #include <map>
 #include <string>
@@ -117,7 +118,28 @@ static const Texture_t &GetPicture(const std::string &path)
 
 	auto [it, is_new] = s_pictures.try_emplace(path);
 	if (is_new && !path.empty())
-		LoadArt(it->second, path.c_str());
+	{
+		if (path.size() > 4 && path.compare(path.size() - 4, 4, ".mdl") == 0)
+		{
+			int size = 0;
+			auto bytes = G::Engine.COM_LoadFile(const_cast<char *>(path.c_str()), 5, &size);
+			if (bytes)
+			{
+				std::vector<uint8_t> file;
+				if (size > 0)
+					file.assign(bytes, bytes + size);
+				G::Engine.COM_FreeFile(bytes);
+				const bool side = path == "models/ammo/clip.mdl" || path == "models/ammo/vp70_clip.mdl"
+					|| path == "models/ammo/p345_clip.mdl" || path == "models/ammo/ammo_g43.mdl";
+				const bool back = path == "models/ammo/ammo_m16.mdl" || path == "models/ammo/ammo_tmp.mdl";
+				auto image = PickupPicture(file, side ? 2.02f : back ? 5.16f : 0.45f, 0.52f);
+				if (image.w)
+					Upload(it->second, image.w, image.h, image.pixels.data());
+			}
+		}
+		else
+			LoadArt(it->second, path.c_str());
+	}
 
 	return it->second;
 }

@@ -93,12 +93,26 @@ TextureKind_t Blood::KindOf(const char *texture)
 	return Has(name, { "finger", "glove", "hand", "diffuse" }) ? TEXTURE_HAND : TEXTURE_WEAPON;
 }
 
-std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &model, const std::string &name)
+std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &model, const std::string &name, bool pickup)
 {
+	if (model.size() < sizeof(studiohdr_t))
+		return nullptr;
 	const auto base = model.data();
 	const auto header = reinterpret_cast<const studiohdr_t *>(base);
 
 	if (header->numbones <= 0 || header->numbones > MAXSTUDIOBONES || header->numseq <= 0 || header->numtextures <= 0)
+		return nullptr;
+
+	// Pickup previews read the installed model from disk before the engine loads it.
+	auto fits = [&](int offset, int count, size_t stride) {
+		return offset >= 0 && size_t(offset) <= model.size() && count >= 0 &&
+			size_t(count) <= (model.size() - offset) / stride;
+	};
+	if (!fits(header->seqindex, header->numseq, sizeof(mstudioseqdesc_t)) ||
+		!fits(header->boneindex, header->numbones, sizeof(mstudiobone_t)) ||
+		!fits(header->textureindex, header->numtextures, sizeof(mstudiotexture_t)) ||
+		!fits(header->skinindex, header->numskinref, sizeof(short)) ||
+		!fits(header->bodypartindex, header->numbodyparts, sizeof(mstudiobodyparts_t)))
 		return nullptr;
 
 	// The pose
@@ -107,7 +121,8 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 
 	for (int i = 0; i < header->numseq && !anims; i++)
 	{
-		if (!sequences[i].seqgroup && Has(Lower(sequences[i].label), { "idle" }))
+		if (!sequences[i].seqgroup && memchr(sequences[i].label, 0, sizeof(sequences[i].label)) &&
+			fits(sequences[i].animindex, header->numbones, sizeof(mstudioanim_t)) && Has(Lower(sequences[i].label), { "idle" }))
 			anims = reinterpret_cast<const mstudioanim_t *>(base + sequences[i].animindex);
 	}
 
@@ -123,7 +138,10 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 
 			if (anims && anims[i].offset[k])
 			{
-				const auto first = reinterpret_cast<const mstudioanimvalue_t *>(reinterpret_cast<const uint8_t *>(&anims[i]) + anims[i].offset[k]);
+				const size_t offset = (reinterpret_cast<const uint8_t *>(&anims[i]) - base) + anims[i].offset[k];
+				if (offset > model.size() - 2 * sizeof(mstudioanimvalue_t))
+					return nullptr;
+				const auto first = reinterpret_cast<const mstudioanimvalue_t *>(base + offset);
 				value[k] += first[1].value * bones[i].scale[k];
 			}
 		}
@@ -140,18 +158,27 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 	const auto skins = reinterpret_cast<const short *>(base + header->skinindex);
 
 	for (int i = 0; i < header->numtextures; i++)
+	{
+		if (!memchr(textures[i].name, 0, sizeof(textures[i].name)) || textures[i].width <= 0 || textures[i].height <= 0)
+			return nullptr;
 		shape->kinds.push_back(KindOf(textures[i].name));
+	}
 
 	std::vector<Shape_t::Triangle_t> weapon, hands;
 	const auto parts = reinterpret_cast<const mstudiobodyparts_t *>(base + header->bodypartindex);
 
 	for (int p = 0; p < header->numbodyparts; p++)
 	{
+		if (!fits(parts[p].modelindex, parts[p].nummodels, sizeof(mstudiomodel_t)))
+			return nullptr;
 		const auto models = reinterpret_cast<const mstudiomodel_t *>(base + parts[p].modelindex);
 
 		for (int m = 0; m < parts[p].nummodels; m++)
 		{
 			const auto &sub = models[m];
+			if (!fits(sub.vertindex, sub.numverts, sizeof(Vec3)) || !fits(sub.vertinfoindex, sub.numverts, 1) ||
+				!fits(sub.meshindex, sub.nummesh, sizeof(mstudiomesh_t)))
+				return nullptr;
 			const auto vertices = reinterpret_cast<const float(*)[3]>(base + sub.vertindex);
 			const auto owners = base + sub.vertinfoindex;
 
@@ -162,13 +189,24 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 			const auto meshes = reinterpret_cast<const mstudiomesh_t *>(base + sub.meshindex);
 			for (int n = 0; n < sub.nummesh; n++)
 			{
+				if (unsigned(meshes[n].skinref) >= unsigned(header->numskinref) || !fits(meshes[n].triindex, 1, sizeof(short)))
+					return nullptr;
 				const int texture = skins[meshes[n].skinref];
+				if (unsigned(texture) >= unsigned(header->numtextures))
+					return nullptr;
 				const float s = 1.0f / textures[texture].width, t = 1.0f / textures[texture].height;
 
 				// A strip, or a fan if the number is negative: vertex, normal, s, t
 				auto commands = reinterpret_cast<const short *>(base + meshes[n].triindex);
 				while (const int count = *commands++)
 				{
+					const size_t offset = reinterpret_cast<const uint8_t *>(commands) - base;
+					if (offset + (4 * abs(count) + 1) * sizeof(short) > model.size())
+						return nullptr;
+					for (int j = 0; j < abs(count); j++)
+						if (unsigned(commands[4 * j]) >= unsigned(sub.numverts))
+							return nullptr;
+
 					auto corner = [&](Shape_t::Triangle_t &triangle, int to, int from)
 					{
 						const short *c = commands + from * 4;
@@ -194,6 +232,9 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 			}
 		}
 	}
+
+	if (pickup)
+		return shape;
 
 	if (weapon.empty() || hands.empty())
 		return nullptr;

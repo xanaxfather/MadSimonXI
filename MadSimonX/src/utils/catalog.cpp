@@ -1,6 +1,6 @@
 #include "catalog.hpp"
 
-#include "items/custom_items.hpp"
+#include "items/item_files.hpp"
 
 #include "utils/ent_utils.hpp"
 
@@ -47,7 +47,7 @@ static const Row_t c_rows[] =
 	{ "weapon_famas", "FAMAS", KIND_WEAPON, "Assault rifle." },
 	{ "weapon_rifle", "Hunting rifle", KIND_WEAPON, "One strong shot at a time." },
 	{ "weapon_g43", "G43", KIND_WEAPON, "Rifle with a magazine." },
-	{ "weapon_booklaser", "Book of David Leatherhoff", KIND_WEAPON, "The glowing book." },
+	{ "weapon_booklaser", "Simon's Book", KIND_WEAPON, "Simon's book. Fires a beam of light." },
 
 	// Ammunition
 
@@ -106,7 +106,7 @@ static const Row_t c_rows[] =
 	{ "weapon_flare", "Flare", KIND_ITEM, "Burns for a while, and burns monsters." },
 	{ "weapon_camera", "Camera", KIND_ITEM, "With a flash." },
 	{ "item_glocktaclight", "Tactical light", KIND_ITEM, "Goes under the Glock." },
-	{ "item_nightvision", "Night vision", KIND_ITEM, "Green light everywhere." },
+	{ "item_nightvision", "Night vision mask", KIND_ITEM, "See in the dark." },
 	{ "item_phonebattery", "Phone battery", KIND_ITEM, "For the phone." },
 	{ "item_padlock", "Padlock", KIND_ITEM, "Belongs to a riddle, opens nothing here." },
 
@@ -159,7 +159,7 @@ static const char *const c_useless[] =
 	"ammo_flashlightbattery", "ammo_mp5", "item_antidote", "item_armour", "item_battery", "item_key", "item_longjump", "item_security", "item_sodacan", "item_suit",
 	"monster_cine2_hvyweapons", "monster_cine2_scientist", "monster_cine2_slave", "monster_cine3_barney", "monster_cine3_scientist", "monster_cine_barney",
 	"monster_cine_panther", "monster_cine_scientist", "monster_custom", "monster_furniture", "monster_generic_dead", "monster_hevsuit_dead", "monster_mortar",
-	"monster_roofboss", "monster_ruben", "monster_target", "weapon_action", "weapon_browning_wheelchair", "weapon_dualweapon", "weapon_radio",
+	"monster_roofboss", "monster_ruben", "monster_target", "weapon_action", "weapon_dualweapon", "weapon_radio", "weapon_browning_wheelchair",
 };
 
 const KindInfo_t &U::Catalog::Kind(int kind)
@@ -171,6 +171,7 @@ const KindInfo_t &U::Catalog::Kind(int kind)
 		{ "Monsters and entities", "Everything that walks, crawls or flies." },
 		{ "Items", "Syringes, lights and other things to carry." },
 		{ "Miscellaneous", "Furniture, statues, fire and other things to put somewhere." },
+		{ "Quest items", "Keys and puzzle pieces. Map triggers are not included." },
 	};
 
 	return c_kinds[std::clamp(kind, 0, KIND_COUNT - 1)];
@@ -179,6 +180,174 @@ const KindInfo_t &U::Catalog::Kind(int kind)
 static bool HasFile(const char *name)
 {
 	return GetFileAttributesA((std::string(G::Engine.pfnGetGameDirectory()) + "/" + name).c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+static void SetPictures(Entry_t &entry, std::string script = {})
+{
+	// Several ammo scripts reference pictures that were never shipped.
+	static const std::map<std::string, std::string> models = {
+		{ "ammo_glock", "ammo/clip" }, { "ammo_vp70", "ammo/vp70_clip" },
+		{ "ammo_p345", "ammo/p345_clip" }, { "ammo_revolver", "ammo/ammo_revolver" },
+		{ "ammo_tmp", "ammo/ammo_tmp" }, { "ammo_shells", "ammo/ammo_shotshells" },
+		{ "ammo_m16", "ammo/ammo_m16" }, { "ammo_rifle", "ammo/ammo_rifle" },
+		{ "ammo_g43", "ammo/ammo_g43" }, { "aom_pills", "items/w_pills" },
+		{ "item_nightvision", "items/w_nightvision" }, { "item_padlock", "items/padlock" }
+	};
+	if (auto model = models.find(entry.id); model != models.end())
+	{
+		entry.slot = entry.preview = "models/" + model->second + ".mdl";
+		return;
+	}
+
+	static const std::map<std::string, std::string> aliases = {
+		{ "weapon_knife", "weapon_switchblade" }, { "weapon_hammer", "weapon_nightstick" },
+		{ "weapon_beretta", "weapon_glock" }, { "weapon_P228", "weapon_p345" },
+		{ "weapon_uzi", "weapon_tmp" }, { "weapon_mp5k", "weapon_m16" }
+	};
+	if (script.empty())
+	{
+		auto alias = aliases.find(entry.classname);
+		if (entry.id == "item_phonebattery")
+			script = "inventoryitems/mobile_battery.txt";
+		else if (entry.id == "item_glocktaclight")
+			script = "inventoryitems/taclight.txt";
+		else if (entry.classname.find("weapon_") == 0)
+			script = "inventoryitems/weapons/" + (alias == aliases.end() ? entry.classname : alias->second) + ".txt";
+		else
+			return;
+	}
+
+	entry.slot = Items::FromScript(script, "inventory_picture");
+	entry.preview = Items::FromScript(script, "check_picture");
+	// The pickaxe script shares the sledgehammer slot despite having a different head.
+	if (entry.id == "weapon_pickaxe")
+		entry.slot = entry.model;
+}
+
+static void AddVariants(std::vector<Entry_t> &list)
+{
+	// Entries keep pointers to these definitions for the lifetime of the catalog.
+	static std::deque<Items::Item_t> variants;
+	auto add = [&](Items::Item_t item, Kind_t kind) {
+		if (!U::Ent::Exists(item.base.c_str()) || std::any_of(list.begin(), list.end(),
+			[&](const Entry_t &e) { return e.id == item.id; }))
+			return;
+		for (auto path : { &item.script, &item.view_model, &item.world_model })
+			if (!path->empty() && !HasFile(path->c_str()))
+				return;
+
+		const auto &v = variants.emplace_back(std::move(item));
+		list.push_back({ v.id, v.name, kind, v.base, v.world_model.empty() ? nullptr : v.world_model.c_str(),
+			0, v.help, {}, {}, &v });
+		SetPictures(list.back(), v.script);
+	};
+
+	auto weapon = [&](const char *id, const char *name, const char *base, const char *view,
+		const char *world, const char *script, const char *help, Kind_t kind = KIND_WEAPON) {
+		Items::Item_t item;
+		item.id = id;
+		item.name = name;
+		item.base = base;
+		item.view_model = view;
+		item.world_model = world;
+		item.script = script;
+		item.help = help;
+		add(std::move(item), kind);
+	};
+
+	weapon("weapon_pickaxe", "Pickaxe", "weapon_sledgehammer", "models/weapons/sledgehammer/v_e3cc3_pickaxe.mdl",
+		"models/weapons/sledgehammer/w_e3cc3_pickaxe.mdl", "inventoryitems/weapons/weapon_pickaxe.txt", "Heavy melee weapon. Counts as a sledgehammer, unless Unlimited inventory is on.");
+	weapon("weapon_sledgeshovel", "Shovel", "weapon_sledgehammer", "models/weapons/sledgeshovel/v_sledgeshovel.mdl",
+		"models/weapons/sledgeshovel/w_sledgeshovel.mdl", "inventoryitems/weapons/weapon_sledgeshovel.txt", "Heavy melee weapon. Counts as a sledgehammer, unless Unlimited inventory is on.");
+	weapon("weapon_oldflashlight", "Old flashlight", "weapon_flashlight", "models/weapons/flashlight/v_oldflashlight.mdl",
+		"models/weapons/flashlight/w_oldflashlight.mdl", "inventoryitems/weapons/weapon_oldflashlight.txt", "The older flashlight model.", KIND_ITEM);
+	weapon("weapon_ooi_ak47", "AK-47", "weapon_m16", "models/weapons/ooi_ak47/v_ooi_ak47.mdl",
+		"models/weapons/ooi_ak47/w_ooi_ak47.mdl", "inventoryitems/outofit/ak47/weapon_ooi_ak47.txt", "Out of It rifle. Uses M16 ammunition.");
+	weapon("ammo_ooi_ak47", "AK-47 magazine", "ammo_m16", "", "models/weapons/ooi_ak47/ammo_ak47.mdl",
+		"inventoryitems/outofit/ak47/ammo_ooi_ak47.txt", "For the AK-47 or M16.", KIND_AMMO);
+	weapon("weapon_browning_wheelchair", "Browning HP", "weapon_browning_wheelchair", "",
+		"models/weapons/browning/w_browning.mdl", "", "Pistol from the wheelchair sequence.");
+
+	for (const std::string base : { "axe", "glock", "lantern", "revolver", "shotgun", "switchblade", "tmp" })
+	{
+		auto original = std::find_if(list.begin(), list.end(), [&](const Entry_t &e) { return e.id == "weapon_" + base; });
+		if (original == list.end())
+			continue;
+		Items::Item_t item;
+		item.id = original->id + "_doctor";
+		item.base = original->id;
+		item.name = original->name + " (Doctor)";
+		item.view_model = "models/weapons/" + base + "/v_" + base + "_doctor.mdl";
+		item.help = "Doctor's first-person model. Same weapon stats.";
+		add(std::move(item), original->kind);
+	}
+	weapon("weapon_lantern_simon", "Lantern (Simon)", "weapon_lantern", "models/weapons/lantern/v_lantern_simon.mdl",
+		"", "", "Simon's first-person lantern model.", KIND_ITEM);
+
+	// Some distributions have the scripts or classes without their required models.
+	if (U::Ent::Exists("weapon_radio") && HasFile("police/models/weapons/radio/v_radio.mdl")
+		&& HasFile("police/models/weapons/radio/p_radio.mdl") && HasFile("inventoryitems/weapons/weapon_radio.txt"))
+	{
+		list.push_back({ "weapon_radio", "Police radio", KIND_ITEM, "weapon_radio", nullptr, 0, "Use Right to carry it. No ground model." });
+		SetPictures(list.back());
+	}
+	auto ammo = [&](const char *id, const char *name, const char *model) {
+		if (U::Ent::Exists(id) && HasFile(model))
+			list.push_back({ id, name, KIND_AMMO, id, nullptr, 0, "Optional pickup.", model, model });
+	};
+	ammo("ammo_mp5", "MP5 magazine", "models/ammo/ammo_mp5.mdl");
+	ammo("ammo_flashlightbattery", "Flashlight battery", "models/weapons/flashlight/flashlight_battery.mdl");
+
+	if (!U::Ent::Exists("item_key"))
+		return;
+
+	// Only inventory scripts backed by a real pickup model can be used as item_key.
+	const size_t first = list.size();
+	for (const std::string folder : { "inventoryitems/", "inventoryitems/outofit/" })
+	{
+		const auto pattern = std::string(G::Engine.pfnGetGameDirectory()) + "/" + folder + "*.txt";
+		WIN32_FIND_DATAA file;
+		HANDLE search = FindFirstFileA(pattern.c_str(), &file);
+		if (search == INVALID_HANDLE_VALUE)
+			continue;
+		do
+		{
+			Items::Item_t item;
+			item.script = folder + file.cFileName;
+			if (Items::FromScript(item.script, "classname") != "item_key")
+				continue;
+			const std::string stem(file.cFileName, strlen(file.cFileName) - 4);
+			if (stem.empty() || stem.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
+				continue;
+			item.id = "key_" + stem;
+			item.name = Items::FromScript(item.script, "nice_name");
+			item.world_model = Items::FromScript(item.script, "3dmdl");
+			std::replace(item.world_model.begin(), item.world_model.end(), '\\', '/');
+			if (item.name.empty() || item.world_model.find("models/") != 0 || item.world_model.find("..") != std::string::npos ||
+				item.world_model.size() < 11 || _stricmp(item.world_model.c_str() + item.world_model.size() - 4, ".mdl"))
+				continue;
+			if (stem == "motelscissors")
+				item.name = "Scissors (motel, left half)";
+			item.base = "item_key";
+			item.help = "Puzzle item (" + stem + "). No map triggers.";
+			add(std::move(item), KIND_QUEST);
+		} while (FindNextFileA(search, &file));
+		FindClose(search);
+	}
+	std::sort(list.begin() + first, list.end(), [](auto &a, auto &b) {
+		const int order = _stricmp(a.name.c_str(), b.name.c_str());
+		return order ? order < 0 : a.id < b.id;
+	});
+	for (size_t i = first; i < list.size();)
+	{
+		size_t end = i + 1;
+		while (end < list.size() && !_stricmp(list[i].name.c_str(), list[end].name.c_str()))
+			end++;
+		if (end > i + 1)
+			for (size_t k = i; k < end; k++)
+				list[k].name += " (" + list[k].id.substr(4) + ")";
+		i = end;
+	}
 }
 
 static std::vector<Entry_t> MakeList()
@@ -195,6 +364,7 @@ static std::vector<Entry_t> MakeList()
 		if (row.flags & IS_UNUSED)
 			help += " On no map of the game.";
 		list.push_back({ row.id, row.name, row.kind, classname, row.model, row.flags, help });
+		SetPictures(list.back());
 	}
 
 	for (auto &&item : Items::All())
@@ -203,8 +373,10 @@ static std::vector<Entry_t> MakeList()
 			continue;
 
 		const Kind_t kind = item.kind == "item" ? KIND_ITEM : item.kind == "ammo" ? KIND_AMMO : KIND_WEAPON;
-		list.push_back({ item.id, item.name, kind, item.base, item.world_model.c_str(), 0, item.help, &item });
+		list.push_back({ item.id, item.name, kind, item.base, item.world_model.c_str(), 0, item.help, item.slot_picture, item.preview_picture, &item });
 	}
+
+	AddVariants(list);
 
 	// Classes that this list does not know, in case of another version
 	static std::vector<Entry_t> *s_list;
@@ -259,7 +431,7 @@ static edict_t *SpawnEntry(const Entry_t &entry, const Vector &pos, float yaw, e
 {
 	const Vector angles(0.0f, yaw, 0.0f), up(0.0f, 0.0f, entry.flags & IS_FLOATING ? 70.0f : 1.0f);
 
-	if (entry.classname == entry.id)
+	if (!entry.custom && entry.classname == entry.id)
 		return U::Ent::Create(entry.classname.c_str(), pos, angles);
 
 	if (!*P::sv_edicts || !U::Ent::LateLoading::HasRoom() || U::Ent::FreeSlots() < 32)
@@ -285,7 +457,14 @@ static edict_t *SpawnEntry(const Entry_t &entry, const Vector &pos, float yaw, e
 			ent->v.iuser4 = 1;
 		}
 
-		if (!Items::Configure(ent, *entry.custom))
+		if (entry.kind == KIND_QUEST)
+		{
+			ent->v.message = Keep(entry.custom->script.c_str());
+			ent->v.model = Keep(entry.model);
+		}
+		else if (entry.id == "ammo_ooi_ak47")
+			G::Server.pfnPrecacheModel(const_cast<char *>(entry.model));
+		else if (!Items::Configure(ent, *entry.custom))
 		{
 			G::Server.pfnRemoveEntity(ent);
 			return nullptr;
@@ -307,6 +486,10 @@ static edict_t *SpawnEntry(const Entry_t &entry, const Vector &pos, float yaw, e
 
 	if (G::EntityInterface.pfnSpawn(ent) < 0 || ent->free)
 		return nullptr;
+
+	// The ammo class always sets the ordinary M16 model during Spawn.
+	if (entry.id == "ammo_ooi_ak47")
+		G::Server.pfnSetModel(ent, entry.model);
 
 	// The game only does this when somebody enters the map, and passes that player.
 	// It does not look at it, but it has to be there.
@@ -332,7 +515,10 @@ static bool GiveNow(const std::string &id)
 	if (!item)
 		return false;
 
-	U::Ent::PickUp(item, player);
+	if (entry->kind == KIND_QUEST)
+		G::EntityInterface.pfnUse(item, player);
+	else
+		U::Ent::PickUp(item, player);
 	return true;
 }
 

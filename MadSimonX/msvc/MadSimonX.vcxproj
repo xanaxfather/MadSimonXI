@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -140,6 +140,8 @@
     <ClCompile Include="..\src\common\outfits.cpp" />
     <ClCompile Include="..\src\common\ui.cpp" />
     <ClCompile Include="..\src\utils\gfx_texture.cpp" />
+    <ClCompile Include="..\src\utils\pickup.cpp" />
+    <ClInclude Include="..\src\utils\pickup.hpp" />
     <ClCompile Include="..\src\utils\gfx_text.cpp" />
     <ClCompile Include="..\src\items\item_files.cpp" />
     <ClCompile Include="..\src\items\custom_items.cpp" />

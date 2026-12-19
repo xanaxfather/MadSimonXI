@@ -163,14 +163,15 @@ static void AddSpawnable(int kind)
 {
 	for (auto &&entry : U::Catalog::All())
 	{
-		if ((kind >= 0 && entry.kind != kind) || !(IsFound(entry.name) || IsFound(entry.id)))
+		if ((kind >= 0 && entry.kind != kind) || !(IsFound(entry.name) || IsFound(entry.id)
+			|| (entry.id == "weapon_nightstick" && IsFound("baton"))))
 			continue;
 
 		const std::string create = "ent_create " + entry.id, give = "give " + (entry.custom ? entry.id : entry.classname);
-		const bool can_have = entry.kind == U::Catalog::KIND_WEAPON || entry.kind == U::Catalog::KIND_AMMO || entry.kind == U::Catalog::KIND_ITEM;
+		const bool can_have = entry.kind == U::Catalog::KIND_WEAPON || entry.kind == U::Catalog::KIND_AMMO || entry.kind == U::Catalog::KIND_ITEM || entry.kind == U::Catalog::KIND_QUEST;
 
 		Row_t row{ entry.name, entry.flags & U::Catalog::IS_UNUSED ? "Unused" : "", entry.help, [=] { Ui::Run(create); } };
-		row.custom = entry.custom;
+		row.entry = &entry;
 		if (can_have)
 			row.adjust = [=](int dir) { Ui::Run(dir > 0 ? give : create); };
 		gRows.push_back(std::move(row));

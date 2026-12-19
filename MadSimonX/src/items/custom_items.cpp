@@ -39,6 +39,8 @@ bool Items::Configure(edict_t *ent, const Item_t &item)
 {
 	auto set = [&](const char *key, const std::string &value)
 	{
+		if (value.empty())
+			return true;
 		KeyValueData data{ const_cast<char *>(item.base.c_str()), const_cast<char *>(key), const_cast<char *>(value.c_str()), 0 };
 		G::EntityInterface.pfnKeyValue(ent, &data);
 		return data.fHandled != 0;

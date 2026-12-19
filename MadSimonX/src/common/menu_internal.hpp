@@ -6,7 +6,7 @@
 
 #include "core/global.hpp"
 
-namespace Items { struct Item_t; }
+namespace U::Catalog { struct Entry_t; }
 
 // What the files of the menu share with each other.
 namespace Menu
@@ -22,7 +22,7 @@ namespace Menu
 
 		bool is_toggle = false;
 		bool is_on = false;
-		const Items::Item_t *custom = nullptr; // Has its own pictures
+		const U::Catalog::Entry_t *entry = nullptr;
 	};
 
 	enum Tab

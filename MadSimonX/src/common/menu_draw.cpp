@@ -8,8 +8,6 @@
 #include "common/outfits.hpp"
 #include "common/ui.hpp"
 
-#include "items/custom_items.hpp"
-
 #include "utils/catalog.hpp"
 #include "utils/gfx.hpp"
 
@@ -56,6 +54,9 @@ static void DrawTabs()
 static void DrawValue(const Row_t &row, float y, bool selected)
 {
 	float right = ListX + ListWidth - 14.0f;
+
+	if (row.entry && !row.entry->slot.empty())
+		right -= U::Gfx::PictureWidth(row.entry->slot, RowHeight);
 
 	if (row.is_toggle)
 	{
@@ -144,12 +145,13 @@ void Menu::Draw()
 
 		if (Ui::Pointer.clicked)
 		{
-			// The two halves of the value work like the arrow keys.
+			// Spawn pictures share the same right-hand hit area as the carry action.
 			const float right = ListX + ListWidth - 14.0f;
-			const float width = U::Gfx::TextWidth(gRows[i].value.c_str(), ValueSize);
+			const float width = U::Gfx::TextWidth(gRows[i].value.c_str(), ValueSize)
+				+ (gRows[i].entry ? U::Gfx::PictureWidth(gRows[i].entry->slot, RowHeight) : 0.0f);
 
 			const bool on_value = gRows[i].adjust && !gRows[i].is_toggle && Ui::Pointer.x >= right - width - 6.0f;
-			Use(!on_value ? 0 : Ui::Pointer.x >= right - width / 2.0f ? 1 : -1);
+			Use(!on_value ? 0 : (gRows[i].entry || Ui::Pointer.x >= right - width / 2.0f) ? 1 : -1);
 		}
 	}
 
@@ -173,19 +175,28 @@ void Menu::Draw()
 		auto &&row = gRows[i];
 		const float y = ListY + 4.0f + (i - gScroll) * RowHeight;
 
+		int label_size = RowSize;
+		if (row.entry)
+		{
+			const float available = ListWidth - 34.0f - U::Gfx::TextWidth(row.value.c_str(), ValueSize)
+				- U::Gfx::PictureWidth(row.entry->slot, RowHeight);
+			while (label_size > 10 && U::Gfx::TextWidth(row.label.c_str(), label_size) > available)
+				label_size--;
+		}
+
 		if (i == gRow)
 		{
 			U::Gfx::Fade(ListX + 1.0f, y, ListWidth - 2.0f, RowHeight, Color(120, 6, 4), 0.5f);
 			U::Gfx::Rect(ListX + 1.0f, y, 2.0f, RowHeight, U::Gfx::Red, 1.0f);
-			U::Gfx::SmearText(ListX + 14.0f, y + 3.0f, row.label.c_str(), RowSize, Color(236, 34, 26));
+			U::Gfx::SmearText(ListX + 14.0f, y + 3.0f, row.label.c_str(), label_size, Color(236, 34, 26));
 		}
 		else
-			U::Gfx::Text(ListX + 14.0f, y + 3.0f, row.label.c_str(), RowSize, U::Gfx::Normal);
+			U::Gfx::Text(ListX + 14.0f, y + 3.0f, row.label.c_str(), label_size, U::Gfx::Normal);
 
 		DrawValue(row, y, i == gRow);
-		if (row.custom)
+		if (row.entry && !row.entry->slot.empty())
 		{
-			auto &&picture = row.custom->slot_picture;
+			auto &&picture = row.entry->slot;
 			U::Gfx::Picture(picture, ListX + ListWidth - U::Gfx::PictureWidth(picture, RowHeight) - 10.0f, y, RowHeight);
 		}
 	}
@@ -206,12 +217,12 @@ void Menu::Draw()
 	std::string help = count ? gRows[gRow].help : "Nothing has this name.";
 
 	float help_width = ListWidth - 24.0f;
-	if (const auto custom = count ? gRows[gRow].custom : nullptr)
+	if (const auto entry = count ? gRows[gRow].entry : nullptr; entry && !entry->preview.empty())
 	{
 		constexpr float Height = 32.0f;
 
-		const float width = U::Gfx::PictureWidth(custom->preview_picture, Height) + 8.0f;
-		U::Gfx::Picture(custom->preview_picture, ListX + ListWidth - width, HelpY + 21.0f, Height);
+		const float width = U::Gfx::PictureWidth(entry->preview, Height) + 8.0f;
+		U::Gfx::Picture(entry->preview, ListX + ListWidth - width, HelpY + 21.0f, Height);
 		help_width -= width;
 	}
 

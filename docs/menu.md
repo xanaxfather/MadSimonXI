@@ -43,14 +43,20 @@ Options that change how the game itself plays are not in here, but in the game's
 
 | Category | Entries |
 |---|---|
-| Weapons | 23 |
-| Ammunition | 9 |
+| Weapons | 33 including aliases and variants |
+| Ammunition | 10 |
 | Monsters and entities | 32 |
-| Items | 12 with the Medkit installed |
+| Items | 15 with the Medkit installed |
 | Miscellaneous | 35 |
+| Quest items | 65 with the original campaigns installed |
+
+The menu checks your installation, so counts can vary. Weapons, ammunition and items show a small picture in the list and a larger one beside the description. The pictures come from the inventory scripts or the actual pickup models, including the night vision mask.
 
 - **Enter** creates it where you are looking.
-- **Right** puts a weapon or an item straight into your inventory.
+- **Right** or a click on the small picture puts a weapon or an item straight into your inventory.
+- **Weapons** includes the Pickaxe, Shovel, Browning HP and the AK-47 from Out of It. The Pickaxe, Shovel and Sledgehammer count as one weapon, and so do the AK-47 and the M16. Drop the one you have before you take another, or turn on [Unlimited inventory](inventory.md) to carry all of them.
+- **Items** includes the Old flashlight and the Doctor and Simon lanterns. Character variants change the first-person model and keep the base weapon's stats.
+- **Quest items** lists keys and puzzle pieces by inventory name. Search by script name to distinguish similar items. Spawning one does not replay its original map triggers.
 - **Items → Medkit** heals like a syringe. It needs the [asset files](../assets/cryoffear).
 - Medkits and syringes share one inventory stack, unless one of the options for the [inventory](inventory.md) is on. Without them, pick up the Medkit first to see its name, icon and animation. If you already have syringes, use or drop them first.
 - [Your own weapons and items](custom-items.md) are listed here, too.

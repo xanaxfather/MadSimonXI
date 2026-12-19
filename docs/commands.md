@@ -32,6 +32,10 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 |---|---|
 | `ent_create` | Spawns an entity at the position the player is currently looking at. Takes the names from `ent_dump` and any other class of the game, and loads what the map does not have. |
 | `ent_create weapon_medkit` | Spawns a Medkit at the spot you aim at. Requires the [Medkit assets](../assets/cryoffear). |
+| `ent_create weapon_pickaxe` | Spawns the Pickaxe. Use `weapon_sledgeshovel` for the Shovel. |
+| `give weapon_ooi_ak47` | Gives the Out of It rifle. Its magazine is `ammo_ooi_ak47`. |
+| `give weapon_oldflashlight` | Gives the Old flashlight. |
+| `ent_create key_fuse` | Spawns a fuse. Use `ent_dump` for the other quest item IDs. |
 | `give weapon_medkit` | Puts a Medkit into your inventory, if there is room. Works with every [custom item](custom-items.md). |
 | `ent_remove` | Removes the entity the player is currently looking at. |
 | `ent_killed` | Kills the entity the player is currently looking at. |
