@@ -30,7 +30,8 @@ No Insert key, or only with Fn? Choose another one:
 
 | Tab | Contents |
 |---|---|
-| **Player** | God mode, noclip, infinite health, stamina and ammo, bunny hop, the [inventory](inventory.md), the menu key |
+| **Player** | God mode, noclip, infinite health and stamina, bunny hop, the [inventory](inventory.md), the menu key |
+| **Weapons** | Infinite ammo, no view shake, first draw, one-hit kills, damage multiplier, [blood stage](weapon-blood.md) and shortcuts to weapons and ammunition |
 | **View** | Triggers, hitboxes, the event log, the info text and vertical sync |
 | **Entity** | Select, inspect, carry, move, rotate and freeze |
 | **Spawn** | Create things |

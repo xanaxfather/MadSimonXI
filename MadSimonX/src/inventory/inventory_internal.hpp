@@ -114,6 +114,7 @@ namespace Inventory
 	extern void SendSlot(void *player, int slot, bool is_silent);
 	extern void Say(void *player, const char *text);
 	extern void PlaySound(void *player, const char *name);
+	extern bool gUsingRecorder;
 	extern bool IsHardest(); // The difficulty with tapes
 
 	// Pages

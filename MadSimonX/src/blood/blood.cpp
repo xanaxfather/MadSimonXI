@@ -44,7 +44,7 @@ static constexpr float c_amounts[] = { 1, 4, 7, 10, 14, 18 };
 // The number of hits that makes the game show the same on the switchblade
 static constexpr int c_knife_hits[] = { 0, 2, 6, 9 };
 
-static cvar_t *gIsOn;
+static cvar_t *gIsOn, *gOneHit, *gMultiplier;
 static BYTE *gServer;
 static void *gKnives[33]; // The switchblade that each player had in the last frame
 
@@ -176,6 +176,18 @@ static void hkApplyMultiDamage(entvars_t *inflictor, entvars_t *attacker)
 	const bool bleeds = hit != std::end(c_weapons) && Blood::IsOn() && target
 		&& (*static_cast<int(__thiscall ***)(void *)>(target))[BloodColorSlot](target) == RedBlood;
 
+	// Only change the pending direct hit from the local player. Scripted
+	// damage, self damage and breakable map objects keep their normal rules.
+	if (target && attacker && gOneHit && gMultiplier && (*P::gGlobals)->maxClients == 1
+		&& (gOneHit->value > 0 || gMultiplier->value != 1) && attacker->pContainingEntity == Me())
+	{
+		auto victim = Member<entvars_t *>(target, 4);
+		auto &amount = *reinterpret_cast<float *>(gServer + 0x231F38);
+		if (victim && victim != attacker && (victim->flags & FL_MONSTER) && amount > 0)
+			amount = gOneHit->value > 0 ? max(amount, victim->health + victim->armorvalue + 1)
+				: amount * std::clamp(gMultiplier->value, 0.0f, 100.0f);
+	}
+
 	orgApplyMultiDamage(inflictor, attacker);
 
 	auto player = bleeds && attacker ? PlayerOf(attacker->pContainingEntity) : nullptr;
@@ -278,7 +290,7 @@ static void hkClientCommand(edict_t *ent)
 }
 
 // "smn_blood 7" makes the weapon in the hand as bloody as it gets.
-static void SetStage()
+static void *HeldMelee()
 {
 	auto me = Me();
 	void *weapon = me ? U::Ent::HeldItem(me) : nullptr;
@@ -289,7 +301,19 @@ static void SetStage()
 		weapon = WeaponOf(me->pvPrivateData, Find(left) ? left : Member<int>(me->pvPrivateData, PlayerDualRight));
 	}
 
-	if (!weapon || !Find(Member<int>(weapon, WeaponId)))
+	return weapon && Find(Member<int>(weapon, WeaponId)) ? weapon : nullptr;
+}
+
+int Blood::HeldStage()
+{
+	auto weapon = gServer && IsOn() ? HeldMelee() : nullptr;
+	return weapon ? StageOfAmount(AmountOf(weapon)) : 0;
+}
+
+static void SetStage()
+{
+	auto weapon = HeldMelee();
+	if (!weapon)
 	{
 		G::Engine.Con_Printf("Take a melee weapon into your hand first.\n");
 		return;
@@ -306,6 +330,8 @@ static void SetStage()
 
 void Blood::Register()
 {
+	gOneHit = Settings::Register("smn_one_hit_kills", "0");
+	gMultiplier = Settings::Register("smn_damage_multiplier", "1");
 	gIsOn = Settings::Register("smn_weapon_blood", "1");
 	G::Engine.pfnAddCommand("smn_blood", SetStage);
 }

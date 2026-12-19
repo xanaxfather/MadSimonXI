@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "blood/blood.hpp"
 #include "chaos/chaos.hpp"
 
 #include "common/entedit.hpp"
@@ -346,6 +347,8 @@ static void AddInventory()
 
 	AddToggle("Unlimited inventory", "smn_unlimited_inventory", reason ? reason : "Opens another page when the inventory is full. Items on other pages are never lost.");
 	AddToggle("Unlimited stacking", "smn_unlimited_stacking", reason ? reason : "Carry any amount of ammunition, syringes, Medkits, flares and tapes.");
+	AddToggle("Infinite cassette tapes", "smn_infinite_tapes", reason ? reason : "Save on Nightmare even with no tapes. Keeps your real tapes intact.");
+	AddAction("Give all map keys", "smn_give_keys", ">", reason ? reason : "Adds keys and puzzle items from this map. May skip story steps.");
 	AddToggle("Preserve quest items", "smn_preserve_quest_items", reason ? reason : "Clearing leaves keys, parts, the phone and the radio alone.");
 
 	const auto toggle = [=] { reason ? Ui::PlaySound("inventory/inventory_no.wav") : Ui::Run("smn_backpack"); };
@@ -420,12 +423,32 @@ void Menu::BuildRows()
 
 		AddToggle("Infinite health", "smn_infinite_health", "Your health never goes down.");
 		AddToggle("Infinite stamina", "smn_infinite_stamina", "Run and dodge without getting tired.");
-		AddToggle("Infinite ammo", "smn_infinite_ammo", "Weapons never run dry.");
 		AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping.");
-		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
 		AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
 		AddPage("Inventory", PAGE_INVENTORY, ">", "More pages, larger stacks, and taking items away.");
 		AddKey("Menu key", gKey, "Opens and closes this menu.");
+		break;
+	}
+
+	case TAB_WEAPONS:
+	{
+		AddToggle("Infinite ammo", "smn_infinite_ammo", "Weapons never run dry.");
+		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
+		AddToggle("Always first draw", "smn_always_first_deploy", "Replay the first draw animation when equipping a weapon.");
+		AddToggle("One-hit kills", "smn_one_hit_kills", "Overrides the multiplier on direct hits against monsters in single player.");
+		AddNumber("Damage multiplier", "smn_damage_multiplier", 1, 0, 100, "Direct hits against monsters in single player. 1 is normal damage.");
+		AddToggle("Weapon blood", "smn_weapon_blood", "Blood builds up on melee weapons as you hit monsters.");
+		if (const int stage = Blood::HeldStage())
+		{
+			auto adjust = [stage](int dir) {
+				Ui::Run("smn_blood " + std::to_string(std::clamp(stage + dir, Blood::FirstStage, Blood::LastStage)));
+			};
+			gRows.push_back({ "Blood stage", "<  " + std::to_string(stage) + "  >", "1 is clean. 7 covers your hands and sleeves.", [=] { adjust(1); }, adjust });
+		}
+		else
+			gRows.push_back({ "Blood stage", "-", "Enable weapon blood and hold a melee weapon.", [] {} });
+		gRows.push_back({ "Give weapon", ">", "Browse weapons in Spawn.", [] { SetTab(TAB_SPAWN); OpenPage(U::Catalog::KIND_WEAPON); } });
+		gRows.push_back({ "Give ammunition", ">", "Browse ammunition in Spawn.", [] { SetTab(TAB_SPAWN); OpenPage(U::Catalog::KIND_AMMO); } });
 		break;
 	}
 

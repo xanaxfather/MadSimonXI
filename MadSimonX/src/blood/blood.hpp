@@ -14,6 +14,7 @@ namespace Blood
 {
 	constexpr int FirstStage = 1, LastStage = 7;
 
+	extern int HeldStage(); // Zero when unavailable
 	extern void Register();
 	extern bool Install();
 

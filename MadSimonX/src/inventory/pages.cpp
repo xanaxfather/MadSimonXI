@@ -490,6 +490,9 @@ static int __fastcall hkHasItem(void *player, int, const char *script, bool is_r
 
 	const std::string name = script;
 
+	if (gUsingRecorder && !is_removed && name == c_tape)
+		return 1;
+
 	// One tape of several, unless the last save has used them all up.
 	if (is_removed && name == c_tape && gState.tapes > 1 && !(IsHardest() && Member<int>(player, PlayerTapes) <= 0))
 	{

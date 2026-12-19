@@ -6,6 +6,16 @@ More room, larger stacks, and a way to empty the bag. Everything is in the menu 
 
 <img src="images/inventory.jpg" alt="Both pages of an inventory with eleven items" width="820">
 
+## Give all map keys
+
+Adds one of each key and puzzle item referenced by the current map, including scripted rewards and monster drops. Custom campaigns can use their own folders and filenames. The item script must declare `item_key`. Cassette tapes are excluded.
+
+The command checks every page and reports how many items fit. If any are missing for lack of space, turn on **Unlimited inventory** and run it again. Taking a key this way skips its pickup triggers, so some story events may still need the original pickup.
+
+## Infinite cassette tapes
+
+On Nightmare, use a tape recorder even with an empty bag. Saving leaves your tape count alone. Turn this off to spend tape uses again. **Unlimited stacking** is independent.
+
 ## Unlimited inventory
 
 When the inventory is full, the next item opens another page. The inventory screen then shows **PAGE 1 / 2** with an arrow on each side.
@@ -62,6 +72,8 @@ A saved game with several pages also opens without the tool, but then shows only
 
 | Command | What it does |
 |---|---|
+| `smn_give_keys` | Adds missing keys and puzzle items from this map. |
+| `smn_infinite_tapes` | Set to `1` for free saves at Nightmare tape recorders. |
 | `smn_unlimited_inventory` | When set to `1`, a full inventory gets another page. |
 | `smn_unlimited_stacking` | When set to `1`, stacks have no limit of their own. |
 | `smn_preserve_quest_items` | Clearing keeps quest items, on by default. |

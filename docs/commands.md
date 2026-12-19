@@ -15,6 +15,8 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_nofear` | Meant to stop Simon's breathing in the forest scene. |
 | `smn_infinite_stamina` | Infinite stamina. |
 | `smn_infinite_health` | Infinite health. |
+| `smn_damage_multiplier` | Scales direct weapon hits on monsters in single player from 0 to 100. Default is 1. |
+| `smn_one_hit_kills` | Set to `1` to override the multiplier with lethal damage. Scripted protections can still apply. |
 | `smn_infinite_ammo` | Infinite ammo. |
 | `smn_noviewpunch` | Disables view shaking, including camera shake from jumping or side dashing. |
 | `smn_bhop` | When set to `1`, jumps for you for as long as you hold the key. |

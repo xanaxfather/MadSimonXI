@@ -36,7 +36,7 @@ static void DrawTabs()
 	float x = PanelX + 12.0f;
 	for (int i = 0; i < TAB_COUNT; i++)
 	{
-		const bool hovered = Ui::Pointer.IsOver(x - 8.0f, TabsY - 4.0f, widths[i] + 16.0f, 28.0f);
+		const bool hovered = Ui::Pointer.IsOver(x - gap / 2, TabsY - 4.0f, widths[i] + gap, 28.0f);
 
 		if (hovered && Ui::Pointer.clicked)
 		{
@@ -87,7 +87,7 @@ static void Prepare()
 	static const std::pair<const char *, int> c_smears[] =
 	{
 		{ c_title, TitleSize },
-		{ c_tabNames[0], TabSize }, { c_tabNames[1], TabSize }, { c_tabNames[2], TabSize }, { c_tabNames[3], TabSize }, { c_tabNames[4], TabSize }, { c_tabNames[5], TabSize },
+		{ c_tabNames[0], TabSize }, { c_tabNames[1], TabSize }, { c_tabNames[2], TabSize }, { c_tabNames[3], TabSize }, { c_tabNames[4], TabSize }, { c_tabNames[5], TabSize }, { c_tabNames[6], TabSize },
 		{ "PLAYER", HeadingSize }, { "DESCRIPTION", LabelSize }, { "God mode", RowSize },
 	};
 	constexpr size_t Count = std::size(c_smears);

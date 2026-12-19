@@ -1,6 +1,11 @@
 #include "inventory_internal.hpp"
 
 #include "common/settings.hpp"
+#include "fixes/fixes.hpp"
+#include "items/item_files.hpp"
+#include <algorithm>
+#include <set>
+#include <string_view>
 #include "utils/ent_utils.hpp"
 
 using namespace Inventory;
@@ -10,6 +15,51 @@ State_t Inventory::gState;
 cvar_t *Inventory::gSpace, *Inventory::gStacking, *Inventory::gPreserve;
 
 static bool gIsInstalled;
+static cvar_t *gInfiniteTapes;
+static bool gRecorderInstalled;
+static void(__fastcall *orgTapeUse)(void *, int, void *, void *, int, float);
+static void(__fastcall *orgPreSave)(void *, int, int);
+
+static bool FreeSave(void *player)
+{
+	return gRecorderInstalled && gInfiniteTapes && gInfiniteTapes->value > 0 && IsPlayer(player) && IsHardest();
+}
+
+// Only the recorder sees a virtual tape. No temporary item is put in a slot.
+bool Inventory::gUsingRecorder;
+
+static void __fastcall hkTapeUse(void *recorder, int, void *user, void *caller, int type, float value)
+{
+	if (!FreeSave(user))
+		return orgTapeUse(recorder, 0, user, caller, type, value);
+
+	auto &uses = Member<int>(user, PlayerTapes);
+	const int actual = uses;
+	// In TapeUse this byte gates the finite "one more save" reminder.
+	auto &reminded = Member<bool>(recorder, 0x10C);
+	const bool previous = reminded;
+	reminded = true;
+	uses = max(1, actual);
+	gUsingRecorder = true;
+	orgTapeUse(recorder, 0, user, caller, type, value);
+	gUsingRecorder = false;
+	reminded = previous;
+	uses = actual;
+}
+
+static void __fastcall hkPreSave(void *player, int, int slot)
+{
+	if (!FreeSave(player))
+		return orgPreSave(player, 0, slot);
+
+	// PreSave subtracts one and removes the tape at zero. The actual save
+	// runs later, after the original count has been restored.
+	auto &uses = Member<int>(player, PlayerTapes);
+	const int actual = uses;
+	uses = 2;
+	orgPreSave(player, 0, slot);
+	uses = actual;
+}
 
 static void(*orgPostThink)(edict_t *);
 static void(*orgClientCommand)(edict_t *);
@@ -114,6 +164,61 @@ static void Combine(void *player, bool is_dual, Place_t first, Place_t second)
 	}
 }
 
+// Read the loaded map, including items that have gone away or have yet to
+// spawn. The campaign supplies the paths and the engine resolves its files.
+static void GiveKeys(void *player)
+{
+	if (auto reason = WhyNot())
+		return Say(player, reason);
+
+	auto world = U::Ent::LateLoading::ModelAt(1);
+	if (!world || !world->entities)
+		return Say(player, "Cannot read this map's entities.");
+
+	Update(player);
+	int added = 0, owned = 0, full = 0;
+	std::set<std::string> seen;
+	std::string_view text(world->entities);
+	while (!text.empty())
+	{
+		const auto start = text.find('"');
+		if (start == text.npos)
+			break;
+		text.remove_prefix(start + 1);
+		const auto end = text.find('"');
+		if (end == text.npos)
+			break;
+		const auto token = text.substr(0, end);
+		text.remove_prefix(end + 1);
+		if (token.size() < 5 || token.size() >= 128 || _strnicmp(token.data() + token.size() - 4, ".txt", 4))
+			continue;
+
+		std::string path(token);
+		std::replace(path.begin(), path.end(), '\\', '/');
+		if (path.front() == '/' || path.find("..") != path.npos || path.find_first_of(":;\r\n") != path.npos)
+			continue;
+		std::string lower = path;
+		_strlwr_s(lower.data(), lower.size() + 1);
+		if (lower == c_tape || !seen.insert(lower).second || _stricmp(Items::FromScript(path, "classname").c_str(), "item_key"))
+			continue;
+
+		if (Find(player, path))
+			owned++;
+		else if (auto room = FindRoom(player, IsSpaceOn()))
+		{
+			Set(player, room, path);
+			added++;
+		}
+		else
+			full++;
+	}
+
+	const auto report = "Map keys: " + std::to_string(added) + " added, " + std::to_string(owned)
+		+ " already held." + (full ? " No room for " + std::to_string(full) + "." : "");
+	G::Engine.Con_Printf("%s\n", report.c_str());
+	Say(player, report.c_str());
+}
+
 static void hkClientCommand(edict_t *ent)
 {
 	auto player = ent ? ent->pvPrivateData : nullptr;
@@ -143,6 +248,8 @@ static void hkClientCommand(edict_t *ent)
 		if (is_valid(first) && is_valid(second))
 			Combine(player, is_dual, first, second);
 	}
+	else if (command == "smn_inventory_keys")
+		GiveKeys(player);
 	else if (command == "smn_inventory_clear")
 		RunClear(player, std::string(G::Server.pfnCmd_Argv(1)).c_str());
 	else if (command == "smn_inventory_backpack")
@@ -251,6 +358,8 @@ static void Print()
 void Inventory::Register()
 {
 	G::Engine.pfnAddCommand("smn_inventory", Print);
+	G::Engine.pfnAddCommand("smn_give_keys", [] { Send("smn_inventory_keys\n"); });
+	gInfiniteTapes = Settings::Register("smn_infinite_tapes", "0");
 	gSpace = Settings::Register("smn_unlimited_inventory", "0");
 	gStacking = Settings::Register("smn_unlimited_stacking", "0");
 	gPreserve = Settings::Register("smn_preserve_quest_items", "1");
@@ -357,6 +466,14 @@ bool Inventory::Install()
 	orgClientCommand = P::EntityInterface->pfnClientCommand;
 	P::EntityInterface->pfnClientCommand = hkClientCommand;
 
+	static constexpr Start_t recorder[] = {
+		{ 0x7C930, { 0x55, 0x8B, 0xEC, 0x81, 0xEC } },
+		{ 0xEF1D0, { 0x55, 0x8B, 0xEC, 0x56, 0x8B } },
+	};
+	gRecorderInstalled = IsKnown(server, recorder)
+		&& server.Hook(0x7C930, hkTapeUse, &orgTapeUse)
+		&& server.Hook(0xEF1D0, hkPreSave, &orgPreSave);
+	Fixes::Check("infinite cassette tapes", gRecorderInstalled);
 	gIsInstalled = true;
 	return true;
 }

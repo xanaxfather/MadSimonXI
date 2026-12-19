@@ -28,6 +28,7 @@ namespace Menu
 	enum Tab
 	{
 		TAB_PLAYER,
+		TAB_WEAPONS,
 		TAB_VIEW,
 		TAB_ENTITY,
 		TAB_SPAWN,
@@ -37,7 +38,7 @@ namespace Menu
 		TAB_COUNT
 	};
 
-	inline constexpr const char *c_tabNames[TAB_COUNT] = { "Player", "View", "Entity", "Spawn", "Positions", "Chaos" };
+	inline constexpr const char *c_tabNames[TAB_COUNT] = { "Player", "Weapons", "View", "Entity", "Spawn", "Positions", "Chaos" };
 
 	// Sizes for a 720 pixels high screen. The preview uses the same ones.
 
@@ -48,7 +49,7 @@ namespace Menu
 	inline constexpr float TitleY = 18.0f;
 	inline constexpr int TitleSize = 42;
 	inline constexpr float TabsY = 78.0f;
-	inline constexpr int TabSize = 17;
+	inline constexpr int TabSize = 14;
 
 	inline constexpr int VisibleRows = 11;
 	inline constexpr float RowHeight = 23.0f;
