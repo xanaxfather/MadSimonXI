@@ -4,6 +4,7 @@
 #include "core/quality.hpp"
 
 #include "common/simon.h"
+#include "common/weapons.hpp"
 #include "common/concmds.hpp"
 
 #include "blood/blood.hpp"
@@ -522,6 +523,7 @@ void ApplyHooks()
 	Fixes::Check("game options", GameOptions::Install());
 	Fixes::Check("blood", Blood::Install());
 	Fixes::Check("inventory", Inventory::Install());
+	Fixes::Check("weapon controls", Weapons::Install());
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);

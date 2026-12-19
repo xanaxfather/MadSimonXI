@@ -170,6 +170,7 @@
     <ClCompile Include="..\src\common\precache.cpp" />
     <ClCompile Include="..\src\common\rawinput.cpp" />
     <ClCompile Include="..\src\common\simon.cpp" />
+    <ClCompile Include="..\src\common\weapons.cpp" />
     <ClCompile Include="..\src\core\global.cpp" />
     <ClCompile Include="..\src\core\hooks.cpp" />
     <ClCompile Include="..\src\core\main.cpp" />

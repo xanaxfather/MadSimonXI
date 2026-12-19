@@ -433,6 +433,11 @@ void Menu::BuildRows()
 	case TAB_WEAPONS:
 	{
 		AddToggle("Infinite ammo", "smn_infinite_ammo", "Weapons never run dry.");
+		AddToggle("No recoil", "smn_no_recoil", "Stops gunfire from kicking your aim off target.");
+		AddToggle("No spread", "smn_no_spread", "Shots follow your aim, including shotgun pellets.");
+		AddToggle("No reload", "smn_no_reload", "Keeps rounds in the current magazine. Load an empty gun once first.");
+		AddToggle("Full auto", "smn_full_auto", "Hold fire to keep shooting with a semi-automatic gun.");
+		AddNumber("Fire rate", "smn_fire_rate", 1, 1, 10, "Shortens the delay between shots. 1 is normal speed.");
 		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
 		AddToggle("Always first draw", "smn_always_first_deploy", "Replay the first draw animation when equipping a weapon.");
 		AddToggle("One-hit kills", "smn_one_hit_kills", "Overrides the multiplier on direct hits against monsters in single player.");

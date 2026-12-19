@@ -19,6 +19,7 @@
 #include "core/global.hpp"
 
 #include "common/simon.h"
+#include "common/weapons.hpp"
 
 #include "utils/catalog.hpp"
 #include "utils/gfx.hpp"
@@ -320,6 +321,7 @@ void InitConCmds()
 	Movement::Register();
 	Doors::Register();
 	Blood::Register();
+	Weapons::Register();
 	Inventory::Register();
 	EventLog::Register();
 	Chaos::Register();

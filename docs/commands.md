@@ -17,6 +17,11 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_infinite_health` | Infinite health. |
 | `smn_damage_multiplier` | Scales direct weapon hits on monsters in single player from 0 to 100. Default is 1. |
 | `smn_one_hit_kills` | Set to `1` to override the multiplier with lethal damage. Scripted protections can still apply. |
+| `smn_no_recoil` | Suppress aim kick from gunfire. Separate camera effects can still play. |
+| `smn_no_spread` | Fire along the aim direction, including all shotgun pellets. |
+| `smn_no_reload` | Restore rounds spent firing a loaded gun. Load an empty magazine once first. |
+| `smn_full_auto` | Hold primary fire to repeat shots on semi-automatic guns. |
+| `smn_fire_rate` | Divide the primary shot delay by 1 to 10. Default is 1. Animations can still limit the rate. |
 | `smn_infinite_ammo` | Infinite ammo. |
 | `smn_noviewpunch` | Disables view shaking, including camera shake from jumping or side dashing. |
 | `smn_bhop` | When set to `1`, jumps for you for as long as you hold the key. |
