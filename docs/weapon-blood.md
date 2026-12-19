@@ -10,9 +10,9 @@ In the original game, only the switchblade gets bloody. MadSimon X gives all sev
 - **Axe, branch, sledgehammer, pickaxe and shovel** — The first splash lands near the striking end. Later hits spread flecks and smears toward the handle, leaving some of the wood grain and metal visible.
 - **Switchblade** — Stages 1–4 use the original textures. Stages 5–7 deepen the existing stains and add separate splashes near the hinge, clip and grip.
 
-![Nightstick, axe, branch, sledgehammer, pickaxe and shovel at stages 2, 4 and 7](images/weapon-blood.jpg)
+![Switchblade, nightstick, axe, branch, sledgehammer, pickaxe and shovel at blood stages 2, 4 and 7](images/weapon-blood.jpg)
 
-*Model previews at stages 2, 4 and 7, from left to right. In-game lighting varies.*
+*[Open the full-size comparison](images/weapon-blood.jpg) to see the first hit (stage 2), stage 4 and maximum buildup (stage 7). These offline model previews use fixed lighting. In-game lighting varies.*
 
 ## How it builds up
 
