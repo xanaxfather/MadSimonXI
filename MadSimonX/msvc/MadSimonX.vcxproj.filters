@@ -16,6 +16,9 @@
     <Filter Include="src\items">
       <UniqueIdentifier>{89d1f7a1-6dfe-4e1f-9c3f-4b4ab59a24db}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\fixes">
+      <UniqueIdentifier>{7902578b-e0a4-47c3-bd06-4c4cab58409a}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\shared">
       <UniqueIdentifier>{58254f31-9b35-49ba-aa3b-91435b3d730d}</UniqueIdentifier>
     </Filter>
@@ -39,6 +42,21 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\fixes\client.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\server.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\engine.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\fixes.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\patch.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\common\entinfo.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
@@ -221,6 +239,12 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\fixes\fixes.hpp">
+      <Filter>src\fixes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\fixes\patch.hpp">
+      <Filter>src\fixes</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\common\entinfo.hpp">
       <Filter>src\common</Filter>
     </ClInclude>

@@ -26,6 +26,7 @@ namespace U::Gfx
 	{
 		decltype(&::glPushAttrib) PushAttrib;
 		decltype(&::glPopAttrib) PopAttrib;
+		decltype(&::glMatrixMode) MatrixMode;
 		decltype(&::glEnable) Enable;
 		decltype(&::glDisable) Disable;
 		decltype(&::glBlendFunc) BlendFunc;

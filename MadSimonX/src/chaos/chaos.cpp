@@ -665,7 +665,7 @@ static void UpdateTimer(float dt)
 // Prints what chaos mode does to the player right now, for bug reports.
 static void State_f()
 {
-	if (!Me())
+	if (!Me() || !Player())
 		return;
 
 	auto &&v = Me()->v;

@@ -1,0 +1,440 @@
+#include "fixes.hpp"
+
+#include <cstring>
+
+#include "core/global.hpp"
+
+#include "utils/gfx.hpp"
+
+#include "patch.hpp"
+
+using Fixes::Check;
+using Fixes::Member;
+
+//
+// Everything that is drawn, in client.dll.
+//
+
+static BYTE *gClient;
+
+template <typename T = void>
+static T *ClientAt(uintptr_t offset)
+{
+	return reinterpret_cast<T *>(gClient + offset);
+}
+
+// A function that client.dll gets from another library.
+template <typename T>
+static T Import(uintptr_t offset)
+{
+	return *ClientAt<T>(offset);
+}
+
+static bool(*gIsViewEntityActive)();
+
+//
+// B301: Steam was started without a crash handler, and then loaded one from 2004
+// that waits for servers which are gone. The game froze for about 18 seconds
+// after the intro videos.
+//
+
+static bool hkSteamInit()
+{
+	using UseCrashHandler_t = void(*)(const char *, const char *, const char *, bool, void *, void *);
+
+	const auto steam = GetModuleHandleA("steam_api.dll");
+
+	if (steam)
+	{
+		const auto use_crash_handler = reinterpret_cast<UseCrashHandler_t>(GetProcAddress(steam, "SteamAPI_UseBreakpadCrashHandler"));
+
+		if (use_crash_handler)
+			use_crash_handler("1.0", __DATE__, __TIME__, false, nullptr, nullptr);
+	}
+
+	return Import<bool(*)()>(0x13A310)();
+}
+
+//
+// B573: between two maps the engine has no list of entities, and answers with an
+// address that cannot be read.
+//
+
+static cl_entity_t *(*orgGetLocalPlayer)();
+
+static cl_entity_t *hkGetLocalPlayer()
+{
+	cl_entity_t *player = orgGetLocalPlayer();
+
+	return reinterpret_cast<uintptr_t>(player) < 0x10000 ? nullptr : player;
+}
+
+//
+// B177: the list of doors and other moving parts of a map was kept for the next
+// map, where the first picture could draw entities that are gone.
+//
+
+static void(*orgRendererVidInit)();
+
+static void hkRendererVidInit()
+{
+	orgRendererVidInit();
+
+	*ClientAt<int>(0x4CDD40) = 0;
+}
+
+//
+// B586: one map without its sky turned off the skies of all later maps. The name
+// is kept instead, so that the game only does not try that one again.
+//
+
+static void(*orgCheckSky)();
+
+static void hkCheckSky()
+{
+	const char *sky = G::Engine.pfnGetCvarString("sv_skyname");
+
+	if (G::Engine.GetMaxClients() <= 1 && (!sky || !*sky))
+	{
+		*ClientAt<int>(0x4CE020) = 0;
+		return;
+	}
+
+	orgCheckSky();
+}
+
+static void hkSkyFailed(const char *, float)
+{
+	constexpr size_t SIZE = 64;
+
+	const char *sky = G::Engine.GetMaxClients() > 1 ? "black" : G::Engine.pfnGetCvarString("sv_skyname");
+
+	if (sky && std::strlen(sky) < SIZE)
+		std::strcpy(ClientAt<char>(0x4CE028), sky);
+
+	*ClientAt<int>(0x4CE020) = 0;
+}
+
+//
+// B542: some settings of smoke, sparks and the like had random values, unless
+// their file set them. An effect could be missing for a whole map.
+//
+
+static void *hkNewParticles(size_t size)
+{
+	void *memory = reinterpret_cast<void *(*)(size_t)>(ClientAt(0xB44CB))(size);
+
+	if (memory)
+		std::memset(memory, 0, size);
+
+	return memory;
+}
+
+//
+// B543: in scenes with a camera, smoke and sparks did not turn to the camera.
+//
+
+static void hkParticleAngles(const float *angles, float *forward, float *right, float *up)
+{
+	if (gIsViewEntityActive())
+		angles = ClientAt<float>(0x5595F0);
+
+	G::Engine.pfnAngleVectors(angles, forward, right, up);
+}
+
+//
+// B342: every effect searched all entities for its own with every picture.
+//
+
+static cl_entity_t *(*orgFindEntity)(int);
+
+static cl_entity_t *hkFindEntity(int index)
+{
+	if (index > 0)
+	{
+		cl_entity_t *entity = G::Engine.GetEntityByIndex(index);
+
+		if (entity && entity->model && entity->curstate.colormap == index)
+			return entity;
+	}
+
+	return orgFindEntity(index);
+}
+
+//
+// B182, B568: every map made three new textures of the size of the screen for the
+// water, and never freed the old ones. At 2560x1440 that is about 100 MB a map.
+//
+
+static void __fastcall hkCreateWaterTexture(void *, int, int width, int height, GLuint *id, GLenum target, GLenum format)
+{
+	struct Texture_t
+	{
+		GLuint *Owner;
+		GLuint Id;
+		int Width;
+		int Height;
+	};
+
+	static Texture_t textures[4];
+
+	for (auto &texture : textures)
+	{
+		if (texture.Owner && texture.Owner != id)
+			continue;
+
+		if (!texture.Owner)
+		{
+			texture.Owner = id;
+			texture.Id = (*ClientAt<GLuint>(0x18FE8C))++;
+		}
+
+		*id = texture.Id;
+		Import<decltype(&::glBindTexture)>(0x13A1D0)(target, texture.Id);
+
+		if (texture.Width == width && texture.Height == height)
+			return;
+
+		const auto set_parameter = Import<decltype(&::glTexParameteri)>(0x13A23C);
+
+		set_parameter(target, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		set_parameter(target, GL_TEXTURE_WRAP_T, GL_REPEAT);
+		set_parameter(target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		set_parameter(target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+		Import<decltype(&::glCopyTexImage2D)>(0x13A1E0)(target, 0, format, 0, 0, width, height, 0);
+
+		texture.Width = width;
+		texture.Height = height;
+		return;
+	}
+}
+
+//
+// B192: the shaders of the water were thrown away and built again for every map,
+// and some memory was lost each time.
+//
+
+static void __fastcall hkShaderShutdown(void *)
+{
+}
+
+static bool __fastcall hkShaderStartup(void *context)
+{
+	const bool is_ready = Member<bool>(context, 0x10);
+
+	return is_ready || reinterpret_cast<bool(__fastcall *)(void *)>(ClientAt(0x86670))(context);
+}
+
+// The caller only reads the copy, and never freed it.
+static const char *hkCopyExtensions(const char *text)
+{
+	return text;
+}
+
+//
+// B194: the whole screen was copied three times for the water, even on maps that
+// have none.
+//
+
+static void(__fastcall *orgRenderWater)(void *);
+
+static bool IsWaterInSight()
+{
+	for (int i = 0; i < 1024; i++)
+	{
+		const cl_entity_t *entity = G::Engine.GetEntityByIndex(i);
+
+		if (entity && entity->curstate.skin == CONTENTS_WATER)
+			return true;
+	}
+
+	return false;
+}
+
+static void __fastcall hkRenderWater(void *water)
+{
+	constexpr GLenum TEXTURE0 = 0x84C0;
+
+	const auto &gl = U::Gfx::gl;
+	const bool is_enabled = Member<bool>(water, 0x9);
+
+	if (!is_enabled || !gl.ActiveTexture || !gl.Enable || IsWaterInSight())
+	{
+		orgRenderWater(water);
+		return;
+	}
+
+	Member<bool>(water, 0xA) = true;
+
+	// What comes next expects the settings that the water leaves.
+	gl.ActiveTexture(TEXTURE0);
+	gl.Enable(GL_TEXTURE_2D);
+	gl.Color4ub(255, 255, 255, 255);
+	gl.BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	gl.Disable(GL_BLEND);
+	gl.DepthMask(GL_FALSE);
+	gl.Enable(GL_DEPTH_TEST);
+	gl.Enable(GL_CULL_FACE);
+	gl.MatrixMode(GL_MODELVIEW);
+}
+
+//
+// B196: the blur made its texture anew with every picture.
+//
+
+static void APIENTRY hkCopyBlur(GLenum target, GLint level, GLenum format, GLint x, GLint y, GLsizei width, GLsizei height, GLint border)
+{
+	// The size that the game gives it at first.
+	static GLsizei last_width = 256;
+	static GLsizei last_height = 256;
+
+	if (width == last_width && height == last_height)
+	{
+		Import<decltype(&::glCopyTexSubImage2D)>(0x13A228)(target, level, 0, 0, x, y, width, height);
+		return;
+	}
+
+	Import<decltype(&::glCopyTexImage2D)>(0x13A1E0)(target, level, format, x, y, width, height, border);
+
+	last_width = width;
+	last_height = height;
+}
+
+//
+// B291: one lamp anywhere on the map, even far out of sight, made the game draw
+// nearly every wall twice.
+//
+
+static int hkHasDynamicLights()
+{
+	constexpr int COUNT = 32;
+	constexpr size_t SIZE = 0x7C;
+
+	const auto is_hidden = reinterpret_cast<int(__thiscall *)(void *, Vector, Vector)>(ClientAt(0x84B30));
+	const float time = G::Engine.GetClientTime();
+
+	for (int i = 0; i < COUNT; i++)
+	{
+		BYTE *light = ClientAt<BYTE>(0x4CC550) + i * SIZE;
+
+		const Vector &origin = Member<Vector>(light, 0x0);
+		const float radius = Member<float>(light, 0xC);
+		const float end = Member<float>(light, 0x1C);
+
+		if (end < time || radius == 0.0f)
+			continue;
+
+		const Vector size(radius, radius, radius);
+
+		if (!is_hidden(ClientAt(0x4CDDD8), origin - size, origin + size))
+			return 1;
+	}
+
+	return 0;
+}
+
+//
+// B334: while the mouse was on an item of the inventory, its picture was loaded
+// again and again, and each copy was kept.
+//
+
+static char *__fastcall hkHoverItem(void *hud, int, const char *what, const char *item)
+{
+	static char last_item[128];
+	static char last_path[256];
+
+	if (!*last_path || std::strcmp(last_item, item) != 0)
+	{
+		const auto check_item = reinterpret_cast<const char *(__fastcall *)(void *, int, const char *, const char *)>(ClientAt(0x6EE90));
+
+		strncpy_s(last_path, check_item(hud, 0, what, item), _TRUNCATE);
+		strncpy_s(last_item, item, _TRUNCATE);
+	}
+
+	return last_path;
+}
+
+static void *hkHoverPicture(const char *path)
+{
+	static char last_path[256];
+	static void *last_picture;
+
+	if (!last_picture || std::strcmp(last_path, path) != 0)
+	{
+		last_picture = reinterpret_cast<void *(*)(const char *)>(ClientAt(0x8640))(path);
+		strncpy_s(last_path, path, _TRUNCATE);
+	}
+
+	return last_picture;
+}
+
+// B151: after two items had been combined, the next click tried to combine again.
+static __declspec(naked) void hkEndCombining()
+{
+	__asm
+	{
+		mov dword ptr [edi + 0E8h], 0
+		mov dword ptr [edi + 0ECh], 0
+		ret
+	}
+}
+
+void Fixes::InstallClientEarly()
+{
+	// Too early for M::GetClient().
+	const auto handle = GetModuleHandleA("client.dll");
+
+	if (!handle)
+	{
+		Check("B301", false);
+		return;
+	}
+
+	const Module client(handle);
+	gClient = client.At<BYTE>(0);
+
+	Check("B301", client.Call(0x7A272, 0x13A310, hkSteamInit));
+}
+
+void Fixes::InstallClient()
+{
+	const Module client(M::GetClient());
+	gClient = client.At<BYTE>(0);
+	gIsViewEntityActive = client.At<bool()>(0x72710);
+
+	// Crashes
+	orgGetLocalPlayer = G::Engine.GetLocalPlayer;
+	Check("B573", client.Value(0x1B26D4, reinterpret_cast<const void *>(orgGetLocalPlayer), reinterpret_cast<const void *>(hkGetLocalPlayer)));
+	orgRendererVidInit = client.At<void()>(0x60B10);
+	Check("B177", client.Call(0x6DD4A, 0x60B10, hkRendererVidInit));
+
+	// Things that were missing or looked wrong
+	Check("B586", client.Hook(0x63450, hkCheckSky, &orgCheckSky)
+		&& client.Call(0x635C8, 0x1B269C, hkSkyFailed)
+		&& client.Call(0x6375F, 0x1B269C, hkSkyFailed));
+	Check("B542", client.Call(0x4CF64, 0xB44CB, hkNewParticles)
+		&& client.Call(0x80F86, 0xB44CB, hkNewParticles)
+		&& client.Call(0x8176C, 0xB44CB, hkNewParticles)
+		&& client.Call(0x8230C, 0xB44CB, hkNewParticles));
+	Check("B543", client.Call(0x81DBE, 0x1B2668, hkParticleAngles));
+
+	// B198: the light of the night vision was made again with every picture, next to
+	// the last one that was still there, and was too bright.
+	Check("B198", client.Bytes(0xB14AE, { 0x6A, 0x00, 0xE8 }, { 0x6A, 0x91, 0xE8 }));
+	Check("B151", client.Code(0x446F0, { 0xC7, 0x87, 0xE8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 }, hkEndCombining));
+
+	// Memory that was never freed, and work for nothing
+	Check("B182", client.Call(0x86A16, 0x88140, hkCreateWaterTexture)
+		&& client.Call(0x86A3A, 0x88140, hkCreateWaterTexture)
+		&& client.Call(0x86A5C, 0x88140, hkCreateWaterTexture)
+		&& client.Call(0x86A80, 0x88140, hkCreateWaterTexture));
+	Check("B192", client.Call(0x6FF23, 0x86640, hkShaderShutdown)
+		&& client.Call(0x6FF2D, 0x86670, hkShaderStartup)
+		&& client.Call(0x8693F, 0x10D34B, hkCopyExtensions));
+	Check("B194", client.Hook(0x86D10, hkRenderWater, &orgRenderWater));
+	Check("B196", client.Call(0x64D45, 0x1BE670, hkCopyBlur));
+	Check("B291", client.Call(0x6231C, 0x5BFF0, hkHasDynamicLights));
+	Check("B334", client.Call(0x4541C, 0x6EE90, hkHoverItem) && client.Call(0x45422, 0x8640, hkHoverPicture));
+	Check("B342", client.Hook(0x831E0, hkFindEntity, &orgFindEntity));
+}

@@ -1,0 +1,367 @@
+#include "fixes.hpp"
+
+#include <cstring>
+
+#include "core/global.hpp"
+
+#include "patch.hpp"
+
+using Fixes::Check;
+using Fixes::Member;
+
+//
+// Everything about the rules of the game, in hl.dll.
+//
+
+static BYTE *gServer;
+
+template <typename T = void>
+static T *ServerAt(uintptr_t offset)
+{
+	return reinterpret_cast<T *>(gServer + offset);
+}
+
+static entvars_t *Vars(void *entity)
+{
+	return Member<entvars_t *>(entity, 0x4);
+}
+
+static bool IsPlayer(void *entity)
+{
+	return entity && std::strcmp(STRING(Vars(entity)->classname), "player") == 0;
+}
+
+// Whether there is a wall between two places, at the height of the waist.
+static bool IsWallBetween(const Vector &from, const Vector &to, edict_t *self)
+{
+	const Vector waist(0.0f, 0.0f, 36.0f);
+
+	TraceResult trace;
+	G::Server.pfnTraceLine(from + waist, to + waist, ignore_monsters, self, &trace);
+
+	// Something that is stuck already may move out.
+	return !trace.fStartSolid && trace.flFraction < 1.0f;
+}
+
+//
+// B118: the engine treats most monsters like a point, because they are only 8
+// units wide, and looks only at the place where a step ends. They could walk
+// through thin walls and closed doors.
+//
+
+static void(*orgMoveToOrigin)(edict_t *, const Vector &, float, int);
+
+static bool HasCrossedWall(edict_t *monster, const Vector &from)
+{
+	if (monster->v.size.x > 8.0f || (monster->v.flags & (FL_FLY | FL_SWIM)))
+		return false;
+
+	return (monster->v.origin - from).Length2D() >= 0.1f && IsWallBetween(from, monster->v.origin, monster);
+}
+
+static int hkWalkMove(edict_t *monster, float yaw, float distance, int mode)
+{
+	const Vector from = monster->v.origin;
+
+	return G::Server.pfnWalkMove(monster, yaw, distance, mode) && !HasCrossedWall(monster, from);
+}
+
+static void hkMoveToOrigin(edict_t *monster, const Vector &goal, float distance, int type)
+{
+	const Vector from = monster->v.origin;
+
+	orgMoveToOrigin(monster, goal, distance, type);
+
+	if (HasCrossedWall(monster, from))
+		G::Server.pfnSetOrigin(monster, from);
+}
+
+//
+// B119: at the end of a scripted scene a monster is put where its animation ended,
+// even behind a wall. The game puts it back if this function returns 0. The
+// arguments after the first are what lies on the stack of the game.
+//
+
+static int hkDropAfterScript(edict_t *monster, int, int, Vector old_origin)
+{
+	Vector origin = monster->v.origin;
+	origin.z = old_origin.z;
+
+	if (origin != old_origin && IsWallBetween(old_origin, origin, monster))
+		return 0;
+
+	return G::Server.pfnDropToFloor(monster);
+}
+
+// B117: monsters turn once every 0.1 seconds, but the game multiplied their speed
+// with the length of the frame. They were slower the higher the frame rate was.
+// This is their speed at 100 FPS.
+static const float gTurnFactor = 0.01f * 10.0f;
+
+// B085: the place a monster sees from was never set and held random numbers.
+static void(__fastcall *orgSetEyePosition)(void *, int);
+
+static void __fastcall hkSetEyePosition(void *monster, int)
+{
+	// Only the part of the header of a model that is needed here.
+	struct ModelHeader_t
+	{
+		int id;
+		int version;
+		char name[64];
+		int length;
+		Vector eyeposition;
+	};
+
+	entvars_t *vars = Vars(monster);
+	const auto *model = static_cast<const ModelHeader_t *>(G::Server.pfnGetModelPtr(vars->pContainingEntity));
+
+	// Without a height the one from the monster itself is right.
+	if (model && model->eyeposition.z > 0.0f)
+		vars->view_ofs = model->eyeposition;
+}
+
+// B022: all three swings of the nightstick used the sound and the shake of the
+// second one.
+static void(__fastcall *orgNightstick)(void *, int);
+
+static void __fastcall hkNightstick(void *weapon, int)
+{
+	constexpr int ANIM_ATTACK1 = 3;
+	constexpr int ANIM_ATTACK3 = 5;
+
+	void *player = Member<void *>(weapon, 0x160);
+	void *&think = Member<void *>(player, 0x78);
+	const float next_attack = Member<float>(weapon, 0x1CC);
+
+	orgNightstick(weapon, 0);
+
+	if (Member<float>(weapon, 0x1CC) == next_attack || think != ServerAt(0xE7140))
+		return;
+
+	const int anim = Vars(player)->weaponanim;
+
+	if (anim == ANIM_ATTACK1)
+		think = ServerAt(0xE77C0);
+	else if (anim == ANIM_ATTACK3)
+		think = ServerAt(0xE7490);
+}
+
+// B066: the statue puzzle can be finished by nobody, which crashed the game.
+static void(__fastcall *orgStatuesUse)(void *, int, void *, void *, int, float);
+
+static void __fastcall hkStatuesUse(void *entity, int, void *activator, void *caller, int type, float value)
+{
+	if (activator)
+		orgStatuesUse(entity, 0, activator, caller, type, value);
+}
+
+// B092: skipping a scene without a player crashed the game. It asks whether the
+// player is alive, so it gets somebody who is not.
+
+static int __fastcall IsNobodyAlive(void *, int)
+{
+	return 0;
+}
+
+static void *__fastcall hkSkippingPlayer(void *handle, int)
+{
+	static const void *functions[64];
+	static const void *nobody = functions;
+
+	functions[0xBC / sizeof(void *)] = IsNobodyAlive;
+
+	const auto get = reinterpret_cast<void *(__fastcall *)(void *, int)>(ServerAt(0x177A0));
+	void *player = Member<void *>(handle, 0) ? get(handle, 0) : nullptr;
+
+	return player ? player : &nobody;
+}
+
+// B051: the explosion of a suicider was somewhere random instead of at the head.
+static void __fastcall PlaceExplosion(void *suicider, Vector *center)
+{
+	Vector angles;
+	G::Server.pfnGetAttachment(Vars(suicider)->pContainingEntity, 0, *center, angles);
+}
+
+static void __declspec(naked) hkHeadExplosion()
+{
+	__asm
+	{
+		mov ecx, edi
+		mov edx, [esp + 8]
+		call PlaceExplosion
+		mov eax, gServer
+		add eax, 0x1186B0
+		jmp eax
+	}
+}
+
+// B069: the roof boss looked for up to 96 targets with space for 32, and picked a
+// random one if there was only one.
+static int hkRoofBossTargets(void **list, int, const Vector &center, float radius)
+{
+	constexpr int MAX_TARGETS = 32;
+
+	std::memset(list, 0, sizeof(*list) * MAX_TARGETS);
+
+	return reinterpret_cast<int(*)(void **, int, const Vector &, float)>(ServerAt(0x6A0C0))(list, MAX_TARGETS, center, radius);
+}
+
+// B123, B006: whoever pressed a key right after the last fight got back into the
+// wheelchair and was stuck.
+static void(__fastcall *orgStopWheelchair)(void *, int);
+
+static void __fastcall hkStopWheelchair(void *player, int)
+{
+	edict_t *&handle = Member<edict_t *>(player, 0x390);
+	void *chair = handle ? handle->pvPrivateData : nullptr;
+
+	orgStopWheelchair(player, 0);
+
+	if (chair && !handle)
+		Member<void *>(chair, 0x80) = nullptr; // Its "use" function
+}
+
+// B289: in the Doctor's Story the mask came back on after every level change. The
+// game looks at this number to decide about it.
+static void __declspec(naked) hkDoctorMask()
+{
+	__asm
+	{
+		mov ecx, [edi + 4]
+		xorps xmm0, xmm0
+		cmp dword ptr [edi + 0x2300], 1
+		jne is_off
+		movss xmm0, dword ptr [ecx + 0x268]
+	is_off:
+		ret
+	}
+}
+
+// B569: the blur of a map and of a morphine trip are the same. If both happened at
+// once, the screen was blurred at the wrong times for the rest of the game.
+static void(__fastcall *orgBlurUse)(void *, int, void *, void *, int, float);
+
+static void __fastcall hkBlurUse(void *entity, int, void *activator, void *caller, int type, float value)
+{
+	if (IsPlayer(activator) && Member<bool>(activator, 0x2278))
+		reinterpret_cast<void(__fastcall *)(void *, int)>(ServerAt(0xF5C90))(activator, 0);
+
+	orgBlurUse(entity, 0, activator, caller, type, value);
+}
+
+// B303: the crawlers were silent, because their models name a folder that does not
+// exist.
+static void(__fastcall *orgCrawlerEvent)(void *, int, MonsterEvent_t *);
+
+static void __fastcall hkCrawlerEvent(void *monster, int, MonsterEvent_t *event)
+{
+	constexpr int EVENT_SOUND = 1004;
+	constexpr char WRONG[] = "krypande/k_crawl";
+
+	if (event->event != EVENT_SOUND || !event->options || std::strncmp(event->options, WRONG, sizeof(WRONG) - 1) != 0)
+	{
+		orgCrawlerEvent(monster, 0, event);
+		return;
+	}
+
+	char sound[64];
+	snprintf(sound, sizeof(sound), "slower/%s", event->options + sizeof("krypande"));
+
+	MonsterEvent_t fixed = *event;
+	fixed.options = sound;
+	orgCrawlerEvent(monster, 0, &fixed);
+}
+
+// B050: one sound of custom monsters was saved twice and another one not at all.
+static bool FixCustomMonsterSave(const Fixes::Module &server)
+{
+	struct Field_t
+	{
+		int type;
+		const char *name;
+		int offset;
+		short size;
+		short flags;
+	};
+
+	auto *field = server.At<Field_t>(0x212940);
+
+	if (field->offset != 0x394 || std::strcmp(field->name, "attackhitwallsound1") != 0)
+		return false;
+
+	Field_t fixed = *field;
+	fixed.name = "attackhitwallsound2";
+	fixed.offset = 0x398;
+
+	return U::Memory::WriteMemory(field, &fixed, sizeof(fixed));
+}
+
+void Fixes::InstallServer()
+{
+	const Module server(M::GetModLib());
+	gServer = server.At<BYTE>(0);
+
+	// Crashes
+	Check("B066", server.Hook(0x75A20, hkStatuesUse, &orgStatuesUse));
+	Check("B069", server.Call(0x691C0, 0x6A0C0, hkRoofBossTargets));
+	Check("B092", server.Call(0x11037C, 0x177A0, hkSkippingPlayer));
+
+	// Getting stuck
+	Check("B123", server.Hook(0xF5D50, hkStopWheelchair, &orgStopWheelchair));
+
+	// Monsters
+	orgMoveToOrigin = server.At<void(edict_t *, const Vector &, float, int)>(0x119420);
+	Check("B118", server.Call(0xBD6CF, 0x222FB4, hkWalkMove)
+		&& server.Call(0xC0F7A, 0x119420, hkMoveToOrigin)
+		&& server.Call(0xC101C, 0x119420, hkMoveToOrigin));
+	Check("B119", server.Call(0xFA7D1, 0x222FB0, hkDropAfterScript));
+	Check("B117", server.Bytes(0xBCE14, { 0xF3, 0x0F, 0x59, 0x48, 0x04 }, { 0x90, 0x90, 0x90, 0x90, 0x90 })
+		&& server.Address(0xBCE25, 0x1A1EE0, &gTurnFactor));
+	Check("B085", server.Hook(0xC2010, hkSetEyePosition, &orgSetEyePosition));
+	Check("B051", server.Call(0x77EB5, 0x1186B0, hkHeadExplosion));
+	Check("B303", server.Hook(0x578B0, hkCrawlerEvent, &orgCrawlerEvent));
+	Check("B050", FixCustomMonsterSave(server));
+
+	// B047: the saw hit with every frame, and the timer of another sound was set
+	// instead of the one for the next hit.
+	Check("B047", server.Bytes(0x6B0A2, { 0x58 }, { 0x5C }));
+
+	// B048: a dead baby died again with every hit, or never became dead.
+	Check("B048", server.Bytes(0x540B1, { 0xEB, 0x1D }, { 0x90, 0x90 })
+		&& server.Jump(0x542CF, { 0xFF, 0x75, 0x0C, 0xE8 }, 0x5443B));
+
+	// B025, B026: the fourth Twitcher and the Faceless have health and damage of
+	// their own in skill.cfg, but used the ones of another monster.
+	Check("B025", server.Address(0x82CE3, 0x226744, server.At(0x226768))
+		&& server.Address(0x8258A, 0x22674C, server.At(0x226770))
+		&& server.Address(0x82641, 0x226748, server.At(0x22676C))
+		&& server.Address(0x826CD, 0x226748, server.At(0x22676C)));
+	Check("B026", server.Address(0x39BF1, 0x2267B0, server.At(0x2267E8))
+		&& server.Address(0x3957A, 0x2267B8, server.At(0x2267F0))
+		&& server.Address(0x39631, 0x2267B4, server.At(0x2267EC))
+		&& server.Address(0x396BD, 0x2267B4, server.At(0x2267EC))
+		&& server.Address(0x3A8C1, 0x2267B0, server.At(0x2267E8))
+		&& server.Address(0x39FEA, 0x2267B8, server.At(0x2267F0))
+		&& server.Address(0x3A0A1, 0x2267B4, server.At(0x2267EC))
+		&& server.Address(0x3A12D, 0x2267B4, server.At(0x2267EC)));
+
+	// The player and the story
+	Check("B022", server.Hook(0x5D210, hkNightstick, &orgNightstick));
+	Check("B289", server.Code(0xEB715, { 0x8B, 0x4F, 0x04, 0xF3, 0x0F, 0x10, 0x81, 0x68, 0x02, 0x00, 0x00 }, hkDoctorMask));
+	Check("B569", server.Hook(0xA5BB0, hkBlurUse, &orgBlurUse));
+
+	// B080: 9 to 12 points at the end gave no grade at all, shown as an F.
+	Check("B080", server.Bytes(0xA564E, { 0x8D, 0x41, 0xF3, 0x0F, 0x46, 0xDA, 0x83, 0xF8, 0x03 }, { 0x8D, 0x41, 0xF7, 0x0F, 0x46, 0xDA, 0x83, 0xF8, 0x07 }));
+
+	// B079: with three players the trigger of the first one was checked.
+	Check("B079", server.Bytes(0xA4BAE, { 0x83, 0xBE, 0xDC }, { 0x83, 0xBE, 0xE4 }));
+
+	// B567: pages of the book and hoodies were gone as soon as a later one had
+	// been found.
+	bool is_installed = true;
+	for (const uintptr_t offset : { 0x9B810, 0x9B82D, 0x9B84A, 0x9B867, 0x9B884 })
+		is_installed &= server.Jump(offset, { 0x8B, 0xCF, 0xE8 }, 0x9B8A1);
+	Check("B567", is_installed);
+}

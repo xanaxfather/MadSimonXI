@@ -41,6 +41,7 @@ static bool LoadGL()
 
 	load(gl.PushAttrib, "glPushAttrib");
 	load(gl.PopAttrib, "glPopAttrib");
+	load(gl.MatrixMode, "glMatrixMode");
 	load(gl.Enable, "glEnable");
 	load(gl.Disable, "glDisable");
 	load(gl.BlendFunc, "glBlendFunc");

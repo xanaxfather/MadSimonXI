@@ -8,6 +8,8 @@
 
 #include "chaos/chaos.hpp"
 
+#include "fixes/fixes.hpp"
+
 #include "items/custom_items.hpp"
 
 #include "utils/gfx.hpp"
@@ -96,6 +98,7 @@ static void hkHUD_Frame_Init(double time)
 
 		U::App::AppendWindowTag("MadSimonX");
 		U::Console::Print({ 150, 0, 75}, "| MadSimonX successfully initialized.\n");
+		Fixes::PrintProblems();
 	}
 }
 
@@ -473,6 +476,7 @@ void RestoreHooks()
 	}
 
 	U::Memory::RestoreMemoryBackups();
+	Fixes::Remove();
 	Items::Remove();
 	Outfits::Remove();
 
@@ -488,11 +492,15 @@ void ApplyCoreHooks()
 	U::Memory::CreateMemoryBackup(P::Client, sizeof(*P::Client));
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame_Init);
+
+	Fixes::InstallEngine();
+	Fixes::InstallClientEarly();
 }
 
 void ApplyHooks()
 {
 	BackupOriginalCode();
+	Fixes::Install();
 	Items::Install();
 	Outfits::Install();
 

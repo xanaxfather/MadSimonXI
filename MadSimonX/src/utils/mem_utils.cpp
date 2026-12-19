@@ -453,7 +453,7 @@ public:
 	~MemoryBackup();
 };
 
-static const int MaxBackups = 64;
+static const int MaxBackups = 512;
 static MemoryBackup *g_backups[MaxBackups] = {};
 static int g_backupCount = 0;
 

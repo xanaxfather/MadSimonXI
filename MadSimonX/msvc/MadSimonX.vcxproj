@@ -104,6 +104,11 @@
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\fixes\client.cpp" />
+    <ClCompile Include="..\src\fixes\server.cpp" />
+    <ClCompile Include="..\src\fixes\engine.cpp" />
+    <ClCompile Include="..\src\fixes\fixes.cpp" />
+    <ClCompile Include="..\src\fixes\patch.cpp" />
     <ClCompile Include="..\src\common\entinfo.cpp" />
     <ClCompile Include="..\src\common\ent_cmds.cpp" />
     <ClCompile Include="..\src\chaos\chaos_hud.cpp" />
@@ -166,6 +171,8 @@
     <ClCompile Include="..\vendor\hde\src\hde_utils.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\fixes\fixes.hpp" />
+    <ClInclude Include="..\src\fixes\patch.hpp" />
     <ClInclude Include="..\src\common\entinfo.hpp" />
     <ClInclude Include="..\src\common\ent_cmds.hpp" />
     <ClInclude Include="..\src\chaos\chaos_internal.hpp" />
