@@ -29,6 +29,8 @@ Files named `*_internal.hpp` are only for the files of the same part.
 
 `MadSimonX/vendor` has the third-party code.
 
+`tools/test` builds the DLL, starts a copy of the game with it and checks things in it. [CLAUDE.md](../CLAUDE.md) explains how, and how to use DeCoF and ReCoF.
+
 ### Weapon blood textures
 
 The DLL embeds `MadSimonX/resources/blood.gray` as `BLOOD_MASK`. Keep it at 512 × 512 pixels with one byte per pixel and no file header. Players only need the DLL for this effect.
