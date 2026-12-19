@@ -51,6 +51,35 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Flickering lights come back whole after loading | B227 |
 | A tape recorder that refuses to save no longer allows saving from the console | B242 |
 
+## Co-op
+
+Most of these work on the computer that hosts the game. They were checked in a hosted game with one player, but not yet with several people.
+
+| | |
+|---|---|
+| Voice chat reaches the other players | B426 |
+| You see what you type into the chat | B580 |
+| Other players no longer block or pull you back while you move | B417, B440 |
+| The game no longer loses the connection after you were on another server | B330 |
+| Votes are counted once and can no longer crash the game | B014, B015, B016, B371 |
+| Deaths and damage without a cause no longer crash the game | B432, B443 |
+| You keep your own things between maps, not somebody else's | B101, B121 |
+| A crash when a new game follows a co-op game | B097 |
+| Players who have left are gone for the game as well | B320 |
+| After being helped up or coming back, you can move and see normally | B100, B441 |
+| You don't wait for a cutscene that doesn't exist | B448 |
+| Who joins during a scene sees it properly, and its cameras are removed | B445, B447, B587 |
+| Players are visible again after going through a door | B430 |
+| Doors for several players open with their key and move monsters out of the way | B062 |
+| A ladder, telephone or telescope is for one player at a time | B098, B449, B450, B469 |
+| The view on ladders is smooth | B552 |
+| Everybody has their own second weapon and their own accuracy | B467, B468 |
+| Lost weapons don't come back, and you can't change weapons while down | B444, B588 |
+| The syringe heals the player you look at | B033 |
+| Monsters hit the nearest player, and the Drowned goes for the one it fights | B461, B099 |
+| Only one chainsaw sound per chainsaw | B462 |
+| The lobby checks all players | B017 |
+
 ## Picture
 
 | | |
@@ -71,8 +100,9 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 ## Left out
 
-- **Changes to the look or the rules, and new features.** ReCoF has many of them, such as its options, menus, fonts and the movement of Half-Life. They are not bugs.
-- **Most bugs that only happen in co-op.**
+- **Changes to the look or the rules, and new features.** ReCoF has many of them, such as its menus and fonts. They are not bugs. Two of its options are here as well: [Half-Life movement and skipping door fades](movement.md).
+- **Co-op bugs of the lobby, of Steam and of dedicated servers**, and everything about playing the story together, which only ReCoF can do.
+- **B091**, a text of the server that is cut off, and **B579**, special letters in the chat.
 - **Fixes that rebuild large parts of the renderer, or load files in the background.** They are too big to add to the running game.
 - **Fixes for `cof.exe` itself**, such as its memory limit. MadSimon X is only loaded later.
 - **B086**, which would change the format of saved games.

@@ -22,6 +22,7 @@ void Fixes::Install()
 {
 	InstallServer();
 	InstallClient();
+	InstallCoop();
 	FreeProcessor();
 }
 

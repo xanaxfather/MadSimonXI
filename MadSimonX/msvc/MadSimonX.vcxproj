@@ -104,6 +104,10 @@
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\fixes\coop.cpp" />
+    <ClCompile Include="..\src\common\movement.cpp" />
+    <ClCompile Include="..\src\common\ladders.cpp" />
+    <ClCompile Include="..\src\common\doors.cpp" />
     <ClCompile Include="..\src\fixes\client.cpp" />
     <ClCompile Include="..\src\fixes\server.cpp" />
     <ClCompile Include="..\src\fixes\engine.cpp" />
@@ -171,6 +175,9 @@
     <ClCompile Include="..\vendor\hde\src\hde_utils.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\common\movement.hpp" />
+    <ClInclude Include="..\src\common\ladders.hpp" />
+    <ClInclude Include="..\src\common\doors.hpp" />
     <ClInclude Include="..\src\fixes\fixes.hpp" />
     <ClInclude Include="..\src\fixes\patch.hpp" />
     <ClInclude Include="..\src\common\entinfo.hpp" />

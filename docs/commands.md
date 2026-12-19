@@ -17,7 +17,10 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_infinite_health` | Infinite health. |
 | `smn_infinite_ammo` | Infinite ammo. |
 | `smn_noviewpunch` | Disables view shaking, including camera shake from jumping or side dashing. |
-| `smn_bhop` | When set to `1`, enables bunny hopping. |
+| `smn_bhop` | When set to `1`, jumps for you for as long as you hold the key. |
+| `smn_bhop_cap` | When set to `1`, the game limits the speed of bunny hopping again. |
+| `smn_hl_movement` | When set to `1`, you [move like in Half-Life 1](movement.md). |
+| `smn_door_skip` | When set to `1`, doors have no black screen. |
 | `smn_always_first_deploy` | Always plays the animation of drawing a weapon for the first time. |
 | `m_rawinput` | Raw mouse input, as in other GoldSrc games. |
 

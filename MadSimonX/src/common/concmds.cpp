@@ -2,6 +2,8 @@
 
 #include "chaos/chaos.hpp"
 
+#include "common/doors.hpp"
+#include "common/movement.hpp"
 #include "common/ent_cmds.hpp"
 #include "common/entedit.hpp"
 #include "common/entinfo.hpp"
@@ -312,6 +314,8 @@ void InitConCmds()
 	Positions::Register();
 	EntEdit::Register();
 	Viewer::Register();
+	Movement::Register();
+	Doors::Register();
 	EventLog::Register();
 	Chaos::Register();
 	Menu::Register();

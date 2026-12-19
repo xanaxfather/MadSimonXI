@@ -17,7 +17,7 @@ Everything is in `MadSimonX/src`:
 | Folder | Contents |
 |---|---|
 | `core` | Start, hooks, addresses of the game, frame rate and vertical sync, max quality |
-| `common` | Menu (`menu*.cpp`), outfit screen, what both share (`ui.cpp`), console commands, positions, saved settings, viewer, entity tools, event log |
+| `common` | Menu (`menu*.cpp`), outfit screen, what both share (`ui.cpp`), console commands, positions, saved settings, viewer, entity tools, event log, movement and ladders, doors |
 | `fixes` | [Bug fixes](fixes.md) of the game. Each one checks the code first and stays off if it is not what it expects |
 | `items` | [Custom items](custom-items.md): reading their files, and the hooks that make them work |
 | `chaos` | Chaos mode. `chaos.cpp` runs it, each `events_*.cpp` holds one or more categories, `toolbox*.cpp` is what the events may use. |

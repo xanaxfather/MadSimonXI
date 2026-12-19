@@ -138,7 +138,6 @@ bool InitGlobals()
 	SET_PTR(P::Server, GetEngine, 0x001CED18);
 	SET_PTR(P::EntityInterface, GetEngine, 0x0080D8C0);
 
-	SET_PTR(P::BunnyHopSpeedUpBlockPtr, GetModLib, 0x66BC);
 	SET_PTR(P::NPrintfDelayFix1, GetEngine, 0x4B06A);
 	SET_PTR(P::NPrintfDelayFix2, GetEngine, 0x4B06C);
 

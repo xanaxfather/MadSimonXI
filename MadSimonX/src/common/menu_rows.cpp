@@ -352,7 +352,10 @@ void Menu::BuildRows()
 		AddToggle("Infinite health", "smn_infinite_health", "Your health never goes down.");
 		AddToggle("Infinite stamina", "smn_infinite_stamina", "Run and dodge without getting tired.");
 		AddToggle("Infinite ammo", "smn_infinite_ammo", "Weapons never run dry.");
-		AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping without losing speed.");
+		AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping.");
+		AddToggle("Bunny hop speed cap", "smn_bhop_cap", "The limit of the game for jumping faster and faster.");
+		AddToggle("Half-Life movement", "smn_hl_movement", "Walk, duck, jump and climb ladders like in Half-Life 1.");
+		AddToggle("Skip door fades", "smn_door_skip", "Doors bring you to the other side at once, without the black screen.");
 		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
 		AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
 		AddKey("Menu key", gKey, "Opens and closes this menu.");

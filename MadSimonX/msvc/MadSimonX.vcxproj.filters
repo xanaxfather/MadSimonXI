@@ -42,6 +42,18 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\fixes\coop.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\movement.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\ladders.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\doors.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\fixes\client.cpp">
       <Filter>src\fixes</Filter>
     </ClCompile>
@@ -239,6 +251,15 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\common\movement.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\ladders.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\doors.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\fixes\fixes.hpp">
       <Filter>src\fixes</Filter>
     </ClInclude>

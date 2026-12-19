@@ -438,7 +438,8 @@ void Outfits::Draw()
 {
 	static Ui::Fade s_fade;
 
-	const float opacity = s_fade.Update(IsOpen());
+	// The camera is back at once when it closes, so the list may not stay longer.
+	const float opacity = s_fade.Update(IsOpen(), 0.03f);
 	if (opacity <= 0.0f || gOutfits.empty())
 		return;
 

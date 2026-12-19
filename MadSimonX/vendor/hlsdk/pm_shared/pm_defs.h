@@ -173,6 +173,8 @@ typedef struct playermove_s
 	// input to run through physics.
 	usercmd_t		cmd;
 
+	int				cof_unknown; // Only in Cry of Fear
+
 	// Trace results for objects we collided with.
 	int				numtouch;
 	pmtrace_t		touchindex[MAX_PHYSENTS];

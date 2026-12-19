@@ -28,7 +28,11 @@ namespace Fixes
 	void InstallServer();
 	void InstallClientEarly();
 	void InstallClient();
+	void InstallCoop();
 	void FreeProcessor();
+
+	// The line that is being typed into the chat.
+	void DrawChat();
 
 	// Counts a fix and keeps its name if it failed.
 	void Check(const char *name, bool is_installed);

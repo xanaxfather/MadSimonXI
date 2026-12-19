@@ -3,6 +3,8 @@
 #include <Windows.h>
 #include <gl/GL.h>
 
+#include "common/viewer.hpp"
+
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
 #include "utils/mem_utils.hpp"
@@ -117,7 +119,7 @@ static void hkEntityLight(alight_s *light)
 	}
 }
 
-static int hkDrawModel(int flags)
+static int DrawModel(int flags)
 {
 	auto ent = gStudio->GetCurrentEntity();
 
@@ -240,6 +242,23 @@ static int hkDrawModel(int flags)
 	ent->curstate = cur;
 	ent->latched = latched;
 	ent->model = model;
+
+	return result;
+}
+
+static int hkDrawModel(int flags)
+{
+	const int result = DrawModel(flags);
+
+	// The bones are still the ones that have just been drawn.
+	if (result && (flags & STUDIO_RENDER))
+	{
+		using Matrix_t = const float(*)[3][4];
+		auto ent = gStudio->GetCurrentEntity();
+
+		if (Viewer::AreHitboxesVisible() && ent)
+			Viewer::OnModelDrawn(ent, GetHeader(ent->model), reinterpret_cast<Matrix_t>(gStudio->StudioGetRotationMatrix()), reinterpret_cast<Matrix_t>(gStudio->StudioGetBoneTransform()));
+	}
 
 	return result;
 }

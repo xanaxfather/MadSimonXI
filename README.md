@@ -28,8 +28,9 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **Spawn menu** | Weapons, ammunition, monsters, items and more, with search and undo. |
 | **Outfit screen** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
 | **Your own items** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |
+| **Half-Life movement** | Walk, duck and climb [like in Half-Life 1](docs/movement.md), and skip the fades of doors. |
 | **Practice tools** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
-| **Bug fixes** | More than 40 [bugs of the game](docs/fixes.md) fixed, from cut-off letters to the 18-second freeze at the start. |
+| **Bug fixes** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
 | **Smooth frame rates** | No more limit of 100 frames per second, and vertical sync against tearing. |
 | **Max quality launcher** | Real antialiasing, 16x filtering and full-size textures. |
 
@@ -65,6 +66,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | [Chaos mode](docs/chaos-mode.md) | Settings, categories and the full event guide |
 | [Practice tools](docs/practice-tools.md) | Positions, triggers, hitboxes, entities, event log |
 | [Max quality](docs/max-quality.md) | The launcher and its settings |
+| [Movement and doors](docs/movement.md) | Half-Life movement, the bunny hop cap, doors without fades |
 | [Bug fixes](docs/fixes.md) | What is fixed, and what is not |
 | [Commands](docs/commands.md) | General console commands |
 | [Development](docs/development.md) | Building and the layout of the source |

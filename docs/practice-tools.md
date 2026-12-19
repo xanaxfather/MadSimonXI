@@ -18,7 +18,7 @@ Every map has 10 slots of its own.
 | Command | What it does |
 |---|---|
 | `smn_show_triggers` | Draws trigger volumes with their names and targets. Gray ones are switched off or already used. |
-| `smn_show_hitboxes` | Draws hitboxes, colored by body part, and the collision box in white. |
+| `smn_show_hitboxes` | Draws hitboxes, colored by body part, and the collision box in white. They follow the model in every frame. |
 | `smn_show_xray` | Draws both through walls. |
 | `smn_show_distance` | How far they are drawn. Default is `1500`. |
 

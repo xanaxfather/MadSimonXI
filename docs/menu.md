@@ -30,7 +30,7 @@ No Insert key, or only with Fn? Choose another one:
 
 | Tab | Contents |
 |---|---|
-| **Player** | God mode, noclip, infinite health, stamina and ammo, bunny hop, the menu key |
+| **Player** | God mode, noclip, infinite health, stamina and ammo, [bunny hop, Half-Life movement, door fades](movement.md), the menu key |
 | **View** | Triggers, hitboxes, the event log, the info text and vertical sync |
 | **Entity** | Select, inspect, carry, move, rotate and freeze |
 | **Spawn** | Create things |

@@ -42,8 +42,11 @@ namespace Ui
 		float _opacity = 0.0f;
 		float _last = 0.0f;
 
+		static constexpr float Time = 0.14f;
+
 	public:
-		float Update(bool is_open);
+		// The seconds are for closing, where the screen may have to be gone at once.
+		float Update(bool is_open, float close_time = Time);
 	};
 
 	extern void Run(const std::string &command);

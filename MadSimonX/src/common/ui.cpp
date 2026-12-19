@@ -77,16 +77,14 @@ void Ui::OnOpen()
 	Run("-forward;-back;-moveleft;-moveright;-attack;-attack2;-jump;-duck;-use");
 }
 
-float Ui::Fade::Update(bool is_open)
+float Ui::Fade::Update(bool is_open, float close_time)
 {
-	constexpr float Time = 0.14f;
-
 	// The time jumps back when a save is loaded.
 	const float now = G::Engine.GetClientTime();
 	const float passed = std::clamp(now - _last, 0.0f, 0.1f);
 	_last = now;
 
-	_opacity = std::clamp(_opacity + (is_open ? passed : -passed) / Time, 0.0f, 1.0f);
+	_opacity = std::clamp(_opacity + (is_open ? passed / Time : -passed / close_time), 0.0f, 1.0f);
 	return _opacity;
 }
 

@@ -201,7 +201,6 @@ namespace P
 	inline cactive_t *cstate;
 	inline globalvars_t **gGlobals;
 
-	inline void *BunnyHopSpeedUpBlockPtr;
 	inline void *WorldPrecacheCall;
 	inline void *NPrintfDelayFix1;
 	inline void *NPrintfDelayFix2;

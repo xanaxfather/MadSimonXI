@@ -24,10 +24,12 @@
 #include "common/precache.hpp"
 #include "common/rawinput.hpp"
 
+#include "common/doors.hpp"
 #include "common/entedit.hpp"
 #include "common/entinfo.hpp"
 #include "common/eventlog.hpp"
 #include "common/menu.hpp"
+#include "common/movement.hpp"
 #include "common/outfits.hpp"
 #include "common/settings.hpp"
 #include "common/ui.hpp"
@@ -182,6 +184,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		EventLog::Draw();
 		EntEdit::DrawInspector();
 		Chaos::DrawHud();
+		Fixes::DrawChat();
 		Outfits::Draw();
 		Menu::Draw();
 
@@ -238,6 +241,7 @@ static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 	G::EntityInterface.pfnServerActivate(edicts, count, max_clients);
 
 	Chaos::OnServerActivate();
+	Movement::OnMapStart();
 }
 
 static void __cdecl hkWriteConfig()
@@ -435,6 +439,7 @@ static void hkCL_CreateMove(float frametime, usercmd_t *cmd, bool active)
 	Chaos::BeforeCreateMove();
 
 	G::Client.pCL_CreateMove(frametime, cmd, active);
+	Movement::AfterCreateMove(cmd);
 
 	// Nothing may be fired, swung or used while one of our screens has the keys.
 	if (Ui::IsOpen())
@@ -452,7 +457,6 @@ void BackupOriginalCode()
 	U::Memory::CreateMemoryBackup(P::Server, sizeof(*P::Server));
 	U::Memory::CreateMemoryBackup(P::EntityInterface, sizeof(*P::EntityInterface));
 
-	U::Memory::CreateMemoryBackup(P::BunnyHopSpeedUpBlockPtr, 5);
 	U::Memory::CreateMemoryBackup(P::NPrintfDelayFix1, sizeof(uint8_t));
 	U::Memory::CreateMemoryBackup(P::NPrintfDelayFix2, sizeof(float));
 	U::Memory::CreateMemoryBackup(P::UnlockGodmodeFunc, 6);
@@ -503,6 +507,8 @@ void ApplyHooks()
 	Fixes::Install();
 	Items::Install();
 	Outfits::Install();
+	Fixes::Check("movement", Movement::Install());
+	Fixes::Check("doors", Doors::Install());
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);
@@ -523,8 +529,6 @@ void ApplyHooks()
 	U::Memory::Splice(P::ViewPunch, hkCBasePlayer_ViewPunch, &orgCBasePlayer_ViewPunch, false);
 	U::Memory::Splice(P::FireTargets, hkFireTargets, &orgFireTargets, false);
 	U::Memory::Splice(P::WriteConfig, hkWriteConfig, &orgWriteConfig, false);
-
-	U::Memory::FillNops(P::BunnyHopSpeedUpBlockPtr, 5);
 
 	U::Memory::WriteU8(P::NPrintfDelayFix1, 0xD8); // double -> float
 	U::Memory::WritePointer(P::NPrintfDelayFix2, &C::nprintf_time->value);
