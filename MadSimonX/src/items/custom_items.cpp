@@ -6,6 +6,7 @@
 #include "utils/mem_utils.hpp"
 
 #include <algorithm>
+#include <gl/GL.h>
 
 using namespace Items;
 
@@ -193,12 +194,18 @@ struct Swap_t
 
 static std::vector<Swap_t> gSwaps;
 static bool gHasLooked;
+static int gSyringe = -1, gCross = -1;
+static HSPRITE gSyringeSprite, gCrossSprite;
+static HSPRITE *gHudSprites;
+static int gHudSpriteCount;
+static bool gWideIcon;
 static const Item_t *gShown;
 
 void Items::ResetHud()
 {
 	gSwaps.clear();
 	gHasLooked = false;
+	gSyringe = gCross = -1;
 	gShown = nullptr;
 }
 
@@ -208,6 +215,13 @@ static void FindIcons(const char *names, int count)
 	constexpr int NameSize = 24;
 
 	gHasLooked = true;
+	for (int i = 0; i < count; ++i)
+	{
+		if (!strncmp(names + i * NameSize, "cof_syringe_icon", NameSize))
+			gSyringe = i;
+		if (!strncmp(names + i * NameSize, "cof_mag_cross", NameSize))
+			gCross = i;
+	}
 
 	for (auto &&item : All())
 	{
@@ -249,11 +263,18 @@ static int gOffset;
 
 static void hkSetSprite(HSPRITE sprite, int r, int g, int b)
 {
-	gOffset = 0;
+	// The 32-pixel icon and 16-pixel multiplication sign originally
+	// start on the bottom edge of the HUD with different baselines.
+	gOffset = sprite && sprite == gSyringeSprite ? -8 : sprite && sprite == gCrossSprite ? 1 : 0;
+	gWideIcon = false;
+	// During redraw swap.sprite holds the original handle.
 	for (auto &&swap : gSwaps)
 	{
-		if (swap.item == gShown && swap.sprite == sprite)
+		if (swap.item == gShown && swap.index < gHudSpriteCount && gHudSprites[swap.index] == sprite)
+		{
 			gOffset = swap.offset;
+			gWideIcon = swap.index == gSyringe && swap.item->id == "weapon_medkit";
+		}
 	}
 
 	orgSetSprite(sprite, r, g, b);
@@ -261,7 +282,23 @@ static void hkSetSprite(HSPRITE sprite, int r, int g, int b)
 
 static void hkDrawSprite(int frame, int x, int y, const rect_s *rect)
 {
+	if (!gWideIcon)
+		return orgDrawSprite(frame, x, y + gOffset, rect);
+
+	// Widen only the medkit around its center, preserving the sprite file.
+	static auto gl = GetModuleHandleA("opengl32.dll");
+	static auto push = reinterpret_cast<decltype(&glPushMatrix)>(GetProcAddress(gl, "glPushMatrix"));
+	static auto pop = reinterpret_cast<decltype(&glPopMatrix)>(GetProcAddress(gl, "glPopMatrix"));
+	static auto move = reinterpret_cast<decltype(&glTranslatef)>(GetProcAddress(gl, "glTranslatef"));
+	static auto scale = reinterpret_cast<decltype(&glScalef)>(GetProcAddress(gl, "glScalef"));
+	if (!push || !pop || !move || !scale)
+		return orgDrawSprite(frame, x, y + gOffset, rect);
+
+	push();
+	move((x + 16.f) * -0.125f, 0, 0);
+	scale(1.125f, 1, 1);
 	orgDrawSprite(frame, x, y + gOffset, rect);
+	pop();
 }
 
 int Items::DrawHud(float time, int intermission)
@@ -275,8 +312,14 @@ int Items::DrawHud(float time, int intermission)
 		FindIcons(names, count);
 
 	const Item_t *item = gSwaps.empty() || !sprites ? nullptr : ShownItem();
-	if (!item)
+	if (!sprites || (!item && gSyringe < 0 && gCross < 0))
 		return G::Client.pHudRedrawFunc(time, intermission);
+	gHudSprites = sprites;
+	gHudSpriteCount = count;
+	gSyringeSprite = gSyringe >= 0 && gSyringe < count ? sprites[gSyringe] : 0;
+	gCrossSprite = gCross >= 0 && gCross < count ? sprites[gCross] : 0;
+	gOffset = 0;
+	gWideIcon = false;
 
 	// Only for this one call, the rest of the game keeps its own sprites and functions.
 	auto exchange = [=]

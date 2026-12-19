@@ -60,7 +60,7 @@ namespace Menu
 	inline constexpr float ListWidth = PanelWidth - Pad * 2;
 	inline constexpr float ListHeight = VisibleRows * RowHeight + 8.0f;
 	inline constexpr float HelpY = ListY + ListHeight + 12.0f;
-	inline constexpr float PanelHeight = HelpY + 72.0f - PanelY;
+	inline constexpr float PanelHeight = HelpY + 88.0f - PanelY;
 	inline constexpr float HintY = PanelY + PanelHeight + 6.0f;
 
 	// The categories of events come before these pages.

@@ -54,11 +54,15 @@ Ui::Handled_t Ui::ProcessMouse(HWND hwnd, UINT msg, LPARAM lParam)
 
 	case WM_LBUTTONDOWN:
 	case WM_LBUTTONDBLCLK:
+		Pointer.held = true;
 		Pointer.clicked = true;
 		return SWALLOW;
 
 	// The state of the buttons comes with the movement as well. Releases go
 	// through, the game may be waiting for one since before the screen was opened.
+	case WM_LBUTTONUP:
+		Pointer.held = false;
+		return PASS_ON;
 	case WM_MOUSEMOVE:
 	case WM_RBUTTONDOWN:
 	case WM_MBUTTONDOWN:
@@ -71,6 +75,7 @@ Ui::Handled_t Ui::ProcessMouse(HWND hwnd, UINT msg, LPARAM lParam)
 
 void Ui::OnOpen()
 {
+	Pointer.held = false;
 	Pointer.clicked = false;
 	Pointer.moved = false;
 

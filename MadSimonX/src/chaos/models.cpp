@@ -6,6 +6,7 @@
 #include "blood/blood.hpp"
 
 #include "common/viewer.hpp"
+#include "common/weapons.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
@@ -256,7 +257,14 @@ static int hkDrawModel(int flags)
 	if (is_held)
 		Blood::BeginModel(held->model->name, false);
 
+	// Speed only the swing that scheduled the hit. Leave idle, draw and
+	// other view model sequences at their original rate.
+	const float originalRate = is_held ? held->curstate.framerate : 1.f;
+	if (is_held)
+		held->curstate.framerate *= Weapons::SwingRate(held->curstate.sequence);
 	const int result = DrawModel(flags);
+	if (is_held)
+		held->curstate.framerate = originalRate;
 
 	if (is_held)
 		Blood::EndModel();

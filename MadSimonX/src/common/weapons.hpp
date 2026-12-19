@@ -4,6 +4,6 @@ namespace Weapons
 {
 	void Register();
 	void Reset();
-	const char *Offhand();
+	float SwingRate(int sequence);
 	bool Install();
 }

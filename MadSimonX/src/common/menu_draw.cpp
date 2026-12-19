@@ -109,6 +109,85 @@ static void Prepare()
 	s_step++;
 }
 
+static std::string Fit(std::string text, float width, int size)
+{
+	if (U::Gfx::TextWidth(text.c_str(), size) <= width)
+		return text;
+	while (!text.empty() && U::Gfx::TextWidth((text + "...").c_str(), size) > width)
+		text.pop_back();
+	return text + "...";
+}
+
+static void Description(const std::string &text, float width)
+{
+	std::vector<std::string> lines;
+	int size = ValueSize;
+	for (; size >= 10; --size)
+	{
+		lines.clear();
+		for (size_t begin = 0; begin < text.size();)
+		{
+			auto end = text.find(' ', begin);
+			while (end != text.npos)
+			{
+				const auto next = text.find(' ', end + 1);
+				if (U::Gfx::TextWidth(text.substr(begin, next - begin).c_str(), size) > width)
+					break;
+				end = next;
+			}
+			lines.push_back(text.substr(begin, end - begin));
+			if (end == text.npos)
+				break;
+			begin = end + 1;
+		}
+		if (lines.size() <= 3 && std::all_of(lines.begin(), lines.end(), [=](const auto &s) { return U::Gfx::TextWidth(s.c_str(), size) <= width; }))
+			break;
+	}
+	size = max(size, 10);
+	if (lines.size() > 3)
+	{
+		lines.resize(3);
+		lines.back() += "...";
+	}
+	const float step = size + 2.f;
+	float y = HelpY + 45.f - step * lines.size() / 2;
+	for (const auto &line : lines)
+	{
+		U::Gfx::Text(ListX + 12, y, Fit(line, width, size).c_str(), size, U::Gfx::Normal);
+		y += step;
+	}
+}
+
+static void Footer()
+{
+	U::Gfx::Slot(PanelX, HintY, PanelWidth, 32);
+	auto key = [](float x, const char *name, const char *action)
+	{
+		const float w = U::Gfx::TextWidth(name, LabelSize) + 12;
+		U::Gfx::Rect(x, HintY + 7, w, 18, Color(72, 65, 60), 0.55f);
+		U::Gfx::Outline(x, HintY + 7, w, 18, Color(166, 157, 148), 0.5f);
+		U::Gfx::Text(x + 6, HintY + 9, name, LabelSize, U::Gfx::White);
+		U::Gfx::Text(x + w + 7, HintY + 8, action, HintSize, U::Gfx::Normal);
+	};
+	if (!gSearch.empty())
+		U::Gfx::Text(PanelX + 12, HintY + 8, Fit("Search: " + gSearch, 193, HintSize).c_str(), HintSize, U::Gfx::White);
+	else
+	{
+		key(PanelX + 12, "WHEEL", "Scroll");
+		if (gTab == TAB_SPAWN && gPage >= 0 && gPage != U::Catalog::KIND_MONSTER && gPage != U::Catalog::KIND_MISC)
+			key(PanelX + 119, "RIGHT", "Carry");
+		else if (gTab == TAB_CHAOS && gPage >= 0 && gPage < PAGE_TIMING)
+			key(PanelX + 119, "RIGHT", "Try");
+		else if (HasPages())
+			key(PanelX + 119, "TYPE", "Search");
+		else
+			key(PanelX + 119, "TAB", "Switch");
+	}
+	const bool spawn = gTab == TAB_SPAWN && (gPage >= 0 || !gSearch.empty());
+	key(PanelX + 218, "ENTER", spawn ? "Spawn" : "Select");
+	key(PanelX + 337, "ESC", gPage >= 0 || !gSearch.empty() ? "Back" : "Close");
+}
+
 void Menu::Draw()
 {
 	static Ui::Fade s_fade;
@@ -132,12 +211,33 @@ void Menu::Draw()
 	RefreshRows();
 
 	const int count = static_cast<int>(gRows.size());
+	static bool dragging;
+	static float dragOffset;
+	if (!Ui::Pointer.held || count <= VisibleRows || !IsOpen())
+		dragging = false;
+	constexpr float track = ListHeight - 8.f;
+	const float thumb = max(20.f, track * VisibleRows / max(count, 1));
+	const float mouse = Ui::Pointer.y - ListY - 4.f;
+	if (count > VisibleRows && Ui::Pointer.clicked && Ui::Pointer.IsOver(ListX + ListWidth - 10, ListY, 10, ListHeight))
+	{
+		const float delta = mouse - (track - thumb) * gScroll / (count - VisibleRows);
+		dragOffset = delta >= 0 && delta <= thumb ? delta : thumb / 2;
+		dragging = true;
+		Ui::Pointer.clicked = false;
+	}
+	if (dragging)
+	{
+		const int row = gRow - gScroll;
+		gScroll = int(std::clamp((mouse - dragOffset) / (track - thumb), 0.f, 1.f) * (count - VisibleRows) + 0.5f);
+		gRow = gScroll + std::clamp(row, 0, VisibleRows - 1);
+	}
+	gScroll = std::clamp(gScroll, 0, max(0, count - VisibleRows));
 	if (gRow >= count)
 		SetRow(max(count - 1, 0));
 
 	for (int i = gScroll; i < min(gScroll + VisibleRows, count); i++)
 	{
-		if (!Ui::Pointer.IsOver(ListX, ListY + 4.0f + (i - gScroll) * RowHeight, ListWidth, RowHeight))
+		if (dragging || !Ui::Pointer.IsOver(ListX, ListY + 4.0f + (i - gScroll) * RowHeight, ListWidth, RowHeight))
 			continue;
 
 		if (Ui::Pointer.moved || Ui::Pointer.clicked)
@@ -152,6 +252,7 @@ void Menu::Draw()
 
 			const bool on_value = gRows[i].adjust && !gRows[i].is_toggle && Ui::Pointer.x >= right - width - 6.0f;
 			Use(!on_value ? 0 : (gRows[i].entry || Ui::Pointer.x >= right - width / 2.0f) ? 1 : -1);
+			break;
 		}
 	}
 
@@ -203,16 +304,15 @@ void Menu::Draw()
 
 	if (count > VisibleRows)
 	{
-		constexpr float Track = ListHeight - 8.0f;
+		const bool hover = dragging || Ui::Pointer.IsOver(ListX + ListWidth - 10, ListY, 10, ListHeight);
+		const float offset = (track - thumb) * gScroll / (count - VisibleRows);
 
-		const float thumb = Track * VisibleRows / count;
-		const float offset = (Track - thumb) * gScroll / (count - VisibleRows);
-
-		U::Gfx::Rect(ListX + ListWidth - 5.0f, ListY + 4.0f + offset, 2.0f, thumb, Color(150, 146, 138), 0.7f);
+		U::Gfx::Rect(ListX + ListWidth - 7, ListY + 4, 4, track, Color(74, 70, 65), 0.48f);
+		U::Gfx::Rect(ListX + ListWidth - 7, ListY + 4 + offset, 4, thumb, hover ? U::Gfx::Red : U::Gfx::Dim, 0.95f);
 	}
 
 	U::Gfx::SmearText(ListX + 1.0f, HelpY, "DESCRIPTION", LabelSize, U::Gfx::White);
-	U::Gfx::Slot(ListX, HelpY + 18.0f, ListWidth, 38.0f);
+	U::Gfx::Slot(ListX, HelpY + 18.0f, ListWidth, 54.0f);
 
 	std::string help = count ? gRows[gRow].help : "Nothing has this name.";
 
@@ -222,31 +322,12 @@ void Menu::Draw()
 		constexpr float Height = 32.0f;
 
 		const float width = U::Gfx::PictureWidth(entry->preview, Height) + 8.0f;
-		U::Gfx::Picture(entry->preview, ListX + ListWidth - width, HelpY + 21.0f, Height);
+		U::Gfx::Picture(entry->preview, ListX + ListWidth - width, HelpY + 29.0f, Height);
 		help_width -= width;
 	}
 
-	int help_size = ValueSize;
-	while (U::Gfx::TextWidth(help.c_str(), help_size) > help_width && help_size > 10)
-		help_size--;
-	U::Gfx::Text(ListX + 12.0f, HelpY + 29.0f, help.c_str(), help_size, U::Gfx::Normal);
-
-	std::string hint = "Arrows and Enter to use    Tab to switch    Esc to close";
-	if (!gSearch.empty())
-		hint = "Search: " + gSearch + (gTab == TAB_CHAOS ? "    Right to try it now" : "    Enter to create");
-	else if (gTab == TAB_PLAYER && gPage >= 0)
-		hint = "Arrows and Enter to use    Esc to go back";
-	else if (gTab == TAB_SPAWN && gPage < 0)
-		hint = "Enter to open    Type to search in all of them";
-	else if (gTab == TAB_SPAWN)
-		hint = gPage == U::Catalog::KIND_MONSTER || gPage == U::Catalog::KIND_MISC ? "Enter to create    Type to search    Esc to go back" : "Enter to create    Right to carry it    Type to search    Esc to go back";
-	else if (gTab == TAB_CHAOS && gPage >= PAGE_TIMING)
-		hint = "Left and right to change    Esc to go back";
-	else if (gTab == TAB_CHAOS)
-		hint = gPage >= 0 ? "Enter for on or off    Right to try it now    Esc to go back" : "Enter to use    Left and right to change    Type to search";
-
-	U::Gfx::HintBar(PanelX, HintY, PanelWidth, 26.0f);
-	U::Gfx::Text(PanelX + (PanelWidth - U::Gfx::TextWidth(hint.c_str(), HintSize)) / 2.0f, HintY + 6.0f, hint.c_str(), HintSize, U::Gfx::White);
+	Description(help, help_width);
+	Footer();
 
 	if (IsOpen())
 		U::Gfx::Cursor(Ui::Pointer.x, Ui::Pointer.y);

@@ -18,7 +18,7 @@ constexpr int CommandClean = 57; // The first one that the game does not use
 constexpr char c_menu[] = "gfx/vgui/inventory_weapons.tga";
 
 // Places in the inventory of the game
-constexpr uintptr_t InventoryMenu = 0xDC, InventorySelected = 0xF0, InventoryButtons = 0x100;
+constexpr uintptr_t InventoryPicture = 0x150, InventoryMenu = 0xDC, InventorySelected = 0xF0, InventoryButtons = 0x100;
 constexpr size_t ButtonSize = 0x140, ButtonColors = 0x130;
 constexpr int ButtonCount = 7;
 
@@ -239,6 +239,29 @@ static const char *ClassnameOf(int slot)
 	return classname ? classname : "";
 }
 
+// The labels belong to the inventory, while CLEAN is a child of the
+// background. Move the seven hit areas together with that background.
+static void FitMenu(void *inventory, void *menu, int rows)
+{
+	constexpr int GetSize = 3;
+	int x, y, width, height;
+	CallPanel(menu, GetPos, &x, &y);
+	CallPanel(Member<void *>(inventory, InventoryPicture), GetSize, &width, &height);
+	if (width < MenuWidth || height < rows * RowHeight)
+		return;
+	const int dx = std::clamp(x, 6, max(6, width - MenuWidth - 8)) - x;
+	const int dy = std::clamp(y, 6, max(6, height - rows * RowHeight - 12)) - y;
+	if (!dx && !dy)
+		return;
+	CallPanel(menu, SetPos, x + dx, y + dy);
+	auto buttons = &Member<void *>(inventory, InventoryButtons);
+	for (int i = 0; i < ButtonCount; ++i)
+	{
+		CallPanel(buttons[i], GetPos, &x, &y);
+		CallPanel(buttons[i], SetPos, x + dx, y + dy);
+	}
+}
+
 static void __fastcall hkSelectItem(void *inventory, int, int slot)
 {
 	orgSelectItem(inventory, 0, slot);
@@ -258,12 +281,14 @@ static void __fastcall hkSelectItem(void *inventory, int, int slot)
 			gButton = MakeButton(inventory);
 	}
 
-	if (!gButton)
+	if (gButton)
+		CallPanel(gButton, SetVisible, is_melee);
+	if (!gButton || !is_melee)
+	{
+		auto buttons = &Member<void *>(inventory, InventoryButtons);
+		FitMenu(inventory, menu, CallPanel<bool>(buttons[3], IsVisible) ? MenuRows : 3);
 		return;
-
-	CallPanel(gButton, SetVisible, is_melee);
-	if (!is_melee)
-		return;
+	}
 
 	// The game puts everything in its place each time, so this only has to make room.
 	CallPanel(menu, SetImage, gImage);
@@ -280,6 +305,7 @@ static void __fastcall hkSelectItem(void *inventory, int, int slot)
 	CallPanel(buttons[1], GetPos, &x, &y);
 	CallPanel(menu, GetPos, &menu_x, &menu_y);
 	CallPanel(gButton, SetPos, x - menu_x, y - menu_y + RowHeight);
+	FitMenu(inventory, menu, MenuRows + 1);
 }
 
 static void __fastcall hkActionSignal(void *inventory, int, int command)

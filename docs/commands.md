@@ -21,12 +21,10 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_no_spread` | Fire along the aim direction, including all shotgun pellets. |
 | `smn_no_reload` | Restore rounds spent firing a loaded gun. Load an empty magazine once first. |
 | `smn_full_auto` | Hold primary fire to repeat shots on semi-automatic guns. |
-| `smn_weapon_stats` | Show melee traces, accelerated swings, last reach, extra penetration hits and the pinned weapon. |
+| `smn_weapon_stats` | Show melee traces, accelerated swings, last reach, and extra penetration hits. |
 | `smn_infinite_penetration` | Carry each bullet through walls and monsters within its original range. Extra hits use monster collision bounds. |
-| `smn_melee_speed` | Swing speed from 1 to 5. Default is 1. |
+| `smn_melee_speed` | Melee animation and attack speed from 1 to 5. Default is 1. |
 | `smn_melee_reach` | Multiply melee range by 1 to 10. Walls still stop swings. |
-| `smn_dual_anything` | Enable the extra offhand slot in single player. |
-| `smn_offhand` | Pin your current weapon or release the pinned one. Equip another weapon and press secondary fire to attack with the pinned one. |
 | `smn_fire_rate` | Divide the primary shot delay by 1 to 10. Default is 1. Animations can still limit the rate. |
 | `smn_infinite_ammo` | Infinite ammo. |
 | `smn_noviewpunch` | Disables view shaking, including camera shake from jumping or side dashing. |

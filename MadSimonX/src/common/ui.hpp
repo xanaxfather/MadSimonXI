@@ -17,7 +17,7 @@ namespace Ui
 	struct Pointer_t
 	{
 		float x = 0.0f, y = 0.0f;
-		bool moved = false, clicked = false; // Since the last picture
+		bool moved = false, clicked = false, held = false; // Since the last picture
 
 		bool IsOver(float x, float y, float w, float h) const;
 	};
