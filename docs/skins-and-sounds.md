@@ -21,7 +21,8 @@ Play with the monsters, music and weapon sounds of another mod, without replacin
 - A monster keeps its looks for as long as it exists, also in a saved game.
 - A custom model with several versions uses all of them, and several models can belong to one monster.
 - What has no custom version stays original.
-- Cutscenes belong to **Monster skins**. Simon wears [your outfit](outfits.md) in them, except where the story gives him another one. In **Mixed**, all figures of a map's cutscenes are of the same kind.
+- Cutscenes belong to **Monster skins**. Simon wears [your outfit](outfits.md) in them, except where the story gives him another one. In **Mixed**, all figures of a map's cutscenes are of the same kind, drawn anew each time you load.
+- The Slower that attacks Simon in a cutscene is a random one of all custom ones, with the hammer that he drags behind him. The one you fight afterwards is the same.
 - If a figure of a cutscene turns into a real monster, it keeps its looks.
 - Saved games also load without the custom files.
 - In co-op the monsters stay original.
@@ -46,14 +47,16 @@ For a file that is missing, the original one is used. With two files `slower_pai
 slower: slower sloweraxe slowerhammer
 ```
 
+Behind a `=` can be models of another kind that show the same figure, such as `cutscene/both2=sloweraxe`. An enemy that follows on a cutscene then looks like the one in it.
+
 A model without a line uses the custom one with the same name. The console command `smn_custom_files` lists the monsters of the map with what they wear, and `smn_custom_files reload` reads the folder again.
 
 ### From a mod that replaces files
 
-`tools/skins/make_pack.py` makes the folder out of one or more of these mods. It needs Python and the untouched files of the game:
+`tools/skins/make_pack.py` makes the folder out of one or more of these mods. It needs Python with numpy and the untouched files of the game:
 
 ```
 python -B tools/skins/make_pack.py <cryoffear> <output folder> <mod> [<another mod>]
 ```
 
-It leaves out what is the same as in the game. It also makes two models that the mod does not have: the cutscene with the Slower in the street with Simon's own clothes, and the scare of the Dreamer. Copy [variants.txt](../assets/cryoffear/madsimon/custom/variants.txt) next to the result.
+It leaves out what is the same as in the game. It also makes models that the mod does not have: both cutscenes with a Slower, with every custom Slower and Simon's own clothes, and the scare of the Dreamer. `recast.py` moves the Slowers onto the skeleton of the cutscene. Copy [variants.txt](../assets/cryoffear/madsimon/custom/variants.txt) next to the result.

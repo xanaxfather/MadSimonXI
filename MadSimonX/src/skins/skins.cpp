@@ -139,6 +139,7 @@ namespace
 	struct Custom_t
 	{
 		std::string file;
+		std::vector<std::string> twins; // The same figure in models of others
 		Model_t model;
 		bool is_read = false, is_good = false;
 	};
@@ -193,8 +194,15 @@ static void FindCustoms()
 		auto &customs = gCustoms["models/" + original + ".mdl"]; // Also if nothing follows, then it stays the original one
 		for (std::istringstream names(line.substr(colon + 1)); customs.size() < 16 && names >> name;)
 		{
-			if (Has("models/" + name + ".mdl"))
-				customs.push_back({ "models/" + name + ".mdl" });
+			// "cutscene/both=slower,slowerhammer"
+			std::istringstream parts(name);
+			std::getline(parts, name, '=');
+			if (!Has("models/" + name + ".mdl"))
+				continue;
+
+			customs.push_back({ "models/" + name + ".mdl" });
+			for (std::string twin; std::getline(parts, twin, ',');)
+				customs.back().twins.push_back("models/" + twin + ".mdl");
 		}
 	}
 
@@ -214,6 +222,7 @@ namespace
 		int serial = -1;
 		bool custom = false;
 		bool worn = false;	// It has the custom model right now
+		bool is_saved = false; // It comes from a saved game
 		int file = -1;		// Which one, -1 if not chosen yet
 		int group = 0;		// Which of its versions
 		std::shared_ptr<const Model_t> original;
@@ -225,6 +234,7 @@ static std::vector<Look_t> gLooks;
 static std::unordered_map<std::string, std::shared_ptr<const Model_t>> gOriginals;
 static int gLastMode;
 static bool gIsUndressing;
+static bool gIsSceneKnown; // Drawn for the map that runs
 
 static void(__cdecl *orgSetModel)(edict_t *, const char *);
 
@@ -248,11 +258,88 @@ static bool IsEnemy(const edict_t *ent)
 	return !strncmp(STRING(ent->v.classname), "monster_", 8);
 }
 
-// All figures of a cutscene have to be of one kind.
+// All figures of a cutscene have to be of one kind. It is drawn anew when a map or a saved
+// game starts, but not for who only walks back into a map.
 static bool IsSceneCustom()
 {
-	static const unsigned chance = G::Engine.pfnRandomLong(0, 0x7FFF);
-	return (std::hash<std::string>()(STRING((*P::gGlobals)->mapname)) >> 4 ^ chance) & 1;
+	static std::unordered_map<std::string, bool> s_scenes;
+
+	const auto globals = *P::gGlobals;
+	const auto [it, is_new] = s_scenes.try_emplace(STRING(globals->mapname));
+
+	if (is_new || (!gIsSceneKnown && !*STRING(globals->startspot)))
+		it->second = G::Engine.pfnRandomLong(0, 1) != 0;
+
+	gIsSceneKnown = true;
+	return it->second;
+}
+
+static bool CopyLook(const edict_t *ent, Look_t &look, const edict_t *from, const Look_t &other)
+{
+	if (ent->v.model == from->v.model)
+	{
+		look.custom = other.custom;
+		look.file = other.file;
+		look.group = other.group;
+		return true;
+	}
+
+	const auto mine = gCustoms.find(Tidy(STRING(ent->v.model))), others = gCustoms.find(Tidy(STRING(from->v.model)));
+	if (mine == gCustoms.end() || others == gCustoms.end())
+		return false;
+
+	const auto is_twin = [](const Custom_t &a, const Custom_t &b) { return std::count(a.twins.begin(), a.twins.end(), b.file) || std::count(b.twins.begin(), b.twins.end(), a.file); };
+
+	bool is_related = false;
+	for (int i = 0; i < static_cast<int>(mine->second.size()); i++)
+	{
+		for (int k = 0; k < static_cast<int>(others->second.size()); k++)
+		{
+			if (!is_twin(mine->second[i], others->second[k]))
+				continue;
+
+			is_related = true;
+			if (k == other.file) // The last one in the list, if there are more
+			{
+				look.file = i;
+				look.group = other.group;
+			}
+		}
+	}
+
+	if (is_related)
+		look.custom = other.custom;
+	return is_related;
+}
+
+// Where a figure comes alive, like the one in the concrete or the one that Simon fights in
+// the cutscene, it stays the same.
+static bool BelongTogether(const edict_t *enemy, const edict_t *figure)
+{
+	if (strcmp(STRING(figure->v.classname), "env_model"))
+		return false;
+
+	if ((enemy->v.origin - figure->v.origin).Length() < 160.0f)
+		return true;
+
+	// After the cutscene in the street, Simon wakes up in front of this one.
+	const Vector alley(1295.5f, -3381.1f, -773.0f);
+	return !strcmp(STRING((*P::gGlobals)->mapname), "c_start") && !strcmp(STRING(figure->v.model), "models/cutscene/both.mdl") && (enemy->v.origin - alley).Length() < 64.0f;
+}
+
+static void CopyOther(const edict_t *ent, Look_t &look)
+{
+	const bool is_enemy = IsEnemy(ent);
+	for (int i = 2; i < static_cast<int>(gLooks.size()); i++)
+	{
+		const auto other = U::Ent::Get(i);
+		if (!other || other->free || other == ent || gLooks[i].serial != other->serialnumber || is_enemy == IsEnemy(other))
+			continue;
+
+		// Some of these enemies are there before their figure.
+		if (BelongTogether(is_enemy ? ent : other, is_enemy ? other : ent) && CopyLook(ent, look, other, gLooks[i]))
+			break;
+	}
 }
 
 static Look_t &LookOf(edict_t *ent)
@@ -273,6 +360,7 @@ static Look_t &LookOf(edict_t *ent)
 	{
 		look.custom = (mark & MarkCustom) != 0;
 		look.worn = (mark & MarkWorn) != 0;
+		look.is_saved = true;
 		if (mark & MarkChosen)
 		{
 			look.file = mark >> 4 & 15;
@@ -284,23 +372,13 @@ static Look_t &LookOf(edict_t *ent)
 	if (!IsEnemy(ent))
 	{
 		look.custom = IsSceneCustom();
+		CopyOther(ent, look);
 		return look;
 	}
 
 	look.custom = G::Engine.pfnRandomLong(0, 1) != 0;
 
-	// Where a figure comes alive, like the one in the concrete, it stays the same.
-	for (int i = 2; i < static_cast<int>(gLooks.size()); i++)
-	{
-		const auto figure = U::Ent::Get(i);
-		if (figure && !figure->free && figure != ent && gLooks[i].serial == figure->serialnumber && !strcmp(STRING(figure->v.classname), "env_model") && figure->v.model == ent->v.model && (figure->v.origin - ent->v.origin).Length() < 160.0f)
-		{
-			look.custom = gLooks[i].custom;
-			look.file = gLooks[i].file;
-			look.group = gLooks[i].group;
-			break;
-		}
-	}
+	CopyOther(ent, look);
 
 	// These two count with it.
 	const auto name = Tidy(STRING(ent->v.classname));
@@ -584,6 +662,17 @@ static void Dress(edict_t *ent)
 
 	TranslateSequence(ent, *from, index ? customs->second[look.file].model : *look.original);
 	Save(ent, look);
+
+	// Figures are not in a saved game. One that chose already follows the enemy.
+	if (!std::exchange(look.is_saved, false))
+		return;
+
+	for (int i = 2; i < static_cast<int>(gLooks.size()); i++)
+	{
+		const auto figure = U::Ent::Get(i);
+		if (figure && !figure->free && gLooks[i].serial == figure->serialnumber && figure->v.model != ent->v.model && BelongTogether(ent, figure) && CopyLook(figure, gLooks[i], ent, look))
+			Dress(figure);
+	}
 }
 
 static void __cdecl hkSetModel(edict_t *ent, const char *name)
@@ -631,6 +720,7 @@ void Skins::Reset()
 {
 	gLooks.clear();
 	gOriginals.clear();
+	gIsSceneKnown = false;
 }
 
 static void Skins_f()

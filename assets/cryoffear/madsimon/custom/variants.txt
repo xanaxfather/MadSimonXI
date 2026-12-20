@@ -32,3 +32,8 @@ carcassboss: carcassboss carcassbossrotten
 dreamer: dreamer_scare dreamer
 lostecho/craig: craig craig2
 lostecho/dreamercrazy: dreamer
+
+# The cutscenes with Simon and a Slower. Behind "=" are the models of the Slower with the same
+# looks: the one that Simon fights next is the one of the cutscene.
+cutscene/both: cutscene/both=slower,slowerhammer cutscene/both2=sloweraxe
+cutscene/bothdrew: cutscene/bothdrew=slower,slowerhammer cutscene/bothdrew2=sloweraxe

@@ -6,8 +6,12 @@ A mod is a folder that holds models, sound and mp3. Files that equal the ones of
 are left out. If a later mod has another version of a sound, it becomes "name~2.wav", and
 every enemy uses one of the two. A folder "all new monster models" gives the models that
 are not in "models" under another name already.
+
+It needs numpy (pip install numpy).
 """
 import filecmp, hashlib, os, shutil, struct, sys
+
+from recast import Model, recast
 
 def files(root):
 	for folder, _, names in os.walk(root):
@@ -26,7 +30,7 @@ def textures(data):
 		_, width, height, index = struct.unpack_from("<4i", data, at + 80 * i + 64)
 		yield name, (width, height, index)
 
-def graft(source, target, out, skip=()):
+def graft(source, target, out):
 	"""The model "target" with the pictures of "source", where both have the same ones."""
 	if not os.path.exists(source) or not os.path.exists(target):
 		return
@@ -34,7 +38,7 @@ def graft(source, target, out, skip=()):
 		a, b = f.read(), bytearray(g.read())
 	known = dict(textures(a))
 	for name, (width, height, index) in textures(bytes(b)):
-		if name in known and known[name][:2] == (width, height) and name not in skip:
+		if name in known and known[name][:2] == (width, height):
 			size = width * height + 768
 			b[index:index + size] = a[known[name][2]:known[name][2] + size]
 	with open(out, "wb") as f:
@@ -72,11 +76,21 @@ def main():
 				and not is_original(path, "models/cutscene/" + os.path.basename(name)):
 				put(path, name)
 
-	# The cutscene in the street. The mod only has the one of another story for it, in which
-	# Simon wears a striped hoodie. So this is the right one, with the Slower of the mod.
+	# The cutscenes in which a Slower attacks Simon. The mod only has one of the two, with one
+	# Slower. These have all of them, and Simon is the one of the game. They all hold the
+	# hammer, as the Slower drags it behind him right before.
 	models, originals = os.path.join(out, "models"), os.path.join(game, "models")
-	graft(f"{models}/cutscene/bothdrew.mdl", f"{originals}/cutscene/both.mdl", f"{models}/cutscene/both.mdl",
-		("head_face.bmp", "mouth.bmp", "bag.bmp", "glove_256.bmp", "hoodie_grey.bmp", "shoe_cut.bmp", "jeans.bmp"))
+	if all(os.path.exists(f"{models}/{name}.mdl") for name in ("slowerhammer", "sloweraxe")):
+		slower, hammer, axe = Model(f"{originals}/slower.mdl"), Model(f"{models}/slowerhammer.mdl"), Model(f"{models}/sloweraxe.mdl")
+		whole = lambda model: [v for v in model.parts[0] if "headless" not in v["name"]]
+		known = slower, next(v for v in whole(slower) if v["name"] == "slower")
+
+		with_hammer = [(hammer, v, None) for v in whole(hammer)]
+		without_axe = [(axe, v, (hammer, h, "yxa.bmp", "Hammer_Texture.bmp")) for v, h in zip(whole(axe), whole(hammer))]
+		os.makedirs(f"{models}/cutscene", exist_ok=True)
+		for name in ("both", "bothdrew"):
+			recast(f"{originals}/cutscene/{name}.mdl", 1, known, with_hammer, f"{models}/cutscene/{name}.mdl")
+			recast(f"{originals}/cutscene/{name}.mdl", 1, known, without_axe, f"{models}/cutscene/{name}2.mdl")
 
 	# The scare, which is missing in the custom model.
 	graft(f"{models}/dreamer.mdl", f"{originals}/dreamer.mdl", f"{models}/dreamer_scare.mdl")
