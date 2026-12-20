@@ -42,6 +42,8 @@ namespace Blood
 		bool has_two_ends = false;
 		bool switchblade = false;
 		bool pickaxe = false;
+		bool pickup = false;
+		bool fineGrain = false;
 	};
 
 	struct Image_t

@@ -154,6 +154,11 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 
 	// The triangles
 	auto shape = std::make_shared<Shape_t>();
+	const std::string lower = Lower(name.c_str());
+	shape->pickup = !is_preview && Has(lower, { "/w_" });
+	shape->pickaxe = Has(lower, { "pickaxe" });
+	shape->has_two_ends = Has(lower, { "nightstick" });
+	shape->fineGrain = !shape->pickaxe && Has(lower, { "axe", "branch", "shovel" });
 
 	const auto textures = reinterpret_cast<const mstudiotexture_t *>(base + header->textureindex);
 	const auto skins = reinterpret_cast<const short *>(base + header->skinindex);
@@ -191,7 +196,8 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 
 			std::vector<Vec3> placed(sub.numverts);
 			for (int v = 0; v < sub.numverts; v++)
-				placed[v] = Transform(pose[std::min<int>(owners[v], header->numbones - 1)], vertices[v]);
+				placed[v] = shape->pickup ? Vec3{ vertices[v][0], vertices[v][1], vertices[v][2] } :
+					Transform(pose[std::min<int>(owners[v], header->numbones - 1)], vertices[v]);
 
 			const auto meshes = reinterpret_cast<const mstudiomesh_t *>(base + sub.meshindex);
 			for (int n = 0; n < sub.nummesh; n++)
@@ -242,6 +248,33 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 
 	if (is_preview)
 		return shape;
+
+	// Pickup models have no hands. Measure the shaft in the rigid model's
+	// local coordinates and use the striking end of each stock mesh.
+	if (shape->pickup && !weapon.empty())
+	{
+		Vec3 lo = weapon.front().pos[0], hi = lo;
+		for (const auto &triangle : weapon)
+			for (const auto &v : triangle.pos)
+				for (int i = 0; i < 3; ++i)
+				{
+					lo[i] = std::min(lo[i], v[i]);
+					hi[i] = std::max(hi[i], v[i]);
+				}
+		const Vec3 span = hi - lo;
+		const int axis = int(std::max_element(span.begin(), span.end()) - span.begin());
+		if (!(span[axis] > 0))
+			return nullptr;
+		shape->end = (lo + hi) * .5f;
+		shape->end[axis] = Has(lower, { "axe", "shovel", "branch" }) ? lo[axis] : hi[axis];
+		const float fraction = shape->has_two_ends ? .70f : .85f;
+		shape->grip = shape->end;
+		shape->grip[axis] += fraction * (lo[axis] + hi[axis] - 2 * shape->end[axis]);
+		shape->length = span[axis] * fraction;
+		shape->other_length = span[axis] - shape->length;
+		shape->size = span[axis] / 23.f;
+		return shape;
+	}
 
 	if (weapon.empty() || hands.empty())
 		return nullptr;
@@ -313,16 +346,12 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 	};
 
 	// The longer side hits. Those that are held in the middle are the exceptions.
-	const std::string lower = Lower(name.c_str());
-
 	shape->end = farthest(shape->grip);
 	Vec3 other = farthest(shape->end);
 
 	if (Has(lower, { "branch", "shovel" }))
 		std::swap(shape->end, other);
 
-	shape->has_two_ends = Has(lower, { "nightstick" });
-	shape->pickaxe = Has(lower, { "pickaxe" });
 	shape->switchblade = Has(lower, { "switchblade" });
 	shape->reach = Has(lower, { "shovel" }) ? 1.6f : Has(lower, { "branch" }) ? 1.35f : 1.0f;
 	shape->length = std::max(Length(shape->grip - shape->end), shape->size);
@@ -606,6 +635,16 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 		point.thick = std::max(point.thick, edge * stage.at_end * 1.12f * std::max(wipe, flecks));
 		point.clot = Mix(point.clot, grain, 0.42f);
 	}
+	if (shape.fineGrain && point.thick > 0)
+	{
+		// Break up broad deposits with narrow dry channels along the shaft.
+		// Keep the antialiased edges of the separate droplets below.
+		const float grain = Noise(stretched(.075f, .54f), 113);
+		const float grainEdge = Noise(rel * (14.f / size), 119);
+		const float film = Step(.12f, .72f, point.thick + .18f * (grainEdge - .5f));
+		point.thick = Mix(point.thick, film, .42f) * Mix(.34f, 1.f, Step(.16f, .48f, grain));
+		point.clot = Mix(point.clot, grainEdge, .32f);
+	}
 	const float flung = Drops(stretched(1.0f, 4.5f), 31, chance * 0.8f, 0.05f, 0.17f, pixel);
 	const float round = Drops(rel * (1.0f / (size * 0.9f)), 41, chance * 0.7f, 0.06f, 0.22f, pixel / 0.9f);
 	const float spray = Drops(rel * (1.0f / (size * 0.38f)), 45, chance * 0.8f, 0.07f, 0.24f, pixel / 0.38f);
@@ -761,7 +800,7 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 {
 	std::vector<Image_t> result;
 	const bool hand = shape.kinds[texture] != TEXTURE_WEAPON;
-	result.push_back(Enlarge(source, 1024));
+	result.push_back(Enlarge(source, shape.pickup ? 512 : shape.fineGrain && !hand ? 2048 : 1024));
 
 	Image_t &image = result.front();
 	const int w = image.w, h = image.h;

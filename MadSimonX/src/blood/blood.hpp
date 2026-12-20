@@ -22,7 +22,8 @@ namespace Blood
 	extern void Reset(); // The map ends
 
 	// Around the drawing of a model that is held.
-	extern void BeginModel(const char *model, bool is_left);
+	extern int DroppedStage(int index, const char *model);
+	extern void BeginModel(const char *model, bool is_left, int droppedStage = 0);
 	extern void EndModel();
 	extern float WipeProgress(bool left);
 	extern bool BeginWipe(bool left);

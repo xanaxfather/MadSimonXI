@@ -12,7 +12,7 @@ namespace Blood
 	extern int StageOf(const char *model, bool is_left);
 
 	// For the player on this computer. Says if there was something to clean.
-	extern bool IsDirty(const char *classname);
+	extern bool IsDirty(const char *classname, bool &held);
 
 	extern bool InstallPictures();
 	extern bool InstallButton();

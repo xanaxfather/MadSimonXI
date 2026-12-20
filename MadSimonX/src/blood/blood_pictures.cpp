@@ -96,6 +96,7 @@ static Job_t *gJob;
 
 static Model_t *gModel;
 static const char *gName;
+static std::string gCacheKey;
 static int gStage;
 
 static const mstudiotexture_t *Textures(const studiohdr_t *header)
@@ -171,11 +172,11 @@ static void ReadPictures(Model_t &model, const studiohdr_t *header)
 
 		// The game has four pictures of the switchblade. Those that come after are
 		// painted over the last one.
-		if (strstr(gName, "switchblade"))
+		if (strstr(gName, "switchblade") && !strstr(gName, "/w_"))
 			model.first_paint = 5;
 	}
 
-	if (gStage < LastStage)
+	if (gStage < LastStage || strstr(gName, "/w_"))
 		return;
 
 	for (auto &&replacement : c_replacements)
@@ -299,7 +300,7 @@ static bool StartJob(Picture_t &picture)
 		model.assign(bytes, bytes + header->texturedataindex);
 	}
 
-	gJob = new Job_t{ {}, gName, picture.source, gStage };
+	gJob = new Job_t{ {}, gCacheKey, picture.source, gStage };
 	gJob->result = std::async(std::launch::async, [model = std::move(model), shape = gModel->shape, source = std::move(source), name = std::string(gName), texture = picture.texture, stage = gStage]
 	{
 		Result_t result{ shape ? shape : ReadShape(model, name), {} };
@@ -313,14 +314,14 @@ static bool StartJob(Picture_t &picture)
 	return true;
 }
 
-void Blood::BeginModel(const char *model, bool is_left)
+void Blood::BeginModel(const char *model, bool is_left, int droppedStage)
 {
 	gModel = nullptr;
 
 	if (!gBind || !model)
 		return;
 
-	gStage = StageOf(model, is_left);
+	gStage = droppedStage ? droppedStage : StageOf(model, is_left);
 	if (gStage <= FirstStage)
 		return;
 
@@ -330,7 +331,11 @@ void Blood::BeginModel(const char *model, bool is_left)
 	if (!header || header->numtextures <= 0)
 		return;
 
-	auto &entry = gModels[model];
+	// Several copies of the same pickup can be visible at different stages.
+	gCacheKey = model;
+	if (droppedStage)
+		gCacheKey += "#" + std::to_string(droppedStage);
+	auto &entry = gModels[gCacheKey];
 	gName = model;
 	ReadPictures(entry, header);
 

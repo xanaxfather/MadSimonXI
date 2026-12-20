@@ -26,6 +26,11 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_player_scale` | Scale the local player model and camera height, 50–200 percent. Collision stays unchanged. |
 | `smn_unstuck` | Find the nearest clear landing sampled within 256 units. |
 | `smn_teleport` | Move beside the surface under the crosshair if the player fits. |
+
+## Weapons
+
+| Command | What it does |
+|---|---|
 | `smn_damage_multiplier` | Scales direct weapon hits on monsters in single player from 0 to 100. Default is 1. |
 | `smn_one_hit_kills` | Set to `1` to override the multiplier with lethal damage. Scripted protections can still apply. |
 | `smn_no_recoil` | Suppress aim kick from gunfire. Separate camera effects can still play. |
@@ -38,15 +43,20 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_melee_reach` | Multiply melee range by 1 to 10. Walls still stop swings. |
 | `smn_fire_rate` | Divide the primary shot delay by 1 to 10. Default is 1. Animations can still limit the rate. |
 | `smn_infinite_ammo` | Infinite ammo. |
+| `smn_weapon_blood` | [Blood on every melee weapon](weapon-blood.md), on by default. `0` switches it off. |
+| `smn_clean` | Wipe the blood off your equipped melee weapon. |
+| `smn_blood` | Shows how bloody the weapon in your hand is. `smn_blood 1` cleans it, `smn_blood 7` is the most. |
+| `smn_always_first_deploy` | Always plays the animation of drawing a weapon for the first time. |
+
+## Movement and view
+
+| Command | What it does |
+|---|---|
 | `smn_noviewpunch` | Disables view shaking, including camera shake from jumping or side dashing. |
 | `smn_bhop` | When set to `1`, jumps for you for as long as you hold the key. |
 | `smn_bhop_cap` | When set to `1`, the game limits the speed of bunny hopping again. |
 | `smn_hl_movement` | When set to `1`, you [move like in Half-Life 1](movement.md). |
 | `smn_door_skip` | When set to `1`, doors have no black screen. |
-| `smn_weapon_blood` | [Blood on every melee weapon](weapon-blood.md), on by default. `0` switches it off. |
-| `smn_clean` | Wipe the blood off your equipped melee weapon. |
-| `smn_blood` | Shows how bloody the weapon in your hand is. `smn_blood 1` cleans it, `smn_blood 7` is the most. |
-| `smn_always_first_deploy` | Always plays the animation of drawing a weapon for the first time. |
 | `m_rawinput` | Raw mouse input, as in other GoldSrc games. |
 
 ## Campaign and placement

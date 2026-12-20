@@ -314,7 +314,8 @@ static void __fastcall hkActionSignal(void *inventory, int, int command)
 		return orgActionSignal(inventory, 0, command);
 
 	const int slot = Member<int>(inventory, InventorySelected);
-	const bool is_dirty = Blood::IsDirty(ClassnameOf(slot));
+	bool held;
+	const bool is_dirty = Blood::IsDirty(ClassnameOf(slot), held);
 
 	if (is_dirty)
 	{
@@ -323,7 +324,8 @@ static void __fastcall hkActionSignal(void *inventory, int, int command)
 		G::Engine.pfnServerCmd(text);
 	}
 
-	G::Engine.pfnPlaySoundByName(const_cast<char *>(is_dirty ? "weapons/sleeve_generic1.wav" : "inventory/inventory_no.wav"), 1.0f);
+	if (!held || !is_dirty)
+		G::Engine.pfnPlaySoundByName(const_cast<char *>(is_dirty ? "weapons/sleeve_generic1.wav" : "inventory/inventory_no.wav"), 1.0f);
 
 	CallPanel(Member<void *>(inventory, InventoryMenu), SetVisible, false);
 	for (int i = 0; i < ButtonCount; i++)

@@ -23,26 +23,26 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 
 | | |
 |---|---|
-| **In-game menu** | Pin [favorites](docs/menu.md#favorites) with **F4**, search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
+| **[In-game menu](docs/menu.md)** | Pin [favorites](docs/menu.md#favorites) with **F4**, search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
 | **[Player controls](docs/menu.md#player-controls)** | Set HP, adjust walking, sprinting, jump height and player scale, or teleport to your crosshair. |
-| **Chaos mode** | 265 random events with 708 variations that overlap and combine. |
-| **Spawn menu** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |
-| **Outfit screen** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
+| **[Chaos mode](docs/chaos-mode.md)** | 265 random events with 708 variations that overlap and combine. |
+| **[Spawn menu](docs/menu.md#spawn-menu)** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |
+| **[Outfit screen](docs/outfits.md)** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
 | **[Skins and sounds](docs/skins-and-sounds.md)** | Monsters, music and weapon sounds of another mod next to the original ones. Switch at any time, or mix them: every monster looks and sounds like one or the other. |
-| **Inventory** | [More pages, larger stacks](docs/inventory.md), map keys, infinite cassette tapes, clearing with undo and Simon's backpack. |
-| **Your own items** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |
-| **Half-Life movement** | Walk, duck and climb [like in Half-Life 1](docs/movement.md), and skip the fades of doors. |
-| **Weapons** | Control recoil, spread, reloads, full auto, fire rate, penetration, melee speed, reach, and damage, toggle one-hit kills, change the blood stage or jump straight to weapons and ammo in Spawn. |
-| **Weapon blood** | Blood builds up across seven stages on all melee weapons. [Compare the in-game stages](docs/weapon-blood.md#in-game-comparison) or use **CLEAN** in the inventory. |
-| **Practice tools** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
+| **[Inventory](docs/inventory.md)** | [More pages, larger stacks](docs/inventory.md), map keys, infinite cassette tapes, clearing with undo and Simon's backpack. |
+| **[Your own items](docs/custom-items.md)** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |
+| **[Half-Life movement](docs/movement.md)** | Walk, duck and climb [like in Half-Life 1](docs/movement.md), and skip the fades of doors. |
+| **[Weapons](docs/commands.md#weapons)** | Control recoil, spread, reloads, full auto, fire rate, penetration, melee speed, reach, and damage, toggle one-hit kills, change the blood stage or jump straight to weapons and ammo in Spawn. |
+| **[Weapon blood](docs/weapon-blood.md)** | Blood builds up across seven stages on all melee weapons. [Compare the in-game stages](docs/weapon-blood.md#comparison) or use **CLEAN** in the inventory. |
+| **[Practice tools](docs/practice-tools.md)** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
 | **[Enemy control](docs/menu.md#npc-and-enemy-control)** | Play as a monster or a boss, let two teams fight, make enemies passive or allied, change their health, speed and damage, freeze or respawn them, and hide jumpscares. |
 | **[World](docs/world-camera.md#world)** | [Track endings and unlockables](docs/world-camera.md#endings-and-progress), shuffle pickups and enemies, start at any chapter, browse maps, slow or freeze the time, change gravity, light, fog and weather, unlock doors and skip cutscenes. |
 | **[Camera](docs/world-camera.md#camera)** | Third person, free camera, photo mode, field of view, your own crosshair, and outlines around enemies, items and keys. |
 | **[Presets](docs/menu.md#presets)** | Save all of your cheats and options at once, and load them again. |
-| **Bug fixes** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
+| **[Bug fixes](docs/fixes.md)** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
 | **[Faster drawing](docs/menu.md#speed)** | Walls, lamps, monsters and weapons need a fraction of the processor time, with the same picture. The game can use 4 GB of memory. |
-| **Smooth frame rates** | No more limit of 100 frames per second, and vertical sync against tearing. |
-| **Max quality launcher** | Real antialiasing, 16x filtering and full-size textures. |
+| **[Smooth frame rates](docs/commands.md#other)** | No more limit of 100 frames per second, and vertical sync against tearing. |
+| **[Max quality launcher](docs/max-quality.md)** | Real antialiasing, 16x filtering and full-size textures. |
 
 <p align="center"><img src="docs/images/spawn-preview.gif" alt="The Spawn tab with a turning 3D preview of a Glock, a Slower and the Sawrunner" width="720"></p>
 

@@ -30,6 +30,8 @@ All seven weapons use a stain layer at least 1024 pixels on its longest side. A 
 - Every weapon remembers its own blood, also when you put it away, drop it, or save and load. The original switchblade gets cleaner each time you put it away.
 - Guns, the phone and the radio stay clean, also when you hit with them.
 
+In single player and on the co-op host, dropped melee weapons show their own blood stage. Picking one up keeps its stage.
+
 ## Cleaning
 
 Select the weapon in the inventory and choose **CLEAN**, below COMBINE. If you're holding it, close the inventory to see the wipe. Stowed weapons clean immediately.

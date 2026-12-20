@@ -355,8 +355,11 @@ static int hkDrawModel(int flags)
 	const auto held = gStudio->GetCurrentEntity();
 	const bool is_held = (flags & STUDIO_RENDER) && held && held == gStudio->GetViewEntity() && held->model;
 
-	if (is_held)
-		Blood::BeginModel(held->model->name, false);
+	const int dropped = !is_held && (flags & STUDIO_RENDER) && held && held->model
+		? Blood::DroppedStage(held->index, held->model->name) : Blood::FirstStage;
+	const bool paint = is_held || dropped > Blood::FirstStage;
+	if (paint)
+		Blood::BeginModel(held->model->name, false, is_held ? 0 : dropped);
 
 	// Speed only the swing that scheduled the hit. Leave idle, draw and
 	// other view model sequences at their original rate.
@@ -370,7 +373,7 @@ static int hkDrawModel(int flags)
 	if (is_held)
 		held->curstate.framerate = originalRate;
 
-	if (is_held)
+	if (paint)
 		Blood::EndModel();
 
 	// The bones are still the ones that have just been drawn.

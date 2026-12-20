@@ -216,8 +216,22 @@ int Blood::StageOf(const char *model, bool is_left)
 	return FirstStage;
 }
 
-bool Blood::IsDirty(const char *classname)
+int Blood::DroppedStage(int index, const char *model)
 {
+	if (!gServer || !IsOn() || index <= 0 || !strstr(model, "/w_") || !Me() || index >= U::Ent::Count())
+		return FirstStage;
+
+	auto ent = U::Ent::Get(index);
+	if (!ent || ent->free || ent->v.owner || !ent->v.model || strcmp(model, U::Ent::Str(ent->v.model)) ||
+		!IsMelee(U::Ent::Str(ent->v.classname)))
+		return FirstStage;
+
+	return StageOfAmount(ent->v.dmg_save);
+}
+
+bool Blood::IsDirty(const char *classname, bool &held)
+{
+	held = false;
 	auto me = Me();
 	if (!me)
 		return true;
@@ -226,7 +240,10 @@ bool Blood::IsDirty(const char *classname)
 	{
 		auto weapon = HasName(entry, classname) ? WeaponOf(me->pvPrivateData, entry.id) : nullptr;
 		if (weapon)
+		{
+			held = IsOn() && (InHand(me, false) == weapon || InHand(me, true) == weapon);
 			return AmountOf(weapon) > 0;
+		}
 	}
 
 	return false;
