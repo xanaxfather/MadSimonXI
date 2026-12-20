@@ -6,6 +6,7 @@
 
 #include "common/ui.hpp"
 
+#include "utils/file_utils.hpp"
 #include "utils/gfx.hpp"
 #include "utils/mem_utils.hpp"
 
@@ -579,4 +580,36 @@ void Outfits::Draw()
 		U::Gfx::Cursor(Ui::Pointer.x, Ui::Pointer.y);
 
 	U::Gfx::SetOpacity(1.0f);
+}
+
+//
+// Pickaxe
+//
+void Outfits::DressViewModel()
+{
+	static constexpr char c_stock[] = "models/weapons/sledgehammer/v_e3cc3_pickaxe.mdl";
+	static constexpr char c_simon[] = "models/weapons/sledgehammer/v_e3cc3_pickaxe_simon.mdl";
+
+	auto hands = G::Engine.GetViewModel();
+	if (!hands || !hands->model || _stricmp(hands->model->name, c_stock))
+		return;
+
+	// Where the arms are not Simon's
+	const char *level = G::Engine.pfnGetLevelName();
+	if (!level || !_strnicmp(level, "maps/c_doc_", 11) || !_strnicmp(level, "maps/c_outofit", 14))
+		return;
+
+	// The engine keeps its models in one place, so the pointer stays good.
+	static model_s *s_simon;
+	static bool s_isLooked;
+	if (!s_isLooked)
+	{
+		s_isLooked = true;
+		auto &studio = Client<engine_studio_api_t>(0x5457B0); // The client's copy
+		if (U::File::FileExists(c_simon))
+			s_simon = studio.Mod_ForName(c_simon, 0);
+	}
+
+	if (s_simon)
+		hands->model = s_simon;
 }

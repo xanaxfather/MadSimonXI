@@ -206,17 +206,28 @@ const char *Inventory::OwnPicture(const char *script, const char *key)
 {
 	static constexpr const char *c_slot = "gfx/vgui/weapons/sledgehammer/640_pickaxe_slot.tga";
 	static constexpr const char *c_check = "gfx/vgui/weapons/sledgehammer/640_pickaxe_check.tga";
+	static constexpr const char *c_hammer = "gfx/vgui/weapons/sledgehammer/640_sledgehammer_check_centered.tga";
 
-	if (!script || !key || _stricmp(script, "inventoryitems/weapons/weapon_pickaxe.txt"))
+	if (!script || !key)
 		return nullptr;
 
-	static const bool s_installed = U::File::FileExists(c_slot) && U::File::FileExists(c_check);
-	if (!s_installed)
-		return nullptr;
+	if (!_stricmp(script, "inventoryitems/weapons/weapon_pickaxe.txt"))
+	{
+		static const bool s_installed = U::File::FileExists(c_slot) && U::File::FileExists(c_check);
+		if (!s_installed)
+			return nullptr;
+		if (!strcmp(key, "inventory_picture") || !strcmp(key, "quick_picture"))
+			return c_slot;
+		return strcmp(key, "check_picture") ? nullptr : c_check;
+	}
 
-	if (!strcmp(key, "inventory_picture") || !strcmp(key, "quick_picture"))
-		return c_slot;
-	return strcmp(key, "check_picture") ? nullptr : c_check;
+	// The stock one is small and off to the right, unlike the other weapons
+	if (!_stricmp(script, "inventoryitems/weapons/weapon_sledgehammer.txt") && !strcmp(key, "check_picture"))
+	{
+		static const bool s_installed = U::File::FileExists(c_hammer);
+		return s_installed ? c_hammer : nullptr;
+	}
+	return nullptr;
 }
 
 // Every picture of an item is read from its script here

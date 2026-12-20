@@ -18,4 +18,8 @@ namespace Outfits
 
 	// Without telling the game, for when the map ends.
 	extern void Reset();
+
+	// The Pickaxe comes with the arms of the doctor's campaign. Elsewhere it gets
+	// Simon's, which wear his outfit, if the asset files have them. Every frame.
+	extern void DressViewModel();
 }

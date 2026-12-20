@@ -6,7 +6,7 @@
 
 1. [Build](development.md#building) `CrashRpt.dll`.
 2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the Medkit, the Striped hoodie, the inventory pictures of the Pickaxe and the pictures of the map browser, and replaces none of the game's files.
+3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the Medkit, the Striped hoodie, the inventory pictures of the Pickaxe and Simon's arms for it and the pictures of the map browser, and replaces none of the game's files.
 4. Start the game. The window title now says **MadSimonX**.
 
 The game loads a file with this name by itself, so nothing else has to be changed.

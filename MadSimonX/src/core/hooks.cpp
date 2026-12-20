@@ -267,6 +267,8 @@ static void hkCalcRefdef(ref_params_t *params)
 	gHasMovedCamera = false;
 	G::Client.pCalcRefdef(params);
 	params->viewheight[2] = height;
+	if (*P::cstate == ca_active)
+		Outfits::DressViewModel();
 
 	if (!gHasMovedCamera)
 		MoveCamera(params);

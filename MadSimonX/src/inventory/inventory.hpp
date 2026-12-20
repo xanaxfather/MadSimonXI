@@ -25,7 +25,7 @@ namespace Inventory
 	extern bool KeepsQuestItems();
 	extern bool HasBackpack();
 
-	// The pickaxe's own pictures for an inventory script, or null. The game shows
-	// the hammer's, with its text too high. Only if the asset files are installed.
+	// Pictures of the asset files in place of the game's for an inventory script, or
+	// null: the Pickaxe's own, and a centred Sledgehammer description.
 	extern const char *OwnPicture(const char *script, const char *key);
 }

@@ -34,3 +34,7 @@ A picture that does not fit is grey, and the description says why.
 The sleeves behind your weapon stay grey, unless you add a second picture with `_sleeve` at the end of its name, like `Purple_Camo_sleeve.tga`. `Striped_hoodie_sleeve.tga` shows where the parts go. The face and the jeans cannot be changed this way.
 
 The game's own `custom_hoodie.tga` in `models\costumes` still works.
+
+## Pickaxe
+
+The game's Pickaxe comes with other arms than Simon's, so it never showed his outfit. With the [assets](installation.md), it shows Simon's arms and sleeves like every other weapon, and in co-op the police officer's sleeves. In the doctor's maps and in Out of It it keeps the arms it came with.

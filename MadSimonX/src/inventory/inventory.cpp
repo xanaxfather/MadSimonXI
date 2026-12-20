@@ -119,6 +119,51 @@ static void FocusSlot(void *player, int slot)
 // Two places on different pages. The second one is on the page that is open, and the
 // first one is lent a place there for as long as the game takes.
 //
+// The game names weapons by their attack ID, and the Pickaxe and Shovel have
+// the Sledgehammer's. These are the scripts of the two that are put together.
+static std::string gDual[2];
+static void(*orgMessage)(void *, const char *, int, int);
+
+struct Dual_t
+{
+	Dual_t(std::string first, std::string second) { gDual[0] = std::move(first); gDual[1] = std::move(second); }
+	~Dual_t() { gDual[0].clear(); gDual[1].clear(); }
+};
+
+static std::string NameOf(int index, std::string game)
+{
+	const auto &script = gDual[index];
+	if (script.empty() || ClassOfItem(script) != "weapon_sledgehammer")
+		return game;
+	auto nice = ReadItem(script, "nice_name");
+	return nice.empty() ? game : nice;
+}
+
+// "Both A and B cannot be dual wielded" and "A cannot be dual wielded with B"
+static std::string Rename(const std::string &text)
+{
+	static constexpr std::string_view c_both = "Both ", c_and = " and ", c_end = " cannot be dual wielded", c_with = " cannot be dual wielded with ";
+
+	if (text.starts_with(c_both) && text.ends_with(c_end))
+	{
+		const auto names = text.substr(c_both.size(), text.size() - c_both.size() - c_end.size());
+		const auto at = names.find(c_and);
+		if (at == names.npos)
+			return {};
+		return std::string(c_both) + NameOf(0, names.substr(0, at)) + std::string(c_and) + NameOf(1, names.substr(at + c_and.size())) + std::string(c_end);
+	}
+
+	if (const auto at = text.find(c_with); at != text.npos)
+		return NameOf(0, text.substr(0, at)) + std::string(c_with) + NameOf(1, text.substr(at + c_with.size()));
+	return {};
+}
+
+static void hkMessage(void *player, const char *text, int type, int flags)
+{
+	const auto fixed = text && (!gDual[0].empty() || !gDual[1].empty()) ? Rename(text) : std::string{};
+	orgMessage(player, fixed.empty() ? text : fixed.c_str(), type, flags);
+}
+
 static void Combine(void *player, bool is_dual, Place_t first, Place_t second)
 {
 	const std::string from = Get(player, first), to = Get(player, second);
@@ -153,6 +198,7 @@ static void Combine(void *player, bool is_dual, Place_t first, Place_t second)
 				Focus(player, left);
 				Focus(player, right);
 			}
+			const Dual_t names(from, to);
 			Call(0xDE990, player, lent, second.slot);
 		}
 	}
@@ -288,6 +334,11 @@ static void hkClientCommand(edict_t *ent)
 			}
 		}
 
+		// The first is the one pressed or picked up first, as the game says it
+		const int last = *reinterpret_cast<int *>(gServer + 0x226718);
+		const bool quick = command == "quicksel" && slot >= 1 && slot <= 3 && last >= 1 && last <= 3;
+		const bool drag = command == "inventorydualwield" && slot >= 1 && slot <= PageSize && other >= 1 && other <= PageSize;
+		const Dual_t names(quick ? gState.quick[slot] : drag ? ItemAt(player, slot) : "", quick ? gState.quick[last] : drag ? ItemAt(player, other) : "");
 		orgClientCommand(ent);
 
 		if (!command.compare(0, 11, "quickselset") && command.size() == 12 && slot >= 1 && slot <= PageSize)
@@ -466,7 +517,7 @@ bool Inventory::Install()
 
 	gServer = server.At<BYTE>(0);
 
-	if (!InstallPages() || !InstallStacks() || !InstallSaves() || !InstallPanel())
+	if (!InstallPages() || !InstallStacks() || !InstallSaves() || !InstallPanel() || !server.Hook(0x119810, hkMessage, &orgMessage))
 	{
 		gServer = nullptr; // There is no player for any of it.
 		return false;

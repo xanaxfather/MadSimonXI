@@ -18,7 +18,7 @@ On Nightmare, use a tape recorder even with an empty bag. Saving leaves your tap
 
 ## Heavy melee weapons
 
-In single player, the Sledgehammer, Pickaxe and Shovel each take one regular slot. You can carry all three with **Unlimited inventory** and **Unlimited stacking** off. Each keeps its own [blood stage](weapon-blood.md) and can be equipped, cleaned or dropped separately. With the [asset files](installation.md), the Pickaxe also has its own picture and description instead of the Sledgehammer's.
+In single player, the Sledgehammer, Pickaxe and Shovel each take one regular slot. You can carry all three with **Unlimited inventory** and **Unlimited stacking** off. Each keeps its own [blood stage](weapon-blood.md) and can be equipped, cleaned or dropped separately. With the [asset files](installation.md), the Pickaxe also has its own picture and description instead of the Sledgehammer's. Messages about dual wielding call each of them by its own name.
 
 ## Unlimited inventory
 
