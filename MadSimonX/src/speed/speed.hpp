@@ -1,0 +1,22 @@
+#pragma once
+
+//
+// Makes the game faster without a change to the picture. It draws most things one
+// by one, so it waits for one core of the processor while the graphics card has
+// little to do.
+//
+
+namespace Speed
+{
+	extern void Register();
+	extern bool Install();
+
+	// The models and walls of the last map are gone.
+	extern void OnNewMap();
+
+	// Once per frame, for smn_frame_times.
+	extern void CountFrame();
+
+	// The game can use 4 GB of memory instead of 2, from its next start on.
+	extern bool HasMoreMemory();
+}

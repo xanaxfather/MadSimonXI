@@ -17,6 +17,7 @@
 #include "items/custom_items.hpp"
 
 #include "utils/gfx.hpp"
+#include "speed/speed.hpp"
 #include "world/world.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/app_utils.hpp"
@@ -146,6 +147,8 @@ static void hkHUD_Frame(double time)
 {
 	UpdateVSync();
 	Settings::Update();
+
+	Speed::CountFrame();
 
 	const bool is_playing = *P::cstate == ca_active && !IsInMainMenu();
 	U::Catalog::Update(is_playing);
@@ -595,6 +598,7 @@ void ApplyHooks()
 	Fixes::Check("weapon controls", Weapons::Install());
 	Fixes::Check("enemy control", Npc::Install());
 	Fixes::Check("world", World::Install());
+	Fixes::Check("speed", Speed::Install());
 	Fixes::Check("screen", Camera::Install());
 	Fixes::Check("camera", Fixes::Module(M::GetClient()).Hook(0xAF790, hkCalcNormalRefdef, &orgCalcNormalRefdef));
 

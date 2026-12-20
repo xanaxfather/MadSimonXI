@@ -109,6 +109,10 @@
     <ClCompile Include="..\src\inventory\game.cpp" />
     <ClCompile Include="..\src\npc\npc.cpp" />
     <ClCompile Include="..\src\common\presets.cpp" />
+    <ClCompile Include="..\src\speed\speed.cpp" />
+    <ClCompile Include="..\src\speed\walls.cpp" />
+    <ClCompile Include="..\src\speed\gpu_models.cpp" />
+    <ClCompile Include="..\src\speed\memory.cpp" />
     <ClCompile Include="..\src\world\world.cpp" />
     <ClCompile Include="..\src\world\level.cpp" />
     <ClCompile Include="..\src\world\camera.cpp" />

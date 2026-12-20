@@ -99,14 +99,29 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Maps without water no longer pay for its effect | B194 |
 | A lamp out of sight no longer makes the game draw most walls twice | B291 |
 | Less work for the blur, for effects and for the pictures in the inventory | B196, B334, B342 |
+| Walls, fences and leaves are drawn in large groups, not one by one. Their light is made by the graphics card, so lamps, the flashlight and night vision cost much less | B195, B355 |
+| The graphics card moves and lights monsters and weapons, not the processor | B287 |
+| Smoke, sparks and blood no longer read their file from the disk each time, and no longer lose that memory | B193 |
+| The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
+
+How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:
+
+| | Before | Now |
+|---|---|---|
+| Forest, `c_forest2` | 5.3 ms, 12931 draw calls for walls | 0.9 ms, 212 |
+| The same with 10 more monsters, models only | 1.5 ms | 0.3 ms |
+| Night vision, `c_doc_city` | 5.4 ms, 10930 | 1.1 ms, 532 |
+| Subway, `c_buscity` | 1.1 ms, 1408 | 0.5 ms, 263 |
+
+You only see more frames per second where the processor was the limit, and not more than your screen shows with vertical sync.
 
 ## Left out
 
 - **Changes to the look or the rules, and new features.** ReCoF has many of them, such as its menus and fonts. They are not bugs. Two of its options are here as well: [Half-Life movement and skipping door fades](movement.md).
 - **Co-op bugs of the lobby, of Steam and of dedicated servers**, and everything about playing the story together, which only ReCoF can do.
 - **B091**, a text of the server that is cut off, and **B579**, special letters in the chat.
-- **Fixes that rebuild large parts of the renderer, or load files in the background.** They are too big to add to the running game.
-- **Fixes for `cof.exe` itself**, such as its memory limit. MadSimon X is only loaded later.
+- **Fixes that load files in the background**, and some more of the renderer. They are too big to add to the running game.
+- **Fixes for `cof.exe` itself**, except for its memory limit. MadSimon X is only loaded later.
 - **B086**, which would change the format of saved games.
 - **Bugs that can't be seen in this version of the game.**
 

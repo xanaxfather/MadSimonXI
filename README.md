@@ -39,6 +39,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Camera](docs/world-camera.md#camera)** | Third person, free camera, photo mode, field of view, your own crosshair, and outlines around enemies, items and keys. |
 | **[Presets](docs/menu.md#presets)** | Save all of your cheats and options at once, and load them again. |
 | **Bug fixes** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
+| **[Faster drawing](docs/menu.md#speed)** | Walls, lamps, monsters and weapons need a fraction of the processor time, with the same picture. The game can use 4 GB of memory. |
 | **Smooth frame rates** | No more limit of 100 frames per second, and vertical sync against tearing. |
 | **Max quality launcher** | Real antialiasing, 16x filtering and full-size textures. |
 

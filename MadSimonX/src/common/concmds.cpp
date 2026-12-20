@@ -22,6 +22,7 @@
 #include "common/simon.h"
 #include "common/weapons.hpp"
 #include "npc/npc.hpp"
+#include "speed/speed.hpp"
 #include "world/world.hpp"
 
 #include "utils/catalog.hpp"
@@ -330,6 +331,7 @@ void InitConCmds()
 	EventLog::Register();
 	Chaos::Register();
 	World::Register();
+	Speed::Register();
 	Camera::Register();
 	Highlight::Register();
 	Menu::Register();

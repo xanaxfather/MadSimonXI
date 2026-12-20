@@ -23,6 +23,7 @@ Everything is in `MadSimonX/src`:
 | `inventory` | [Inventory](inventory.md). `pages.cpp` keeps the pages around the six places of the game and the variants of a weapon, `stacks.cpp` the limits, `saves.cpp` adds both to saved games, `clear.cpp` clears and undoes, `panel.cpp` draws into the inventory screen. |
 | `world` | [World and Camera tabs](world-camera.md). `world.cpp` has time, light, fog and weather, `level.cpp` doors, walls and cutscenes, `maps.cpp` chapters and the map browser, `camera.cpp` views, the weapon and the crosshair, `highlight.cpp` the outlines |
 | `npc` | [Enemy control](menu.md#npc-and-enemy-control). `npc.cpp` has the options, freezing, speed, bodies and respawning, `sides.cpp` who fights whom and the multipliers of health and damage, `possess.cpp` playing as a monster, `scares.cpp` hides jumpscares. |
+| `speed` | [Speed](menu.md#speed). `walls.cpp` collects walls and draws them in groups, `gpu_models.cpp` has the models, `memory.cpp` the 4 GB of memory, `speed.cpp` the effect files and the measurement `smn_frame_times` |
 | `chaos` | Chaos mode. `chaos.cpp` runs it, each `events_*.cpp` holds one or more categories, `toolbox*.cpp` is what the events may use. |
 | `blood` | [Weapon blood](weapon-blood.md) uses `blood.cpp` to count hits, `blood_paint.cpp` to paint textures, `blood_pictures.cpp` to display them and `clean_button.cpp` for the inventory button. |
 | `utils` | Drawing (`gfx*.cpp`), memory, entities and the list for the spawn menu (`catalog.cpp`) |

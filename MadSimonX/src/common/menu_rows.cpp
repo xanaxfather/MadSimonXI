@@ -20,6 +20,7 @@
 #include "utils/catalog.hpp"
 #include "utils/ent_utils.hpp"
 
+#include "speed/speed.hpp"
 #include "world/world.hpp"
 
 using namespace Menu;
@@ -882,6 +883,11 @@ static void AddSetup()
 	AddKey("Info text key", gInfoKey, "Hides and shows the text on the right, without this menu.");
 	AddToggle("Event log", "smn_eventlog", "Lists what happens on the map. Hidden while this menu is open.");
 	AddAction("Clear event log", "smn_eventlog_clear", "", "Removes every line from the log.");
+
+	AddSection("Speed", "Less work for the processor. The picture stays the same.");
+	AddToggle("Faster walls", "smn_fast_walls", "Draws walls and their light in large groups, not one by one. Helps most with lamps, the flashlight and night vision.");
+	AddToggle("Faster models", "smn_fast_models", "The graphics card moves and lights monsters and weapons, not the processor. Helps most in a crowd.");
+	AddAction("4 GB of memory", "smn_more_memory", Speed::HasMoreMemory() ? "On" : "Off", "Stops crashes and black textures from full memory. Changes one flag in cof.exe, after a restart. Press again for the normal 2 GB.");
 
 	AddSection("Mouse and screen", "Options that the game does not have.");
 	AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");

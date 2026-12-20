@@ -17,6 +17,8 @@ For the best picture, also copy the [max quality launcher](max-quality.md) next 
 
 Delete `CrashRpt.dll` from `cl_dlls`. To remove the Medkit, delete `madsimon/items/weapon_medkit.txt`, `models/weapons/medkit`, `gfx/vgui/weapons/medkit`, `inventoryitems/weapons/weapon_medkit.txt` and `sprites/cof_medkit_icon.spr` under `cryoffear`. Keep the assets if you plan to load saves containing the Medkit.
 
+If you switched on **4 GB of memory**, switch it off before. If you forgot it, let Steam check the files of the game.
+
 These files in `cryoffear` hold your settings and can go, too:
 
 | File | Contents |

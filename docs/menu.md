@@ -67,7 +67,7 @@ No Insert key, or only with Fn? Choose another one:
 | **World** | [Chapters, maps, time, gravity, light, fog, weather and doors](world-camera.md#world) |
 | **Camera** | [Views, photo mode, crosshair, highlights](world-camera.md#camera), triggers and hitboxes |
 | **Chaos** | [Chaos mode](chaos-mode.md) |
-| **Setup** | [Presets](#presets), reset, theme and keys of the menu, info text, event log, mouse and vertical sync |
+| **Setup** | [Presets](#presets), reset, theme and keys of the menu, info text, event log, [speed](#speed), mouse and vertical sync |
 
 Every tab is sorted into categories. The number at the right says how many options are inside. **Enter**, or **Left** and **Right**, closes and opens one, and the menu remembers it. The search looks into all of them.
 
@@ -76,6 +76,18 @@ Every tab is sorted into categories. The number at the right says how many optio
 **Setup → Presets** has eight places for your cheats and options. Open one to **save** everything as it is now, **load** it, give it a **name** or **delete** it. Loading also switches off what was off when you saved it. Keys, the theme and the overlay are not a part of it. The files are in `cryoffear/madsimon_presets` and can be copied to another PC.
 
 Options that change how the game itself plays are not in here, but in the game's own menu under **Options → Gameplay**: [Half-Life movement, the bunny hop speed cap, door fades](movement.md) and [weapon blood](weapon-blood.md).
+
+## Speed
+
+**Setup → Speed** makes the game need less processor time. The picture stays the same.
+
+| | |
+|---|---|
+| **Faster walls** | Draws walls, fences and leaves in large groups, and their light on the graphics card. Helps most with lamps, the flashlight and night vision. On by default. |
+| **Faster models** | The graphics card moves and lights monsters and weapons. Helps most in a crowd. On by default. |
+| **4 GB of memory** | The game normally stops at 2 GB, which can mean crashes and black textures. This changes one flag in `cof.exe` and works from the next start. Press it again to undo it. When Steam checks the files of the game, it goes back to 2 GB. |
+
+If something looks wrong, switch off the first two and tell us. [What they bring](fixes.md#speed-and-memory) has numbers.
 
 ## NPC and enemy control
 
