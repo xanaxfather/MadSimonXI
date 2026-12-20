@@ -8,7 +8,7 @@ namespace Blood
 	extern bool IsOn();
 	extern bool IsMelee(const char *classname);
 
-	// Of what the player on this computer holds.
+	// Zero for unrelated models, FirstStage for a clean melee weapon.
 	extern int StageOf(const char *model, bool is_left);
 
 	// For the player on this computer. Says if there was something to clean.

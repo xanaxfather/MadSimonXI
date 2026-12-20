@@ -185,7 +185,7 @@ static int VisibleStage(void *weapon)
 int Blood::StageOf(const char *model, bool is_left)
 {
 	if (!IsOn())
-		return FirstStage;
+		return 0;
 
 	if (auto me = Me())
 	{
@@ -193,7 +193,7 @@ int Blood::StageOf(const char *model, bool is_left)
 
 		// The old weapon can still be seen when the next one has been chosen.
 		if (!weapon || !Find(Member<int>(weapon, WeaponId)) || (!is_left && strcmp(U::Ent::Str(me->v.viewmodel), model)))
-			return FirstStage;
+			return 0;
 
 		return VisibleStage(weapon);
 	}
@@ -202,7 +202,7 @@ int Blood::StageOf(const char *model, bool is_left)
 	// only exist in single player.
 	auto view = is_left ? nullptr : G::Engine.GetViewModel();
 	if (!view || strstr(model, "switchblade"))
-		return FirstStage;
+		return 0;
 
 	for (auto &&weapon : c_weapons)
 	{
@@ -213,7 +213,7 @@ int Blood::StageOf(const char *model, bool is_left)
 		}
 	}
 
-	return FirstStage;
+	return 0;
 }
 
 int Blood::DroppedStage(int index, const char *model)

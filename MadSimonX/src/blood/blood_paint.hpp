@@ -43,7 +43,9 @@ namespace Blood
 		bool switchblade = false;
 		bool pickaxe = false;
 		bool pickup = false;
-		bool fineGrain = false;
+		int hammerGrip = -1;
+		enum class Layout { Projected, Axe, Branch, Shovel };
+		std::vector<Layout> layouts;
 	};
 
 	struct Image_t

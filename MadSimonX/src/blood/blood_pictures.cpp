@@ -46,8 +46,7 @@ namespace // Other files have a Picture_t as well
 
 		bool is_used = false;    // In this frame
 		bool is_skipped = false; // It can not be read
-		GLuint painted = 0;
-		int stage = 0; // Of the painted picture, 0 if there is none
+		GLuint painted[LastStage + 1] = {};
 	};
 }
 
@@ -92,7 +91,7 @@ static decltype(&::glBindTexture) orgBind; // While a model is drawn
 // They stay when the game closes, as threads can not be waited for at that time.
 static auto &gModels = *new std::map<std::string, Model_t>;
 static auto &gFree = *new std::vector<GLuint>;
-static Job_t *gJob;
+static Job_t *gJobs[3]; // Limit concurrent texture work and temporary image memory.
 
 static Model_t *gModel;
 static const char *gName;
@@ -110,11 +109,6 @@ static GLuint IdOf(const mstudiotexture_t &texture)
 	return texture.index & 0xFFFF;
 }
 
-static bool NeedsPaint(const Model_t &model, const Picture_t &picture)
-{
-	return model.shape && model.shape->kinds[picture.texture] != TEXTURE_WEAPON ? gStage >= LastStage : gStage >= model.first_paint;
-}
-
 static void APIENTRY hkBind(GLenum target, GLuint id)
 {
 	if (target == GL_TEXTURE_2D)
@@ -125,8 +119,20 @@ static void APIENTRY hkBind(GLenum target, GLuint id)
 				continue;
 
 			picture.is_used = true;
-			if (picture.stage && NeedsPaint(*gModel, picture))
-				id = picture.painted;
+			if (picture.painted[gStage])
+				id = picture.painted[gStage];
+			else if (gStage >= gModel->first_paint && gModel->shape &&
+				gModel->shape->kinds[picture.texture] == TEXTURE_WEAPON)
+			{
+				// During initial preparation keep the nearest available finish.
+				int best = LastStage;
+				for (int stage = gModel->first_paint; stage <= LastStage; ++stage)
+					if (picture.painted[stage] && abs(stage - gStage) < best)
+					{
+						id = picture.painted[stage];
+						best = abs(stage - gStage);
+					}
+			}
 			break;
 		}
 	}
@@ -138,8 +144,9 @@ static void Forget(Model_t &model)
 {
 	for (auto &&picture : model.pictures)
 	{
-		if (picture.painted)
-			gFree.push_back(picture.painted);
+		for (auto id : picture.painted)
+			if (id)
+				gFree.push_back(id);
 	}
 
 	model = {};
@@ -176,7 +183,7 @@ static void ReadPictures(Model_t &model, const studiohdr_t *header)
 			model.first_paint = 5;
 	}
 
-	if (gStage < LastStage || strstr(gName, "/w_"))
+	if (strstr(gName, "/w_"))
 		return;
 
 	for (auto &&replacement : c_replacements)
@@ -201,26 +208,32 @@ static void ReadPictures(Model_t &model, const studiohdr_t *header)
 		else if (!gClient[replacement.is_loaded])
 		{
 			// Other clothes, the game loads them when it draws the model.
-			it->stage = 0;
+			if (auto &painted = it->painted[LastStage])
+			{
+				gFree.push_back(painted);
+				painted = 0;
+			}
 			it->is_skipped = false;
 
-			if (gJob && gJob->source == id)
-				gJob->source = 0;
+			for (auto job : gJobs)
+				if (job && job->source == id)
+					job->source = 0;
 		}
 	}
 }
 
-static void Upload(Picture_t &picture, const std::vector<Image_t> &images)
+static void Upload(Picture_t &picture, int stage, const std::vector<Image_t> &images)
 {
 	static GLuint s_next = 0x4D5A0000; // Far away from the names of the engine, see gfx_texture.cpp
 
-	if (!picture.painted)
+	auto &painted = picture.painted[stage];
+	if (!painted)
 	{
 		if (gFree.empty())
-			picture.painted = s_next++;
+			painted = s_next++;
 		else
 		{
-			picture.painted = gFree.back();
+			painted = gFree.back();
 			gFree.pop_back();
 		}
 	}
@@ -233,7 +246,7 @@ static void Upload(Picture_t &picture, const std::vector<Image_t> &images)
 	glGetParameter(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, &value[2]);
 	glGetParameter(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, &value[3]);
 
-	gl.BindTexture(GL_TEXTURE_2D, picture.painted);
+	gl.BindTexture(GL_TEXTURE_2D, painted);
 	gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, value[0]);
 	gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, value[1]);
 	gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, value[2]);
@@ -243,14 +256,11 @@ static void Upload(Picture_t &picture, const std::vector<Image_t> &images)
 		gl.TexImage2D(GL_TEXTURE_2D, i, GL_RGBA, images[i].w, images[i].h, 0, GL_RGBA, GL_UNSIGNED_BYTE, images[i].pixels.data());
 }
 
-static void FinishJob()
+static void FinishJob(Job_t *&job)
 {
-	if (gJob->result.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
-		return;
+	Result_t result = job->result.get();
 
-	Result_t result = gJob->result.get();
-
-	if (auto it = gModels.find(gJob->model); it != gModels.end())
+	if (auto it = gModels.find(job->model); job->source && it != gModels.end())
 	{
 		Model_t &model = it->second;
 
@@ -262,20 +272,19 @@ static void FinishJob()
 
 			for (auto &&picture : model.pictures)
 			{
-				if (picture.source == gJob->source && !result.images.empty())
+				if (picture.source == job->source && !result.images.empty())
 				{
-					Upload(picture, result.images);
-					picture.stage = gJob->stage;
+					Upload(picture, job->stage, result.images);
 				}
 			}
 		}
 	}
 
-	delete gJob;
-	gJob = nullptr;
+	delete job;
+	job = nullptr;
 }
 
-static bool StartJob(Picture_t &picture)
+static bool StartJob(Job_t *&job, Picture_t &picture, int stage)
 {
 	Image_t source;
 	gl.BindTexture(GL_TEXTURE_2D, picture.source);
@@ -300,8 +309,8 @@ static bool StartJob(Picture_t &picture)
 		model.assign(bytes, bytes + header->texturedataindex);
 	}
 
-	gJob = new Job_t{ {}, gCacheKey, picture.source, gStage };
-	gJob->result = std::async(std::launch::async, [model = std::move(model), shape = gModel->shape, source = std::move(source), name = std::string(gName), texture = picture.texture, stage = gStage]
+	job = new Job_t{ {}, gCacheKey, picture.source, stage };
+	job->result = std::async(std::launch::async, [model = std::move(model), shape = gModel->shape, source = std::move(source), name = std::string(gName), texture = picture.texture, stage]
 	{
 		Result_t result{ shape ? shape : ReadShape(model, name), {} };
 
@@ -322,7 +331,7 @@ void Blood::BeginModel(const char *model, bool is_left, int droppedStage)
 		return;
 
 	gStage = droppedStage ? droppedStage : StageOf(model, is_left);
-	if (gStage <= FirstStage)
+	if (!gStage)
 		return;
 
 	const auto file = gStudio->Mod_ForName(model, 0);
@@ -357,22 +366,61 @@ void Blood::EndModel()
 
 	*gBind = orgBind;
 
-	// One step in each frame, and one picture at a time
+	// The selected stage has priority. Warm the remaining stages while the
+	// weapon is in hand, including when it is clean. Pickups only need one.
 	Picture_t *next = nullptr;
-
-	if (!gJob)
+	int wanted = gStage;
+	Job_t **slot = nullptr;
+	for (auto &job : gJobs)
 	{
-		for (auto &&picture : gModel->pictures)
+		if (job && job->result.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
 		{
-			// The weapon first. What is a hand is only known when the shape is.
-			if (picture.is_used && !picture.is_skipped && picture.stage != gStage && NeedsPaint(*gModel, picture) &&
-				(gModel->shape || KindOf(Textures(static_cast<const studiohdr_t *>(gStudio->Mod_Extradata(gStudio->Mod_ForName(gName, 0))))[picture.texture].name) == TEXTURE_WEAPON))
+			slot = &job;
+			break;
+		}
+		if (!job)
+			slot = &job;
+	}
+	if (!slot)
+	{
+		gModel = nullptr;
+		return;
+	}
+	if (!*slot)
+	{
+		auto missing = [&](int stage, bool hands) -> Picture_t * {
+			if (stage < gModel->first_paint)
+				return nullptr;
+			for (auto &picture : gModel->pictures)
 			{
-				next = &picture;
-				break;
+				if (!picture.is_used || picture.is_skipped || picture.painted[stage])
+					continue;
+				if (std::any_of(std::begin(gJobs), std::end(gJobs), [&](const Job_t *job) {
+					return job && job->source == picture.source && job->stage == stage && job->model == gCacheKey;
+				}))
+					continue;
+				const auto kind = gModel->shape ? gModel->shape->kinds[picture.texture] :
+					KindOf(Textures(static_cast<const studiohdr_t *>(gStudio->Mod_Extradata(gStudio->Mod_ForName(gName, 0))))[picture.texture].name);
+				if (kind == TEXTURE_WEAPON || (hands && gModel->shape && stage == LastStage))
+					return &picture;
+			}
+			return nullptr;
+		};
+		next = missing(wanted, true);
+		if (!next && !strstr(gName, "/w_"))
+		{
+			for (int stage : { 2, 7, 3, 5, 4, 6 })
+				if ((next = missing(stage, false)))
+				{
+					wanted = stage;
+					break;
+				}
+			if (!next)
+			{
+				wanted = LastStage;
+				next = missing(wanted, true);
 			}
 		}
-
 		if (!next)
 		{
 			gModel = nullptr;
@@ -387,9 +435,9 @@ void Blood::EndModel()
 	gl.PixelStorei(GL_UNPACK_ALIGNMENT, 4);
 	gl.PixelStorei(GL_PACK_ALIGNMENT, 4);
 
-	if (gJob)
-		FinishJob();
-	else if (!StartJob(*next))
+	if (*slot)
+		FinishJob(*slot);
+	else if (!StartJob(*slot, *next, wanted))
 		next->is_skipped = true;
 
 	gl.PixelStorei(GL_UNPACK_ALIGNMENT, alignment[0]);
@@ -429,6 +477,9 @@ void Blood::Reset()
 		Forget(model);
 
 	gModels.clear();
+	for (auto job : gJobs)
+		if (job)
+			job->source = 0;
 }
 
 bool Blood::InstallPictures()

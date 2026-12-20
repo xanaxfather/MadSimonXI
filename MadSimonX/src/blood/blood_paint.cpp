@@ -158,7 +158,7 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 	shape->pickup = !is_preview && Has(lower, { "/w_" });
 	shape->pickaxe = Has(lower, { "pickaxe" });
 	shape->has_two_ends = Has(lower, { "nightstick" });
-	shape->fineGrain = !shape->pickaxe && Has(lower, { "axe", "branch", "shovel" });
+	using Layout = Shape_t::Layout;
 
 	const auto textures = reinterpret_cast<const mstudiotexture_t *>(base + header->textureindex);
 	const auto skins = reinterpret_cast<const short *>(base + header->skinindex);
@@ -168,6 +168,16 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 		if (!memchr(textures[i].name, 0, sizeof(textures[i].name)) || textures[i].width <= 0 || textures[i].height <= 0)
 			return nullptr;
 		shape->kinds.push_back(KindOf(textures[i].name));
+		auto layout = Layout::Projected;
+		if (!shape->pickup && !is_preview && !shape->pickaxe)
+		{
+			const auto file = Lower(textures[i].name);
+			if (file == "skin.bmp" && Has(lower, { "axe" })) layout = Layout::Axe;
+			if (file == "tex1.bmp" && Has(lower, { "branch" })) layout = Layout::Branch;
+			if (file == "shovel.bmp") layout = Layout::Shovel;
+			if (file == "sledgehammer_handle.bmp") shape->hammerGrip = i;
+		}
+		shape->layouts.push_back(layout);
 	}
 
 	std::vector<Shape_t::Triangle_t> weapon, hands;
@@ -575,6 +585,61 @@ static Point_t OnNightstick(const Shape_t &shape, const Stage_t &stage, const Pr
 	return result;
 }
 
+// Stock models overlap UVs on opposite faces and on parts of the grip.
+// Sample one continuous stain per texture, including the padding between
+// islands. Only the amount varies along the weapon, never the sample origin.
+static Point_t OnAtlas(Shape_t::Layout layout, const Stage_t &stage, float u, float v)
+{
+	using Layout = Shape_t::Layout;
+	float distance, x, y;
+	switch (layout)
+	{
+	case Layout::Axe:
+		// The horizontal strip across the top is the wooden handle.
+		distance = Mix(1.46f - 1.19f*u, .31f * (1.f-v), Step(.135f, .17f, v));
+		x = u * 990.f;
+		y = v * 730.f;
+		// The grip uses only the top 14% of the sheet. Keep flecks small
+		// there without stretching the transfers on the head.
+		y *= Mix(1.54f, 1.f, Step(.14f, .17f, v));
+		break;
+	case Layout::Branch:
+		distance = v * 1.42f;
+		x = u * 540.f;
+		y = v * 1130.f;
+		break;
+	case Layout::Shovel:
+		// The shaft occupies the left quarter, with the socket at the bottom.
+		distance = Mix(1.92f - 1.48f*v, .47f*u, Step(.22f, .27f, u));
+		x = u * 1110.f;
+		y = v * 1200.f;
+		break;
+	default:
+		return {};
+	}
+
+	// Offset and rotate the transfers so repeated splashes don't line up.
+	const float splash = Smear(98 + .78f*x - .32f*y, 188 + .32f*x + .78f*y);
+	const float spray = Smear(367 - .43f*x + 1.27f*y, 105 + 1.27f*x + .43f*y);
+	const float rub = Smear(218 + .53f*x + .18f*y, 51 - .18f*x + .53f*y);
+	const float beads = Smear(71 + 1.72f*x + .34f*y, 345 - .34f*x + 1.72f*y);
+	const float grain = Noise({ x*.039f, y*.039f, 0 }, 89);
+	const float wash = Noise({ x*.013f, y*.013f, 0 }, 37);
+	const float reach = 1.f - Step(.06f, stage.reach, distance + .17f*(wash-.5f));
+	const float load = Mix(stage.at_hand, stage.at_end, reach);
+	// Keep the perimeter defined by the splatter mask. Low-frequency
+	// noise modulates the color inside the stain, never its outline.
+	const float transfer = Smear(193 + .64f*x + .44f*y, 274 - .44f*x + .64f*y);
+	const float strike = Smear(56 + .39f*x + .51f*y, 135 - .51f*x + .39f*y);
+	Point_t point;
+	point.thick = std::max({ splash * Step(.02f, .53f, load),
+		spray * Step(.09f, .58f, load), rub * Step(.20f, .67f, load),
+		transfer * Step(.24f, .65f, load), strike * Step(.37f, .68f, load),
+		beads * .67f * Step(.03f, .46f, load + .12f*stage.drops) });
+	point.clot = .47f*grain + .32f*wash + .21f*rub;
+	return point;
+}
+
 static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projection_t &plane, const Vec3 &pos, float texel)
 {
 	const auto &axis = plane.axis;
@@ -634,16 +699,6 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 		point.thick *= Mix(0.36f, 1.f, bare);
 		point.thick = std::max(point.thick, edge * stage.at_end * 1.12f * std::max(wipe, flecks));
 		point.clot = Mix(point.clot, grain, 0.42f);
-	}
-	if (shape.fineGrain && point.thick > 0)
-	{
-		// Break up broad deposits with narrow dry channels along the shaft.
-		// Keep the antialiased edges of the separate droplets below.
-		const float grain = Noise(stretched(.075f, .54f), 113);
-		const float grainEdge = Noise(rel * (14.f / size), 119);
-		const float film = Step(.12f, .72f, point.thick + .18f * (grainEdge - .5f));
-		point.thick = Mix(point.thick, film, .42f) * Mix(.34f, 1.f, Step(.16f, .48f, grain));
-		point.clot = Mix(point.clot, grainEdge, .32f);
 	}
 	const float flung = Drops(stretched(1.0f, 4.5f), 31, chance * 0.8f, 0.05f, 0.17f, pixel);
 	const float round = Drops(rel * (1.0f / (size * 0.9f)), 41, chance * 0.7f, 0.06f, 0.22f, pixel / 0.9f);
@@ -800,7 +855,9 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 {
 	std::vector<Image_t> result;
 	const bool hand = shape.kinds[texture] != TEXTURE_WEAPON;
-	result.push_back(Enlarge(source, shape.pickup ? 512 : shape.fineGrain && !hand ? 2048 : 1024));
+	const auto layout = shape.layouts[texture];
+	const bool heavyAxe = layout == Shape_t::Layout::Axe && stage >= 6;
+	result.push_back(Enlarge(source, shape.pickup ? 512 : heavyAxe ? 2048 : 1024));
 
 	Image_t &image = result.front();
 	const int w = image.w, h = image.h;
@@ -818,11 +875,38 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 	const Vec3 unit = side * (1.0f / std::max(Length(side), 0.0001f));
 	const Projection_t plane{ axis, unit, Cross(axis, unit) };
 
+	// Only two scanlines are needed for the diagonal highlight. Avoid
+	// allocating a full 2048-square array of points per background job.
+	if (layout != Shape_t::Layout::Projected)
+	{
+		std::vector<Point_t> row(w), below(w);
+		for (int y = h - 1; y >= 0; --y)
+		{
+			for (int x = 0; x < w; ++x)
+			{
+				auto &point = row[x];
+				point = OnAtlas(layout, look, (x+.5f)/w, (y+.5f)/h);
+				if (point.thick <= 0.f)
+					continue;
+				const float slope = y+1 < h && x+1 < w ? below[x+1].thick - point.thick : 0.f;
+				auto &pixel = image.pixels[y*w+x];
+				pixel = Color(pixel, point, slope, false);
+			}
+			row.swap(below);
+		}
+		SharpenWeapon(image);
+		while (result.back().w > 1 || result.back().h > 1)
+			result.push_back(Halve(result.back()));
+		return result;
+	}
+
 	std::vector<Point_t> points(w * h);
 	std::vector<uint8_t> is_done(w * h);
 
 	// A little more than the triangle, so no clean line is left at its edges.
-	constexpr float Margin = 1.5f;
+	// Extend the hammer's projection into the texture gutter so minification
+	// doesn't sample clean pixels along the boundaries of the UV islands.
+	const float Margin = !hand && shape.hammerGrip >= 0 ? 4.f : 1.5f;
 
 	for (int pass = 0; pass < 2; pass++)
 	{
@@ -879,6 +963,13 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 
 					const Vec3 pos = triangle.pos[0] * a + triangle.pos[1] * b + triangle.pos[2] * c;
 					points[at] = kind == TEXTURE_WEAPON ? OnWeapon(shape, look, plane, pos, texel) : OnHand(shape, kind == TEXTURE_SLEEVE, pos, texel);
+					// Keep the original hammer streaks continuous around the grip,
+					// but narrow the translucent fringe over the wood grain.
+					if (texture == shape.hammerGrip)
+					{
+						auto &depth = points[at].thick;
+						depth *= Step(.08f, .29f, depth);
+					}
 				}
 			}
 		}
