@@ -403,6 +403,8 @@ std::string Menu::PageName()
 		return c_tabNames[gTab];
 	if (gTab == TAB_SPAWN)
 		return U::Catalog::Kind(gPage).name;
+	if (gTab == TAB_ENTITY)
+		return "NPC and enemy control";
 	if (gTab == TAB_PLAYER)
 		return gPage == PAGE_INVENTORY ? "Inventory" : c_clears[gPage - PAGE_CLEAR].label;
 	return gPage == PAGE_TIMING ? "Timing and overlap" : gPage == PAGE_RULES ? "Rules and display" : Chaos::Categories()[gPage].name;
@@ -437,6 +439,7 @@ void Menu::BuildRows()
 		for (int i = 0; i < TAB_COUNT; ++i)
 			collect(i, -1);
 		collect(TAB_PLAYER, PAGE_INVENTORY);
+		collect(TAB_ENTITY, PAGE_NPC);
 		collect(TAB_CHAOS, PAGE_TIMING);
 		collect(TAB_CHAOS, PAGE_RULES);
 		if (!query.empty())
@@ -505,10 +508,10 @@ void Menu::BuildRows()
 		AddToggle("No recoil", "smn_no_recoil", "Stops gunfire from kicking your aim off target.");
 		AddToggle("No spread", "smn_no_spread", "Shots follow your aim, including shotgun pellets.");
 		AddToggle("No reload", "smn_no_reload", "Keeps rounds in the current magazine. Load an empty gun once first.");
-		AddToggle("Full auto", "smn_full_auto", "Hold fire to keep shooting with a semi-automatic gun.");
+		AddToggle("Full auto", "smn_full_auto", "Hold fire to repeat shots. Dual wield supports both attack buttons.");
 		AddNumber("Fire rate", "smn_fire_rate", 1, 1, 10, "Shortens the delay between shots. 1 is normal speed.");
 		AddToggle("Infinite penetration", "smn_infinite_penetration", "Hit monsters through walls and other targets along the whole shot.");
-		AddNumber("Faster melee", "smn_melee_speed", 1, 1, 5, "Swing speed multiplier. 1 is normal.");
+		AddNumber("Faster melee", "smn_melee_speed", 1, 1, 5, "Swing speed for either hand, including dual wield. 1 is normal.");
 		AddNumber("Melee reach", "smn_melee_reach", 1, 1, 10, "Swing distance multiplier. Walls still block melee hits.");
 		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
 		AddToggle("Always first draw", "smn_always_first_deploy", "Replay the first draw animation when equipping a weapon.");
@@ -549,6 +552,25 @@ void Menu::BuildRows()
 
 	case TAB_ENTITY:
 	{
+		if (gPage == PAGE_NPC)
+		{
+			AddAction("Select NPC", "ent_select", ">", "Aim at an NPC to select it. Select it again to clear.");
+			for (bool all : { false, true })
+			{
+				auto npc = [all](const char *label, const char *action, const char *help) {
+					AddAction(std::string(label) + (all ? " all enemies" : " target"),
+						std::string("smn_npc ") + action + (all ? " all" : ""), ">",
+						(std::string(help) + (all ? " Skips bosses and cutscene actors." : " Uses selection or crosshair.")).c_str());
+				};
+				npc("Freeze", "freeze", "Pause movement and AI. Resume before saving.");
+				npc("Resume", "resume", "Restore movement and AI.");
+				npc("Heal", "heal", "Restore health to maximum.");
+				npc("Weaken", "weaken", "Leave one HP.");
+				npc("Turn", "face", "Face the player.");
+			}
+			break;
+		}
+		AddPage("NPC and enemy control", PAGE_NPC, ">", "Control one monster or the whole map in single player.");
 		auto selected = EntEdit::GetSelected();
 		auto target = EntEdit::GetTarget();
 

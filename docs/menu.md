@@ -63,12 +63,18 @@ No Insert key, or only with Fn? Choose another one:
 | **Player** | [Health, movement and teleportation](#player-controls), god mode, noclip, infinite stamina, bunny hop, the [inventory](inventory.md), the menu key |
 | **Weapons** | Infinite ammo, no recoil, no spread, no reload, full auto, fire rate, infinite penetration, melee speed and reach, no view shake, first draw, one-hit kills, damage multiplier, [blood stage](weapon-blood.md) and shortcuts to weapons and ammunition |
 | **View** | Triggers, hitboxes, the event log, the info text and vertical sync |
-| **Entity** | Select, inspect, carry, move, rotate and freeze |
+| **Entity** | Select, inspect, carry, move, rotate, freeze and [control enemies](#npc-and-enemy-control) |
 | **Spawn** | Create things |
 | **Positions** | Save and load positions |
 | **Chaos** | [Chaos mode](chaos-mode.md) |
 
 Options that change how the game itself plays are not in here, but in the game's own menu under **Options → Gameplay**: [Half-Life movement, the bunny hop speed cap, door fades](movement.md) and [weapon blood](weapon-blood.md).
+
+## NPC and enemy control
+
+Open **Entity → NPC and enemy control** in single player. Aim at an NPC or choose **Select NPC** to keep targeting it while looking elsewhere. Select it again to clear the selection.
+
+Freeze pauses movement and AI. Resume restores them. For damageable enemies, Heal restores max HP, Weaken leaves one HP and Turn faces the monster toward you. Group actions affect current combatants across the map and skip bosses and scripted actors. Resume enemies before saving.
 
 ## Spawn menu
 

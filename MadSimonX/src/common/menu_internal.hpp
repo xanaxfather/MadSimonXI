@@ -75,6 +75,7 @@ namespace Menu
 
 	enum PlayerPage
 	{
+		PAGE_NPC = 150,
 		PAGE_INVENTORY = 200,
 		PAGE_CLEAR, // One for each kind of items, asks before it is done
 	};

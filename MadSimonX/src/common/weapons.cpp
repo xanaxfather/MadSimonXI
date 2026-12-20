@@ -10,7 +10,8 @@ static void *gShooter;
 static bool gFired;
 static cvar_t *gPenetrate, *gSpeed, *gReach;
 static int gSwingId, gSwingSequence;
-static float gSwingEnd, gSwingRate;
+static float gSwingEnd, gSwingRate, gLeftEnd, gLeftRate;
+static int gDualShots;
 static int gDamage, gBullet;
 static int gThroughHits, gSwings, gFastSwings;
 static float gLastReach, gRenderedSpeed;
@@ -20,7 +21,8 @@ void Weapons::Reset()
 	gThroughHits = gSwings = gFastSwings = 0;
 	gLastReach = 0;
 	gRenderedSpeed = 1;
-	gSwingEnd = 0;
+	gDualShots = 0;
+	gLeftEnd = gSwingEnd = 0;
 }
 
 float Weapons::SwingRate(int sequence)
@@ -152,6 +154,74 @@ static void SpeedSwing(edict_t *ent, CBasePlayerWeapon *weapon, float before, fl
 	ent->v.nextthink = now + (ent->v.nextthink - now) / speed;
 }
 
+float Weapons::LeftSwingRate()
+{
+	if (gLeftEnd > 0 && (*P::gGlobals)->time < gLeftEnd)
+	{
+		gRenderedSpeed = gLeftRate;
+		return gLeftRate;
+	}
+	return 1;
+}
+
+static bool Gun(int id)
+{
+	return id == 3 || id == 7 || id == 14 || id == 19 || id == 21;
+}
+
+static void DualThink(edict_t *ent, CBasePlayerWeapon *gun)
+{
+	using Fixes::Member;
+	auto player = ent->pvPrivateData;
+	const int left = Member<int>(player, 0x1E70), right = Member<int>(player, 0x1E74);
+	const float primary = gun->m_flNextPrimaryAttack, secondary = gun->m_flNextSecondaryAttack;
+	const float think = ent->v.nextthink;
+	auto server = M::GetModLib().Handle;
+	// The left baton and branch schedule their impact on the dual controller.
+	auto &impact = Member<float>(server, 0x2119DC);
+	const float oldImpact = impact;
+	auto &buttons = Member<int>(player, 0x22B0);
+	const int mask = (Gun(left) && Member<int>(player, 0x5DC) > 0 ? IN_ATTACK : 0)
+		| (Gun(right) && Member<int>(player, 0x5E0) > 0 ? IN_ATTACK2 : 0);
+	const int added = gAuto->value > 0 ? mask & ent->v.button & ~buttons : 0;
+	buttons |= added;
+	orgThink(ent);
+	if (ent->free || ent->pvPrivateData != player)
+		return;
+	buttons &= ~added;
+	if (U::Ent::HeldItem(ent) != gun)
+		return;
+
+	const float now = (*P::gGlobals)->time;
+	const bool l = (ent->v.button & IN_ATTACK) && primary <= now && gun->m_flNextPrimaryAttack > now;
+	const bool r = (ent->v.button & IN_ATTACK2) && secondary <= now && gun->m_flNextSecondaryAttack > now;
+	gDualShots += (l && Gun(left)) + (r && Gun(right));
+	const float rate = std::clamp(gSpeed->value, 1.f, 5.f);
+	if (rate <= 1)
+		return;
+	auto shorten = [=](float &time) { time = now + (time - now) / rate; };
+	if (l && Melee(left))
+	{
+		gFastSwings++;
+		gLeftRate = rate;
+		gLeftEnd = gun->m_flNextPrimaryAttack;
+		shorten(gun->m_flNextPrimaryAttack);
+		if (left != 6 && impact != oldImpact && impact > now)
+			shorten(impact);
+	}
+	if (r && Melee(right))
+	{
+		gFastSwings++;
+		gSwingRate = rate;
+		gSwingId = 15;
+		gSwingSequence = ent->v.weaponanim;
+		gSwingEnd = gun->m_flNextSecondaryAttack;
+		shorten(gun->m_flNextSecondaryAttack);
+	}
+	if (((l && left == 6) || (r && Melee(right))) && ent->v.nextthink != think && ent->v.nextthink > now)
+		shorten(ent->v.nextthink);
+}
+
 static void Think(edict_t *ent)
 {
 	if (!ent || !ent->pvPrivateData || (*P::gGlobals)->maxClients != 1 || ent != U::Ent::Get(1)
@@ -159,8 +229,10 @@ static void Think(edict_t *ent)
 		return orgThink(ent);
 
 	auto gun = reinterpret_cast<CBasePlayerWeapon *>(U::Ent::HeldItem(ent));
-	if (!gun || gun->m_iId == 15 || ent->v.health <= 0)
+	if (!gun || ent->v.health <= 0)
 		return orgThink(ent);
+	if (gun->m_iId == 15)
+		return DualThink(ent, gun);
 
 	auto player = static_cast<CBasePlayer *>(ent->pvPrivateData);
 	const int loaded = gun->m_iClip;
@@ -207,6 +279,7 @@ void Weapons::Register()
 	gSpeed = Settings::Register("smn_melee_speed", "1");
 	gReach = Settings::Register("smn_melee_reach", "1");
 	G::Engine.pfnAddCommand("smn_weapon_stats", [] {
+		G::Engine.Con_Printf("Dual firearm attacks: %i\n", gDualShots);
 		G::Engine.Con_Printf("Melee traces: %i, accelerated swings: %i, last reach: %.1f units, penetrating hits: %i, last swing animation: %.1fx.\n",
 			gSwings, gFastSwings, gLastReach, gThroughHits, gRenderedSpeed);
 	});

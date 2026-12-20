@@ -1,4 +1,6 @@
 #include "entedit.hpp"
+#include "chaos/events.hpp"
+#include "utils/catalog.hpp"
 
 #include <algorithm>
 #include <cstdarg>
@@ -541,6 +543,57 @@ void EntEdit::DrawInspector()
 	}
 }
 
+static void NpcCommand()
+{
+	auto me = CSimon::Instance().GetEntity();
+	if (!me || G::Engine.GetMaxClients() != 1 || G::Engine.Cmd_Argc() < 2)
+		return;
+	const std::string action = G::Engine.Cmd_Argv(1);
+	const bool all = G::Engine.Cmd_Argc() > 2 && !strcmp(G::Engine.Cmd_Argv(2), "all");
+	auto target = all ? nullptr : EntEdit::GetTarget();
+	int changed = 0;
+	const int count = U::Ent::Count();
+	for (int i = 2; i < count; ++i)
+	{
+		auto ent = U::Ent::Get(i);
+		if (!ent || !ent->pvPrivateData || !(ent->v.flags & FL_MONSTER) || (ent->v.flags & (FL_CLIENT | FL_KILLME))
+			|| ent->v.deadflag != DEAD_NO || (!all && ent != target))
+			continue;
+		// Some custom NPCs have no damageable health. Allow movement controls
+		// for those, but never give health to a dead actor.
+		const auto entry = U::Catalog::Find(U::Ent::Str(ent->v.classname));
+		const bool combat = Chaos::IsMonster(ent);
+		if (all && (Chaos::IsBoss(ent) || (entry && (entry->flags & U::Catalog::IS_BOSS))
+			|| (!combat && (!entry || !(entry->flags & (U::Catalog::IS_WEAK | U::Catalog::IS_STRONG))))))
+			continue;
+		if (!combat && (action == "heal" || action == "weaken"))
+			continue;
+		auto frozen = FindFrozen(ent);
+		if (action == "freeze" && frozen == gFrozen.end() && ent != gGrabbed.Get())
+			Freeze(ent);
+		else if (action == "resume" && frozen != gFrozen.end())
+		{
+			Unfreeze(*frozen);
+			gFrozen.erase(frozen);
+		}
+		else if (action == "heal" && ent->v.max_health > ent->v.health)
+			ent->v.health = ent->v.max_health;
+		else if (action == "weaken" && ent->v.health > 1)
+			ent->v.health = 1;
+		else if (action == "face")
+		{
+			const Vector delta = me->v.origin - ent->v.origin;
+			ent->v.ideal_yaw = ent->v.angles.y = atan2f(delta.y, delta.x) * 57.29578f;
+			if (frozen != gFrozen.end())
+				frozen->angles = ent->v.angles;
+		}
+		else
+			continue;
+		changed++;
+	}
+	G::Engine.Con_Printf("NPC %s: %d changed.\n", action.c_str(), changed);
+}
+
 void EntEdit::Register()
 {
 	gInspect = G::Engine.pfnRegisterVariable("smn_inspect", "0", 0);
@@ -550,6 +603,7 @@ void EntEdit::Register()
 	G::Engine.pfnAddCommand("ent_rotate", Rotate_f);
 	G::Engine.pfnAddCommand("ent_here", Here_f);
 	G::Engine.pfnAddCommand("ent_grab", Grab_f);
+	G::Engine.pfnAddCommand("smn_npc", NpcCommand);
 	G::Engine.pfnAddCommand("ent_freeze", Freeze_f);
 	G::Engine.pfnAddCommand("ent_unfreeze_all", UnfreezeAll_f);
 }

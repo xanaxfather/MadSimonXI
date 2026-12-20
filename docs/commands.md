@@ -31,10 +31,10 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_no_recoil` | Suppress aim kick from gunfire. Separate camera effects can still play. |
 | `smn_no_spread` | Fire along the aim direction, including all shotgun pellets. |
 | `smn_no_reload` | Restore rounds spent firing a loaded gun. Load an empty magazine once first. |
-| `smn_full_auto` | Hold primary fire to repeat shots on semi-automatic guns. |
+| `smn_full_auto` | Hold fire to repeat shots on semi-automatic guns. Dual wield uses primary for the left hand and secondary for the right. |
 | `smn_weapon_stats` | Show melee traces, accelerated swings, last reach, and extra penetration hits. |
 | `smn_infinite_penetration` | Carry each bullet through walls and monsters within its original range. Extra hits use monster collision bounds. |
-| `smn_melee_speed` | Melee animation and attack speed from 1 to 5. Default is 1. |
+| `smn_melee_speed` | Melee animation and attack speed from 1 to 5, including dual wield. Default is 1. |
 | `smn_melee_reach` | Multiply melee range by 1 to 10. Walls still stop swings. |
 | `smn_fire_rate` | Divide the primary shot delay by 1 to 10. Default is 1. Animations can still limit the rate. |
 | `smn_infinite_ammo` | Infinite ammo. |
@@ -49,6 +49,8 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `m_rawinput` | Raw mouse input, as in other GoldSrc games. |
 
 ## Entities
+
+Use `smn_npc freeze`, `smn_npc resume`, `smn_npc heal`, `smn_npc weaken` or `smn_npc face` on a selected or targeted enemy. Append `all` for map-wide control excluding bosses and scripted actors.
 
 | Command | What it does |
 |---|---|

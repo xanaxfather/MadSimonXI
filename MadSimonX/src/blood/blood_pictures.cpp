@@ -1,4 +1,5 @@
 #include "blood_internal.hpp"
+#include "common/weapons.hpp"
 #include "blood_paint.hpp"
 
 #include "fixes/patch.hpp"
@@ -394,7 +395,15 @@ static int __fastcall hkDrawLeft(void *renderer)
 	const bool is_weapon = *reinterpret_cast<const int *>(gClient + 0x5458B0) == 3;
 
 	BeginModel(is_weapon ? reinterpret_cast<const char *>(gClient + 0x545870) : nullptr, true);
+	// The left renderer resets framerate internally. Advance its animation clock.
+	auto &start = *reinterpret_cast<float *>(gClient + 0x550654);
+	const float saved = start;
+	const float rate = is_weapon ? Weapons::LeftSwingRate() : 1.f;
+	if (rate > 1)
+		start -= (G::Engine.GetClientTime() - saved) * (rate - 1);
 	const int result = orgDrawLeft(renderer);
+	if (rate > 1)
+		start = saved;
 	EndModel();
 
 	return result;
