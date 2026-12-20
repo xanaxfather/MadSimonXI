@@ -20,6 +20,7 @@ Play with the monsters, music and weapon sounds of another mod, without replacin
 
 - A monster keeps its looks for as long as it exists, also in a saved game.
 - A custom model with several versions uses all of them, and several models can belong to one monster.
+- When you switch in the middle of a game, the monsters change one after the other, the nearest first. The files are read in the background, so the game keeps running.
 - What has no custom version stays original.
 - Cutscenes belong to **Monster skins**. Simon wears [your outfit](outfits.md) in them, except where the story gives him another one. In **Mixed**, all figures of a map's cutscenes are of the same kind, drawn anew each time you load.
 - The Slower that attacks Simon in a cutscene is a random one of all custom ones, with the hammer that he drags behind him. The one you fight afterwards is the same.

@@ -26,7 +26,7 @@ bool Menu::gWasRefused;
 int Menu::gTab = TAB_PLAYER;
 int Menu::gRow;
 int Menu::gScroll;
-static int gWheel;
+Ui::Scroller Menu::gScroller(ListX, ListY, ListWidth, VisibleRows, RowHeight);
 
 std::string *Menu::gTyping;
 std::function<void()> Menu::gTyped;
@@ -196,7 +196,7 @@ static void ShowPage(int page)
 	gSearch.clear();
 	gRow = 0;
 	gScroll = 0;
-	gWheel = 0;
+	gScroller.Reset();
 	Invalidate();
 }
 
@@ -226,7 +226,7 @@ void Menu::SetTab(int tab)
 	gTab = tab;
 	gRow = 0;
 	gScroll = 0;
-	gWheel = 0;
+	gScroller.Reset();
 	Invalidate();
 }
 
@@ -513,26 +513,7 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		return true;
 
 	case WM_MOUSEWHEEL:
-		Ui::Pointer.moved = false;
-		{
-			gWheel -= GET_WHEEL_DELTA_WPARAM(wParam);
-			const int steps = gWheel / WHEEL_DELTA;
-			gWheel %= WHEEL_DELTA;
-			const int count = static_cast<int>(gRows.size());
-			if (!steps || !count)
-				return true;
-
-			const int distance = steps * ((GET_KEYSTATE_WPARAM(wParam) & MK_SHIFT) || count <= VisibleRows ? 1 : 3);
-			if (count <= VisibleRows)
-				SetRow(std::clamp(gRow + distance, 0, count - 1));
-			else
-			{
-				const int offset = Ui::Pointer.IsOver(ListX, ListY + 4, ListWidth, VisibleRows * RowHeight)
-					? int((Ui::Pointer.y - ListY - 4) / RowHeight) : gRow - gScroll;
-				gScroll = std::clamp(gScroll + distance, 0, count - VisibleRows);
-				gRow = gScroll + std::clamp(offset, 0, VisibleRows - 1);
-			}
-		}
+		gScroller.OnWheel(wParam, static_cast<int>(gRows.size()), gRow, gScroll);
 		return true;
 	}
 

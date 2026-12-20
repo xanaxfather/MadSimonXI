@@ -62,12 +62,15 @@ enum Button_t
 };
 
 static bool gIsOpen;
+static bool gIsNewOutfit; // Look for its sleeves again
 static int gUnlocked;
 static int gRow; // Also counts the buttons
 static int gScroll;
+static Ui::Scroller gScroller(0.0f, ListY, ListWidth, VisibleRows, RowHeight); // Where it starts depends on the width of the screen
 static std::vector<Outfit_t> gOutfits;
 
 static int(*orgClothes)(const char *, int, void *);
+static void(*orgLoadSleeves)();
 
 template <typename T>
 static T &Client(uintptr_t offset)
@@ -107,6 +110,57 @@ static std::string FindProblem(const std::string &file)
 	return {};
 }
 
+// "custom/Purple_Camo.tga" has its sleeves in "custom/Purple_Camo_sleeve.tga".
+static const char c_sleeve[] = "_sleeve.tga";
+
+static std::string SleevesOf(const std::string &file)
+{
+	const auto dot = file.rfind('.');
+	return dot == std::string::npos ? std::string() : file.substr(0, dot) + c_sleeve;
+}
+
+//
+// The game has sleeves for all outfits but the custom ones, where the weapons would keep
+// the grey ones. With the name of a picture of its own it loads them for every number.
+//
+static void hkLoadSleeves()
+{
+	auto &is_loaded = Client<bool>(0x4D26C6);
+	if (is_loaded || Worn() != CustomNumber || !Client<int>(0x18CA1C))
+	{
+		orgLoadSleeves();
+		return;
+	}
+
+	auto *picture = &Client<char>(0x18A0DC); // For the maps that bring their own
+	if (strlen(picture) > 2)
+		return;
+
+	// This is asked for in every frame, so only look at the disk for a new one.
+	static std::string s_file, s_sleeves;
+	const std::string file = G::Engine.pfnGetCvarString(const_cast<char *>("sv_custom_hoodie"));
+	if (gIsNewOutfit || file != s_file)
+	{
+		gIsNewOutfit = false;
+		s_file = file;
+		s_sleeves = SleevesOf(file);
+		if (s_sleeves.size() > 200 || !FindProblem(s_sleeves).empty())
+			s_sleeves.clear();
+	}
+
+	if (s_sleeves.empty())
+		return;
+
+	strcpy(picture, ("models/costumes/" + s_sleeves).c_str());
+	Worn() = 1;
+	orgLoadSleeves();
+	Worn() = CustomNumber;
+	*picture = '\0';
+
+	if (!is_loaded)
+		s_sleeves.clear();
+}
+
 static void AddOwnOutfits()
 {
 	const std::string folder = std::string(G::Engine.pfnGetGameDirectory()) + "\\models\\costumes\\custom\\";
@@ -125,7 +179,9 @@ static void AddOwnOutfits()
 			continue;
 
 		const std::string file = "custom/" + name;
-		if (!_stricmp(file.c_str(), c_stripedHoodie))
+		std::string small_name = name;
+		std::transform(small_name.begin(), small_name.end(), small_name.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
+		if (!_stricmp(file.c_str(), c_stripedHoodie) || small_name.ends_with(c_sleeve))
 			continue;
 
 		name.resize(name.size() - 4); // ".tga"
@@ -153,7 +209,7 @@ static void MakeList()
 		{ "Sick Simon suit", "Changes the face, the hoodie, the jeans and the sleeves.", "", "", 10, 9 },
 		{ "AoM Twitcher suit", "Changes the face, the hoodie, the jeans and the sleeves.", "", "", 11, 10 },
 		{ "Custom hoodie", "Your own picture: custom_hoodie.tga", c_customHoodie, FindProblem(c_customHoodie), CustomNumber, 11 },
-		{ "Striped hoodie", "What Simon wears in the other cutscene with the Slower.", c_stripedHoodie, FindProblem(c_stripedHoodie), CustomNumber, -1 },
+		{ "Striped hoodie", "Changes the hoodie and the sleeves. From the farm cutscene.", c_stripedHoodie, FindProblem(c_stripedHoodie), CustomNumber, -1 },
 	};
 
 	AddOwnOutfits();
@@ -182,6 +238,7 @@ static void EnableOutfits()
 static void Wear(int number, const std::string &file = "")
 {
 	Worn() = number;
+	gIsNewOutfit = true;
 	EnableOutfits();
 
 	// The face, the hoodie, the jeans and the sleeves are loaded again.
@@ -214,6 +271,8 @@ static void Open(int unlocked)
 
 	// Start at what Simon wears.
 	gScroll = 0;
+	gScroller.Reset();
+	gScroller.x = U::Gfx::Width() - PanelRight - PanelWidth + Pad;
 	SetRow(0);
 	for (int i = 0; i < RowCount(); i++)
 	{
@@ -300,6 +359,12 @@ static int hkClothes(const char *name, int size, void *data)
 void Outfits::Install()
 {
 	U::Memory::Splice(&Client<BYTE>(0x1FED0), hkClothes, &orgClothes, false);
+
+	// Only if the client is the one these places are from
+	const auto load_sleeves = &Client<BYTE>(0x64D60);
+	constexpr BYTE Expected[] = { 0x55, 0x8B, 0xEC, 0x81, 0xEC, 0x04, 0x01, 0x00, 0x00, 0xA1 };
+	if (!memcmp(load_sleeves, Expected, sizeof(Expected)))
+		U::Memory::Splice(load_sleeves, hkLoadSleeves, &orgLoadSleeves, false);
 }
 
 void Outfits::Remove()
@@ -307,7 +372,11 @@ void Outfits::Remove()
 	if (orgClothes)
 		U::Memory::Unsplice(orgClothes);
 
+	if (orgLoadSleeves)
+		U::Memory::Unsplice(orgLoadSleeves);
+
 	orgClothes = nullptr;
+	orgLoadSleeves = nullptr;
 }
 
 // Input
@@ -323,7 +392,7 @@ bool Outfits::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	switch (msg)
 	{
 	case WM_MOUSEWHEEL:
-		SetRow(std::clamp(gRow + (GET_WHEEL_DELTA_WPARAM(wParam) > 0 ? -1 : 1), 0, max(RowCount() - 1, 0)));
+		gScroller.OnWheel(wParam, RowCount(), gRow, gScroll);
 		return true;
 
 	case WM_CHAR:
@@ -465,10 +534,13 @@ void Outfits::Draw()
 			Use();
 	};
 
+	gScroller.x = list_x;
+	const bool is_dragging = gScroller.Drag(IsOpen(), RowCount(), gRow, gScroll);
+
 	const int last = min(gScroll + VisibleRows, RowCount());
-	for (int i = gScroll; i < last; i++)
+	for (int i = gScroll; i < last && !is_dragging; i++)
 		point_at(i, list_x, ListY + 4.0f + (i - gScroll) * RowHeight, ListWidth, RowHeight);
-	for (int i = 0; i < BUTTON_COUNT; i++)
+	for (int i = 0; i < BUTTON_COUNT && !is_dragging; i++)
 		point_at(RowCount() + i, button_x[i], ButtonY, ButtonWidth, ButtonHeight);
 
 	if (IsOpen())
@@ -491,14 +563,7 @@ void Outfits::Draw()
 	for (int i = gScroll; i < last; i++)
 		DrawRow(gOutfits[i], list_x, ListY + 4.0f + (i - gScroll) * RowHeight, i == gRow);
 
-	if (RowCount() > VisibleRows)
-	{
-		constexpr float Track = ListHeight - 8.0f;
-
-		const float thumb = Track * VisibleRows / RowCount();
-		const float offset = (Track - thumb) * gScroll / (RowCount() - VisibleRows);
-		U::Gfx::Rect(list_x + ListWidth - 5.0f, ListY + 4.0f + offset, 2.0f, thumb, Color(150, 146, 138), 0.7f);
-	}
+	gScroller.Draw(RowCount(), gScroll, Color(236, 34, 26));
 
 	U::Gfx::SmearText(list_x + 1.0f, HelpY, "DESCRIPTION", LabelSize, U::Gfx::White);
 	U::Gfx::Slot(list_x, HelpY + 18.0f, ListWidth, 38.0f);

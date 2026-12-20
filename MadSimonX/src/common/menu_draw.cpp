@@ -335,31 +335,11 @@ void Menu::Draw()
 	}
 	RefreshRows();
 
-	const int count = static_cast<int>(gRows.size());
+	int count = static_cast<int>(gRows.size());
 	static const char *slider;
 	if (!Ui::Pointer.held || !IsOpen())
 		slider = nullptr;
-	static bool dragging;
-	static float dragOffset;
-	if (!Ui::Pointer.held || count <= VisibleRows || !IsOpen())
-		dragging = false;
-	constexpr float track = ListHeight - 8.f;
-	const float thumb = max(20.f, track * VisibleRows / max(count, 1));
-	const float mouse = Ui::Pointer.y - ListY - 4.f;
-	if (count > VisibleRows && Ui::Pointer.clicked && Ui::Pointer.IsOver(ListX + ListWidth - 10, ListY, 10, ListHeight))
-	{
-		const float delta = mouse - (track - thumb) * gScroll / (count - VisibleRows);
-		dragOffset = delta >= 0 && delta <= thumb ? delta : thumb / 2;
-		dragging = true;
-		Ui::Pointer.clicked = false;
-	}
-	if (dragging)
-	{
-		const int row = gRow - gScroll;
-		gScroll = int(std::clamp((mouse - dragOffset) / (track - thumb), 0.f, 1.f) * (count - VisibleRows) + 0.5f);
-		gRow = gScroll + std::clamp(row, 0, VisibleRows - 1);
-	}
-	gScroll = std::clamp(gScroll, 0, max(0, count - VisibleRows));
+	const bool dragging = gScroller.Drag(IsOpen(), count, gRow, gScroll);
 	if (gRow >= count)
 		SetRow(max(count - 1, 0));
 
@@ -405,6 +385,13 @@ void Menu::Draw()
 
 	Ui::Pointer.clicked = false;
 	Ui::Pointer.moved = false;
+
+	// A click can change the list. Without this, the old one would be drawn once more.
+	RefreshRows();
+	count = static_cast<int>(gRows.size());
+	gScroll = std::clamp(gScroll, 0, max(0, count - VisibleRows));
+	if (gRow >= count)
+		SetRow(max(count - 1, 0));
 
 	U::Gfx::Panel(PanelX, PanelY, PanelWidth, PanelHeight);
 	U::Gfx::Fade(PanelX + 1, PanelY + 1, PanelWidth - 2, 42, Accent(), 0.09f);
@@ -466,14 +453,7 @@ void Menu::Draw()
 		}
 	}
 
-	if (count > VisibleRows)
-	{
-		const bool hover = dragging || Ui::Pointer.IsOver(ListX + ListWidth - 10, ListY, 10, ListHeight);
-		const float offset = (track - thumb) * gScroll / (count - VisibleRows);
-
-		U::Gfx::Rect(ListX + ListWidth - 7, ListY + 4, 4, track, Color(74, 70, 65), 0.48f);
-		U::Gfx::Rect(ListX + ListWidth - 7, ListY + 4 + offset, 4, thumb, hover ? Accent() : U::Gfx::Dim, 0.95f);
-	}
+	gScroller.Draw(count, gScroll, Accent());
 
 	U::Gfx::SmearText(ListX + 1.0f, HelpY, "DESCRIPTION", LabelSize, U::Gfx::White);
 	U::Gfx::Slot(ListX, HelpY + 18.0f, ListWidth, 54.0f);

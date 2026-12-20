@@ -107,3 +107,81 @@ int Ui::ScrollTo(int row, int scroll, int visible)
 {
 	return std::clamp(scroll, max(row - visible + 1, 0), row);
 }
+
+void Ui::Scroller::Reset()
+{
+	_wheel = 0;
+	_is_dragging = false;
+}
+
+float Ui::Scroller::Thumb(int count) const
+{
+	return max(20.0f, Track() * visible / max(count, 1));
+}
+
+bool Ui::Scroller::IsOnBar() const
+{
+	return Pointer.IsOver(x + width - 10.0f, y, 10.0f, Track() + 8.0f);
+}
+
+void Ui::Scroller::OnWheel(WPARAM wParam, int count, int &row, int &scroll)
+{
+	Pointer.moved = false;
+
+	_wheel -= GET_WHEEL_DELTA_WPARAM(wParam);
+	const int steps = _wheel / WHEEL_DELTA;
+	_wheel %= WHEEL_DELTA;
+	if (!steps || count <= 0)
+		return;
+
+	if (count <= visible)
+	{
+		row = std::clamp(row + steps, 0, count - 1);
+		return;
+	}
+
+	const bool is_over = Pointer.IsOver(x, y + 4.0f, width, Track());
+	const int offset = is_over ? static_cast<int>((Pointer.y - y - 4.0f) / row_height) : row - scroll;
+
+	scroll = std::clamp(scroll + steps * ((GET_KEYSTATE_WPARAM(wParam) & MK_SHIFT) ? 1 : 3), 0, count - visible);
+	row = scroll + std::clamp(offset, 0, visible - 1);
+}
+
+bool Ui::Scroller::Drag(bool is_open, int count, int &row, int &scroll)
+{
+	if (!Pointer.held || count <= visible || !is_open)
+		_is_dragging = false;
+
+	const float space = Track() - Thumb(count);
+	const float mouse = Pointer.y - y - 4.0f;
+
+	if (is_open && count > visible && Pointer.clicked && IsOnBar())
+	{
+		const float on_thumb = mouse - space * scroll / (count - visible);
+		_grip = on_thumb >= 0.0f && on_thumb <= Thumb(count) ? on_thumb : Thumb(count) / 2.0f;
+		_is_dragging = true;
+		Pointer.clicked = false;
+	}
+
+	if (_is_dragging)
+	{
+		const int offset = row - scroll;
+		scroll = static_cast<int>(std::clamp((mouse - _grip) / space, 0.0f, 1.0f) * (count - visible) + 0.5f);
+		row = scroll + std::clamp(offset, 0, visible - 1);
+	}
+
+	scroll = std::clamp(scroll, 0, max(0, count - visible));
+	return _is_dragging;
+}
+
+void Ui::Scroller::Draw(int count, int scroll, const Color &accent) const
+{
+	if (count <= visible)
+		return;
+
+	const float thumb = Thumb(count);
+	const float offset = (Track() - thumb) * scroll / (count - visible);
+
+	U::Gfx::Rect(x + width - 7.0f, y + 4.0f, 4.0f, Track(), Color(74, 70, 65), 0.48f);
+	U::Gfx::Rect(x + width - 7.0f, y + 4.0f + offset, 4.0f, thumb, _is_dragging || IsOnBar() ? accent : U::Gfx::Dim, 0.95f);
+}

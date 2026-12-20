@@ -1,10 +1,12 @@
 #include "skins_internal.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <sstream>
+#include <thread>
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
@@ -147,26 +149,69 @@ namespace
 
 static std::unordered_map<std::string, std::vector<Custom_t>> gCustoms;
 
-// Once, when the first enemy of this kind appears.
+static std::string DiskPath(const std::string &file)
+{
+	return std::string(G::Engine.pfnGetGameDirectory()) + "/" + PathTo(file);
+}
+
+namespace
+{
+	// A file as if it was in memory. Windows only reads the parts that are looked at.
+	class View
+	{
+		HANDLE _file, _mapping = nullptr;
+
+	public:
+		const char *data = nullptr;
+		size_t size = 0;
+
+		explicit View(const std::string &path)
+			: _file(CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr))
+		{
+			if (_file == INVALID_HANDLE_VALUE)
+				return;
+
+			_mapping = CreateFileMappingA(_file, nullptr, PAGE_READONLY, 0, 0, nullptr);
+			data = _mapping ? static_cast<const char *>(MapViewOfFile(_mapping, FILE_MAP_READ, 0, 0, 0)) : nullptr;
+			size = data ? GetFileSize(_file, nullptr) : 0;
+		}
+
+		~View()
+		{
+			if (data)
+				UnmapViewOfFile(data);
+			if (_mapping)
+				CloseHandle(_mapping);
+			if (_file != INVALID_HANDLE_VALUE)
+				CloseHandle(_file);
+		}
+
+		View(const View &) = delete;
+		View &operator=(const View &) = delete;
+	};
+}
+
+// Once, when the first enemy of this kind appears. Most of a model are pictures and
+// movements, which are not needed here.
 static bool Read(Custom_t &custom)
 {
 	if (custom.is_read)
 		return custom.is_good;
 	custom.is_read = true;
 
-	std::ifstream file(std::string(G::Engine.pfnGetGameDirectory()) + "/" + PathTo(custom.file), std::ios::binary);
-	std::vector<char> data{ std::istreambuf_iterator<char>(file), {} };
+	const View file(DiskPath(custom.file));
+	const auto data = file.data;
 
-	const auto header = reinterpret_cast<const studiohdr_t *>(data.data());
-	const auto fits = [&](int offset, int count, size_t size) { return offset >= 0 && count >= 0 && offset + count * size <= data.size(); };
+	const auto header = reinterpret_cast<const studiohdr_t *>(data);
+	const auto fits = [&](int offset, int count, size_t size) { return offset >= 0 && count >= 0 && offset + count * size <= file.size; };
 
-	if (data.size() < sizeof(studiohdr_t) || memcmp(data.data(), "IDST", 4) || !header->numbodyparts || !header->numseq
+	if (file.size < sizeof(studiohdr_t) || memcmp(data, "IDST", 4) || !header->numbodyparts || !header->numseq
 		|| !fits(header->bodypartindex, header->numbodyparts, sizeof(mstudiobodyparts_t)) || !fits(header->seqindex, header->numseq, sizeof(mstudioseqdesc_t)))
 		return false;
 
 	for (int i = 0; i < header->numbodyparts; i++)
 	{
-		const auto &part = reinterpret_cast<const mstudiobodyparts_t *>(data.data() + header->bodypartindex)[i];
+		const auto &part = reinterpret_cast<const mstudiobodyparts_t *>(data + header->bodypartindex)[i];
 		if (part.nummodels < 1 || !fits(part.modelindex, part.nummodels, sizeof(mstudiomodel_t)))
 			return false;
 	}
@@ -607,60 +652,68 @@ static void TranslateSequence(edict_t *ent, const Model_t &from, const Model_t &
 	ent->v.sequence = max(sequence, 0);
 }
 
-static void Dress(edict_t *ent)
+// What can be worn instead of the model, or nothing if this one always keeps its own.
+static std::vector<Custom_t> *CustomsFor(const edict_t *ent)
 {
 	if (!ent || ent->free || !ent->v.model || (*P::gGlobals)->maxClients != 1)
-		return;
+		return nullptr;
 
 	// These only know the model for the enemies they make, and nobody sees them.
 	const auto classname = Tidy(STRING(ent->v.classname));
 	if (classname == "monstermaker" || classname == "cof_monster_random_spawn")
+		return nullptr;
+
+	const auto customs = gCustoms.find(Tidy(STRING(ent->v.model)));
+	return customs == gCustoms.end() ? nullptr : &customs->second;
+}
+
+static void ReadOriginal(edict_t *ent, Look_t &look, int original)
+{
+	if (look.original)
 		return;
 
-	const auto file = Tidy(STRING(ent->v.model));
-	const auto customs = gCustoms.find(file);
-	if (customs == gCustoms.end())
-		return;
+	auto &known = gOriginals[Tidy(STRING(ent->v.model))];
+	if (!known)
+	{
+		const int worn = ent->v.modelindex;
+		ent->v.modelindex = original;
+		if (const auto header = static_cast<const studiohdr_t *>(G::Server.pfnGetModelPtr(ent)))
+			known = std::make_shared<Model_t>(Describe(header));
+		ent->v.modelindex = worn;
+	}
+	look.original = known;
+}
 
-	const int original = U::Ent::LateLoading::FindModel(STRING(ent->v.model));
+static void Dress(edict_t *ent)
+{
+	const auto customs = CustomsFor(ent);
+	const int original = customs ? U::Ent::LateLoading::FindModel(STRING(ent->v.model)) : 0;
 	if (!original)
 		return;
 
 	auto &look = LookOf(ent);
 
 	// A saved one has the movements of what it wore back then.
-	const Model_t *from = look.worn && look.file >= 0 && look.file < static_cast<int>(customs->second.size()) && Read(customs->second[look.file]) ? &customs->second[look.file].model : nullptr;
+	const Model_t *from = look.worn && look.file >= 0 && look.file < static_cast<int>(customs->size()) && Read((*customs)[look.file]) ? &(*customs)[look.file].model : nullptr;
 
-	if (!look.original)
-	{
-		auto &known = gOriginals[file];
-		if (!known)
-		{
-			const int worn = ent->v.modelindex;
-			ent->v.modelindex = original;
-			if (const auto header = static_cast<const studiohdr_t *>(G::Server.pfnGetModelPtr(ent)))
-				known = std::make_shared<Model_t>(Describe(header));
-			ent->v.modelindex = worn;
-		}
-		look.original = known;
-	}
-
+	ReadOriginal(ent, look, original);
 	if (!look.original)
 		return;
+
 	if (from)
 		ent->v.body = Normalize(*look.original, *from, ent->v.body & 255);
 	else
 		from = look.original.get();
 
 	int index = 0;
-	if (WantsCustom(look) && Choose(ent, look, customs->second))
-		index = LoadModel(customs->second[look.file].file);
+	if (WantsCustom(look) && Choose(ent, look, *customs))
+		index = LoadModel((*customs)[look.file].file);
 
 	look.worn = index != 0;
 	look.wanted = -1;
 	ent->v.modelindex = index ? index : original;
 
-	TranslateSequence(ent, *from, index ? customs->second[look.file].model : *look.original);
+	TranslateSequence(ent, *from, index ? (*customs)[look.file].model : *look.original);
 	Save(ent, look);
 
 	// Figures are not in a saved game. One that chose already follows the enemy.
@@ -701,14 +754,108 @@ static void DressAll()
 		Dress(U::Ent::Get(i));
 }
 
+//
+// When the option changes in the middle of a game, all enemies need their models at once. So
+// the files are read in the background first, and the game gets one of them at a time.
+//
+namespace
+{
+	struct Waiting_t
+	{
+		int index, serial;
+		float distance;
+	};
+}
+
+static std::vector<Waiting_t> gWaiting; // The nearest ones first
+
+// Says if the file is in the memory of Windows, from where the game gets it quickly.
+static bool IsFetched(const std::string &file)
+{
+	static std::unordered_map<std::string, std::shared_ptr<std::atomic<bool>>> s_files;
+
+	const auto [it, is_new] = s_files.try_emplace(file);
+	if (is_new)
+	{
+		it->second = std::make_shared<std::atomic<bool>>(false);
+		std::thread([path = DiskPath(file), is_done = it->second]
+		{
+			if (std::ifstream in(path, std::ios::binary); in)
+			{
+				std::vector<char> part(1 << 20);
+				while (in.read(part.data(), part.size()))
+					;
+			}
+			*is_done = true;
+		}).detach();
+	}
+	return *it->second;
+}
+
+// The file that has to be loaded before this one can get dressed.
+static std::string MissingFile(edict_t *ent)
+{
+	const auto customs = CustomsFor(ent);
+	const int original = customs ? U::Ent::LateLoading::FindModel(STRING(ent->v.model)) : 0;
+	if (!original)
+		return {};
+
+	auto &look = LookOf(ent);
+	ReadOriginal(ent, look, original);
+	if (!look.original || !WantsCustom(look) || !Choose(ent, look, *customs))
+		return {};
+
+	const auto &file = (*customs)[look.file].file;
+	return U::Ent::LateLoading::FindModel(PathTo(file).c_str()) ? std::string() : file;
+}
+
+static void DressWaiting()
+{
+	constexpr DWORD Pause = 60; // Some frames, so that the game stays smooth
+
+	static DWORD s_last;
+	bool may_load = GetTickCount() - s_last >= Pause;
+
+	std::erase_if(gWaiting, [&](const Waiting_t &waiting)
+	{
+		const auto ent = U::Ent::Get(waiting.index);
+		if (!ent || ent->free || ent->serialnumber != waiting.serial)
+			return true;
+
+		if (const auto file = MissingFile(ent); !file.empty())
+		{
+			if (!IsFetched(file) || !may_load)
+				return false;
+
+			may_load = false;
+			s_last = GetTickCount();
+		}
+
+		Dress(ent);
+		return true;
+	});
+}
+
 void Skins::Update()
 {
 	const int mode = static_cast<int>(gEnemies->value);
 	if (mode == gLastMode)
+	{
+		if (!gWaiting.empty())
+			DressWaiting();
 		return;
+	}
 
 	gLastMode = mode;
-	DressAll();
+	gWaiting.clear();
+
+	const auto player = U::Ent::Get(1);
+	for (int i = 2; i < U::Ent::Count(); i++)
+	{
+		if (const auto ent = U::Ent::Get(i); CustomsFor(ent))
+			gWaiting.push_back({ i, ent->serialnumber, player ? (ent->v.origin - player->v.origin).Length() : 0.0f });
+	}
+	std::sort(gWaiting.begin(), gWaiting.end(), [](const Waiting_t &a, const Waiting_t &b) { return a.distance < b.distance; });
 }
 
 void Skins::Frame()
@@ -719,6 +866,7 @@ void Skins::Frame()
 void Skins::Reset()
 {
 	gLooks.clear();
+	gWaiting.clear();
 	gOriginals.clear();
 	gIsSceneKnown = false;
 }

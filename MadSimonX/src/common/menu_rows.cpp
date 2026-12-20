@@ -44,6 +44,7 @@ constexpr int SectionSets = TAB_COUNT + 1; // The chapters have their own
 
 static cvar_t *gSections[SectionSets];
 static int gSectionCount;
+static int gOpened; // The one that has just been opened
 static bool gIsCollecting; // For the search, which looks into all of them
 
 void Menu::RegisterSections()
@@ -72,9 +73,7 @@ static void AddSection(const char *name, const char *help)
 
 		G::Engine.Cvar_SetValue(const_cast<char *>(cvar->name), static_cast<float>(open ^ bit));
 
-		// What has just been opened should be in view.
-		if (wanted && gRow < static_cast<int>(gRows.size()) && gRow - gScroll + gRows[gRow].inside >= VisibleRows)
-			gScroll = gRow;
+		gOpened = wanted ? bit : 0;
 	};
 	row.activate = [=] { set(!(open & bit)); };
 	row.adjust = [=](int dir) { set(dir > 0); };
@@ -109,6 +108,16 @@ static void FoldSections()
 		rows.push_back(std::move(row));
 	}
 	gRows = std::move(rows);
+
+	// What has just been opened should be in view. This has to wait for the longer list.
+	if (const int bit = std::exchange(gOpened, 0); bit && !is_flat)
+	{
+		for (int i = 0; i < static_cast<int>(gRows.size()); i++)
+		{
+			if (gRows[i].section == bit)
+				gScroll = min(max(gScroll, i + gRows[i].inside - VisibleRows + 1), i);
+		}
+	}
 }
 
 static void AddAction(const std::string &label, const std::string &command, const std::string &value, const char *help)

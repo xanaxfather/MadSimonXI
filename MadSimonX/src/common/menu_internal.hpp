@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/global.hpp"
+#include "ui.hpp"
 
 namespace U::Catalog { struct Entry_t; }
 
@@ -109,6 +110,7 @@ namespace Menu
 	extern void ResetCheats();
 
 	extern int gTab, gRow, gScroll;
+	extern Ui::Scroller gScroller;
 	extern std::string gSearch;
 	extern int gPage; // The page that is open inside of a tab, or -1
 
