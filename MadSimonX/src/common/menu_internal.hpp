@@ -92,7 +92,7 @@ namespace Menu
 	{
 		PAGE_CHAPTERS = 250,
 		PAGE_MAPS,
-		PAGE_ENDINGS, PAGE_UNLOCKS, PAGE_ROUTE, // five route pages
+		PAGE_ENDINGS, PAGE_ROUTE, // five route pages
 		PAGE_PRESETS = 300,
 		PAGE_PRESET, // One for each
 	};

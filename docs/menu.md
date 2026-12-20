@@ -64,7 +64,7 @@ No Insert key, or only with Fn? Choose another one:
 | **Weapons** | Shortcuts to weapons and ammunition, infinite ammo, full auto, recoil and spread, damage, melee, [blood stage](weapon-blood.md), and how the weapon is held |
 | **Spawn** | [Create things](#spawn-menu), several at once, and repeat what you have created before |
 | **Entity** | [Control enemies](#npc-and-enemy-control), select, inspect, carry, freeze, move and turn |
-| **World** | [Endings, unlock progress, placement randomizer, chapters, maps, time, gravity, light, fog, weather and doors](world-camera.md#world) |
+| **World** | [Endings, placement randomizer, chapters, maps, time, gravity, light, fog, weather and doors](world-camera.md#world) |
 | **Camera** | [Views, photo mode, crosshair, highlights](world-camera.md#camera), triggers and hitboxes |
 | **Chaos** | [Chaos mode](chaos-mode.md) |
 | **Setup** | [Presets](#presets), reset, theme and keys of the menu, info text, event log, [speed](#speed), mouse and vertical sync |
@@ -116,6 +116,8 @@ The other rows are for one enemy: the one you selected with **Select enemy**, or
 Sides are kept in your saved games. **Everybody back to normal** takes them back.
 
 ## Spawn menu
+
+Highlight a spawn entry to see a rotating 3D preview beside the menu. It reads the installed model and texture. Entries without a usable model keep their existing artwork when available.
 
 | Category | Entries |
 |---|---|

@@ -183,6 +183,45 @@ static const Texture_t &GetPicture(const std::string &path)
 	return it->second;
 }
 
+// Only keep the current selection and one reusable GL texture.
+bool U::Gfx::Turntable(const std::string &path, float x, float y, float size, bool upright)
+{
+	static std::string last;
+	static std::vector<uint8_t> data;
+	static std::shared_ptr<const Blood::Shape_t> shape;
+	static Texture_t texture;
+	static DWORD start, rendered;
+	const auto now = GetTickCount();
+	if (last != path)
+	{
+		last = path;
+		data.clear();
+		shape.reset();
+		start = now;
+		rendered = 0;
+		int length = 0;
+		auto bytes = G::Engine.COM_LoadFile(const_cast<char *>(path.c_str()), 5, &length);
+		if (bytes)
+		{
+			if (length > 0 && length < 32*1024*1024) data.assign(bytes, bytes + length);
+			G::Engine.COM_FreeFile(bytes);
+			if (data.size() >= sizeof(studiohdr_t) && !memcmp(data.data(), "IDST", 4))
+				shape = Blood::ReadShape(data, "", true);
+		}
+	}
+	if (!shape) return false;
+	if (!rendered || now - rendered >= 42)
+	{
+		const auto image = PickupPicture(data, .45f + (now - start)*.0008f, upright ? .09f : .41f, shape.get());
+		if (!image.w) { shape.reset(); return false; }
+		Upload(texture, image.w, image.h, image.pixels.data());
+		rendered = now;
+	}
+	SetColor(White, 1);
+	DrawTexture(texture, ToPixels(x), ToPixels(y), ToPixels(size), ToPixels(size));
+	return true;
+}
+
 float U::Gfx::PictureWidth(const std::string &path, float h)
 {
 	auto &&tex = GetPicture(path);

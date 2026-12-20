@@ -1,4 +1,6 @@
 #include "quality.hpp"
+#include "common/menu.hpp"
+#include "utils/gfx.hpp"
 
 #include <algorithm>
 #include <string>
@@ -57,6 +59,10 @@ static struct
 	decltype(&::wglGetCurrentContext) GetCurrentContext;
 	decltype(&::wglGetCurrentDC) GetCurrentDC;
 	decltype(&::wglGetProcAddress) GetProcAddress;
+	decltype(&::glPushMatrix) PushMatrix;
+	decltype(&::glPopMatrix) PopMatrix;
+	decltype(&::glLoadIdentity) LoadIdentity;
+	decltype(&::glOrtho) Ortho;
 	decltype(&::glEnable) Enable;
 	decltype(&::glDisable) Disable;
 	decltype(&::glIsEnabled) IsEnabled;
@@ -276,8 +282,32 @@ static void Stop()
 
 // Hooks
 
+// VGUI paints the original Unlockables panel over the HUD. Composite the
+// companion controls after VGUI, before the final supersampling resolve.
+static void FinishUnlocks()
+{
+	if (!U::Gfx::IsReady() || !Menu::UnlockScreen() || !gl.GetCurrentContext()) return;
+	auto &draw = U::Gfx::gl;
+	U::Gfx::Begin();
+	gl.Disable(GL_SCISSOR_TEST);
+	draw.MatrixMode(GL_PROJECTION);
+	gl.PushMatrix();
+	gl.LoadIdentity();
+	gl.Ortho(0, U::Gfx::Width()*U::Gfx::Scale(), U::Gfx::Height*U::Gfx::Scale(), 0, -1, 1);
+	draw.MatrixMode(GL_MODELVIEW);
+	gl.PushMatrix();
+	gl.LoadIdentity();
+	Menu::DrawUnlocks();
+	gl.PopMatrix();
+	draw.MatrixMode(GL_PROJECTION);
+	gl.PopMatrix();
+	U::Gfx::End();
+}
+
 static BOOL WINAPI hkSwapBuffers(HDC dc)
 {
+	FinishUnlocks();
+	if (!gIsOn) return org.SwapBuffers(dc);
 	RECT rc = {};
 	if (HWND window = WindowFromDC(dc))
 		GetClientRect(window, &rc);
@@ -412,6 +442,8 @@ static void APIENTRY hkCopyTexSubImage2D(GLenum target, GLint level, GLint to_x,
 
 static void APIENTRY hkReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum type, void *out)
 {
+	if (x == 0 && y == 0 && w >= 640 && h >= 480 && (format == GL_RGB || format == GL_RGBA))
+		FinishUnlocks();
 	if (!IsDrawingToUs())
 		return org.ReadPixels(x, y, w, h, format, type, out);
 
@@ -575,8 +607,7 @@ static int ReadNumber(const char *param, int value, int low, int high)
 
 void Quality::Init()
 {
-	if (!U::App::HasCommandLineParam("-maxquality"))
-		return;
+	const bool quality = U::App::HasCommandLineParam("-maxquality");
 
 	// The game has an opengl32.dll of its own, next to its exe.
 	char path[MAX_PATH] = {};
@@ -602,6 +633,10 @@ void Quality::Init()
 	load(gl.GetCurrentContext, "wglGetCurrentContext");
 	load(gl.GetCurrentDC, "wglGetCurrentDC");
 	load(gl.GetProcAddress, "wglGetProcAddress");
+	load(gl.PushMatrix, "glPushMatrix");
+	load(gl.PopMatrix, "glPopMatrix");
+	load(gl.LoadIdentity, "glLoadIdentity");
+	load(gl.Ortho, "glOrtho");
 	load(gl.Enable, "glEnable");
 	load(gl.Disable, "glDisable");
 	load(gl.IsEnabled, "glIsEnabled");
@@ -617,6 +652,13 @@ void Quality::Init()
 			ok = ok && at && U::Memory::Splice(at, reinterpret_cast<void *>(to), &from, false);
 		};
 
+	if (!quality)
+	{
+		// The native menu is also available without supersampling.
+		hook("wglSwapBuffers", hkSwapBuffers, org.SwapBuffers);
+		hook("glReadPixels", hkReadPixels, org.ReadPixels);
+		return;
+	}
 #define X(name) hook("gl" #name, hk##name, org.name);
 	GL_HOOKS(X)
 #undef X

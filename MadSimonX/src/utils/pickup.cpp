@@ -8,7 +8,7 @@
 
 using namespace Blood;
 
-Image_t U::Gfx::PickupPicture(const std::vector<uint8_t> &file, float yaw, float elevation)
+Image_t U::Gfx::PickupPicture(const std::vector<uint8_t> &file, float yaw, float elevation, const Shape_t *cached)
 {
 	if (file.size() < sizeof(studiohdr_t))
 		return {};
@@ -18,7 +18,8 @@ Image_t U::Gfx::PickupPicture(const std::vector<uint8_t> &file, float yaw, float
 		header->textureindex + size_t(header->numtextures) * sizeof(mstudiotexture_t) > file.size())
 		return {};
 	auto textures = reinterpret_cast<const mstudiotexture_t *>(file.data() + header->textureindex);
-	auto shape = ReadShape(file, "", true);
+	auto owned = cached ? nullptr : ReadShape(file, "", true);
+	const auto shape = cached ? cached : owned.get();
 	if (!shape || shape->triangles.empty())
 		return {};
 
@@ -38,8 +39,32 @@ Image_t U::Gfx::PickupPicture(const std::vector<uint8_t> &file, float yaw, float
 			bottom = std::max(bottom, p[1]);
 		}
 
-	constexpr int size = 128;
-	const float scale = (size - 8) / std::max({right - left, bottom - top, 0.01f});
+	const int size = cached ? 256 : 128;
+	float extent = std::max({right - left, bottom - top, 0.01f});
+	if (cached)
+	{
+		// A fixed bounding sphere keeps the model from pulsing as it turns.
+		Vec3 lo = shape->triangles.front().pos[0], hi = lo;
+		for (const auto &face : shape->triangles)
+			for (const auto &p : face.pos)
+				for (int k = 0; k < 3; ++k)
+				{
+					lo[k] = std::min(lo[k], p[k]);
+					hi[k] = std::max(hi[k], p[k]);
+				}
+		Vec3 center{};
+		float radius = 0;
+		for (int k = 0; k < 3; ++k)
+		{
+			center[k] = (lo[k] + hi[k]) * .5f;
+			radius += (hi[k]-lo[k]) * (hi[k]-lo[k]);
+		}
+		const auto p = project(center);
+		left = right = p[0];
+		top = bottom = p[1];
+		extent = std::max(.01f, sqrtf(radius));
+	}
+	const float scale = (size - 8) / extent;
 	auto screen = [&](const Vec3 &p) {
 		auto q = project(p);
 		q[0] = (q[0] - (left + right) * 0.5f) * scale + size / 2;

@@ -2,6 +2,7 @@
 #include "menu_internal.hpp"
 
 #include <algorithm>
+#include <map>
 
 #include "chaos/chaos.hpp"
 
@@ -33,6 +34,50 @@ static Color Accent()
 }
 
 constexpr float Rail = ListX + ListWidth - 158, Span = 101;
+
+static std::string SpawnModel(const U::Catalog::Entry_t &e)
+{
+	if (e.model && std::string_view(e.model).ends_with(".mdl")) return e.model;
+	if (e.preview.ends_with(".mdl")) return e.preview;
+	if (e.slot.ends_with(".mdl")) return e.slot;
+	static const std::map<std::string, std::string> aliases = {
+		{"knife","switchblade"}, {"hammer","nightstick"}, {"beretta","glock"}, {"P228","p345"},
+		{"uzi","tmp"}, {"mp5k","m16"}, {"crab","slower2"}, {"slowerstuck","tenslower2"},
+		{"rcrazy","runningcrazy"}, {"crazybitch","crazywoman"}, {"child","children"},
+		{"facelessv","twisterv"}, {"twitcher","props/blandat/zombie"}, {"twitcher2","props/blandat/zombie2"},
+		{"twitcher3","props/blandat/zombie3"}, {"twitcher4","props/blandat/zombie4"},
+		{"bosschainsaw","chainsawguy"}, {"sewerboss","sewer_boss"}, {"doctorboss","doctor_boss"},
+		{"booksimonsledgehammer","booksimon_m"}
+	};
+	auto name = e.classname.substr(e.classname.find('_') + 1);
+	if (auto it = aliases.find(name); it != aliases.end()) name = it->second;
+	if (e.classname.starts_with("weapon_")) return "models/weapons/" + name + "/w_" + name + ".mdl";
+	if (e.kind == U::Catalog::KIND_MONSTER) return "models/" + name + ".mdl";
+	return {};
+}
+
+static void DrawSpawn(const Row_t &row)
+{
+	using namespace U::Gfx;
+	const float x = PanelX + PanelWidth + 14, size = min(268.f, Width() - x - 16);
+	if (!row.entry || size < 150) return;
+	const auto path = SpawnModel(*row.entry);
+	if (path.empty()) return;
+	Panel(x, PanelY, size, size + 32);
+	Rect(x + 8, PanelY + 8, size - 16, size - 16, Color(0,0,0), .58f);
+	const bool ok = Turntable(path, x + 10, PanelY + 10, size - 20, row.entry->kind == U::Catalog::KIND_MONSTER);
+	if (!ok)
+	{
+		const float height = size * .55f;
+		const float w = PictureWidth(row.entry->preview, height);
+		if (w > 0 && w < size) Picture(row.entry->preview, x + (size-w)/2, PanelY + size*.225f, height);
+		else Text(x + 20, PanelY + size/2, "Preview unavailable", 13, Dim);
+	}
+	Rect(x + 12, PanelY + size + 5, 2, 16, Accent(), 1);
+	auto label = row.label;
+	while (!label.empty() && TextWidth(label.c_str(), 14) > size - 36) label.pop_back();
+	Text(x + 22, PanelY + size + 5, label.c_str(), 14, White);
+}
 
 static void Overlay()
 {
@@ -444,6 +489,7 @@ void Menu::Draw()
 
 	Description(help, help_width);
 
+	if (count && gRows[gRow].entry) DrawSpawn(gRows[gRow]);
 	DrawStory(PanelX + PanelWidth + 14, PanelY, Accent());
 
 	// The picture of a map, beside the menu

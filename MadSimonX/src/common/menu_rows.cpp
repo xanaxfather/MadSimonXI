@@ -530,7 +530,6 @@ std::string Menu::PageName()
 	if (gTab == TAB_ENTITY)
 		return "NPC and enemy control";
 	if (gTab == TAB_WORLD && gPage == PAGE_ENDINGS) return "Ending selector";
-	if (gTab == TAB_WORLD && gPage == PAGE_UNLOCKS) return "Unlockables progress";
 	if (gTab == TAB_WORLD && gPage >= PAGE_ROUTE) return "Ending 0" + std::to_string(gPage - PAGE_ROUTE + 1);
 	if (gTab == TAB_WORLD)
 		return gPage == PAGE_CHAPTERS ? "Chapters" : "Map browser";
@@ -797,6 +796,103 @@ static constexpr Reward rewards[] = {
 	{ 14, "Team Psykskallar" }, { 15, "Awesome" }, { 16, "Sick Simon" }, { 17, "AoM Twitcher" }
 };
 
+static bool progress, pressed;
+bool Menu::UnlockScreen()
+{
+	if (!P::cstate || *P::cstate != ca_active || !P::gameui || P::gameui->IsGameUIActive() || Menu::IsOpen())
+		return false;
+	auto level = G::Engine.pfnGetLevelName();
+	if (level && strstr(level, "c_unlockables")) return true;
+	progress = pressed = false;
+	return false;
+}
+
+static bool OverButton(int x, int y)
+{
+	return x >= 510 && x < 702 && y >= 503 && y < 557;
+}
+
+bool Menu::UnlockInput(UINT msg, WPARAM key, LPARAM pos)
+{
+	if (msg != WM_LBUTTONDOWN && msg != WM_LBUTTONUP && msg != WM_KEYDOWN) return false;
+	if (!UnlockScreen()) return false;
+	if (msg == WM_KEYDOWN)
+	{
+		if (progress && key == VK_ESCAPE) { progress = false; return true; }
+		return false;
+	}
+	const int x = short(LOWORD(pos)) - int(U::Gfx::Width()*U::Gfx::Scale())/2 + 400;
+	const int y = short(HIWORD(pos)) - int(720*U::Gfx::Scale())/2 + 300;
+	if (msg == WM_LBUTTONUP && pressed)
+	{
+		pressed = false;
+		if (OverButton(x,y))
+		{
+			progress = !progress;
+			Ui::PlaySound("ui/3d_click.wav");
+		}
+		return true;
+	}
+	if (msg == WM_LBUTTONDOWN && OverButton(x,y)) return pressed = true;
+	return progress && x >= 84 && x <= 716 && y >= 138 && y <= 475;
+}
+
+void Menu::DrawUnlocks()
+{
+	using namespace U::Gfx;
+	if (!UnlockScreen()) { progress = pressed = false; return; }
+	const float unit = 1 / Scale(), left = Width()/2 - 400*unit, top = Height/2 - 300*unit;
+	auto box = [&](int x,int y,int w,int h,Color c) {
+		Rect(left+x*unit,top+y*unit,w*unit,h*unit,c,1);
+	};
+	auto text = [&](int x,int y,const std::string &s,int px,Color c,bool center=false) {
+		int font = max(7,int(px*unit+.5f));
+		const float tx = left+x*unit-(center ? TextWidth(s.c_str(),font)*.5f : 0);
+		Text(tx,top+y*unit,s.c_str(),font,c);
+	};
+	const Color black(4,3,3), steel(129,119,111), red(171,30,22);
+	int mx,my;
+	G::Engine.GetMousePosition(&mx,&my);
+	const bool hot = OverButton(mx-int(left/unit+.5f),my-int(top/unit+.5f));
+	box(510,503,192,54,black);
+	for (int i=0;i<5;++i)
+	{
+		box(510+i,503+i,192-2*i,1,steel);
+		box(510+i,503+i,1,54-2*i,Color(69,62,58));
+		box(510+i,556-i,192-2*i,1,Color(28,24,22));
+		box(701-i,503+i,1,54-2*i,Color(40,34,32));
+	}
+	text(606,517,progress ? "UNLOCKABLES" : "PROGRESS",22,hot ? White : red,true);
+	if (!progress) return;
+	const unsigned flags = World::Unlocks();
+	auto earned = [&](int i){ return (flags & (1u << rewards[i].bit)) != 0; };
+	int total = 0;
+	for (int i=0;i<int(std::size(rewards));++i) total += earned(i);
+	box(84,138,632,272,steel);
+	box(85,139,630,270,black);
+	text(400,151,"COLLECTION    /    " + std::to_string(total) + " OF 25    /    " + std::to_string(total*4) + "%",21,White,true);
+	const int groups[] = {0,5,8,14,25};
+	const char *names[] = {"Endings","Modes and extras","Equipment","Outfits"};
+	std::string hint = "Point at a segment to check a reward.";
+	for (int i=0;i<4;++i)
+	{
+		int count = groups[i+1]-groups[i], done = 0, y=196+51*i;
+		for (int j=0;j<count;++j)
+		{
+			const int k=groups[i]+j, x=113+574*j/count, w=574*(j+1)/count-574*j/count-3;
+			done += earned(k);
+			bool hover = mx >= left/unit+x && mx < left/unit+x+w && my >= top/unit+y+20 && my < top/unit+y+39;
+			box(x,y+23,w,12,hover ? White : earned(k) ? red : Color(58,52,50));
+			if (hover) hint = std::string(rewards[k].name) + (earned(k) ? "  /  Earned" : "  /  Locked");
+		}
+		text(113,y,names[i],17,White);
+		text(650,y,std::to_string(done)+" / "+std::to_string(count),16,White,true);
+	}
+	box(125,427,551,49,steel);
+	box(126,428,549,47,black);
+	text(400,441,hint,18,White,true);
+}
+
 static constexpr const char *routes[] = {
 	"Leave Carcass alive. Keep the P345. Do not deliver the package.",
 	"Leave Carcass alive. Give the doctor the P345. Do not deliver the package.",
@@ -808,19 +904,6 @@ static constexpr const char *routes[] = {
 static void AddStory()
 {
 	const unsigned bits = World::Unlocks();
-	if (gPage == PAGE_UNLOCKS)
-	{
-		for (int i = 0; i < int(std::size(rewards)); ++i)
-		{
-			const auto &reward = rewards[i];
-			const bool done = bits & (1u << reward.bit);
-			gRows.push_back({ reward.name, done ? "Earned" : "Locked",
-				i < 5 ? routes[i] : i >= 14 ? "Outfit collection. Equip earned outfits in the secret room." :
-				"Profile reward. This list reads the game's unlocks without changing them.", [] {} });
-		}
-		return;
-	}
-
 	const int n = gPage - PAGE_ROUTE + 1;
 	if (n > 0)
 	{
@@ -836,7 +919,6 @@ static void AddStory()
 		const auto label = "Ending 0" + std::to_string(i + 1);
 		AddPage(label.c_str(), PAGE_ROUTE + i, route == i + 1 ? "Current  >" : bits & (1u << i) ? "Earned  >" : "Locked  >", routes[i]);
 	}
-	AddPage("Unlockables progress", PAGE_UNLOCKS, ">", "Browse earned endings, equipment, modes and outfits.");
 }
 
 void Menu::DrawStory(float x, float y, Color accent)
@@ -853,29 +935,6 @@ void Menu::DrawStory(float x, float y, Color accent)
 		Text(x + 18, y + top, left.c_str(), 13, White);
 		Text(x + width - 18 - TextWidth(right.c_str(), 13), y + top, right.c_str(), 13, on ? accent : Dim);
 	};
-	if (gPage == PAGE_UNLOCKS)
-	{
-		int total = 0;
-		const int ends[] = { 5, 8, 14, 25 };
-		const char *groups[] = { "Endings", "Modes and extras", "Equipment", "Outfits" };
-		for (int i = 0, first = 0; i < 4; first = ends[i++])
-		{
-			int done = 0, count = ends[i] - first;
-			const float step = (width - 36) / count;
-			for (int j = first; j < ends[i]; ++j)
-			{
-				bool on = bits & (1u << rewards[j].bit);
-				done += on;
-				Rect(x + 18 + (j-first)*step, y + 105 + i*43, step - 2, 4, on ? accent : White, on ? 1.f : 0.13f);
-			}
-			total += done;
-			line(83 + i*43, groups[i], std::to_string(done) + " / " + std::to_string(count), done == count);
-		}
-		Text(x + 18, y + 16, "COLLECTION", 11, accent);
-		Text(x + 18, y + 35, (std::to_string(total * 4) + "% complete").c_str(), 23, White);
-		return;
-	}
-
 	const int route = World::Route(), flags = World::Choices();
 	const int target = gPage >= PAGE_ROUTE ? gPage - PAGE_ROUTE + 1 : gRow < 5 ? gRow + 1 : route;
 	Text(x + 18, y + 16, "STORY   /   CURRENT FLAGS", 11, accent);
@@ -896,7 +955,6 @@ void Menu::DrawStory(float x, float y, Color accent)
 static void AddWorld()
 {
 	AddPage("Ending selector", PAGE_ENDINGS, ">", "Compare live campaign choices with the five endings. Contains spoilers.");
-	AddPage("Unlockables progress", PAGE_UNLOCKS, ">", "Read your profile collection by category.");
 	AddPage("Chapters", PAGE_CHAPTERS, ">", "Starts at any chapter of the story or of another campaign.");
 	AddPage("Map browser", PAGE_MAPS, ">", "Every map that is installed, with a picture.");
 

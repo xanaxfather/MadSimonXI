@@ -14,17 +14,9 @@ The pickaxe uses a higher-resolution stain layer with worn streaks and fine drop
 
 ## In-game comparison
 
-Captured in `c_buscity` with the same carried light for every weapon. Click any frame for a closer look.
+[![Seven melee weapons at blood stages 2, 4 and 7](images/weapon-blood.jpg)](images/weapon-blood.jpg)
 
-| Weapon | Stage 2 · First hit | Stage 4 · Midway | Stage 7 · Maximum |
-|---|---|---|---|
-| **Switchblade** | ![Switchblade stage 2](images/blood-switchblade-2.jpg) | ![Switchblade stage 4](images/blood-switchblade-4.jpg) | ![Switchblade stage 7](images/blood-switchblade-7.jpg) |
-| **Nightstick** | ![Nightstick stage 2](images/blood-nightstick-2.jpg) | ![Nightstick stage 4](images/blood-nightstick-4.jpg) | ![Nightstick stage 7](images/blood-nightstick-7.jpg) |
-| **Axe** | ![Axe stage 2](images/blood-axe-2.jpg) | ![Axe stage 4](images/blood-axe-4.jpg) | ![Axe stage 7](images/blood-axe-7.jpg) |
-| **Branch** | ![Branch stage 2](images/blood-branch-2.jpg) | ![Branch stage 4](images/blood-branch-4.jpg) | ![Branch stage 7](images/blood-branch-7.jpg) |
-| **Sledgehammer** | ![Sledgehammer stage 2](images/blood-sledgehammer-2.jpg) | ![Sledgehammer stage 4](images/blood-sledgehammer-4.jpg) | ![Sledgehammer stage 7](images/blood-sledgehammer-7.jpg) |
-| **Pickaxe** | ![Pickaxe stage 2](images/blood-pickaxe-2.jpg) | ![Pickaxe stage 4](images/blood-pickaxe-4.jpg) | ![Pickaxe stage 7](images/blood-pickaxe-7.jpg) |
-| **Shovel** | ![Shovel stage 2](images/blood-shovel-2.jpg) | ![Shovel stage 4](images/blood-shovel-4.jpg) | ![Shovel stage 7](images/blood-shovel-7.jpg) |
+[Open the full comparison](images/weapon-blood.jpg). Captured in `c_buscity` with the same carried light at each stage.
 
 ## How it builds up
 

@@ -53,7 +53,7 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | Command | Effect |
 |---|---|
 | `smn_ending` | Read the current route and story flags. Append 1–5 to change the route in the main campaign. |
-| `smn_unlock_progress` | Print the profile unlock flags. World shows the named rewards. |
+| `smn_unlock_progress` | Print the profile unlock flags. Main Menu → Unlockables → Progress shows the named rewards. |
 | `smn_random_items`, `smn_random_enemies` | Set either to 1 to shuffle eligible positions on fresh maps, 0 to disable. |
 | `smn_reshuffle items`, `smn_reshuffle enemies` | Shuffle the current map once. |
 

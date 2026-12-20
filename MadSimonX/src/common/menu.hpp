@@ -8,6 +8,9 @@ namespace Menu
 	extern void Register();
 
 	extern void Draw();
+	bool UnlockScreen();
+	void DrawUnlocks();
+	bool UnlockInput(UINT msg, WPARAM key, LPARAM pos);
 	extern void Close();
 	extern bool IsOpen();
 

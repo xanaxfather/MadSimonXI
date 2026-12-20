@@ -11,7 +11,6 @@ Two tabs of the [menu](menu.md). Everything is off at first, and then the game i
 | Category | What is in it |
 |---|---|
 | **Ending selector** | Compare the current story flags with all five routes and apply one or start its map |
-| **Unlockables progress** | See the completion percentage and earned rewards by category |
 | **Placement randomizer** | Shuffle pickups and enemies independently, now or on fresh maps |
 | **Chapters** | Starts at any chapter of the story, its endings, the Doctor mode or one of the other campaigns that are installed |
 | **Map browser** | Every installed map with a picture. Type to search. A map of your own gets its picture when you play it for the first time |
@@ -38,9 +37,11 @@ Open **World → Ending selector** during Simon's campaign. The side panel reads
 
 **Save first.** Open a route and choose **Apply** to set the flags for the current run. The game checks them at its story gates. Applying a route after a gate won't replay that scene. **Start ending map** leaves the run and loads the selected map directly. The selector itself awards no unlocks.
 
-**World → Unlockables progress** reads 25 profile rewards across endings, modes, equipment and outfits. The percentage counts those entries equally. This viewer does not edit your profile.
+**Main Menu → Unlockables → Progress** reads 25 profile rewards across endings, modes, equipment and outfits. The percentage counts those entries equally. This viewer does not edit your profile.
 
-![Collection breakdown on a completed test profile](images/unlock-progress.png)
+![Progress inside the original Unlockables screen](images/unlock-progress.png)
+
+Click **Progress** beside **Main Menu**. Hover over a segment to see the reward and its status. Click **Unlockables** to return to the grid.
 
 ### Placement randomizer
 

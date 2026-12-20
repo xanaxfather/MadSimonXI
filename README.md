@@ -26,7 +26,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **In-game menu** | Search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
 | **[Player controls](docs/menu.md#player-controls)** | Set HP, adjust walking, sprinting, jump height and player scale, or teleport to your crosshair. |
 | **Chaos mode** | 265 random events with 708 variations that overlap and combine. |
-| **Spawn menu** | Weapons, ammunition, monsters, items and more, with search and undo. |
+| **Spawn menu** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |
 | **Outfit screen** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
 | **Inventory** | [More pages, larger stacks](docs/inventory.md), map keys, infinite cassette tapes, clearing with undo and Simon's backpack. |
 | **Your own items** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |

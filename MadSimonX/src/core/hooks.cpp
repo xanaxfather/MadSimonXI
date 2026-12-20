@@ -449,6 +449,7 @@ static BOOL WINAPI hkGetCursorPos(LPPOINT lpPoint)
 
 static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+	if (Menu::UnlockInput(msg, wParam, lParam)) return 0;
 	if (Outfits::ProcessInput(hwnd, msg, wParam, lParam) || Menu::ProcessInput(hwnd, msg, wParam, lParam))
 		return 0;
 
