@@ -43,6 +43,8 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **Smooth frame rates** | No more limit of 100 frames per second, and vertical sync against tearing. |
 | **Max quality launcher** | Real antialiasing, 16x filtering and full-size textures. |
 
+<p align="center"><img src="docs/images/spawn-preview.gif" alt="The Spawn tab with a turning 3D preview of a Glock, a Slower and the Sawrunner" width="720"></p>
+
 <table>
 <tr>
 <td width="45%"><img src="docs/images/menu.jpg" alt="The spawn menu"></td>

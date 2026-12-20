@@ -128,6 +128,8 @@ Sides are kept in your saved games. **Everybody back to normal** takes them back
 
 ## Spawn menu
 
+<img src="images/spawn-preview.gif" alt="The Spawn tab with a turning 3D preview of a Glock, a Slower and the Sawrunner" width="620">
+
 Highlight a spawn entry to see a rotating 3D preview beside the menu. It reads the installed model and texture. Entries without a usable model keep their existing artwork when available.
 
 | Category | Entries |
