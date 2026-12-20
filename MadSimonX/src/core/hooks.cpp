@@ -5,6 +5,7 @@
 
 #include "common/simon.h"
 #include "common/weapons.hpp"
+#include "npc/npc.hpp"
 #include "common/concmds.hpp"
 
 #include "blood/blood.hpp"
@@ -154,6 +155,7 @@ static void hkHUD_Frame(double time)
 		EventLog::Update();
 		Chaos::Update();
 		Inventory::UpdatePanel();
+		Npc::Update();
 	}
 
 	U::NPrintf::Reset();
@@ -188,6 +190,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		U::Gfx::Begin();
 
 		Viewer::DrawLabels();
+		Npc::Draw();
 		EventLog::Draw();
 		EntEdit::DrawInspector();
 		Chaos::DrawHud();
@@ -224,7 +227,10 @@ static void hkCalcRefdef(ref_params_t *params)
 	params->viewheight[2] = height;
 
 	if (*P::cstate == ca_active && !IsInMainMenu())
+	{
+		Npc::OnCalcRefdef(params);
 		Chaos::OnCalcRefdef(params);
+	}
 }
 
 static int hkUpdateClientData(client_data_t *data, float time)
@@ -239,7 +245,7 @@ static int hkUpdateClientData(client_data_t *data, float time)
 
 static int hkIsThirdPerson()
 {
-	return Chaos::IsThirdPerson() ? 1 : G::Client.pCL_IsThirdPerson();
+	return Chaos::IsThirdPerson() || Npc::IsPossessing() ? 1 : G::Client.pCL_IsThirdPerson();
 }
 
 static void hkCreateEntities()
@@ -283,8 +289,17 @@ static void hkParmsChangeLevel()
 {
 	// The game is about to be saved, with all that was changed in it.
 	Chaos::OnSave();
+	Npc::OnSave();
 
 	G::EntityInterface.pfnParmsChangeLevel();
+}
+
+static int hkAddToFullPack(entity_state_s *state, int e, edict_t *ent, edict_t *host, int flags, int player, unsigned char *set)
+{
+	if (!player && Npc::HidesEntity(ent))
+		return 0;
+
+	return G::EntityInterface.pfnAddToFullPack(state, e, ent, host, flags, player, set);
 }
 
 static void hkDispatchTouch(edict_t *pentTouched, edict_t *pentOther)
@@ -311,6 +326,7 @@ static void hkServerDeactivate()
 	EntEdit::Reset();
 	EventLog::Reset();
 	Chaos::Reset();
+	Npc::Reset();
 
 	G::EntityInterface.pfnServerDeactivate();
 }
@@ -468,6 +484,7 @@ static void hkCL_CreateMove(float frametime, usercmd_t *cmd, bool active)
 		Chaos::AfterCreateMove(frametime, cmd);
 
 	ProcessBunnyHop(cmd);
+	Npc::AfterCreateMove(cmd);
 }
 
 void BackupOriginalCode()
@@ -532,6 +549,7 @@ void ApplyHooks()
 	Fixes::Check("blood", Blood::Install());
 	Fixes::Check("inventory", Inventory::Install());
 	Fixes::Check("weapon controls", Weapons::Install());
+	Fixes::Check("enemy control", Npc::Install());
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);
@@ -548,6 +566,7 @@ void ApplyHooks()
 	U::Memory::WritePointer(&P::EntityInterface->pfnParmsChangeLevel, hkParmsChangeLevel);
 	U::Memory::WritePointer(&P::EntityInterface->pfnServerDeactivate, hkServerDeactivate);
 	U::Memory::WritePointer(&P::EntityInterface->pfnTouch, hkDispatchTouch);
+	U::Memory::WritePointer(&P::EntityInterface->pfnAddToFullPack, hkAddToFullPack);
 
 	U::Memory::Splice(P::ViewPunch, hkCBasePlayer_ViewPunch, &orgCBasePlayer_ViewPunch, false);
 	U::Memory::Splice(P::FireTargets, hkFireTargets, &orgFireTargets, false);

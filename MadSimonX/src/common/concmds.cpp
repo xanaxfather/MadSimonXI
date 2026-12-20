@@ -20,6 +20,7 @@
 
 #include "common/simon.h"
 #include "common/weapons.hpp"
+#include "npc/npc.hpp"
 
 #include "utils/catalog.hpp"
 #include "utils/gfx.hpp"
@@ -322,6 +323,7 @@ void InitConCmds()
 	Doors::Register();
 	Blood::Register();
 	Weapons::Register();
+	Npc::Register();
 	Inventory::Register();
 	EventLog::Register();
 	Chaos::Register();

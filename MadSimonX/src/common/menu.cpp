@@ -77,6 +77,16 @@ static Cheat cheats[] = {
 	{ "Entity names", "ent_info", "smn_bind_ent_info" },
 	{ "Inspector", "smn_inspect", "smn_bind_inspect" },
 	{ "Chaos mode", "smn_chaos", "smn_bind_chaos" },
+	{ "Freeze all enemies", "smn_npc_freeze", "smn_bind_npc_freeze" },
+	{ "Disable enemy spawning", "smn_npc_no_spawn", "smn_bind_npc_no_spawn" },
+	{ "Everyone's side", "smn_npc_sides", "smn_bind_npc_sides", 0, 3 },
+	{ "Enemy health", "smn_npc_health", "smn_bind_npc_health", 1, 10 },
+	{ "Enemy speed", "smn_npc_speed", "smn_bind_npc_speed", 1, 4 },
+	{ "Enemy damage", "smn_npc_damage", "smn_bind_npc_damage", 1, 10 },
+	{ "Enemy health bars", "smn_npc_health_bars", "smn_bind_npc_health_bars" },
+	{ "Keep corpses", "smn_npc_keep_corpses", "smn_bind_npc_keep_corpses" },
+	{ "Disable jumpscares", "smn_no_jumpscares", "smn_bind_no_jumpscares" },
+	{ "Possess enemy", "smn_npc possess", "smn_bind_npc_possess", 0, 0 },
 	{ "Fire rate", "smn_fire_rate", "smn_bind_fire_rate", 1, 10 },
 	{ "Faster melee", "smn_melee_speed", "smn_bind_melee_speed", 1, 5 },
 	{ "Melee reach", "smn_melee_reach", "smn_bind_melee_reach", 1, 10 },
@@ -116,6 +126,13 @@ void Menu::ResetCheats()
 	Ui::Run("ent_unfreeze_all");
 }
 
+static std::string Amount(float value)
+{
+	char text[16];
+	snprintf(text, sizeof(text), "%g", value);
+	return text;
+}
+
 std::vector<std::string> Menu::Active()
 {
 	std::vector<std::string> result;
@@ -123,7 +140,7 @@ std::vector<std::string> Menu::Active()
 	{
 		const float value = Value(cheat);
 		if (value != cheat.normal)
-			result.push_back(std::string(cheat.label) + (cheat.normal ? "  " + std::to_string(int(value)) + (cheat.normal == 100 ? "%" : "x") : ""));
+			result.push_back(std::string(cheat.label) + (cheat.normal ? "  " + Amount(value) + (cheat.normal == 100 ? "%" : "x") : ""));
 	}
 	return result;
 }

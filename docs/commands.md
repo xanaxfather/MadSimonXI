@@ -50,7 +50,27 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 
 ## Entities
 
-Use `smn_npc freeze`, `smn_npc resume`, `smn_npc heal`, `smn_npc weaken` or `smn_npc face` on a selected or targeted enemy. Append `all` for map-wide control excluding bosses and scripted actors.
+`smn_npc` controls the selected enemy, or the one you look at. Append `all` for the whole map, except for bosses and actors of scenes.
+
+| Command | What it does |
+|---|---|
+| `smn_npc freeze`, `resume` | Stops it, or lets it go on |
+| `smn_npc normal`, `passive`, `ally`, `team_a`, `team_b` | Its side |
+| `smn_npc face` | Turns it to you |
+| `smn_npc possess` | Control it, or return to Simon |
+| `smn_npc respawn [all]` | Brings back the last one you killed on this map, or all |
+| `smn_npc list` | All enemies with health, side and position |
+
+| Variable | Default | What it does |
+|---|---|---|
+| `smn_npc_freeze` | 0 | Freezes all enemies |
+| `smn_npc_no_spawn` | 0 | No new enemies |
+| `smn_npc_sides` | 0 | 1: passive, 2: allied, 3: two teams |
+| `smn_npc_health`, `smn_npc_damage` | 1 | Multipliers |
+| `smn_npc_speed` | 1 | Multiplier, 0.1 to 4 |
+| `smn_npc_health_bars` | 0 | Health bars over enemies |
+| `smn_npc_keep_corpses` | 0 | Bodies stay |
+| `smn_no_jumpscares` | 0 | Hides scripted scares |
 
 | Command | What it does |
 |---|---|

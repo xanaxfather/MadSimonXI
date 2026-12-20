@@ -311,6 +311,8 @@ namespace Chaos
 
 	extern bool IsMonster(const edict_t *ent);
 	extern bool IsBoss(const edict_t *ent);
+	extern bool IsMonsterName(const char *classname); // Not furniture or actors
+	extern bool IsBossName(const char *classname);
 	extern std::vector<edict_t *> Monsters(float range = 2500.0f); // The nearest goes first
 	extern void HurtMonster(edict_t *ent, float damage);
 

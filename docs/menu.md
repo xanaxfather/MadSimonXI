@@ -72,9 +72,29 @@ Options that change how the game itself plays are not in here, but in the game's
 
 ## NPC and enemy control
 
-Open **Entity → NPC and enemy control** in single player. Aim at an NPC or choose **Select NPC** to keep targeting it while looking elsewhere. Select it again to clear the selection.
+Open **Entity → NPC and enemy control**. It only works in single player. With everything off or at x1, the game is as it was.
 
-Freeze pauses movement and AI. Resume restores them. For damageable enemies, Heal restores max HP, Weaken leaves one HP and Turn faces the monster toward you. Group actions affect current combatants across the map and skip bosses and scripted actors. Resume enemies before saving.
+| For everybody | What it does |
+|---|---|
+| Freeze all enemies | Nobody moves or thinks. They can still be hurt, and scenes go on |
+| Disable enemy spawning | No new monsters. Some fights of the story wait for theirs: turn it off again if nothing happens |
+| Everyone's side | **Normal**, **Passive** (leave you alone), **Allied** (fight the others for you) or **Two teams** (fight each other) |
+| Enemy health, speed, damage | Multipliers. Your own damage is in **Weapons** |
+| Enemy health bars | Over everybody you can see. Green ones are passive or allied, blue ones are team B |
+| Keep corpses | Bodies stay instead of disappearing after 20 seconds |
+| Disable jumpscares | Hides the sudden figures of the maps and silences their screams. Doors and events still work. Scares made in another way, such as a monster that attacks or music, stay |
+
+The other rows are for one enemy: the one you selected with **Select enemy**, or else the one you look at.
+
+| For one | What it does |
+|---|---|
+| Possess enemy | You control it: walk, run, and **attack** with the fire key. The **use** key brings you back to Simon, who can not be hurt meanwhile. Not for bosses or those in a scene |
+| Freeze enemy | Stops only this one |
+| Side of enemy | Normal, Passive, Allied, Team A or Team B |
+| Turn enemy to you | Makes it look at you |
+| Respawn last killed, all killed | They come back where they were first, if nobody stands there. Only those killed since you entered the map, and no bosses |
+
+Sides are kept in your saved games. **Everybody back to normal** takes them back.
 
 ## Spawn menu
 

@@ -22,6 +22,9 @@
     <Filter Include="src\blood">
       <UniqueIdentifier>{07dbb0f3-f657-4328-83b0-e4d7174a37fd}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\npc">
+      <UniqueIdentifier>{8d2f4e16-90ab-4c53-8e7a-1f6b3d5c2a94}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\inventory">
       <UniqueIdentifier>{5b1c7a52-3c0e-4b1f-9d64-7e2f8a90c3d1}</UniqueIdentifier>
     </Filter>
@@ -56,6 +59,18 @@
     </ClCompile>
     <ClCompile Include="..\src\inventory\inventory.cpp">
       <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\npc.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\possess.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\scares.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\sides.cpp">
+      <Filter>src\npc</Filter>
     </ClCompile>
     <ClCompile Include="..\src\inventory\pages.cpp">
       <Filter>src\inventory</Filter>

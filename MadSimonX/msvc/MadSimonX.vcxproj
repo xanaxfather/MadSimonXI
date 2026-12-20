@@ -107,6 +107,10 @@
     <ClCompile Include="..\src\blood\clean_button.cpp" />
     <ClCompile Include="..\src\inventory\clear.cpp" />
     <ClCompile Include="..\src\inventory\game.cpp" />
+    <ClCompile Include="..\src\npc\npc.cpp" />
+    <ClCompile Include="..\src\npc\possess.cpp" />
+    <ClCompile Include="..\src\npc\scares.cpp" />
+    <ClCompile Include="..\src\npc\sides.cpp" />
     <ClCompile Include="..\src\inventory\inventory.cpp" />
     <ClCompile Include="..\src\inventory\pages.cpp" />
     <ClCompile Include="..\src\inventory\panel.cpp" />

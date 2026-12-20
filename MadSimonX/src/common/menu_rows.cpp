@@ -6,6 +6,7 @@
 #include "chaos/chaos.hpp"
 
 #include "common/entedit.hpp"
+#include "npc/npc.hpp"
 #include "common/positions.hpp"
 #include "common/ui.hpp"
 
@@ -410,6 +411,46 @@ std::string Menu::PageName()
 	return gPage == PAGE_TIMING ? "Timing and overlap" : gPage == PAGE_RULES ? "Rules and display" : Chaos::Categories()[gPage].name;
 }
 
+static void AddEnemies()
+{
+	const std::vector<Choice_t> c_amounts = { { 0.25f, "x0.25" }, { 0.5f, "x0.5" }, { 1.0f, "x1" }, { 1.5f, "x1.5" }, { 2.0f, "x2" }, { 3.0f, "x3" }, { 5.0f, "x5" }, { 10.0f, "x10" } };
+	auto damage = c_amounts;
+	damage.insert(damage.begin(), { 0.0f, "None" });
+
+	AddToggle("Freeze all enemies", "smn_npc_freeze", "Nobody moves or thinks. They can still be hurt, and scenes go on.");
+	AddToggle("Disable enemy spawning", "smn_npc_no_spawn", "No new monsters. Turn it off if a fight of the story does not begin.");
+	AddChoice("Everyone's side", "smn_npc_sides", { { 0, "Normal" }, { 1, "Passive" }, { 2, "Allied" }, { 3, "Two teams" } },
+		"Passive leaves you alone. Allied fights the others for you. Two teams fight each other.");
+	AddChoice("Enemy health", "smn_npc_health", c_amounts, "How much they can take.");
+	AddChoice("Enemy speed", "smn_npc_speed", { { 0.25f, "x0.25" }, { 0.5f, "x0.5" }, { 0.75f, "x0.75" }, { 1.0f, "x1" }, { 1.5f, "x1.5" }, { 2.0f, "x2" }, { 3.0f, "x3" }, { 4.0f, "x4" } },
+		"How fast they walk and attack.");
+	AddChoice("Enemy damage", "smn_npc_damage", damage, "How hard they hit. Your own damage is in Weapons.");
+	AddToggle("Enemy health bars", "smn_npc_health_bars", "Over everybody you can see. Green ones are on your side.");
+	AddToggle("Keep corpses", "smn_npc_keep_corpses", "Bodies stay where they fall instead of disappearing.");
+	AddToggle("Disable jumpscares", "smn_no_jumpscares", "Hides sudden faces and screams of the maps. Monsters still attack.");
+
+	auto target = EntEdit::GetTarget();
+	if (!Npc::IsAlive(target))
+		target = nullptr;
+
+	AddAction("Select enemy", "ent_select", target ? U::Ent::Str(target->v.classname) : "None", "The rows below are for this one, or else for what you look at.");
+	AddAction("Possess enemy", "smn_npc possess", "", "Walk and fight as this monster. The use key brings you back to Simon.");
+	AddSwitch("Freeze enemy", target && Npc::IsFrozen(target), [target] { Ui::Run(Npc::IsFrozen(target) ? "smn_npc resume" : "smn_npc freeze"); }, "Stops only this one.");
+
+	static const std::pair<const char *, const char *> c_sides[] = { { "Normal", "normal" }, { "Passive", "passive" }, { "Allied", "ally" }, { "Team A", "team_a" }, { "Team B", "team_b" } };
+	const std::string side = target ? Npc::SideName(target) : "Normal";
+	const int now = static_cast<int>(std::find_if(std::begin(c_sides), std::end(c_sides), [&](auto &&s) { return side == s.first; }) - std::begin(c_sides));
+	auto set = [now](int dir) { Ui::Run(std::string("smn_npc ") + c_sides[(now + dir + 5) % 5].second); };
+	gRows.push_back({ "Side of enemy", "<  " + side + "  >", "Give two of them different teams to see them fight.", [set] { set(1); }, set });
+
+	AddAction("Turn enemy to you", "smn_npc face", "", "Makes it look at you.");
+	AddAction("Everybody back to normal", "smn_npc normal all", "", "Takes back every chosen side on this map.");
+
+	const std::string fallen = std::to_string(Npc::FallenCount());
+	AddAction("Respawn last killed", "smn_npc respawn", fallen, "Comes back where it was first. Bosses do not.");
+	AddAction("Respawn all killed", "smn_npc respawn all", fallen, "All you have killed on this map since you entered it.");
+}
+
 void Menu::BuildRows()
 {
 	gRows.clear();
@@ -554,23 +595,10 @@ void Menu::BuildRows()
 	{
 		if (gPage == PAGE_NPC)
 		{
-			AddAction("Select NPC", "ent_select", ">", "Aim at an NPC to select it. Select it again to clear.");
-			for (bool all : { false, true })
-			{
-				auto npc = [all](const char *label, const char *action, const char *help) {
-					AddAction(std::string(label) + (all ? " all enemies" : " target"),
-						std::string("smn_npc ") + action + (all ? " all" : ""), ">",
-						(std::string(help) + (all ? " Skips bosses and cutscene actors." : " Uses selection or crosshair.")).c_str());
-				};
-				npc("Freeze", "freeze", "Pause movement and AI. Resume before saving.");
-				npc("Resume", "resume", "Restore movement and AI.");
-				npc("Heal", "heal", "Restore health to maximum.");
-				npc("Weaken", "weaken", "Leave one HP.");
-				npc("Turn", "face", "Face the player.");
-			}
+			AddEnemies();
 			break;
 		}
-		AddPage("NPC and enemy control", PAGE_NPC, ">", "Control one monster or the whole map in single player.");
+		AddPage("NPC and enemy control", PAGE_NPC, ">", "Freeze, change sides, possess, respawn and more. Single player only.");
 		auto selected = EntEdit::GetSelected();
 		auto target = EntEdit::GetTarget();
 

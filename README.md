@@ -34,6 +34,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **Weapons** | Control recoil, spread, reloads, full auto, fire rate, penetration, melee speed, reach, and damage, toggle one-hit kills, change the blood stage or jump straight to weapons and ammo in Spawn. |
 | **Weapon blood** | Blood builds up across seven stages on all melee weapons. [Compare the stages](docs/weapon-blood.md) or use **CLEAN** in the inventory. |
 | **Practice tools** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
+| **[Enemy control](docs/menu.md#npc-and-enemy-control)** | Play as a monster, let two teams fight, make enemies passive or allied, change their health, speed and damage, freeze or respawn them, and hide jumpscares. |
 | **Bug fixes** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
 | **Smooth frame rates** | No more limit of 100 frames per second, and vertical sync against tearing. |
 | **Max quality launcher** | Real antialiasing, 16x filtering and full-size textures. |

@@ -14,10 +14,8 @@ static bool StartsWith(const char *s, const char *prefix)
 	return !strncmp(s, prefix, strlen(prefix));
 }
 
-bool Chaos::IsBoss(const edict_t *ent)
+bool Chaos::IsBossName(const char *name)
 {
-	const char *name = U::Ent::Str(ent->v.classname);
-
 	for (auto s : { "monster_bosschainsaw", "monster_doctorboss", "monster_roofboss", "monster_sewerboss", "monster_booksimon", "monster_watro" })
 	{
 		if (StartsWith(name, s))
@@ -27,12 +25,19 @@ bool Chaos::IsBoss(const edict_t *ent)
 	return false;
 }
 
+bool Chaos::IsBoss(const edict_t *ent)
+{
+	return IsBossName(U::Ent::Str(ent->v.classname));
+}
+
 bool Chaos::IsMonster(const edict_t *ent)
 {
-	if (!ent || !(ent->v.flags & FL_MONSTER) || (ent->v.flags & (FL_CLIENT | FL_KILLME)) || ent->v.health <= 0.0f || ent->v.deadflag != DEAD_NO || ent->v.takedamage == 0.0f)
-		return false;
+	return ent && (ent->v.flags & FL_MONSTER) && !(ent->v.flags & (FL_CLIENT | FL_KILLME)) && ent->v.health > 0.0f && ent->v.deadflag == DEAD_NO
+		&& ent->v.takedamage != 0.0f && IsMonsterName(U::Ent::Str(ent->v.classname));
+}
 
-	const char *name = U::Ent::Str(ent->v.classname);
+bool Chaos::IsMonsterName(const char *name)
+{
 	if (!StartsWith(name, "monster_"))
 		return false;
 
