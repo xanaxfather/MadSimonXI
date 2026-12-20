@@ -13,6 +13,7 @@
 #include "common/eventlog.hpp"
 #include "common/menu.hpp"
 #include "common/positions.hpp"
+#include "common/presets.hpp"
 #include "common/settings.hpp"
 #include "common/viewer.hpp"
 
@@ -21,6 +22,7 @@
 #include "common/simon.h"
 #include "common/weapons.hpp"
 #include "npc/npc.hpp"
+#include "world/world.hpp"
 
 #include "utils/catalog.hpp"
 #include "utils/gfx.hpp"
@@ -327,5 +329,9 @@ void InitConCmds()
 	Inventory::Register();
 	EventLog::Register();
 	Chaos::Register();
+	World::Register();
+	Camera::Register();
+	Highlight::Register();
 	Menu::Register();
+	Presets::Register(); // Last, it looks at all of the others
 }

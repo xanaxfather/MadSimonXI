@@ -85,6 +85,8 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `ent_killed` | Kills the entity the player is currently looking at. |
 | `ent_setname` | Changes the entity's name. |
 | `ent_getname` | Retrieves the entity's name. |
+| `smn_spawn_count` | How many `ent_create` spawns at once, 1 to 20. |
+| `ent_again` | Spawns the last thing once more. |
 | `ent_undo [all]` | Removes the last thing created with `ent_create` or the Spawn tab, then the one before, or all of them. |
 | `ent_killall` | Kills all monsters near the player that can be hurt. |
 | `ent_dump` | Prints everything on the Spawn tab to the console: weapons, ammunition, monsters and entities, items, and miscellaneous things. |
@@ -92,6 +94,43 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `ent_info` | If set to `1`, displays information about all entities on screen. |
 | `ent_info_type` | Displays only entities of the specified type. |
 | `ent_info_filter` | Displays only entities with the specified name. |
+
+## World and camera
+
+The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
+
+| Command | What it does |
+|---|---|
+| `smn_map` | Starts a map as a new game |
+| `smn_open_door` | Opens the door you look at |
+| `smn_unlock_doors` | Unlocks every door of the map |
+| `smn_skip_scene` | Ends the cutscene that is running |
+| `smn_light_add`, `smn_light_change` | Places a light where you look, or gives the settings to the nearest one |
+| `smn_light_remove`, `smn_light_clear` | Removes the nearest light, or all of yours |
+
+| Variable | Default | What it does |
+|---|---|---|
+| `smn_timescale`, `smn_gravity` | 100 | Speed of the game and gravity, in percent |
+| `smn_freeze_time` | 0 | Everything stops except for you |
+| `smn_fullbright` | 0 | No shadows |
+| `smn_fog` | 0 | 0: of the map, 1: none, 2: your own |
+| `smn_fog_distance`, `_density`, `_red`, `_green`, `_blue` | | Your own fog |
+| `smn_weather` | 0 | 1: rain, 2: snow, 3: blood, 4: embers, 5: ash |
+| `smn_weather_strength` | 100 | In percent |
+| `smn_light_radius`, `_brightness`, `_flicker`, `_red`, `_green`, `_blue` | | The next light you place |
+| `smn_light_carry` | 0 | That light goes with you |
+| `smn_no_transitions`, `smn_skip_cutscenes`, `smn_no_invisible_walls` | 0 | Switch these off |
+| `smn_thirdperson` | 0 | Third person, with `_distance`, `_side` and `_height` |
+| `smn_freecam`, `smn_photo` | 0 | Free camera and photo mode |
+| `smn_freecam_speed` | 250 | How fast it flies |
+| `smn_fov`, `smn_weapon_fov` | 90 | Field of view of the game and of the weapon |
+| `smn_weapon_x`, `smn_weapon_y`, `smn_weapon_z` | 0 | Moves the weapon |
+| `smn_hide_weapon`, `smn_hide_hud` | 0 | Hides them |
+| `smn_no_film_grain`, `smn_no_distortion`, `smn_no_head_bob`, `smn_no_damage_overlay` | 0 | Removes these effects |
+| `smn_crosshair` | 0 | 1: dot, 2: cross, 3: both, 4: T, 5: circle. With `_size`, `_gap`, `_width`, `_opacity`, `_edge`, `_red`, `_green`, `_blue` |
+| `smn_outline_enemies`, `smn_outline_items`, `smn_outline_keys` | 0 | Highlights |
+| `smn_outline_xray`, `smn_outline_names` | 1, 0 | Through walls, and with names |
+| `smn_outline_width`, `smn_outline_range` | 2, 2000 | How thick, and how far away |
 
 ## Other
 

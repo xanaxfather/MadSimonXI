@@ -13,6 +13,7 @@
 #include "common/ui.hpp"
 
 #include "utils/gfx.hpp"
+#include "world/world.hpp"
 
 using namespace Menu;
 
@@ -26,6 +27,9 @@ int Menu::gTab;
 int Menu::gRow;
 int Menu::gScroll;
 static int gWheel;
+
+std::string *Menu::gTyping;
+std::function<void()> Menu::gTyped;
 
 std::string Menu::gSearch;
 int Menu::gPage = -1;
@@ -91,6 +95,31 @@ static Cheat cheats[] = {
 	{ "Faster melee", "smn_melee_speed", "smn_bind_melee_speed", 1, 5 },
 	{ "Melee reach", "smn_melee_reach", "smn_bind_melee_reach", 1, 10 },
 	{ "Damage multiplier", "smn_damage_multiplier", "smn_bind_damage_multiplier", 1, 100 },
+	{ "Game speed", "smn_timescale", "smn_bind_timescale", 100, 300 },
+	{ "Freeze time", "smn_freeze_time", "smn_bind_freeze_time" },
+	{ "Gravity", "smn_gravity", "smn_bind_gravity", 100, 300 },
+	{ "Fullbright", "smn_fullbright", "smn_bind_fullbright" },
+	{ "Place a light", "smn_light_add", "smn_bind_light_add", 0, 0 },
+	{ "Carry a light", "smn_light_carry", "smn_bind_light_carry" },
+	{ "Open door in sight", "smn_open_door", "smn_bind_open_door", 0, 0 },
+	{ "Unlock all doors", "smn_unlock_doors", "smn_bind_unlock_doors", 0, 0 },
+	{ "No invisible walls", "smn_no_invisible_walls", "smn_bind_no_invisible_walls" },
+	{ "No map transitions", "smn_no_transitions", "smn_bind_no_transitions" },
+	{ "Skip cutscenes", "smn_skip_cutscenes", "smn_bind_skip_cutscenes" },
+	{ "Skip this cutscene", "smn_skip_scene", "smn_bind_skip_scene", 0, 0 },
+	{ "Third person", "smn_thirdperson", "smn_bind_thirdperson" },
+	{ "Free camera", "smn_freecam", "smn_bind_freecam" },
+	{ "Photo mode", "smn_photo", "smn_bind_photo" },
+	{ "Hide weapon", "smn_hide_weapon", "smn_bind_hide_weapon" },
+	{ "Hide HUD", "smn_hide_hud", "smn_bind_hide_hud" },
+	{ "No film grain", "smn_no_film_grain", "smn_bind_no_film_grain" },
+	{ "No screen distortion", "smn_no_distortion", "smn_bind_no_distortion" },
+	{ "No head bobbing", "smn_no_head_bob", "smn_bind_no_head_bob" },
+	{ "No damage overlay", "smn_no_damage_overlay", "smn_bind_no_damage_overlay" },
+	{ "Enemy outlines", "smn_outline_enemies", "smn_bind_outline_enemies" },
+	{ "Item highlights", "smn_outline_items", "smn_bind_outline_items" },
+	{ "Key and objective highlights", "smn_outline_keys", "smn_bind_outline_keys" },
+	{ "Spawn the last one again", "ent_again", "smn_bind_again", 0, 0 },
 };
 
 static float Value(const Cheat &cheat)
@@ -120,6 +149,7 @@ void Menu::ResetCheats()
 	for (auto &cheat : cheats)
 		if (Value(cheat) != cheat.normal)
 			Change(cheat, cheat.normal);
+	World::ResetAll();
 	Chaos::StopAll();
 	if (EntEdit::IsGrabbing())
 		Ui::Run("ent_grab");
@@ -159,6 +189,7 @@ static std::map<int, std::string> gPageRows; // The rows that have opened the pa
 static void ShowPage(int page)
 {
 	gPage = page;
+	gTyping = nullptr;
 	gSearch.clear();
 	gRow = 0;
 	gScroll = 0;
@@ -177,6 +208,7 @@ void Menu::OpenPage(int page)
 void Menu::SetTab(int tab)
 {
 	gBinding = nullptr;
+	gTyping = nullptr;
 
 	tab = (tab + TAB_COUNT) % TAB_COUNT;
 	if (tab != gTab)
@@ -227,6 +259,7 @@ void Menu::Close()
 
 	gIsOpen = false;
 	gBinding = nullptr;
+	gTyping = nullptr;
 }
 
 bool Menu::IsOpen()
@@ -362,6 +395,22 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		return true;
 	}
 
+	if (gTyping && IsOpen() && (msg == WM_KEYDOWN || msg == WM_CHAR))
+	{
+		Invalidate();
+		if (msg == WM_CHAR && wParam >= ' ' && wParam < 127 && gTyping->size() < 24)
+			*gTyping += static_cast<char>(wParam);
+		else if (msg == WM_KEYDOWN && wParam == VK_BACK && !gTyping->empty())
+			gTyping->pop_back();
+		else if (msg == WM_KEYDOWN && (wParam == VK_RETURN || wParam == VK_ESCAPE))
+		{
+			gTyping = nullptr;
+			if (wParam == VK_RETURN)
+				gTyped();
+		}
+		return true;
+	}
+
 	// Not while something is typed into the chat or the console.
 	const bool is_our_key = msg == WM_KEYDOWN && !is_repeat && *P::key_dest != 1 && !P::gameui->IsGameUIActive();
 
@@ -419,7 +468,7 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		return true;
 
 	case WM_CHAR:
-		if ((gGlobal || HasPages()) && gPage < PAGE_TIMING && gSearch.size() < 24
+		if ((gGlobal || HasPages()) && gSearch.size() < 24
 			&& (isalnum(static_cast<int>(wParam & 0xFF)) || wParam == '_' || (wParam == ' ' && !gSearch.empty())))
 		{
 			gSearch += static_cast<char>(tolower(static_cast<int>(wParam)));
@@ -467,6 +516,7 @@ void Menu::Register()
 
 	gTheme = Settings::Register("smn_menu_theme", "0");
 	gOverlay = Settings::Register("smn_active_cheats", "0");
+	RegisterSections();
 	for (auto &cheat : cheats)
 		cheat.key = Settings::Register(cheat.keyName, "0");
 	G::Engine.pfnAddCommand("smn_reset_cheats", ResetCheats);

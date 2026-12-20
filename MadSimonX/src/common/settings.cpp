@@ -8,7 +8,7 @@
 struct Setting_t
 {
 	cvar_t *cvar;
-	float saved;
+	float saved, normal;
 };
 
 static std::vector<Setting_t> gSettings;
@@ -44,9 +44,17 @@ cvar_t *Settings::Register(const char *name, const char *value)
 		const_cast<char *>(it != Values().end() ? it->second.c_str() : value), 0);
 
 	if (cvar)
-		gSettings.push_back({ cvar, cvar->value });
+		gSettings.push_back({ cvar, cvar->value, static_cast<float>(atof(value)) });
 
 	return cvar;
+}
+
+float Settings::NormalOf(const cvar_t *cvar)
+{
+	for (auto &&setting : gSettings)
+		if (setting.cvar == cvar)
+			return setting.normal;
+	return cvar->value;
 }
 
 void Settings::Update()

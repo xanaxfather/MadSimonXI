@@ -63,6 +63,27 @@
     <ClCompile Include="..\src\npc\npc.cpp">
       <Filter>src\npc</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\common\presets.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\world.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\level.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\camera.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\highlight.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\maps.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\bosses.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\npc\possess.cpp">
       <Filter>src\npc</Filter>
     </ClCompile>
@@ -98,6 +119,9 @@
     </ClCompile>
     <ClCompile Include="..\src\common\game_options.cpp">
       <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\buttons.cpp">
+      <Filter>src\fixes</Filter>
     </ClCompile>
     <ClCompile Include="..\src\fixes\coop.cpp">
       <Filter>src\fixes</Filter>

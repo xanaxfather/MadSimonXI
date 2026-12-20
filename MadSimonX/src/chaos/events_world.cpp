@@ -104,7 +104,7 @@ void Chaos::DrawWeather()
 		if (!gFrame.thirdperson && dx * ahead.x + dy * ahead.y < -40.0f)
 			continue;
 
-		const float a = look.a * std::clamp(1.0f - dist / (Box * 0.5f), 0.0f, 1.0f) * std::clamp((dist - 12.0f) / 30.0f, 0.0f, 1.0f);
+		const float a = look.a * std::clamp(1.0f - dist / (Box * 0.5f), 0.0f, 1.0f) * std::clamp((dist - (look.size > 0.0f ? 30.0f : 12.0f)) / 30.0f, 0.0f, 1.0f);
 		if (a <= 0.02f)
 			continue;
 
@@ -121,12 +121,18 @@ void Chaos::DrawWeather()
 			continue;
 		}
 
-		// A diamond looks rounder than a square.
-		const float s = look.size * (0.6f + h4 * 0.9f);
-		gl.Vertex3f(x - right.x * s, y - right.y * s, z);
-		gl.Vertex3f(x, y, z - s);
-		gl.Vertex3f(x + right.x * s, y + right.y * s, z);
-		gl.Vertex3f(x, y, z + s);
+		// Round, and soft at the edge: eight points around the middle, as four quads
+		static const float c_round[8][2] = { { 1, 0 }, { 0.707f, 0.707f }, { 0, 1 }, { -0.707f, 0.707f }, { -1, 0 }, { -0.707f, -0.707f }, { 0, -1 }, { 0.707f, -0.707f } };
+		const float s = look.size * (0.6f + h4 * 0.9f) * 1.5f;
+		const GLubyte red = static_cast<GLubyte>(look.r * 255.0f), green = static_cast<GLubyte>(look.g * 255.0f), blue = static_cast<GLubyte>(look.b * 255.0f);
+		for (int j = 0; j < 8; j += 2)
+		{
+			gl.Color4ub(red, green, blue, static_cast<GLubyte>(a * blink * 255.0f));
+			gl.Vertex3f(x, y, z);
+			gl.Color4ub(red, green, blue, 0);
+			for (int k = j; k <= j + 2; k++)
+				gl.Vertex3f(x + right.x * s * c_round[k & 7][0], y + right.y * s * c_round[k & 7][0], z + s * c_round[k & 7][1]);
+		}
 	}
 
 	gl.End();

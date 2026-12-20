@@ -1,7 +1,9 @@
 #include "npc_internal.hpp"
 
 #include <algorithm>
+#include <cstring>
 
+#include "chaos/events.hpp"
 #include "utils/ent_utils.hpp"
 
 using namespace Npc;
@@ -197,6 +199,21 @@ static void *__fastcall hkHullAttack(void *self, int, float dist, int damage, in
 		const auto enemy = Member<edict_t *>(self, Enemy);
 		if (IsPossessed(EntOf(self)) || (enemy && !(enemy->v.flags & FL_CLIENT)))
 			players_only = 0;
+	}
+
+	// The scene in which the chainsaw boss kills Simon stops the game with an error
+	// if it was somebody else, or just a wall.
+	if (IsSinglePlayer() && !strcmp(U::Ent::Str(EntOf(self)->v.classname), "monster_bosschainsaw"))
+	{
+		auto hit = orgHullAttack(self, dist, 0, bits, players_only, offset);
+		auto ent = hit ? EntOf(hit) : nullptr;
+		const bool is_friend = IsPossessed(EntOf(self)) || SideOf(EntOf(self)) == SIDE_ALLY || SideOf(EntOf(self)) == SIDE_PASSIVE;
+		if (!ent || ((ent->v.flags & FL_CLIENT) && !is_friend))
+			return hit;
+
+		if (IsAlive(ent))
+			Chaos::HurtMonster(ent, 80.0f);
+		return nullptr;
 	}
 	return orgHullAttack(self, dist, damage, bits, players_only, offset);
 }

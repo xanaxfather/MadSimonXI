@@ -273,6 +273,7 @@ namespace Chaos
 
 	// Puts the old value back as soon as it is not asked for.
 	extern void HoldVar(const char *cvar, float value);
+	extern float OwnValue(const char *cvar);          // Without what is held
 	extern void HoldFloat(float *where, float value); // In the player's entity only
 	extern void HoldLight(const char *pattern);       // 'a' is dark, 'm' is normal, 'z' is bright
 

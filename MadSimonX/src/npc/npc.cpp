@@ -55,6 +55,7 @@ State_t &Npc::StateOf(const edict_t *ent)
 		state = {};
 		state.serial = ent->serialnumber;
 		state.is_enemy = Chaos::IsMonsterName(U::Ent::Str(ent->v.classname));
+		state.is_watro = !strcmp(U::Ent::Str(ent->v.classname), "monster_watro");
 		state.home = ent->v.origin;
 		state.home_angles = ent->v.angles;
 	}
@@ -63,7 +64,12 @@ State_t &Npc::StateOf(const edict_t *ent)
 
 bool Npc::IsEnemy(const edict_t *ent)
 {
-	return ent && !ent->free && ent->pvPrivateData && (ent->v.flags & FL_MONSTER) && !(ent->v.flags & (FL_CLIENT | FL_KILLME)) && StateOf(ent).is_enemy;
+	if (!ent || ent->free || !ent->pvPrivateData || (ent->v.flags & (FL_CLIENT | FL_KILLME)))
+		return false;
+
+	// The Watro only counts once it has come out of the water.
+	const auto &state = StateOf(ent);
+	return state.is_enemy && ((ent->v.flags & FL_MONSTER) || (state.is_watro && ent->v.iuser1));
 }
 
 bool Npc::IsAlive(const edict_t *ent)
@@ -329,6 +335,33 @@ static void List()
 	G::Engine.Con_Printf("Bodies: %d. Killed on this map: %d.\n", bodies, FallenCount());
 }
 
+// The enemy that is the nearest to the middle of the view
+static edict_t *Ahead()
+{
+	auto me = Player();
+	const Vector eyes = me->v.origin + me->v.view_ofs;
+	Vector forward;
+	G::Engine.pfnAngleVectors(me->v.v_angle, forward, nullptr, nullptr);
+
+	edict_t *best = nullptr;
+	float best_dot = 0.7f;
+	for (int i = 2; i < U::Ent::Count(); i++)
+	{
+		auto ent = U::Ent::Get(i);
+		if (!IsAlive(ent))
+			continue;
+
+		const Vector to = (ent->v.absmin + ent->v.absmax) * 0.5f - eyes;
+		const float dot = DotProduct(to.Normalize(), forward);
+		if (to.Length() < 2000.0f && dot > best_dot)
+		{
+			best = ent;
+			best_dot = dot;
+		}
+	}
+	return best;
+}
+
 static void Npc_f()
 {
 	if (*P::cstate != ca_active || !Player() || !IsSinglePlayer())
@@ -358,10 +391,13 @@ static void Npc_f()
 
 	if (action == "possess")
 	{
+		// Not all bosses are where they are drawn, so the one nearest to the middle will do.
 		if (IsPossessing())
 			StopPossessing();
-		else if (!IsAlive(target) || !Possess(target))
-			G::Engine.Con_Printf("Look at an enemy that can walk. Bosses and those in a scene can not be controlled.\n");
+		else if (!IsAlive(target) && !(target = Ahead()))
+			G::Engine.Con_Printf("Look at an enemy.\n");
+		else if (!Possess(target))
+			G::Engine.Con_Printf("This one is part of a scene right now and can not be controlled.\n");
 		return;
 	}
 

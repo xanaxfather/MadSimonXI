@@ -9,6 +9,7 @@
 
 #include "common/eventlog.hpp"
 
+#include "world/world.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
 
@@ -764,6 +765,10 @@ void Chaos::Update()
 		run->t += run->event->category == CAT_META || (run->event->flags & IS_SOLO) ? dt : dt / extend;
 		Blend(total, gFrame);
 	}
+
+	// What the player wants from the world and the camera
+	World::AddFrame();
+	Blend(total, gFrame);
 
 	gFrame = total;
 

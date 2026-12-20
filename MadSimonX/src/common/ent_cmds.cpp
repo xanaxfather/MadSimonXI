@@ -1,15 +1,24 @@
 #include "ent_cmds.hpp"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <string_view>
 #include <vector>
 
+#include "common/settings.hpp"
 #include "common/simon.h"
 
 #include "core/global.hpp"
 
 #include "utils/catalog.hpp"
 #include "utils/ent_utils.hpp"
+
+using EntCmds::Recent;
+
+constexpr size_t MostRecent = 8;
+
+static cvar_t *gCount;
 
 // A place on the floor where the player looks, not half inside of a wall.
 static Vector FindSpawnSpot()
@@ -89,6 +98,99 @@ static void Entity_KillAll_f()
 	}
 }
 
+// What was spawned lately, also the last time the game was played
+
+static std::filesystem::path RecentPath()
+{
+	return std::filesystem::path(G::Engine.pfnGetGameDirectory()) / "madsimon_recent.txt";
+}
+
+static std::vector<std::string> gRecent;
+
+const std::vector<std::string> &EntCmds::Recent()
+{
+	static bool s_is_read;
+	if (!s_is_read)
+	{
+		s_is_read = true;
+		std::ifstream file(RecentPath());
+		for (std::string id; gRecent.size() < MostRecent && file >> id;)
+			gRecent.push_back(id);
+	}
+	return gRecent;
+}
+
+static void Remember(const std::string &id)
+{
+	if (!Recent().empty() && gRecent.front() == id)
+		return;
+
+	std::erase(gRecent, id);
+	gRecent.insert(gRecent.begin(), id);
+	if (gRecent.size() > MostRecent)
+		gRecent.resize(MostRecent);
+
+	std::ofstream file(RecentPath());
+	for (auto &&recent : gRecent)
+		file << recent << "\n";
+}
+
+// Puts as many as the player wants around the place, where there is room.
+static void SpawnGroup(const U::Catalog::Entry_t &entry, float yaw)
+{
+	constexpr float Distance = 56.0f;
+	constexpr int SpareEntities = 100;
+
+	const Vector middle = FindSpawnSpot();
+	const int wanted = gCount ? std::clamp(static_cast<int>(gCount->value), 1, 20) : 1;
+	int made = 0;
+
+	// The place itself, then 8 around it, 16 around those and so on.
+	for (int ring = 0; ring < 12 && made < wanted; ring++)
+	{
+		const int places = ring ? ring * 8 : 1;
+		for (int i = 0; i < places && made < wanted; i++)
+		{
+			Vector spot = middle;
+			if (ring)
+			{
+				const float angle = (yaw + 360.0f * i / places) * 3.14159265f / 180.0f;
+				const Vector there = middle + Vector(cosf(angle), sinf(angle), 0.0f) * (Distance * ring);
+
+				// Not behind a wall and not over an abyss.
+				TraceResult tr;
+				const Vector up(0.0f, 0.0f, 36.0f);
+				G::Server.pfnTraceLine(middle + up, there + up, ignore_monsters, nullptr, &tr);
+				if (tr.flFraction < 1.0f || tr.fStartSolid)
+					continue;
+				G::Server.pfnTraceHull(there + up + Vector(0.0f, 0.0f, 4.0f), there - Vector(0.0f, 0.0f, 120.0f), dont_ignore_monsters, human_hull, nullptr, &tr);
+				if (tr.fStartSolid || tr.flFraction >= 1.0f)
+					continue;
+				spot = tr.vecEndPos - Vector(0.0f, 0.0f, 34.0f);
+			}
+
+			if (made && U::Ent::FreeSlots() < SpareEntities)
+			{
+				G::Engine.Con_Printf("The map can not hold more.\n");
+				return;
+			}
+
+			auto ent = U::Catalog::Spawn(entry, spot, yaw);
+			if (!ent)
+			{
+				if (!made)
+					G::Engine.Con_Printf("Could not create '%s'.\n", entry.id.c_str());
+				return;
+			}
+			gCreated.push_back({ U::Ent::IndexOf(ent), ent->serialnumber });
+			made++;
+		}
+	}
+
+	if (made < wanted)
+		G::Engine.Con_Printf("Only %d of %d fit here.\n", made, wanted);
+}
+
 static void Entity_Create_f()
 {
 	if (G::Engine.Cmd_Argc() < 2)
@@ -109,10 +211,18 @@ static void Entity_Create_f()
 		return;
 	}
 
-	if (auto ent = U::Catalog::Spawn(*entry, FindSpawnSpot(), me->v.v_angle.y + 180.0f))
-		gCreated.push_back({ U::Ent::IndexOf(ent), ent->serialnumber });
+	Remember(entry->id);
+	SpawnGroup(*entry, me->v.v_angle.y + 180.0f);
+}
+
+static void Entity_Again_f()
+{
+	auto me = U::Ent::Get(1);
+	const auto entry = Recent().empty() ? nullptr : U::Catalog::Find(Recent().front().c_str());
+	if (me && entry)
+		SpawnGroup(*entry, me->v.v_angle.y + 180.0f);
 	else
-		G::Engine.Con_Printf("Could not create '%s'.\n", name);
+		G::Engine.Con_Printf("Nothing has been spawned yet.\n");
 }
 
 // Creates an entity and tells what it turned out to be.
@@ -311,7 +421,10 @@ static void Entity_SpawnAll_f()
 
 void EntCmds::Register()
 {
+	gCount = Settings::Register("smn_spawn_count", "1");
+
 	G::Engine.pfnAddCommand("ent_create", Entity_Create_f);
+	G::Engine.pfnAddCommand("ent_again", Entity_Again_f);
 	G::Engine.pfnAddCommand("ent_probe", Entity_Probe_f);
 	G::Engine.pfnAddCommand("ent_undo", Entity_Undo_f);
 	G::Engine.pfnAddCommand("ent_remove", Entity_Remove_f);

@@ -13,6 +13,7 @@ namespace U::Ent
 		SLOT_PRECACHE = 12,
 		SLOT_TAKEDAMAGE = 25,
 		SLOT_KILLED = 27,
+		SLOT_SET_ACTIVITY = 108, // Monsters only
 		SLOT_PARTICLE_SEND = 70, // Only env_particle has it: tells the players about the effect
 	};
 

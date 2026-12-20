@@ -97,6 +97,15 @@ void Chaos::HoldVar(const char *name, float value)
 	gVars.push_back({ var, var->value, value, true });
 }
 
+float Chaos::OwnValue(const char *name)
+{
+	auto var = G::Engine.pfnGetCvarPointer(const_cast<char *>(name));
+	for (auto &&held : gVars)
+		if (held.where == var)
+			return held.before;
+	return var ? var->value : 0.0f;
+}
+
 void Chaos::HoldFloat(float *where, float value)
 {
 	for (auto &&held : gFloats)

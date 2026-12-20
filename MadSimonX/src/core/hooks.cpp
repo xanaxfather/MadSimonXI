@@ -17,11 +17,14 @@
 #include "items/custom_items.hpp"
 
 #include "utils/gfx.hpp"
+#include "world/world.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/app_utils.hpp"
 #include "utils/catalog.hpp"
 #include "utils/nprintf.hpp"
 #include "utils/mem_utils.hpp"
+#include "fixes/patch.hpp"
+
 #include "utils/file_utils.hpp"
 #include "utils/console_utils.hpp"
 
@@ -153,6 +156,8 @@ static void hkHUD_Frame(double time)
 
 		EntEdit::Update();
 		EventLog::Update();
+		Camera::Update();
+		World::Update();
 		Chaos::Update();
 		Inventory::UpdatePanel();
 		Npc::Update();
@@ -169,7 +174,10 @@ static int hkHUD_Redraw(float Time, int Intermission)
 
 	// The effects are for the world only, so they go before the HUD.
 	if (is_playing)
+	{
 		Chaos::DrawPost();
+		World::TakePicture();
+	}
 
 	int ret = !is_playing ? G::Client.pHudRedrawFunc(Time, Intermission) :
 		Chaos::HidesHud() ? 1 : Items::DrawHud(Time, Intermission);
@@ -190,6 +198,8 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		U::Gfx::Begin();
 
 		Viewer::DrawLabels();
+		Highlight::DrawLabels();
+		Camera::Draw();
 		Npc::Draw();
 		EventLog::Draw();
 		EntEdit::DrawInspector();
@@ -211,8 +221,33 @@ static void hkDrawTransparentTriangles()
 	if (*P::cstate == ca_active && !IsInMainMenu())
 	{
 		Viewer::DrawWorld();
+		Highlight::DrawWorld();
 		Chaos::DrawWorld();
 	}
+}
+
+static void MoveCamera(ref_params_t *params)
+{
+	if (*P::cstate == ca_active && !IsInMainMenu())
+	{
+		Npc::OnCalcRefdef(params);
+		Chaos::OnCalcRefdef(params);
+		Camera::OnCalcRefdef(params);
+	}
+}
+
+//
+// Right after this function the renderer decides which walls are in view. A
+// camera that is only moved later sees holes where they should be.
+//
+static void(__cdecl *orgCalcNormalRefdef)(ref_params_t *params);
+static bool gHasMovedCamera;
+
+static void __cdecl hkCalcNormalRefdef(ref_params_t *params)
+{
+	orgCalcNormalRefdef(params);
+	MoveCamera(params);
+	gHasMovedCamera = true;
 }
 
 static void hkCalcRefdef(ref_params_t *params)
@@ -223,29 +258,32 @@ static void hkCalcRefdef(ref_params_t *params)
 		const float halfHull = height < 20 ? 18.f : 36.f;
 		params->viewheight[2] += (height + halfHull) * (Movement::PlayerScale() - 1);
 	}
+	gHasMovedCamera = false;
 	G::Client.pCalcRefdef(params);
 	params->viewheight[2] = height;
 
-	if (*P::cstate == ca_active && !IsInMainMenu())
-	{
-		Npc::OnCalcRefdef(params);
-		Chaos::OnCalcRefdef(params);
-	}
+	if (!gHasMovedCamera)
+		MoveCamera(params);
 }
 
 static int hkUpdateClientData(client_data_t *data, float time)
 {
 	const int ret = G::Client.pHudUpdateClientDataFunc(data, time);
 
-	if (*P::cstate == ca_active && Chaos::OnUpdateClientData(data))
-		return 1;
+	if (*P::cstate == ca_active)
+	{
+		const bool is_changed = Chaos::OnUpdateClientData(data);
+		Camera::OnUpdateClientData(data);
+		if (is_changed || Camera::IsFree())
+			return 1;
+	}
 
 	return ret;
 }
 
 static int hkIsThirdPerson()
 {
-	return Chaos::IsThirdPerson() || Npc::IsPossessing() ? 1 : G::Client.pCL_IsThirdPerson();
+	return Chaos::IsThirdPerson() || Npc::IsPossessing() || Camera::IsFree() ? 1 : G::Client.pCL_IsThirdPerson();
 }
 
 static void hkCreateEntities()
@@ -327,6 +365,8 @@ static void hkServerDeactivate()
 	EventLog::Reset();
 	Chaos::Reset();
 	Npc::Reset();
+	Camera::Reset();
+	World::Reset();
 
 	G::EntityInterface.pfnServerDeactivate();
 }
@@ -403,6 +443,9 @@ static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 		return 0;
 
 	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Inventory::ProcessInput(msg, wParam))
+		return 0;
+
+	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Camera::ProcessInput(msg, wParam))
 		return 0;
 
 	if (msg == WM_KEYDOWN && *P::key_dest != 1 && Chaos::OnKeyDown(wParam))
@@ -485,6 +528,7 @@ static void hkCL_CreateMove(float frametime, usercmd_t *cmd, bool active)
 
 	ProcessBunnyHop(cmd);
 	Npc::AfterCreateMove(cmd);
+	Camera::AfterCreateMove(cmd);
 }
 
 void BackupOriginalCode()
@@ -550,6 +594,9 @@ void ApplyHooks()
 	Fixes::Check("inventory", Inventory::Install());
 	Fixes::Check("weapon controls", Weapons::Install());
 	Fixes::Check("enemy control", Npc::Install());
+	Fixes::Check("world", World::Install());
+	Fixes::Check("screen", Camera::Install());
+	Fixes::Check("camera", Fixes::Module(M::GetClient()).Hook(0xAF790, hkCalcNormalRefdef, &orgCalcNormalRefdef));
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);

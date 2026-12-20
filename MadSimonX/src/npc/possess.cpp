@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 
 #include "chaos/events.hpp"
 #include "common/ui.hpp"
@@ -33,8 +34,12 @@ struct Body_t
 	float last_think = 0.0f;
 	bool is_attacking = false;
 
-	Vector camera = Vector(0, 0, 0);
-	float camera_time = 0.0f;
+	float height = 60.0f;	// Of its model, some crawl
+	Vector look = Vector(0, 0, 0);		// Where the player looks, with the mouse
+	Vector camera = Vector(0, 0, 0);	// And from where
+	float camera_z = 0.0f, camera_time = 0.0f;
+	bool is_boss = false;	// One with its own way to move
+	float frags = 0.0f;
 };
 
 static Body_t gBody;
@@ -45,15 +50,22 @@ static edict_t *Body()
 	return ent && ent->serialnumber == gBody.serial ? ent : nullptr;
 }
 
-template <typename Result_t, typename... Args_t>
-static Result_t Call(uintptr_t at, void *self, Args_t... args)
-{
-	using Func_t = Result_t(__thiscall *)(void *, Args_t...);
-	return reinterpret_cast<Func_t>(reinterpret_cast<BYTE *>(M::GetModLib().Handle) + at)(self, args...);
-}
-
 static bool CanDo(void *monster, int action) { return Call<int>(0xE950, monster, action) >= 0; } // LookupActivity
-static void SetAction(void *monster, int action) { Call<void>(0xC1F50, monster, action); } // SetActivity
+// Some have their own version of it, with other animations.
+static void SetAction(void *monster, int action) { U::Ent::CallVirtual<void>(monster, U::Ent::SLOT_SET_ACTIVITY, action); }
+
+// How tall it looks. The box around it is as high as a man for most of them.
+static float HeightOf(edict_t *ent)
+{
+	const float scale = ent->v.scale > 0.0f ? ent->v.scale : 1.0f;
+	auto header = static_cast<studiohdr_t *>(G::Server.pfnGetModelPtr(ent));
+	if (!header || ent->v.sequence < 0 || ent->v.sequence >= header->numseq)
+		return std::clamp(ent->v.maxs.z, 24.0f, 120.0f);
+
+	auto sequence = reinterpret_cast<mstudioseqdesc_t *>(reinterpret_cast<BYTE *>(header) + header->seqindex) + ent->v.sequence;
+	const float top = sequence->bbmax[2] * scale;
+	return std::clamp(top > 10.0f ? min(top, max(ent->v.maxs.z, 24.0f) * 1.3f) : ent->v.maxs.z, 24.0f, 130.0f);
+}
 
 bool Npc::IsPossessing() { return gBody.index > 0; }
 bool Npc::IsPossessed(const edict_t *ent) { return ent && IsPossessing() && ent == Body(); }
@@ -63,8 +75,8 @@ bool Npc::Possess(edict_t *ent)
 {
 	auto me = Player();
 	auto monster = ent->pvPrivateData;
-	if (me->v.health <= 0.0f || Chaos::IsBoss(ent) || ent->v.movetype != MOVETYPE_STEP || Member<int>(monster, MonsterState) == StateScript
-		|| (!CanDo(monster, DO_WALK) && !CanDo(monster, DO_RUN)))
+	if (me->v.health <= 0.0f || (ent->v.movetype != MOVETYPE_STEP && ent->v.movetype != MOVETYPE_FLY) || Member<int>(monster, MonsterState) == StateScript
+		|| (ent->v.effects & EF_NODRAW))
 		return false;
 
 	gBody = {};
@@ -72,12 +84,14 @@ bool Npc::Possess(edict_t *ent)
 	gBody.serial = ent->serialnumber;
 	gBody.had_notarget = me->v.flags & FL_NOTARGET;
 	gBody.last_think = Now();
-	gBody.camera = ent->v.origin;
+	gBody.camera_z = ent->v.origin.z;
 
 	// The view starts where the monster looks.
 	G::Engine.GetViewAngles(gBody.simon_angles);
 	Vector angles(10.0f, ent->v.angles.y, 0.0f);
 	gBody.yaw = angles.y;
+	gBody.look = angles;
+	gBody.camera = ent->v.origin + Vector(0.0f, 0.0f, 60.0f);
 	G::Engine.SetViewAngles(angles);
 
 	// The others are against it now, and leave Simon alone.
@@ -92,8 +106,16 @@ bool Npc::Possess(edict_t *ent)
 
 	StateOf(ent).frozen = false;
 	me->v.flags |= FL_NOTARGET;
-	SetAction(monster, DO_IDLE);
-	ThinkAgain(monster, 0.03f);
+
+	// Book Simon has another set of animations while this is not zero.
+	if (Chaos::IsBoss(ent))
+		gBody.frags = std::exchange(ent->v.frags, 0.0f);
+
+	gBody.is_boss = StartBoss(ent);
+	if (!gBody.is_boss || HasBossAttack())
+		SetAction(monster, DO_IDLE);
+	gBody.height = HeightOf(ent);
+	ThinkAgain(monster, 0.02f);
 	G::Server.pfnSetView(me, ent);
 	return true;
 }
@@ -107,11 +129,17 @@ void Npc::StopPossessing()
 	auto body = gBody;
 	gBody = {};
 
+	const bool walks = !body.is_boss || HasBossAttack();
+	StopBoss(ent);
+
 	if (IsAlive(ent))
 	{
 		SetSide(ent, body.side);
 		ForgetEnemies(ent);
-		SetAction(ent->pvPrivateData, DO_IDLE);
+		if (walks)
+			SetAction(ent->pvPrivateData, DO_IDLE);
+		if (body.frags != 0.0f)
+			ent->v.frags = body.frags;
 	}
 
 	if (auto me = Player())
@@ -131,6 +159,12 @@ void Npc::UpdatePossessed()
 	auto ent = Body();
 	if (!IsAlive(ent) || Player()->v.health <= 0.0f || Member<int>(ent->pvPrivateData, MonsterState) == StateScript)
 		StopPossessing();
+	else
+	{
+		UpdateBoss();
+		if (ThinksAlone() && Now() > gBody.last_think)
+			ThinkPossessed(ent);
+	}
 }
 
 // The one in front of it
@@ -206,12 +240,19 @@ static void Walk(edict_t *ent, float yaw, float distance)
 	}
 }
 
+// Quick at first, and calm at the end, so that it does not swing around.
+static void TurnTo(edict_t *ent, float yaw, float passed)
+{
+	const float turn = remainderf(yaw - ent->v.angles.y, 360.0f), most = 420.0f * passed;
+	ent->v.angles.y = fmodf(ent->v.angles.y + std::clamp(turn * (1.0f - expf(-passed * 12.0f)), -most, most) + 360.0f, 360.0f);
+}
+
 void Npc::ThinkPossessed(edict_t *ent)
 {
 	auto monster = ent->pvPrivateData;
 	const float passed = std::clamp(Now() - gBody.last_think, 0.0f, 0.1f);
 	gBody.last_think = Now();
-	ThinkAgain(monster, 0.03f);
+	ThinkAgain(monster, 0.02f);
 
 	if (gBody.is_attacking && Member<int>(monster, SequenceFinished))
 		gBody.is_attacking = false;
@@ -219,8 +260,26 @@ void Npc::ThinkPossessed(edict_t *ent)
 	const int buttons = gBody.buttons | gBody.tapped;
 	gBody.tapped = 0;
 
-	if (!gBody.is_attacking && !((buttons & IN_ATTACK) && Attack(ent, { DO_MELEE1, DO_MELEE2, DO_RANGE1 }))
-		&& !((buttons & IN_ATTACK2) && Attack(ent, { DO_MELEE2, DO_RANGE1, DO_RANGE2, DO_MELEE1 })))
+	Orders_t orders;
+	orders.forward = gBody.forward;
+	orders.right = gBody.right;
+	orders.buttons = buttons;
+	orders.camera = gBody.camera;
+	orders.angles = gBody.look;
+	orders.passed = passed;
+
+	const bool flies = ent->v.movetype == MOVETYPE_FLY;
+	if (MoveBoss(ent, orders))
+	{
+		if (flies)
+			TurnTo(ent, gBody.yaw, passed);
+		if (!ThinksAlone())
+			Call<float>(0xEDA0, monster, 0.0f);
+		return;
+	}
+
+	if (!gBody.is_attacking && !HasBossAttack() && !((buttons & IN_ATTACK) && Attack(ent, { DO_MELEE1, DO_MELEE2, DO_RANGE1 }))
+		&& !((buttons & IN_ATTACK2) && Attack(ent, { DO_MELEE2, DO_RANGE1, DO_RANGE2, DO_MELEE1 })) || HasBossAttack())
 	{
 		int action = DO_IDLE;
 		if (gBody.forward != 0.0f || gBody.right != 0.0f)
@@ -228,6 +287,8 @@ void Npc::ThinkPossessed(edict_t *ent)
 			action = (buttons & (IN_RUN | IN_DUCK)) ? DO_WALK : DO_RUN;
 			if (!CanDo(monster, action))
 				action = action == DO_WALK ? DO_RUN : DO_WALK;
+			if (!CanDo(monster, action))
+				action = DO_IDLE; // It slides, better than not at all
 			ent->v.ideal_yaw = gBody.yaw - atan2f(gBody.right, gBody.forward) * 57.29578f;
 		}
 
@@ -237,11 +298,12 @@ void Npc::ThinkPossessed(edict_t *ent)
 
 	ent->v.framerate = std::clamp(gSpeed->value, 0.1f, 4.0f);
 
-	const float turn = remainderf(ent->v.ideal_yaw - ent->v.angles.y, 360.0f), most = 540.0f * passed;
-	ent->v.angles.y = fmodf(ent->v.angles.y + std::clamp(turn, -most, most) + 360.0f, 360.0f);
+	TurnTo(ent, ent->v.ideal_yaw, passed);
 
-	const int action = Member<int>(monster, MonsterActivity);
-	if (action == DO_WALK || action == DO_RUN)
+	const bool wants_to_move = gBody.forward != 0.0f || gBody.right != 0.0f;
+	if (flies)
+		FlyPossessed(ent, orders, 180.0f * ent->v.framerate);
+	else if (wants_to_move && !gBody.is_attacking)
 	{
 		const float speed = Member<float>(monster, GroundSpeed);
 		Walk(ent, ent->v.ideal_yaw, (speed > 1.0f ? speed : 60.0f) * ent->v.framerate * passed);
@@ -258,6 +320,7 @@ void Npc::AfterCreateMove(usercmd_t *cmd)
 		return;
 
 	gBody.yaw = cmd->viewangles[1];
+	gBody.look = Vector(cmd->viewangles[0], cmd->viewangles[1], 0.0f);
 	gBody.forward = fabsf(cmd->forwardmove) > 1.0f ? cmd->forwardmove : 0.0f;
 	gBody.right = fabsf(cmd->sidemove) > 1.0f ? cmd->sidemove : 0.0f;
 	gBody.buttons = cmd->buttons;
@@ -278,6 +341,23 @@ void Npc::AfterCreateMove(usercmd_t *cmd)
 		StopPossessing();
 }
 
+// Where the model is drawn. The game lets it run after the real place, and a
+// camera at the real one would make it jump on the screen.
+static Vector DrawnOrigin(const edict_t *ent)
+{
+	auto drawn = G::Engine.GetEntityByIndex(U::Ent::IndexOf(ent));
+	if (!drawn || (drawn->origin - ent->v.origin).Length() > 300.0f)
+		return ent->v.origin;
+
+	const float now = G::Engine.GetClientTime(), time = drawn->curstate.animtime, before = drawn->latched.prevanimtime;
+	if (drawn->curstate.movetype != MOVETYPE_STEP)
+		return drawn->origin;
+
+	const float part = now < time + 1.0f && time != before ? (now - time) / (time - before) : 0.0f;
+	const Vector step = drawn->origin - drawn->latched.prevorigin;
+	return step.Length() > 100.0f ? drawn->origin : drawn->origin + step * std::clamp(part - 1.0f, -1.0f, 1.0f);
+}
+
 void Npc::OnCalcRefdef(ref_params_t *params)
 {
 	auto ent = IsPossessing() ? Body() : nullptr;
@@ -288,22 +368,31 @@ void Npc::OnCalcRefdef(ref_params_t *params)
 	Vector forward, right, up;
 	G::Engine.pfnAngleVectors(angles, forward, right, up);
 
-	// It moves in small steps, the camera does not.
+	Vector at = DrawnOrigin(ent);
+	float height = gBody.height * 0.85f;
+	if (BossFocus(ent, at))
+		height = 10.0f;
+
+	// Only steps and stairs are smoothed.
 	const float passed = std::clamp(params->time - gBody.camera_time, 0.0f, 0.2f);
 	gBody.camera_time = params->time;
-	if ((ent->v.origin - gBody.camera).Length() > 200.0f)
-		gBody.camera = ent->v.origin;
-	gBody.camera = gBody.camera + (ent->v.origin - gBody.camera) * (1.0f - expf(-passed * 14.0f));
+	if (fabsf(at.z - gBody.camera_z) > 80.0f)
+		gBody.camera_z = at.z;
+	gBody.camera_z += (at.z - gBody.camera_z) * (1.0f - expf(-passed * 12.0f));
+	at.z = gBody.camera_z;
 
-	const Vector head = gBody.camera + Vector(0.0f, 0.0f, std::clamp(ent->v.maxs.z, 24.0f, 90.0f));
+	// Over the shoulder, further away from the big ones. The view goes over the
+	// head of a small one, not along the floor.
+	const float distance = std::clamp(gBody.height * 1.4f, 80.0f, 170.0f);
+	const Vector head = at + Vector(0.0f, 0.0f, max(height, 10.0f) + max(40.0f - gBody.height, 0.0f) * 0.5f);
 	TraceResult tr;
-	G::Server.pfnTraceLine(head, head - forward * 120.0f + right * 14.0f, ignore_monsters, ent, &tr);
+	G::Server.pfnTraceLine(head, head - forward * distance + right * (distance * 0.16f), ignore_monsters, ent, &tr);
 	const Vector hit = tr.vecEndPos;
-	const Vector at = hit + (head - hit).Normalize() * 5.0f;
+	gBody.camera = hit + (head - hit).Normalize() * 6.0f;
 
 	for (int i = 0; i < 3; i++)
 	{
-		params->vieworg[i] = at[i];
+		params->vieworg[i] = gBody.camera[i];
 		params->viewangles[i] = angles[i];
 		params->forward[i] = forward[i];
 		params->right[i] = right[i];
@@ -319,10 +408,10 @@ void Npc::DrawPossessed()
 
 	const auto entry = U::Catalog::Find(U::Ent::Str(ent->v.classname));
 	const std::string name = entry ? entry->name : "Enemy";
-	const std::string hint = std::to_string(static_cast<int>(ent->v.health)) + " health.  Fire attacks, Use returns to Simon.";
+	const std::string hint = std::to_string(static_cast<int>(ent->v.health)) + " health.  " + BossKeys() + " Use returns to Simon.";
 
 	const float w = max(U::Gfx::TextWidth(name.c_str(), 20), U::Gfx::TextWidth(hint.c_str(), 13)) + 40.0f;
-	const float x = (U::Gfx::Width() - w) / 2.0f, y = U::Gfx::Height - 92.0f;
+	const float x = (U::Gfx::Width() - w) / 2.0f, y = 22.0f;
 	U::Gfx::Panel(x, y, w, 62.0f);
 	U::Gfx::SmearText(x + 18.0f, y + 10.0f, name.c_str(), 20, U::Gfx::White);
 	U::Gfx::Text(x + 18.0f, y + 38.0f, hint.c_str(), 13, U::Gfx::Dim);

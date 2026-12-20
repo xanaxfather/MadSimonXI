@@ -43,6 +43,7 @@ namespace Npc
 	{
 		int serial = -1;
 		bool is_enemy = false;
+		bool is_watro = false; // The game does not mark it as a monster
 
 		bool frozen = false;	// Chosen by the player
 		bool held = false;		// It stands still right now
@@ -72,6 +73,14 @@ namespace Npc
 	extern bool IsEnemy(const edict_t *ent); // Dead or alive
 	extern void ThinkAgain(void *monster, float delay);
 
+	// A function of the game, by its place in hl.dll
+	template <typename Result_t, typename... Args_t>
+	Result_t Call(uintptr_t at, void *self, Args_t... args)
+	{
+		using Func_t = Result_t(__thiscall *)(void *, Args_t...);
+		return reinterpret_cast<Func_t>(reinterpret_cast<BYTE *>(M::GetModLib().Handle) + at)(self, args...);
+	}
+
 	// sides.cpp
 	extern bool InstallSides(const Fixes::Module &server);
 	extern Side_t SideOf(const edict_t *ent);
@@ -86,6 +95,25 @@ namespace Npc
 	extern void UpdatePossessed();
 	extern void DrawPossessed();
 	extern void ForgetPossessed();
+
+	// bosses.cpp: those that have their own way to move or to attack
+	struct Orders_t
+	{
+		float forward = 0.0f, right = 0.0f;
+		int buttons = 0;
+		Vector camera = Vector(0, 0, 0), angles = Vector(0, 0, 0);
+		float passed = 0.0f;
+	};
+
+	extern bool StartBoss(edict_t *ent);	// False if it is like all the others
+	extern void StopBoss(edict_t *ent);
+	extern void UpdateBoss();
+	extern bool ThinksAlone();
+	extern bool HasBossAttack();
+	extern bool BossFocus(edict_t *ent, Vector &at);
+	extern bool MoveBoss(edict_t *ent, const Orders_t &orders); // False if it still has to walk
+	extern void FlyPossessed(edict_t *ent, const Orders_t &orders, float speed);
+	extern const char *BossKeys();
 
 	// scares.cpp
 	extern bool InstallScares(const Fixes::Module &server);

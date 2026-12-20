@@ -96,6 +96,8 @@ static void DrawValue(const Row_t &row, float y, bool selected)
 		U::Gfx::Rect(Rail, y + 11, fill, 2, Accent(), 0.9f);
 		U::Gfx::Rect(Rail + fill - 2, y + 7, 4, 10, selected ? U::Gfx::White : Accent(), 1);
 	}
+	if (row.has_color)
+		U::Gfx::Rect(Rail - 24.0f, y + 6.0f, 11.0f, 11.0f, row.color, 1.0f);
 	if (row.is_toggle)
 	{
 		constexpr float Box = 13.0f;
@@ -125,7 +127,7 @@ static void Prepare()
 	static const std::pair<const char *, int> c_smears[] =
 	{
 		{ c_title, TitleSize },
-		{ c_tabNames[0], TabSize }, { c_tabNames[1], TabSize }, { c_tabNames[2], TabSize }, { c_tabNames[3], TabSize }, { c_tabNames[4], TabSize }, { c_tabNames[5], TabSize }, { c_tabNames[6], TabSize },
+		{ c_tabNames[0], TabSize }, { c_tabNames[1], TabSize }, { c_tabNames[2], TabSize }, { c_tabNames[3], TabSize }, { c_tabNames[4], TabSize }, { c_tabNames[5], TabSize }, { c_tabNames[6], TabSize }, { c_tabNames[7], TabSize },
 		{ "PLAYER", HeadingSize }, { "DESCRIPTION", LabelSize }, { "God mode", RowSize },
 	};
 	constexpr size_t Count = std::size(c_smears);
@@ -354,14 +356,26 @@ void Menu::Draw()
 				label_size--;
 		}
 
+		// A category stands out, and what belongs to it stands a bit further in.
+		const bool is_heading = row.section >= 0;
+		const float label_x = ListX + (is_heading ? 28.0f : row.is_inside ? 28.0f : 14.0f);
+		if (is_heading)
+		{
+			U::Gfx::Rect(ListX + 1.0f, y + 1.0f, ListWidth - 12.0f, RowHeight - 2.0f, Color(120, 112, 104), 0.16f);
+			const Color &c = i == gRow ? U::Gfx::White : Accent();
+			U::Gfx::Rect(ListX + 12.0f, y + 10.5f, 9.0f, 2.0f, c, 1.0f);
+			if (!row.is_open)
+				U::Gfx::Rect(ListX + 15.5f, y + 7.0f, 2.0f, 9.0f, c, 1.0f);
+		}
+
 		if (i == gRow)
 		{
 			U::Gfx::Fade(ListX + 1.0f, y, ListWidth - 2.0f, RowHeight, Accent(), 0.23f);
 			U::Gfx::Rect(ListX + 1.0f, y, 2.0f, RowHeight, Accent(), 1.0f);
-			U::Gfx::SmearText(ListX + 14.0f, y + 3.0f, row.label.c_str(), label_size, Accent());
+			U::Gfx::SmearText(label_x, y + 3.0f, row.label.c_str(), label_size, Accent());
 		}
 		else
-			U::Gfx::Text(ListX + 14.0f, y + 3.0f, row.label.c_str(), label_size, U::Gfx::Normal);
+			U::Gfx::Text(label_x, y + 3.0f, row.label.c_str(), label_size, is_heading ? U::Gfx::White : U::Gfx::Normal);
 
 		DrawValue(row, y, i == gRow);
 		if (row.entry && !row.entry->slot.empty())
@@ -409,6 +423,21 @@ void Menu::Draw()
 	}
 
 	Description(help, help_width);
+
+	// The picture of a map, beside the menu
+	if (count && !gRows[gRow].preview.empty())
+	{
+		constexpr float Height = 216.0f, Edge = 8.0f;
+		const float width = U::Gfx::PictureWidth(gRows[gRow].preview, Height);
+		if (width > 0.0f)
+		{
+			const float x = PanelX + PanelWidth + 14.0f;
+			U::Gfx::Panel(x, PanelY, width + Edge * 2.0f, Height + Edge * 2.0f + 22.0f);
+			U::Gfx::Picture(gRows[gRow].preview, x + Edge, PanelY + Edge, Height);
+			U::Gfx::Text(x + Edge + 2.0f, PanelY + Height + Edge + 7.0f, gRows[gRow].label.c_str(), ValueSize, U::Gfx::White);
+		}
+	}
+
 	Footer();
 
 	if (IsOpen())

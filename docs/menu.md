@@ -16,25 +16,25 @@ Press **Insert** to open or close it. The panels and sounds come from your own g
 | **Enter** | Use or open |
 | **Tab** | Next tab |
 | **Esc** | Back, or close |
-| Letters | Search, on the Spawn and Chaos tabs |
+| Letters | Search, on the Spawn and Chaos tabs and in the lists of maps |
 
 **Home** hides or shows the info text on the right of the screen, with the menu open or closed. The choice is kept.
 
 ## Finding and adjusting cheats
 
-<img src="images/weapon-sliders.png" alt="Weapons tab in Amber with fire rate set to 3 and F2 to bind a key" width="490">
+<img src="images/weapon-sliders.png" alt="Weapons tab in Amber with fire rate set to 3 and F2 to bind a key" width="480">
 
 Press **Ctrl+F** or **F3** in the menu and type a name. Search includes inventory controls, spawn entries and chaos events. **Esc** leaves search. On a slider, drag the bar to change the value immediately or use the arrow keys for single steps.
 
 When **F2 Bind key** appears above a description, press **F2** and then the key you want. **Delete** clears the binding and **Esc** cancels. With the menu closed, a bound key toggles the cheat or steps a multiplier up by one and wraps back to 1 at its limit. Choose unused keys to avoid replacing a game action.
 
-On the **Player** tab, **Active cheats overlay** shows enabled cheats during play. **Menu theme** changes the menu and overlay accents between Crimson, Amber, Frost and Jade. Bindings, overlay preference and theme persist between sessions.
+On the **Setup** tab, **Active cheats overlay** shows enabled cheats during play. **Menu theme** changes the menu and overlay accents between Crimson, Amber, Frost and Jade. Bindings, overlay preference and theme persist between sessions.
 
-**Reset all cheats** disables gameplay cheats, restores the four weapon multipliers to 1, stops chaos events and releases grabbed or frozen entities. It keeps your items, hotkeys, theme and overlay preference. It cannot undo earlier actions such as spawning or removing entities.
+**Reset all cheats** disables gameplay cheats and the options of the World and Camera tabs, restores the multipliers, stops chaos events and releases grabbed or frozen entities. It keeps your items, hotkeys, theme and overlay preference. It cannot undo earlier actions such as spawning or removing entities.
 
 ## Player controls
 
-![Player tab with live HP, movement and jump sliders](images/player-controls.png)
+![Player tab with its categories and the health editor](images/player-controls.png)
 
 In single player, drag **Health editor** or use the arrow keys for one HP at a time. This sets HP once. Use **Infinite health** to keep it from dropping.
 
@@ -51,22 +51,29 @@ Press **F2** on either movement action to bind a key. Use **Unstuck** to search 
 No Insert key, or only with Fn? Choose another one:
 
 1. Open the menu. If you cannot, type `smn_menu` into the console.
-2. Go to **Menu key** on the Player tab and press **Enter**.
+2. Go to **Menu key** on the Setup tab and press **Enter**.
 3. Press the key you want. **Esc** cancels.
 
-**Info text key** on the View tab works the same way. Letters, digits and the keys of the menu itself cannot be used. A key you choose no longer does anything else in the game, so leave out F5 and F9 if you use quick save.
+**Info text key** on the Setup tab works the same way. Letters, digits and the keys of the menu itself cannot be used. A key you choose no longer does anything else in the game, so leave out F5 and F9 if you use quick save.
 
 ## Tabs
 
 | Tab | Contents |
 |---|---|
-| **Player** | [Health, movement and teleportation](#player-controls), god mode, noclip, infinite stamina, bunny hop, the [inventory](inventory.md), the menu key |
-| **Weapons** | Infinite ammo, no recoil, no spread, no reload, full auto, fire rate, infinite penetration, melee speed and reach, no view shake, first draw, one-hit kills, damage multiplier, [blood stage](weapon-blood.md) and shortcuts to weapons and ammunition |
-| **View** | Triggers, hitboxes, the event log, the info text and vertical sync |
-| **Entity** | Select, inspect, carry, move, rotate, freeze and [control enemies](#npc-and-enemy-control) |
-| **Spawn** | Create things |
-| **Positions** | Save and load positions |
+| **Player** | The [inventory](inventory.md), [health and protection, movement, teleportation and saved positions](#player-controls), the size of Simon |
+| **Weapons** | Shortcuts to weapons and ammunition, infinite ammo, full auto, recoil and spread, damage, melee, [blood stage](weapon-blood.md), and how the weapon is held |
+| **Spawn** | [Create things](#spawn-menu), several at once, and repeat what you have created before |
+| **Entity** | [Control enemies](#npc-and-enemy-control), select, inspect, carry, freeze, move and turn |
+| **World** | [Chapters, maps, time, gravity, light, fog, weather and doors](world-camera.md#world) |
+| **Camera** | [Views, photo mode, crosshair, highlights](world-camera.md#camera), triggers and hitboxes |
 | **Chaos** | [Chaos mode](chaos-mode.md) |
+| **Setup** | [Presets](#presets), reset, theme and keys of the menu, info text, event log, mouse and vertical sync |
+
+Every tab is sorted into categories. The number at the right says how many options are inside. **Enter**, or **Left** and **Right**, closes and opens one, and the menu remembers it. The search looks into all of them.
+
+## Presets
+
+**Setup → Presets** has eight places for your cheats and options. Open one to **save** everything as it is now, **load** it, give it a **name** or **delete** it. Loading also switches off what was off when you saved it. Keys, the theme and the overlay are not a part of it. The files are in `cryoffear/madsimon_presets` and can be copied to another PC.
 
 Options that change how the game itself plays are not in here, but in the game's own menu under **Options → Gameplay**: [Half-Life movement, the bunny hop speed cap, door fades](movement.md) and [weapon blood](weapon-blood.md).
 
@@ -88,7 +95,7 @@ The other rows are for one enemy: the one you selected with **Select enemy**, or
 
 | For one | What it does |
 |---|---|
-| Possess enemy | You control it: walk, run, and **attack** with the fire key. The **use** key brings you back to Simon, who can not be hurt meanwhile. Not for bosses or those in a scene |
+| Possess enemy | You control it: walk, run, and **attack** with the fire key. The **use** key brings you back to Simon, who can not be hurt meanwhile. Bosses work as well: they walk or fly and use their own attacks. The help on the screen says how. Not for those in a scene |
 | Freeze enemy | Stops only this one |
 | Side of enemy | Normal, Passive, Allied, Team A or Team B |
 | Turn enemy to you | Makes it look at you |
@@ -110,6 +117,8 @@ Sides are kept in your saved games. **Everybody back to normal** takes them back
 The menu checks your installation, so counts can vary. Weapons, ammunition and items show a small picture in the list and a larger one beside the description. The pictures come from the inventory scripts or the actual pickup models, including the night vision mask.
 
 - **Enter** creates it where you are looking.
+- **Quantity** creates up to 20 at once. They stand around that place, as many as fit.
+- **Recently spawned** keeps the last eight things you have created, also for the next time you play. **Spawn the last one again** can have a key with **F2**.
 - **Right** or a click on the small picture puts a weapon or an item straight into your inventory.
 - **Weapons** includes the Pickaxe, Shovel, Browning HP and the AK-47 from Out of It. The Pickaxe, Shovel and Sledgehammer count as one weapon, and so do the AK-47 and the M16. Drop the one you have before you take another, or turn on [Unlimited inventory](inventory.md) to carry all of them.
 - **Items** includes the Old flashlight and the Doctor and Simon lanterns. Character variants change the first-person model and keep the base weapon's stats.
@@ -127,6 +136,7 @@ The roof boss is left out because it crashes every map except its own.
 | Command | What it does |
 |---|---|
 | `smn_reset_cheats` | Reset active gameplay cheats and multipliers. |
+| `smn_preset_save 1`, `smn_preset_load 1` | Saves or loads a preset, 1 to 8. |
 | `smn_active_cheats` | Set to 1 to show the overlay. |
 | `smn_menu_theme` | 0 Crimson, 1 Amber, 2 Frost, 3 Jade. |
 | `smn_menu` | Opens or closes the menu. |

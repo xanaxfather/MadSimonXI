@@ -1,11 +1,16 @@
 #include "menu_internal.hpp"
 
 #include <algorithm>
+#include <map>
 
 #include "blood/blood.hpp"
 #include "chaos/chaos.hpp"
 
+#include "common/ent_cmds.hpp"
 #include "common/entedit.hpp"
+#include "common/menu.hpp"
+#include "common/presets.hpp"
+#include "common/settings.hpp"
 #include "npc/npc.hpp"
 #include "common/positions.hpp"
 #include "common/ui.hpp"
@@ -15,12 +20,92 @@
 #include "utils/catalog.hpp"
 #include "utils/ent_utils.hpp"
 
+#include "world/world.hpp"
+
 using namespace Menu;
 
 std::vector<Row_t> Menu::gRows;
 
 static int gMoveStep = 8;
 static int gTurnStep = 15;
+
+//
+// Categories
+//
+// A heading, and the rows after it belong to it until the next one. Which of them
+// are open is kept in one setting for each tab.
+//
+
+constexpr int SectionSets = TAB_COUNT + 1; // The chapters have their own
+
+static cvar_t *gSections[SectionSets];
+static int gSectionCount;
+static bool gIsCollecting; // For the search, which looks into all of them
+
+void Menu::RegisterSections()
+{
+	// Only the first one is open, so every tab fits on one page.
+	static const char *const c_names[SectionSets] = { "smn_menu_open_player", "smn_menu_open_weapons", "smn_menu_open_spawn", "smn_menu_open_entity",
+		"smn_menu_open_world", "smn_menu_open_camera", "smn_menu_open_chaos", "smn_menu_open_setup", "smn_menu_open_chapters" };
+	for (int i = 0; i < SectionSets; i++)
+		gSections[i] = Settings::Register(c_names[i], i == TAB_CHAOS ? "3" : "1");
+}
+
+static void AddSection(const char *name, const char *help)
+{
+	const int bit = 1 << gSectionCount++;
+	cvar_t *cvar = gSections[gPage == PAGE_CHAPTERS ? TAB_COUNT : gTab];
+	const int open = static_cast<int>(cvar->value);
+
+	Row_t row{ name, "", help };
+	row.section = bit;
+	row.is_open = open & bit;
+
+	auto set = [=](bool wanted)
+	{
+		if (wanted == static_cast<bool>(open & bit))
+			return;
+
+		G::Engine.Cvar_SetValue(const_cast<char *>(cvar->name), static_cast<float>(open ^ bit));
+
+		// What has just been opened should be in view.
+		if (wanted && gRow < static_cast<int>(gRows.size()) && gRow - gScroll + gRows[gRow].inside >= VisibleRows)
+			gScroll = gRow;
+	};
+	row.activate = [=] { set(!(open & bit)); };
+	row.adjust = [=](int dir) { set(dir > 0); };
+	gRows.push_back(std::move(row));
+}
+
+static void FoldSections()
+{
+	const bool is_flat = gIsCollecting || !gSearch.empty();
+
+	std::vector<Row_t> rows;
+	int heading = -1;
+	for (auto &&row : gRows)
+	{
+		if (row.section >= 0)
+		{
+			if (is_flat)
+				continue;
+			heading = static_cast<int>(rows.size());
+			rows.push_back(std::move(row));
+			continue;
+		}
+
+		if (heading >= 0)
+		{
+			rows[heading].inside++;
+			rows[heading].value = std::to_string(rows[heading].inside);
+			if (!rows[heading].is_open)
+				continue;
+			row.is_inside = true;
+		}
+		rows.push_back(std::move(row));
+	}
+	gRows = std::move(rows);
+}
 
 static void AddAction(const std::string &label, const std::string &command, const std::string &value, const char *help)
 {
@@ -103,6 +188,24 @@ static void AddNumber(const char *label, const char *cvar, float step, float low
 	row.step = step;
 }
 
+// Three sliders for one color
+static void AddColor(const std::string &name, const std::string &cvar, const char *help)
+{
+	// The slider keeps the pointer.
+	static std::map<std::string, std::string> s_names;
+	auto keep = [](const std::string &text) { return s_names.try_emplace(text, text).first->second.c_str(); };
+
+	const char *const red = keep(cvar + "_red"), *const green = keep(cvar + "_green"), *const blue = keep(cvar + "_blue");
+	auto part = [](const char *name) { return static_cast<BYTE>(std::clamp(G::Engine.pfnGetCvarFloat(const_cast<char *>(name)), 0.0f, 255.0f)); };
+	const Color color(part(red), part(green), part(blue));
+
+	AddNumber((name + ", red").c_str(), red, 5, 0, 255, help);
+	gRows.back().has_color = true;
+	gRows.back().color = color;
+	AddNumber((name + ", green").c_str(), green, 5, 0, 255, help);
+	AddNumber((name + ", blue").c_str(), blue, 5, 0, 255, help);
+}
+
 // Picks one of the steps used by the buttons below it.
 static void AddStep(const char *label, int &step, std::vector<int> choices, const char *help)
 {
@@ -168,22 +271,25 @@ static void AddChoice(const char *label, const char *cvar, std::vector<Choice_t>
 
 // Spawn
 
+static void AddEntry(const U::Catalog::Entry_t &entry)
+{
+	const std::string create = "ent_create " + entry.id, give = "give " + (entry.custom ? entry.id : entry.classname);
+	const bool can_have = entry.kind == U::Catalog::KIND_WEAPON || entry.kind == U::Catalog::KIND_AMMO || entry.kind == U::Catalog::KIND_ITEM || entry.kind == U::Catalog::KIND_QUEST;
+
+	Row_t row{ entry.name, entry.flags & U::Catalog::IS_UNUSED ? "Unused" : "", entry.help, [=] { Ui::Run(create); } };
+	row.entry = &entry;
+	if (can_have)
+		row.adjust = [=](int dir) { Ui::Run(dir > 0 ? give : create); };
+	gRows.push_back(std::move(row));
+}
+
 static void AddSpawnable(int kind)
 {
 	for (auto &&entry : U::Catalog::All())
 	{
-		if ((kind >= 0 && entry.kind != kind) || !(IsFound(entry.name) || IsFound(entry.id)
+		if ((kind < 0 || entry.kind == kind) && (IsFound(entry.name) || IsFound(entry.id)
 			|| (entry.id == "weapon_nightstick" && IsFound("baton"))))
-			continue;
-
-		const std::string create = "ent_create " + entry.id, give = "give " + (entry.custom ? entry.id : entry.classname);
-		const bool can_have = entry.kind == U::Catalog::KIND_WEAPON || entry.kind == U::Catalog::KIND_AMMO || entry.kind == U::Catalog::KIND_ITEM || entry.kind == U::Catalog::KIND_QUEST;
-
-		Row_t row{ entry.name, entry.flags & U::Catalog::IS_UNUSED ? "Unused" : "", entry.help, [=] { Ui::Run(create); } };
-		row.entry = &entry;
-		if (can_have)
-			row.adjust = [=](int dir) { Ui::Run(dir > 0 ? give : create); };
-		gRows.push_back(std::move(row));
+			AddEntry(entry);
 	}
 }
 
@@ -191,12 +297,24 @@ static void AddSpawnKinds()
 {
 	auto &&all = U::Catalog::All();
 
+	AddNumber("Quantity", "smn_spawn_count", 1, 1, 20, "How many are spawned at once. They stand around the place you look at.");
+
+	AddSection("Categories", "Everything that can be spawned, sorted.");
 	for (int i = 0; i < U::Catalog::KIND_COUNT; i++)
 	{
 		const auto count = std::count_if(all.begin(), all.end(), [=](auto &&e) { return e.kind == i; });
 		AddPage(U::Catalog::Kind(i).name, i, std::to_string(count) + "  >", U::Catalog::Kind(i).help);
 	}
 
+	AddSection("Recently spawned", "What you have spawned before, the last one first.");
+	AddAction("Spawn the last one again", "ent_again", "", "The same thing once more, as many as the quantity says.");
+	for (auto &&id : EntCmds::Recent())
+	{
+		if (auto entry = U::Catalog::Find(id.c_str()))
+			AddEntry(*entry);
+	}
+
+	AddSection("Clean up", "Takes things and monsters away again.");
 	AddAction("Undo", "ent_undo", "", "Removes the last thing you have created, and then the one before.");
 	AddAction("Undo all", "ent_undo all", "", "Removes everything you have created on this map.");
 	AddAction("Remove what you look at", "ent_remove", "", "Takes a thing or a monster away again.");
@@ -305,6 +423,7 @@ static void AddChaosSettings()
 {
 	auto act = [](const char *label, void (*action)(), const char *help) { gRows.push_back({ label, "", help, action }); };
 
+	AddSection("Mode", "Random events, how often and by which rules.");
 	AddToggle("Chaos mode", "smn_chaos", "Random things happen until you turn it off.");
 	AddSpeed();
 	act("Random event now", Chaos::FireRandom, "Does not wait for the timer. Works with chaos mode off, too.");
@@ -314,6 +433,7 @@ static void AddChaosSettings()
 
 	// What may happen
 
+	AddSection("Events", "Choose what may happen. Enter opens a kind of events.");
 	auto &&entries = Chaos::Entries();
 	auto &&categories = Chaos::Categories();
 
@@ -390,11 +510,11 @@ static void AddClear(const Clear_t &clear)
 
 int Menu::ParentOf(int page)
 {
-	return page >= PAGE_CLEAR ? PAGE_INVENTORY : -1;
+	return page >= PAGE_PRESET ? PAGE_PRESETS : page >= PAGE_CLEAR && page < PAGE_CHAPTERS ? PAGE_INVENTORY : -1;
 }
 
 // Enter on these rows opens a page, left and right do something else.
-bool Menu::HasPages() { return gTab == TAB_SPAWN || gTab == TAB_CHAOS; }
+bool Menu::HasPages() { return ((gTab == TAB_SPAWN || gTab == TAB_CHAOS) && gPage < PAGE_TIMING) || gPage == PAGE_CHAPTERS || gPage == PAGE_MAPS; }
 
 std::string Menu::PageName()
 {
@@ -406,6 +526,10 @@ std::string Menu::PageName()
 		return U::Catalog::Kind(gPage).name;
 	if (gTab == TAB_ENTITY)
 		return "NPC and enemy control";
+	if (gTab == TAB_WORLD)
+		return gPage == PAGE_CHAPTERS ? "Chapters" : "Map browser";
+	if (gTab == TAB_SETUP)
+		return gPage == PAGE_PRESETS ? "Presets" : "Preset " + std::to_string(gPage - PAGE_PRESET + 1);
 	if (gTab == TAB_PLAYER)
 		return gPage == PAGE_INVENTORY ? "Inventory" : c_clears[gPage - PAGE_CLEAR].label;
 	return gPage == PAGE_TIMING ? "Timing and overlap" : gPage == PAGE_RULES ? "Rules and display" : Chaos::Categories()[gPage].name;
@@ -451,177 +575,331 @@ static void AddEnemies()
 	AddAction("Respawn all killed", "smn_npc respawn all", fallen, "All you have killed on this map since you entered it.");
 }
 
-void Menu::BuildRows()
+// Pages of the world and the presets
+
+static void AddMap(const std::string &label, const std::string &value, const std::string &map, const std::string &help, const std::string &picture)
 {
-	gRows.clear();
-	if (gGlobal)
+	gRows.push_back({ label, value, help, [map] { Close(); Ui::Run("smn_map " + map); } });
+	gRows.back().preview = picture;
+}
+
+static void AddChapters()
+{
+	const char *campaign = "";
+	for (auto &&chapter : World::Chapters())
 	{
-		const auto query = gSearch;
-		const int tab = gTab, page = gPage;
-		gGlobal = false;
-		std::vector<Row_t> matches;
-		auto collect = [&](int source, int sub, bool filter = false)
+		const std::string title = std::string(chapter.campaign) + " " + chapter.name;
+		if (!IsFound(title) && !IsFound(chapter.map))
+			continue;
+
+		if (strcmp(campaign, chapter.campaign))
 		{
-			gTab = source;
-			gPage = sub;
-			gSearch = filter ? query : "";
-			BuildRows();
-			gSearch = query;
-			for (auto &row : gRows)
-			{
-				if (!filter && !query.empty() && !IsFound(row.label))
-					continue;
-				row.tab = source;
-				row.page = sub;
-				row.help = std::string(c_tabNames[source]) + "  /  " + row.help;
-				matches.push_back(std::move(row));
-			}
-		};
-		for (int i = 0; i < TAB_COUNT; ++i)
-			collect(i, -1);
-		collect(TAB_PLAYER, PAGE_INVENTORY);
-		collect(TAB_ENTITY, PAGE_NPC);
-		collect(TAB_CHAOS, PAGE_TIMING);
-		collect(TAB_CHAOS, PAGE_RULES);
-		if (!query.empty())
-		{
-			collect(TAB_SPAWN, -1, true);
-			collect(TAB_CHAOS, -1, true);
+			campaign = chapter.campaign;
+			AddSection(campaign, "The chapters of this campaign.");
 		}
-		gTab = tab;
-		gPage = page;
-		gSearch = query;
-		gGlobal = true;
-		gRows = std::move(matches);
-		return;
+		AddMap(chapter.name, chapter.map, chapter.map, "Starts here as a new game. Simon has nothing with him, save first.", World::PictureOf(chapter.map));
 	}
+}
 
+static void AddMaps()
+{
+	for (auto &&map : World::Maps())
+	{
+		if (IsFound(map.name) || IsFound(map.title))
+			AddMap(map.name, map.title, map.name, "Starts this map as a new game. Type to search. Maps without a picture get one when you play them.", map.picture);
+	}
+}
+
+static void AddPresets()
+{
+	for (int i = 0; i < Presets::Count; i++)
+	{
+		const auto &preset = Presets::Get(i);
+		AddPage(preset.name.c_str(), PAGE_PRESET + i, preset.is_used ? std::to_string(preset.changes) + " changed  >" : "Empty  >",
+			preset.is_used ? "Load it, save over it, give it a name or delete it." : "Nothing has been saved here yet.");
+	}
+}
+
+static void AddPreset(int i)
+{
+	const auto &preset = Presets::Get(i);
+
+	static std::string s_name;
+	const bool is_typing = gTyping == &s_name;
+
+	if (preset.is_used)
+		gRows.push_back({ "Load", "", "Everything in the menu becomes as it was saved here.", [=] { Presets::Load(i); } });
+	gRows.push_back({ preset.is_used ? "Save over it" : "Save", "", "Keeps every cheat and option as it is now. Keys and the look of the menu are not a part of it.", [=] { Presets::Save(i); } });
+	gRows.push_back({ "Name", is_typing ? s_name + "_" : preset.name, is_typing ? "Type a name. Enter keeps it, Esc does not." : "Enter lets you type another name.", [=]
+		{
+			s_name.clear();
+			gTyping = &s_name;
+			gTyped = [=] { Presets::Rename(i, s_name); };
+		} });
+	if (preset.is_used)
+		gRows.push_back({ "Delete", "", "Empties this preset. What is switched on now stays on.", [=] { Presets::Delete(i); LeavePage(); } });
+}
+
+static void AddHealth(const edict_t *me)
+{
+	const int hp = me ? int(me->v.health) : 0;
+	auto set = [hp](int dir) { Ui::Run("smn_health " + std::to_string(std::clamp(hp + dir, 1, 100))); };
+	gRows.push_back({ "Health editor", std::to_string(hp), "Set current HP from 1 to 100. Use arrows for exact values.", [=] { set(1); }, set });
+	auto &health = gRows.back();
+	health.slider = "smn_health";
+	health.low = health.step = 1;
+	health.high = 100;
+}
+
+static void AddPositions()
+{
+	for (int i = 1; i <= Positions::MaxSlots; i++)
+	{
+		const std::string slot = std::to_string(i);
+		const std::string save = "smn_savepos " + slot, load = "smn_loadpos " + slot;
+
+		if (Positions::IsUsed(i))
+		{
+			gRows.push_back({ "Position " + slot, "Save  <   >  Load", "Left saves over it, right takes you back to it.",
+				[=] { Ui::Run(load); }, [=](int dir) { Ui::Run(dir > 0 ? load : save); } });
+		}
+		else
+			AddAction("Position " + slot, save, "Empty", "Saves where you are standing.");
+	}
+}
+
+static void AddPlayer()
+{
 	auto me = U::Ent::Get(1);
+	const int flags = me ? me->v.flags : 0;
 
+	AddPage("Inventory", PAGE_INVENTORY, ">", "More pages, larger stacks, and taking items away.");
+
+	AddSection("Health and protection", "What can hurt you, and what you have left.");
+	AddSwitch("God mode", flags & FL_GODMODE, [] { Ui::Run("god"); }, "Nothing can hurt you.");
+	AddSwitch("No target", flags & FL_NOTARGET, [] { Ui::Run("notarget"); }, "Monsters do not notice you.");
+	AddToggle("Infinite health", "smn_infinite_health", "Your health never goes down.");
+	AddHealth(me);
+	AddToggle("Infinite stamina", "smn_infinite_stamina", "Run and dodge without getting tired.");
+	AddToggle("No fall damage", "smn_no_fall_damage", "Prevent landing damage without turning on god mode.");
+
+	AddSection("Movement", "How fast, how high, and through walls.");
+	AddSwitch("Noclip", me && me->v.movetype == MOVETYPE_NOCLIP, [] { Ui::Run("noclip"); }, "Fly through walls.");
+	AddNumber("Movement speed", "smn_move_speed", 5, 25, 300, "Walking speed in percent. 100 is normal.", true);
+	AddNumber("Sprint speed", "smn_sprint_speed", 5, 25, 300, "Running speed in percent. Half-Life movement disables sprinting.", true);
+	AddNumber("Jump height", "smn_jump_height", 5, 25, 400, "Jump height in percent. 100 keeps the map setting.", true);
+	AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping.");
+	AddToggle("No slowdown", "smn_no_slowdown", "Keep your usual walking speed while injured.");
+
+	AddSection("Teleport", "Gets you somewhere else on this map.");
+	AddAction("Teleport to crosshair", "smn_teleport", ">", "Move beside the surface in your sights. You can fall from walls.");
+	AddAction("Unstuck", "smn_unstuck", ">", "Move to the closest clear patch of ground nearby.");
+	AddPositions();
+
+	AddSection("Simon", "His size, his light and his breath.");
+	AddNumber("Player scale", "smn_player_scale", 5, 50, 200, "Model size and eye height in percent. Collision size stays the same.", true);
+	AddToggle("Infinite flashlight", "smn_infinite_flashlight", "Keep the handheld flashlight charged.");
+	AddToggle("No breathing", "smn_no_breathing", "Mute your heavy breathing and exhaustion sounds.");
+}
+
+static void AddWeapons()
+{
+	gRows.push_back({ "Give weapon", ">", "Browse weapons in Spawn.", [] { SetTab(TAB_SPAWN); OpenPage(U::Catalog::KIND_WEAPON); } });
+	gRows.push_back({ "Give ammunition", ">", "Browse ammunition in Spawn.", [] { SetTab(TAB_SPAWN); OpenPage(U::Catalog::KIND_AMMO); } });
+
+	AddSection("Ammunition and firing", "How long and how fast a gun fires.");
+	AddToggle("Infinite ammo", "smn_infinite_ammo", "Weapons never run dry.");
+	AddToggle("No reload", "smn_no_reload", "Keeps rounds in the current magazine. Load an empty gun once first.");
+	AddToggle("Full auto", "smn_full_auto", "Hold fire to repeat shots. Dual wield supports both attack buttons.");
+	AddNumber("Fire rate", "smn_fire_rate", 1, 1, 10, "Shortens the delay between shots. 1 is normal speed.");
+
+	AddSection("Aim and recoil", "Where the shots go.");
+	AddToggle("No recoil", "smn_no_recoil", "Stops gunfire from kicking your aim off target.");
+	AddToggle("No spread", "smn_no_spread", "Shots follow your aim, including shotgun pellets.");
+	AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
+
+	AddSection("Damage", "What a hit does.");
+	AddToggle("One-hit kills", "smn_one_hit_kills", "Overrides the multiplier on direct hits against monsters in single player.");
+	AddNumber("Damage multiplier", "smn_damage_multiplier", 1, 0, 100, "Direct hits against monsters in single player. 1 is normal damage.");
+	AddToggle("Infinite penetration", "smn_infinite_penetration", "Hit monsters through walls and other targets along the whole shot.");
+
+	AddSection("Melee", "Swings, and the blood on the blade.");
+	AddNumber("Faster melee", "smn_melee_speed", 1, 1, 5, "Swing speed for either hand, including dual wield. 1 is normal.");
+	AddNumber("Melee reach", "smn_melee_reach", 1, 1, 10, "Swing distance multiplier. Walls still block melee hits.");
+	AddToggle("Weapon blood", "smn_weapon_blood", "Blood builds up on melee weapons as you hit monsters.");
+	if (const int stage = Blood::HeldStage())
+	{
+		auto adjust = [stage](int dir) {
+			Ui::Run("smn_blood " + std::to_string(std::clamp(stage + dir, Blood::FirstStage, Blood::LastStage)));
+		};
+		gRows.push_back({ "Blood stage", std::to_string(stage), "1 is clean. 7 covers your hands and sleeves.", [=] { adjust(1); }, adjust });
+		auto &row = gRows.back();
+		row.slider = "smn_blood";
+		row.low = Blood::FirstStage;
+		row.high = Blood::LastStage;
+		row.step = 1;
+	}
+	else
+		gRows.push_back({ "Blood stage", "-", "Enable weapon blood and hold a melee weapon.", [] {} });
+
+	AddSection("In the hands", "How a weapon is held and drawn.");
+	AddToggle("Always first draw", "smn_always_first_deploy", "Replay the first draw animation when equipping a weapon.");
+	AddToggle("Hide weapon", "smn_hide_weapon", "The hands and what is in them are not drawn. You can still fire.");
+	AddNumber("Weapon FOV", "smn_weapon_fov", 5, 40, 140, "Field of view of the weapon alone, in degrees. 90 is normal.");
+	AddNumber("Weapon position X", "smn_weapon_x", 1, -20, 20, "Moves the weapon to the left or to the right. 0 is normal.");
+	AddNumber("Weapon position Y", "smn_weapon_y", 1, -20, 20, "Moves the weapon closer or further away. 0 is normal.");
+	AddNumber("Weapon position Z", "smn_weapon_z", 1, -20, 20, "Moves the weapon down or up. 0 is normal.");
+}
+
+static void AddEntity()
+{
+	AddPage("NPC and enemy control", PAGE_NPC, ">", "Freeze, change sides, possess, respawn and more. Single player only.");
+	auto selected = EntEdit::GetSelected();
+	auto target = EntEdit::GetTarget();
+
+	AddSection("Selection", "Pick something, then grab, freeze or inspect it.");
+	AddAction(selected ? "Change selection" : "Select", "ent_select",
+		selected ? U::Ent::Str(selected->v.classname) : "None", "Selects what you are looking at.");
+	AddToggle("Inspector", "smn_inspect", "Shows details about the entity.");
+	AddAction(EntEdit::IsGrabbing() ? "Release" : "Grab and carry", "ent_grab", "", "Carries it in front of you until you release it.");
+	AddAction("Bring to crosshair", "ent_here", "", "Puts the selected entity where you are looking.");
+	AddSwitch("Freeze", target && EntEdit::IsFrozen(target), [] { Ui::Run("ent_freeze"); }, "Stops it from moving and thinking.");
+	AddAction("Unfreeze all", "ent_unfreeze_all", "", "Use this before saving your game.");
+
+	AddSection("Move", "Moves the selected entity step by step.");
+	AddStep("Move step", gMoveStep, { 1, 8, 32, 128 }, "How far each press moves it.");
+	AddAxis("Move X", "ent_move", 0, gMoveStep, "Moves it along the X axis.");
+	AddAxis("Move Y", "ent_move", 1, gMoveStep, "Moves it along the Y axis.");
+	AddAxis("Move Z", "ent_move", 2, gMoveStep, "Moves it up or down.");
+
+	AddSection("Turn", "Turns the selected entity step by step.");
+	AddStep("Turn step", gTurnStep, { 1, 15, 45, 90 }, "How far each press turns it, in degrees.");
+	AddAxis("Turn", "ent_rotate", 1, gTurnStep, "Turns it left or right. Freeze monsters first.");
+	AddAxis("Tilt", "ent_rotate", 0, gTurnStep, "Tilts it forward or back.");
+	AddAxis("Roll", "ent_rotate", 2, gTurnStep, "Rolls it sideways.");
+}
+
+static void AddWorld()
+{
+	AddPage("Chapters", PAGE_CHAPTERS, ">", "Starts at any chapter of the story or of another campaign.");
+	AddPage("Map browser", PAGE_MAPS, ">", "Every map that is installed, with a picture.");
+
+	AddSection("Time and gravity", "Slow motion, frozen time, and how heavy everything is.");
+	AddNumber("Game speed", "smn_timescale", 5, 10, 300, "Slow motion below 100, fast-forward above.", true);
+	AddToggle("Freeze time", "smn_freeze_time", "Everything stops except for you. Single player only.");
+	AddNumber("Gravity", "smn_gravity", 5, 0, 300, "In percent of what the game uses. 0 lets you float.", true);
+
+	AddSection("Light", "How bright the map is.");
+	AddToggle("Fullbright", "smn_fullbright", "Every corner of the map is bright, there are no shadows.");
+
+	AddSection("Lights of your own", "Puts lamps into the map. They stay until you close the game.");
+	AddAction("Place a light", "smn_light_add", std::to_string(World::LightCount()) + " placed", "Where you are looking, with the settings below.");
+	AddAction("Change nearest light", "smn_light_change", "", "The light closest to where you are looking gets the settings below.");
+	AddAction("Remove nearest light", "smn_light_remove", "", "The one closest to where you are looking.");
+	AddAction("Remove all lights", "smn_light_clear", "", "Only the ones that you have placed on this map.");
+	AddToggle("Carry a light", "smn_light_carry", "A light with the settings below goes with you.");
+	AddNumber("Light size", "smn_light_radius", 20, 40, 1000, "How far it reaches.");
+	AddNumber("Light brightness", "smn_light_brightness", 5, 5, 200, "In percent.", true);
+	AddNumber("Light flicker", "smn_light_flicker", 5, 0, 100, "Like a bad bulb. 0 is a steady light.", true);
+	AddColor("Light", "smn_light", "The color of the next light you place.");
+
+	AddSection("Fog", "The fog of the map, none, or your own.");
+	AddChoice("Fog", "smn_fog", { { 0, "Of the map" }, { 1, "None" }, { 2, "Custom" } }, "Custom uses the settings below.");
+	AddNumber("Fog distance", "smn_fog_distance", 50, 100, 5000, "Where it hides everything. Set the fog to Custom.");
+	AddNumber("Fog density", "smn_fog_density", 5, 0, 100, "At 100 it starts right in front of you.", true);
+	AddColor("Fog", "smn_fog", "The color of your own fog.");
+
+	AddSection("Weather", "Rain and snow, also inside.");
+	AddChoice("Weather", "smn_weather", { { 0, "Of the map" }, { 1, "Rain" }, { 2, "Snow" }, { 3, "Blood rain" }, { 4, "Embers" }, { 5, "Ash" } }, "Comes in addition to the weather of the map.");
+	AddNumber("Weather intensity", "smn_weather_strength", 5, 5, 150, "How much of it falls.", true);
+
+	AddSection("Doors and ways", "Gets you past whatever is in the way.");
+	AddAction("Open door in sight", "smn_open_door", "", "Unlocks and opens the door you are looking at.");
+	AddAction("Unlock all doors", "smn_unlock_doors", "", "Every door on this map. A saved game keeps them unlocked.");
+	AddToggle("No invisible walls", "smn_no_invisible_walls", "Walk through walls that can not be seen. Off the map you may fall.");
+	AddToggle("No map transitions", "smn_no_transitions", "Nothing takes you to another map.");
+	AddToggle("Skip cutscenes", "smn_skip_cutscenes", "Leaves them as soon as they start. The few that can't be skipped play on.");
+	AddAction("Skip this cutscene", "smn_skip_scene", "", "Ends the one that is running. F2 gives it a key.");
+}
+
+static void AddCamera()
+{
+	AddSection("View", "Where the camera is.");
+	AddNumber("Camera FOV", "smn_fov", 5, 60, 140, "Field of view in degrees. 90 is normal.");
+	AddToggle("Third person", "smn_thirdperson", "Look at Simon from behind.");
+	AddNumber("Camera distance", "smn_thirdperson_distance", 5, 20, 300, "How far behind Simon the camera is, in third person.");
+	AddNumber("Camera to the side", "smn_thirdperson_side", 2, -60, 60, "Looks over one of his shoulders, in third person.");
+	AddNumber("Camera height", "smn_thirdperson_height", 2, -40, 60, "Above or below his eyes, in third person.");
+	AddToggle("Free camera", "smn_freecam", "Fly around while Simon stands still.");
+	AddToggle("Photo mode", "smn_photo", "A free camera in frozen time, without any text. Fire takes a photo.");
+	AddNumber("Free camera speed", "smn_freecam_speed", 25, 25, 1500, "Hold sprint to go three times as fast.");
+
+	AddSection("Picture", "What the game puts over the picture.");
+	AddToggle("Hide HUD", "smn_hide_hud", "No ammunition, no hints, no crosshair of the game.");
+	AddToggle("No film grain", "smn_no_film_grain", "Removes the noise over the picture.");
+	AddToggle("No screen distortion", "smn_no_distortion", "Removes blur and washed out colors.");
+	AddToggle("No head bobbing", "smn_no_head_bob", "The camera stays level while you walk.");
+	AddToggle("No damage overlay", "smn_no_damage_overlay", "No red and blurry picture when something hits you.");
+
+	AddSection("Crosshair", "Draw your own one.");
+	AddChoice("Crosshair", "smn_crosshair", { { 0, "Of the game" }, { 1, "Dot" }, { 2, "Cross" }, { 3, "Cross and dot" }, { 4, "T shape" }, { 5, "Circle" } }, "Replaces the one of the game.");
+	AddNumber("Crosshair size", "smn_crosshair_size", 1, 1, 40, "The length of the lines, or how large the circle is.");
+	AddNumber("Crosshair gap", "smn_crosshair_gap", 1, 0, 30, "The space in the middle.");
+	AddNumber("Crosshair thickness", "smn_crosshair_width", 1, 1, 10, "How thick the lines and the dot are.");
+	AddNumber("Crosshair opacity", "smn_crosshair_opacity", 5, 5, 100, "Lower is easier to see through.", true);
+	AddToggle("Crosshair outline", "smn_crosshair_edge", "A dark edge, so it can be seen on bright walls.");
+	AddColor("Crosshair", "smn_crosshair", "The color of the crosshair.");
+
+	AddSection("Highlights", "Outlines around what matters.");
+	AddToggle("Enemy outlines", "smn_outline_enemies", "Red. Everyone who can still hurt you.");
+	AddToggle("Item highlights", "smn_outline_items", "Blue. Weapons, ammunition and other things to pick up.");
+	AddToggle("Key and objective highlights", "smn_outline_keys", "Yellow. Keys, puzzles, notes, tape recorders and doors that need a key.");
+	AddToggle("Highlight names", "smn_outline_names", "Writes the name and the distance on them.");
+	AddToggle("Highlights through walls", "smn_outline_xray", "Shows them behind walls too.");
+	AddNumber("Outline width", "smn_outline_width", 1, 1, 8, "How thick the outlines are.");
+	AddNumber("Highlight distance", "smn_outline_range", 100, 200, 6000, "How far away something can be.");
+
+	AddSection("Behind the scenes", "What the game normally never shows.");
+	AddToggle("Triggers", "smn_show_triggers", "Shows the invisible areas that start events.");
+	AddToggle("Hitboxes", "smn_show_hitboxes", "Shows where monsters can be hit.");
+	AddToggle("See through walls", "smn_show_xray", "Draws triggers and hitboxes behind walls too.");
+	AddNumber("Draw distance", "smn_show_distance", 250.0f, 250.0f, 8000.0f, "How far away triggers and hitboxes are drawn.");
+	AddToggle("Entity names", "ent_info", "Shows a name on everything in the map.");
+}
+
+static void AddSetup()
+{
+	AddPage("Presets", PAGE_PRESETS, ">", "Save all of your cheats and options, and load them again.");
+	AddAction("Reset all cheats", "smn_reset_cheats", ">", "Disable cheats, stop chaos and restore multipliers. Keeps inventory, hotkeys and appearance.");
+
+	AddSection("Menu", "How it looks, and its key.");
+	AddChoice("Menu theme", "smn_menu_theme", { { 0, "Crimson" }, { 1, "Amber" }, { 2, "Frost" }, { 3, "Jade" } }, "Choose the menu and overlay colors.");
+	AddKey("Menu key", gKey, "Opens and closes this menu.");
+	AddToggle("Active cheats overlay", "smn_active_cheats", "Show enabled cheats during gameplay. F2 binds the highlighted cheat.");
+
+	AddSection("Information", "Text about what is going on.");
+	AddToggle("Info text", "smn_showinfo", "The text on the right: health, speed, weapon and map.");
+	AddKey("Info text key", gInfoKey, "Hides and shows the text on the right, without this menu.");
+	AddToggle("Event log", "smn_eventlog", "Lists what happens on the map. Hidden while this menu is open.");
+	AddAction("Clear event log", "smn_eventlog_clear", "", "Removes every line from the log.");
+
+	AddSection("Mouse and screen", "Options that the game does not have.");
+	AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
+	AddToggle("Vertical sync", "smn_vsync", "Stops the picture from tearing. Off reacts a little faster.");
+}
+
+static void BuildTab()
+{
 	switch (gTab)
 	{
 	case TAB_PLAYER:
-	{
-		if (gPage >= 0)
-		{
-			gPage == PAGE_INVENTORY ? AddInventory() : AddClear(c_clears[gPage - PAGE_CLEAR]);
-			break;
-		}
-
-		const int flags = me ? me->v.flags : 0;
-
-		AddSwitch("God mode", flags & FL_GODMODE, [] { Ui::Run("god"); }, "Nothing can hurt you.");
-		AddSwitch("Noclip", me && me->v.movetype == MOVETYPE_NOCLIP, [] { Ui::Run("noclip"); }, "Fly through walls.");
-		AddSwitch("No target", flags & FL_NOTARGET, [] { Ui::Run("notarget"); }, "Monsters do not notice you.");
-
-		const int hp = me ? int(me->v.health) : 0;
-		auto setHealth = [hp](int dir) { Ui::Run("smn_health " + std::to_string(std::clamp(hp + dir, 1, 100))); };
-		gRows.push_back({ "Health editor", std::to_string(hp), "Set current HP from 1 to 100. Use arrows for exact values.", [=] { setHealth(1); }, setHealth });
-		auto &health = gRows.back();
-		health.slider = "smn_health";
-		health.low = health.step = 1;
-		health.high = 100;
-		AddToggle("Infinite health", "smn_infinite_health", "Your health never goes down.");
-		AddToggle("Infinite stamina", "smn_infinite_stamina", "Run and dodge without getting tired.");
-		AddNumber("Movement speed", "smn_move_speed", 5, 25, 300, "Walking speed in percent. 100 is normal.", true);
-		AddNumber("Sprint speed", "smn_sprint_speed", 5, 25, 300, "Running speed in percent. Half-Life movement disables sprinting.", true);
-		AddNumber("Jump height", "smn_jump_height", 5, 25, 400, "Jump height in percent. 100 keeps the map setting.", true);
-		AddToggle("No fall damage", "smn_no_fall_damage", "Prevent landing damage without turning on god mode.");
-		AddToggle("Infinite flashlight", "smn_infinite_flashlight", "Keep the handheld flashlight charged.");
-		AddToggle("No breathing", "smn_no_breathing", "Mute your heavy breathing and exhaustion sounds.");
-		AddToggle("No slowdown", "smn_no_slowdown", "Keep your usual walking speed while injured.");
-		AddNumber("Player scale", "smn_player_scale", 5, 50, 200, "Model size and eye height in percent. Collision size stays the same.", true);
-		AddAction("Unstuck", "smn_unstuck", ">", "Move to the closest clear patch of ground nearby.");
-		AddAction("Teleport to crosshair", "smn_teleport", ">", "Move beside the surface in your sights. You can fall from walls.");
-		AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping.");
-		AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
-		AddPage("Inventory", PAGE_INVENTORY, ">", "More pages, larger stacks, and taking items away.");
-		AddToggle("Active cheats overlay", "smn_active_cheats", "Show enabled cheats during gameplay. F2 binds the highlighted cheat.");
-		AddChoice("Menu theme", "smn_menu_theme", {{0, "Crimson"}, {1, "Amber"}, {2, "Frost"}, {3, "Jade"}}, "Choose the menu and overlay colors.");
-		AddAction("Reset all cheats", "smn_reset_cheats", ">", "Disable cheats, stop chaos and restore multipliers. Keeps inventory, hotkeys and appearance.");
-		AddKey("Menu key", gKey, "Opens and closes this menu.");
-		break;
-	}
-
-	case TAB_WEAPONS:
-	{
-		AddToggle("Infinite ammo", "smn_infinite_ammo", "Weapons never run dry.");
-		AddToggle("No recoil", "smn_no_recoil", "Stops gunfire from kicking your aim off target.");
-		AddToggle("No spread", "smn_no_spread", "Shots follow your aim, including shotgun pellets.");
-		AddToggle("No reload", "smn_no_reload", "Keeps rounds in the current magazine. Load an empty gun once first.");
-		AddToggle("Full auto", "smn_full_auto", "Hold fire to repeat shots. Dual wield supports both attack buttons.");
-		AddNumber("Fire rate", "smn_fire_rate", 1, 1, 10, "Shortens the delay between shots. 1 is normal speed.");
-		AddToggle("Infinite penetration", "smn_infinite_penetration", "Hit monsters through walls and other targets along the whole shot.");
-		AddNumber("Faster melee", "smn_melee_speed", 1, 1, 5, "Swing speed for either hand, including dual wield. 1 is normal.");
-		AddNumber("Melee reach", "smn_melee_reach", 1, 1, 10, "Swing distance multiplier. Walls still block melee hits.");
-		AddToggle("No view shake", "smn_noviewpunch", "Stops the camera from shaking.");
-		AddToggle("Always first draw", "smn_always_first_deploy", "Replay the first draw animation when equipping a weapon.");
-		AddToggle("One-hit kills", "smn_one_hit_kills", "Overrides the multiplier on direct hits against monsters in single player.");
-		AddNumber("Damage multiplier", "smn_damage_multiplier", 1, 0, 100, "Direct hits against monsters in single player. 1 is normal damage.");
-		AddToggle("Weapon blood", "smn_weapon_blood", "Blood builds up on melee weapons as you hit monsters.");
-		if (const int stage = Blood::HeldStage())
-		{
-			auto adjust = [stage](int dir) {
-				Ui::Run("smn_blood " + std::to_string(std::clamp(stage + dir, Blood::FirstStage, Blood::LastStage)));
-			};
-			gRows.push_back({ "Blood stage", std::to_string(stage), "1 is clean. 7 covers your hands and sleeves.", [=] { adjust(1); }, adjust });
-			auto &row = gRows.back();
-			row.slider = "smn_blood";
-			row.low = Blood::FirstStage;
-			row.high = Blood::LastStage;
-			row.step = 1;
-		}
+		if (gPage < 0)
+			AddPlayer();
 		else
-			gRows.push_back({ "Blood stage", "-", "Enable weapon blood and hold a melee weapon.", [] {} });
-		gRows.push_back({ "Give weapon", ">", "Browse weapons in Spawn.", [] { SetTab(TAB_SPAWN); OpenPage(U::Catalog::KIND_WEAPON); } });
-		gRows.push_back({ "Give ammunition", ">", "Browse ammunition in Spawn.", [] { SetTab(TAB_SPAWN); OpenPage(U::Catalog::KIND_AMMO); } });
-		break;
-	}
-
-	case TAB_VIEW:
-		AddToggle("Triggers", "smn_show_triggers", "Shows the invisible areas that start events.");
-		AddToggle("Hitboxes", "smn_show_hitboxes", "Shows where monsters can be hit.");
-		AddToggle("See through walls", "smn_show_xray", "Draws triggers and hitboxes behind walls too.");
-		AddNumber("Draw distance", "smn_show_distance", 250.0f, 250.0f, 8000.0f, "How far away triggers and hitboxes are drawn.");
-		AddToggle("Event log", "smn_eventlog", "Lists what happens on the map. Hidden while this menu is open.");
-		AddAction("Clear event log", "smn_eventlog_clear", "", "Removes every line from the log.");
-		AddToggle("Vertical sync", "smn_vsync", "Stops the picture from tearing. Off reacts a little faster.");
-		AddToggle("Entity names", "ent_info", "Shows a name on everything in the map.");
-		AddToggle("Info text", "smn_showinfo", "The text on the right: health, speed, weapon and map.");
-		AddKey("Info text key", gInfoKey, "Hides and shows the text on the right, without this menu.");
+			gPage == PAGE_INVENTORY ? AddInventory() : AddClear(c_clears[gPage - PAGE_CLEAR]);
 		break;
 
-	case TAB_ENTITY:
-	{
-		if (gPage == PAGE_NPC)
-		{
-			AddEnemies();
-			break;
-		}
-		AddPage("NPC and enemy control", PAGE_NPC, ">", "Freeze, change sides, possess, respawn and more. Single player only.");
-		auto selected = EntEdit::GetSelected();
-		auto target = EntEdit::GetTarget();
-
-		AddAction(selected ? "Change selection" : "Select", "ent_select",
-			selected ? U::Ent::Str(selected->v.classname) : "None", "Selects what you are looking at.");
-
-		AddToggle("Inspector", "smn_inspect", "Shows details about the entity.");
-		AddAction(EntEdit::IsGrabbing() ? "Release" : "Grab and carry", "ent_grab", "", "Carries it in front of you until you release it.");
-		AddAction("Bring to crosshair", "ent_here", "", "Puts the selected entity where you are looking.");
-		AddSwitch("Freeze", target && EntEdit::IsFrozen(target), [] { Ui::Run("ent_freeze"); }, "Stops it from moving and thinking.");
-		AddAction("Unfreeze all", "ent_unfreeze_all", "", "Use this before saving your game.");
-
-		AddStep("Move step", gMoveStep, { 1, 8, 32, 128 }, "How far each press moves it.");
-		AddAxis("Move X", "ent_move", 0, gMoveStep, "Moves it along the X axis.");
-		AddAxis("Move Y", "ent_move", 1, gMoveStep, "Moves it along the Y axis.");
-		AddAxis("Move Z", "ent_move", 2, gMoveStep, "Moves it up or down.");
-
-		AddStep("Turn step", gTurnStep, { 1, 15, 45, 90 }, "How far each press turns it, in degrees.");
-		AddAxis("Turn", "ent_rotate", 1, gTurnStep, "Turns it left or right. Freeze monsters first.");
-		AddAxis("Tilt", "ent_rotate", 0, gTurnStep, "Tilts it forward or back.");
-		AddAxis("Roll", "ent_rotate", 2, gTurnStep, "Rolls it sideways.");
-		break;
-	}
+	case TAB_WEAPONS: AddWeapons(); break;
 
 	case TAB_SPAWN:
 		if (gPage < 0 && gSearch.empty())
@@ -630,21 +908,13 @@ void Menu::BuildRows()
 			AddSpawnable(gPage);
 		break;
 
-	case TAB_POSITIONS:
-		for (int i = 1; i <= Positions::MaxSlots; i++)
-		{
-			const std::string slot = std::to_string(i);
-			const std::string save = "smn_savepos " + slot, load = "smn_loadpos " + slot;
+	case TAB_ENTITY: gPage == PAGE_NPC ? AddEnemies() : AddEntity(); break;
 
-			if (Positions::IsUsed(i))
-			{
-				gRows.push_back({ "Position " + slot, "Save  <   >  Load", "Left saves over it, right takes you back to it.",
-					[=] { Ui::Run(load); }, [=](int dir) { Ui::Run(dir > 0 ? load : save); } });
-			}
-			else
-				AddAction("Position " + slot, save, "Empty", "Saves where you are standing.");
-		}
+	case TAB_WORLD:
+		gPage == PAGE_CHAPTERS ? AddChapters() : gPage == PAGE_MAPS ? AddMaps() : AddWorld();
 		break;
+
+	case TAB_CAMERA: AddCamera(); break;
 
 	case TAB_CHAOS:
 		if (gPage < 0 && gSearch.empty())
@@ -656,7 +926,70 @@ void Menu::BuildRows()
 		else
 			AddChaosEvents();
 		break;
+
+	case TAB_SETUP:
+		gPage >= PAGE_PRESET ? AddPreset(gPage - PAGE_PRESET) : gPage == PAGE_PRESETS ? AddPresets() : AddSetup();
+		break;
 	}
+}
+
+static void SearchAll()
+{
+	const auto query = gSearch;
+	const int tab = gTab, page = gPage;
+	std::vector<Row_t> matches;
+
+	gIsCollecting = true;
+	auto collect = [&](int source, int sub, bool filter = false)
+	{
+		gTab = source;
+		gPage = sub;
+		gSearch = filter ? query : "";
+		gRows.clear();
+		gSectionCount = 0;
+		BuildTab();
+		FoldSections();
+		gSearch = query;
+		for (auto &row : gRows)
+		{
+			if (!filter && !query.empty() && !IsFound(row.label))
+				continue;
+			row.tab = source;
+			row.page = sub;
+			row.help = std::string(c_tabNames[source]) + "  /  " + row.help;
+			matches.push_back(std::move(row));
+		}
+	};
+
+	for (int i = 0; i < TAB_COUNT; ++i)
+		collect(i, -1);
+	collect(TAB_PLAYER, PAGE_INVENTORY);
+	collect(TAB_ENTITY, PAGE_NPC);
+	collect(TAB_CHAOS, PAGE_TIMING);
+	collect(TAB_CHAOS, PAGE_RULES);
+	if (!query.empty())
+	{
+		collect(TAB_SPAWN, -1, true);
+		collect(TAB_CHAOS, -1, true);
+		collect(TAB_WORLD, PAGE_CHAPTERS, true);
+		collect(TAB_WORLD, PAGE_MAPS, true);
+	}
+
+	gIsCollecting = false;
+	gTab = tab;
+	gPage = page;
+	gRows = std::move(matches);
+}
+
+void Menu::BuildRows()
+{
+	if (gGlobal)
+		return SearchAll();
+
+	gRows.clear();
+	gSectionCount = 0;
+	BuildTab();
+	FoldSections();
 }
 
 static DWORD gBuiltAt;

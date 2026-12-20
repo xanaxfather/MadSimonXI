@@ -29,6 +29,7 @@ namespace Fixes
 	void InstallClientEarly();
 	void InstallClient();
 	void InstallCoop();
+	void InstallButtons();
 	void FreeProcessor();
 
 	// The line that is being typed into the chat.

@@ -26,22 +26,30 @@ namespace Menu
 		const char *slider = nullptr;
 		float low = 0, high = 0, step = 0;
 		int tab = -1, page = -1;
+
+		int section = -1; // The row is the heading of a category that can be folded
+		bool is_open = false, is_inside = false;
+		int inside = 0; // How many rows the category has
+		bool has_color = false;
+		Color color;
+		std::string preview; // A large picture beside the menu
 	};
 
 	enum Tab
 	{
 		TAB_PLAYER,
 		TAB_WEAPONS,
-		TAB_VIEW,
-		TAB_ENTITY,
 		TAB_SPAWN,
-		TAB_POSITIONS,
+		TAB_ENTITY,
+		TAB_WORLD,
+		TAB_CAMERA,
 		TAB_CHAOS,
+		TAB_SETUP,
 
 		TAB_COUNT
 	};
 
-	inline constexpr const char *c_tabNames[TAB_COUNT] = { "Player", "Weapons", "View", "Entity", "Spawn", "Positions", "Chaos" };
+	inline constexpr const char *c_tabNames[TAB_COUNT] = { "Player", "Weapons", "Spawn", "Entity", "World", "Camera", "Chaos", "Setup" };
 
 	// Sizes for a 720 pixels high screen. The preview uses the same ones.
 
@@ -80,6 +88,14 @@ namespace Menu
 		PAGE_CLEAR, // One for each kind of items, asks before it is done
 	};
 
+	enum OtherPage
+	{
+		PAGE_CHAPTERS = 250,
+		PAGE_MAPS,
+		PAGE_PRESETS = 300,
+		PAGE_PRESET, // One for each
+	};
+
 	extern cvar_t *gKey, *gInfoKey;
 	extern cvar_t *gBinding; // The key that is being chosen
 	extern bool gWasRefused, gGlobal;
@@ -92,6 +108,9 @@ namespace Menu
 	extern int gTab, gRow, gScroll;
 	extern std::string gSearch;
 	extern int gPage; // The page that is open inside of a tab, or -1
+
+	extern std::string *gTyping; // A name that is being typed
+	extern std::function<void()> gTyped; // It is finished
 
 	extern std::vector<Row_t> gRows;
 
@@ -111,5 +130,6 @@ namespace Menu
 	extern bool IsKey(cvar_t *cvar, WPARAM key);
 	extern bool CanBind(WPARAM key);
 	extern bool HasPages();
+	extern void RegisterSections();
 	extern std::string PageName();
 }

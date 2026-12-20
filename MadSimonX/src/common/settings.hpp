@@ -10,6 +10,9 @@ namespace Settings
 {
 	extern cvar_t *Register(const char *name, const char *value);
 
+	// What it is without a change of the player. Others are as they were registered.
+	extern float NormalOf(const cvar_t *cvar);
+
 	// Every frame. Saves when something has changed.
 	extern void Update();
 }

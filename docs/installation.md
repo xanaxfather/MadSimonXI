@@ -6,7 +6,7 @@
 
 1. [Build](development.md#building) `CrashRpt.dll`.
 2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the Medkit and replaces none of the game's files.
+3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the Medkit and the pictures of the map browser, and replaces none of the game's files.
 4. Start the game. The window title now says **MadSimonX**.
 
 The game loads a file with this name by itself, so nothing else has to be changed.
@@ -23,8 +23,11 @@ These files in `cryoffear` hold your settings and can go, too:
 |---|---|
 | `madsimon.cfg` | Optional. Your own commands, run when the game starts. |
 | `madsimon_positions.txt` | Saved positions |
+| `madsimon_presets` | Your [presets](menu.md#presets) |
+| `madsimon_recent.txt` | What you have spawned lately |
+| `madsimon/maps` | Pictures of the maps |
 | `madsimon_chaos.txt` | Chaos mode settings |
-| `madsimon_settings.txt` | Your keys, vertical sync, and whether the info text is shown |
+| `madsimon_settings.txt` | Your keys and the options of the menu |
 
 ## Problems
 
@@ -32,6 +35,6 @@ These files in `cryoffear` hold your settings and can go, too:
 |---|---|
 | Nothing happens | The game is not the current Steam version, or it runs on another engine. The tool then stays inactive. |
 | "Failed to initalize authentication interface" | The game cannot reach Steam. Start Steam, or restart it if it is already running. |
-| The picture tears | Switch on **Vertical sync** on the View tab. If that changes nothing, the NVIDIA settings force it off: add `cof.exe` there under **Program Settings** and set **Vertical sync** to **On**. |
+| The picture tears | Switch on **Vertical sync** on the Setup tab. If that changes nothing, the NVIDIA settings force it off: add `cof.exe` there under **Program Settings** and set **Vertical sync** to **On**. |
 | The Medkit is missing | One of its files is. The console says which one when the game starts. |
 | Insert does nothing | Another key may be set. Type `smn_menu` into the console, or see [Other keys](menu.md#other-keys). |

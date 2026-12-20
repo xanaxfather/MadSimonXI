@@ -12,6 +12,7 @@
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
 #include "utils/mem_utils.hpp"
+#include "world/world.hpp"
 
 using namespace Chaos;
 
@@ -30,6 +31,7 @@ struct
 	decltype(&::glScalef) Scalef;
 	decltype(&::glDepthRange) DepthRange;
 	decltype(&::glGetFloatv) GetFloatv;
+	decltype(&::glLoadMatrixf) LoadMatrixf;
 } static mat;
 
 static engine_studio_api_t *gStudio; // The client's copy
@@ -99,6 +101,13 @@ static int FindIn(studiohdr_t *header, const char *part)
 static void hkEntityLight(alight_s *light)
 {
 	orgEntityLight(light);
+
+	if (World::IsFullbright() && light)
+	{
+		light->ambientlight = 190;
+		light->shadelight = 20;
+		light->color = { 1.0f, 1.0f, 1.0f };
+	}
 
 	if (!gCurrent || gCurrent->head == 1.0f)
 		return;
@@ -270,6 +279,38 @@ static int DrawModel(int flags)
 	return result;
 }
 
+// The weapon has a place on the screen and a field of view of its own.
+static int DrawHeld(int flags, bool is_held)
+{
+	if (!is_held)
+		return DrawModel(flags);
+	if (Camera::HidesWeapon())
+		return DrawModel(flags & ~STUDIO_RENDER);
+
+	const float scale = Camera::WeaponScale();
+	if (scale == 1.0f)
+		return DrawModel(flags);
+
+	float m[16];
+	mat.MatrixMode(GL_PROJECTION);
+	mat.PushMatrix();
+	mat.GetFloatv(GL_PROJECTION_MATRIX, m);
+	for (int i = 0; i < 16; i += 4)
+	{
+		m[i] *= scale;
+		m[i + 1] *= scale;
+	}
+	mat.LoadMatrixf(m);
+	mat.MatrixMode(GL_MODELVIEW);
+
+	const int result = DrawModel(flags);
+
+	mat.MatrixMode(GL_PROJECTION);
+	mat.PopMatrix();
+	mat.MatrixMode(GL_MODELVIEW);
+	return result;
+}
+
 static int hkDrawModel(int flags)
 {
 	const auto held = gStudio->GetCurrentEntity();
@@ -283,7 +324,7 @@ static int hkDrawModel(int flags)
 	const float originalRate = is_held ? held->curstate.framerate : 1.f;
 	if (is_held)
 		held->curstate.framerate *= Weapons::SwingRate(held->curstate.sequence);
-	const int result = DrawModel(flags);
+	const int result = DrawHeld(flags, is_held);
 	if (is_held)
 		held->curstate.framerate = originalRate;
 
@@ -295,6 +336,9 @@ static int hkDrawModel(int flags)
 	{
 		using Matrix_t = const float(*)[3][4];
 		auto ent = gStudio->GetCurrentEntity();
+
+		if (ent && ent != gStudio->GetViewEntity())
+			Highlight::OnModelDrawn(ent, GetHeader(ent->model), reinterpret_cast<Matrix_t>(gStudio->StudioGetBoneTransform()));
 
 		if (Viewer::AreHitboxesVisible() && ent)
 			Viewer::OnModelDrawn(ent, GetHeader(ent->model), reinterpret_cast<Matrix_t>(gStudio->StudioGetRotationMatrix()), reinterpret_cast<Matrix_t>(gStudio->StudioGetBoneTransform()));
@@ -324,6 +368,7 @@ void Models::Init()
 	load(mat.Scalef, "glScalef");
 	load(mat.DepthRange, "glDepthRange");
 	load(mat.GetFloatv, "glGetFloatv");
+	load(mat.LoadMatrixf, "glLoadMatrixf");
 
 	if (!ok)
 		return;

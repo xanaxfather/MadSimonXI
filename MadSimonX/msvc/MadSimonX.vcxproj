@@ -108,6 +108,13 @@
     <ClCompile Include="..\src\inventory\clear.cpp" />
     <ClCompile Include="..\src\inventory\game.cpp" />
     <ClCompile Include="..\src\npc\npc.cpp" />
+    <ClCompile Include="..\src\common\presets.cpp" />
+    <ClCompile Include="..\src\world\world.cpp" />
+    <ClCompile Include="..\src\world\level.cpp" />
+    <ClCompile Include="..\src\world\camera.cpp" />
+    <ClCompile Include="..\src\world\highlight.cpp" />
+    <ClCompile Include="..\src\world\maps.cpp" />
+    <ClCompile Include="..\src\npc\bosses.cpp" />
     <ClCompile Include="..\src\npc\possess.cpp" />
     <ClCompile Include="..\src\npc\scares.cpp" />
     <ClCompile Include="..\src\npc\sides.cpp" />
@@ -120,6 +127,7 @@
     <ClCompile Include="..\src\blood\blood_paint.cpp" />
     <ClCompile Include="..\src\blood\blood.cpp" />
     <ClCompile Include="..\src\common\game_options.cpp" />
+    <ClCompile Include="..\src\fixes\buttons.cpp" />
     <ClCompile Include="..\src\fixes\coop.cpp" />
     <ClCompile Include="..\src\common\movement.cpp" />
     <ClCompile Include="..\src\common\ladders.cpp" />

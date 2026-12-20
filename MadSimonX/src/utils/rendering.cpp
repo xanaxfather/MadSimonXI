@@ -62,6 +62,7 @@ void U::Draw::HealthBar(int x, int y, float health, float maxhealth)
 	int r, g, b;
 
 	health = health < 0.0f ? 0.0f : health;
+	maxhealth = max(maxhealth, max(health, 1.0f)); // Some have none
 
 	int colorMod = (health / maxhealth) * 255.0f;
 	r = 255 - colorMod;

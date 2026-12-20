@@ -5,6 +5,11 @@
 #include <string>
 #include <vector>
 
+#include <wincodec.h>
+
+#pragma comment(lib, "windowscodecs.lib")
+#pragma comment(lib, "ole32.lib")
+
 using namespace U::Gfx;
 
 //
@@ -109,6 +114,38 @@ bool U::Gfx::LoadArt(Texture_t &tex, const char *path, int left, int top, int w,
 	return true;
 }
 
+// Windows reads every other format.
+static void LoadPhoto(Texture_t &tex, const std::string &path)
+{
+	const std::string full = std::string(G::Engine.pfnGetGameDirectory()) + '\\' + path;
+	const std::wstring name(full.begin(), full.end());
+
+	const bool is_started = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
+
+	IWICImagingFactory *factory = nullptr;
+	IWICBitmapDecoder *decoder = nullptr;
+	IWICBitmapFrameDecode *frame = nullptr;
+	IWICFormatConverter *converter = nullptr;
+	UINT w = 0, h = 0;
+
+	if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory)))
+		&& SUCCEEDED(factory->CreateDecoderFromFilename(name.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder))
+		&& SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(factory->CreateFormatConverter(&converter))
+		&& SUCCEEDED(converter->Initialize(frame, GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom))
+		&& SUCCEEDED(converter->GetSize(&w, &h)) && w > 0 && h > 0 && w <= 2048 && h <= 2048)
+	{
+		std::vector<BYTE> pixels(w * h * 4);
+		if (SUCCEEDED(converter->CopyPixels(nullptr, w * 4, static_cast<UINT>(pixels.size()), pixels.data())))
+			Upload(tex, w, h, pixels.data());
+	}
+
+	for (IUnknown *object : std::initializer_list<IUnknown *>{ converter, frame, decoder, factory })
+		if (object)
+			object->Release();
+	if (is_started)
+		CoUninitialize();
+}
+
 // Pictures by their file
 
 // Read from the disk when one is drawn for the first time.
@@ -137,6 +174,8 @@ static const Texture_t &GetPicture(const std::string &path)
 					Upload(it->second, image.w, image.h, image.pixels.data());
 			}
 		}
+		else if (path.ends_with(".jpg"))
+			LoadPhoto(it->second, path);
 		else
 			LoadArt(it->second, path.c_str());
 	}

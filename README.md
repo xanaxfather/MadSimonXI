@@ -34,7 +34,10 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **Weapons** | Control recoil, spread, reloads, full auto, fire rate, penetration, melee speed, reach, and damage, toggle one-hit kills, change the blood stage or jump straight to weapons and ammo in Spawn. |
 | **Weapon blood** | Blood builds up across seven stages on all melee weapons. [Compare the stages](docs/weapon-blood.md) or use **CLEAN** in the inventory. |
 | **Practice tools** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
-| **[Enemy control](docs/menu.md#npc-and-enemy-control)** | Play as a monster, let two teams fight, make enemies passive or allied, change their health, speed and damage, freeze or respawn them, and hide jumpscares. |
+| **[Enemy control](docs/menu.md#npc-and-enemy-control)** | Play as a monster or a boss, let two teams fight, make enemies passive or allied, change their health, speed and damage, freeze or respawn them, and hide jumpscares. |
+| **[World](docs/world-camera.md#world)** | Start at any chapter, browse all maps with pictures, slow or freeze the time, change gravity, light, fog and weather, unlock doors and skip cutscenes. |
+| **[Camera](docs/world-camera.md#camera)** | Third person, free camera, photo mode, field of view, your own crosshair, and outlines around enemies, items and keys. |
+| **[Presets](docs/menu.md#presets)** | Save all of your cheats and options at once, and load them again. |
 | **Bug fixes** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
 | **Smooth frame rates** | No more limit of 100 frames per second, and vertical sync against tearing. |
 | **Max quality launcher** | Real antialiasing, 16x filtering and full-size textures. |
@@ -65,7 +68,8 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | Page | |
 |---|---|
 | [Installation](docs/installation.md) | Install, remove, fix problems |
-| [Menu](docs/menu.md) | Keys, tabs and the spawn menu |
+| [Menu](docs/menu.md) | Keys, tabs, presets and the spawn menu |
+| [World and camera](docs/world-camera.md) | Chapters, maps, weather, fog, lights, photo mode and highlights |
 | [Inventory](docs/inventory.md) | Pages, stacks, the backpack and clearing |
 | [Outfits](docs/outfits.md) | The wardrobe and your own hoodies |
 | [Custom items](docs/custom-items.md) | Add your own weapons and items |
