@@ -18,6 +18,7 @@
 #include "inventory/inventory.hpp"
 
 #include "utils/catalog.hpp"
+#include "utils/gfx.hpp"
 #include "utils/ent_utils.hpp"
 
 #include "speed/speed.hpp"
@@ -511,6 +512,7 @@ static void AddClear(const Clear_t &clear)
 
 int Menu::ParentOf(int page)
 {
+	if (page >= PAGE_ROUTE && page < PAGE_ROUTE + 5) return PAGE_ENDINGS;
 	return page >= PAGE_PRESET ? PAGE_PRESETS : page >= PAGE_CLEAR && page < PAGE_CHAPTERS ? PAGE_INVENTORY : -1;
 }
 
@@ -527,6 +529,9 @@ std::string Menu::PageName()
 		return U::Catalog::Kind(gPage).name;
 	if (gTab == TAB_ENTITY)
 		return "NPC and enemy control";
+	if (gTab == TAB_WORLD && gPage == PAGE_ENDINGS) return "Ending selector";
+	if (gTab == TAB_WORLD && gPage == PAGE_UNLOCKS) return "Unlockables progress";
+	if (gTab == TAB_WORLD && gPage >= PAGE_ROUTE) return "Ending 0" + std::to_string(gPage - PAGE_ROUTE + 1);
 	if (gTab == TAB_WORLD)
 		return gPage == PAGE_CHAPTERS ? "Chapters" : "Map browser";
 	if (gTab == TAB_SETUP)
@@ -780,11 +785,126 @@ static void AddEntity()
 	AddAxis("Roll", "ent_rotate", 2, gTurnStep, "Rolls it sideways.");
 }
 
+// The index is the game's unlock bit, independent of the menu order.
+struct Reward { unsigned bit; const char *name; };
+static constexpr Reward rewards[] = {
+	{ 0, "Ending 1" }, { 1, "Ending 2" }, { 2, "Ending 3" }, { 3, "Ending 4" }, { 4, "Ending 5" },
+	{ 5, "Nightmare difficulty" }, { 22, "Developer commentary" }, { 31, "Doctor's Story" },
+	{ 24, "Night vision mask" }, { 23, "Hidden package" }, { 6, "FAMAS" }, { 19, "AoMDC axe" },
+	{ 20, "Camera of death" }, { 21, "Simon's book" },
+	{ 7, "David Leatherhoff" }, { 8, "ModDB" }, { 9, "Hello Kitty" }, { 10, "Afraid of Monsters" },
+	{ 11, "Camouflage" }, { 12, "Half-Life Creations" }, { 13, "Black Metal" },
+	{ 14, "Team Psykskallar" }, { 15, "Awesome" }, { 16, "Sick Simon" }, { 17, "AoM Twitcher" }
+};
+
+static constexpr const char *routes[] = {
+	"Leave Carcass alive. Keep the P345. Do not deliver the package.",
+	"Leave Carcass alive. Give the doctor the P345. Do not deliver the package.",
+	"Defeat Carcass. Keep the P345. Do not deliver the package.",
+	"Defeat Carcass. Give the doctor the P345. Do not deliver the package.",
+	"Deliver the secret package. This overrides the roof and doctor choices."
+};
+
+static void AddStory()
+{
+	const unsigned bits = World::Unlocks();
+	if (gPage == PAGE_UNLOCKS)
+	{
+		for (int i = 0; i < int(std::size(rewards)); ++i)
+		{
+			const auto &reward = rewards[i];
+			const bool done = bits & (1u << reward.bit);
+			gRows.push_back({ reward.name, done ? "Earned" : "Locked",
+				i < 5 ? routes[i] : i >= 14 ? "Outfit collection. Equip earned outfits in the secret room." :
+				"Profile reward. This list reads the game's unlocks without changing them.", [] {} });
+		}
+		return;
+	}
+
+	const int n = gPage - PAGE_ROUTE + 1;
+	if (n > 0)
+	{
+		const auto id = std::to_string(n);
+		AddAction("Apply ending " + id, "smn_ending " + id, "Set route", "Changes the current run's choices. Save first. Later story events can change them.");
+		AddMap("Start ending map", "c_ending" + id, "c_ending" + id, "Leaves this run and starts the ending map. Save first.", "");
+		return;
+	}
+
+	const int route = World::Route();
+	for (int i = 0; i < 5; ++i)
+	{
+		const auto label = "Ending 0" + std::to_string(i + 1);
+		AddPage(label.c_str(), PAGE_ROUTE + i, route == i + 1 ? "Current  >" : bits & (1u << i) ? "Earned  >" : "Locked  >", routes[i]);
+	}
+	AddPage("Unlockables progress", PAGE_UNLOCKS, ">", "Browse earned endings, equipment, modes and outfits.");
+}
+
+void Menu::DrawStory(float x, float y, Color accent)
+{
+	if (gGlobal || gTab != TAB_WORLD || gPage < PAGE_ENDINGS || gPage > PAGE_ROUTE + 4)
+		return;
+	using namespace U::Gfx;
+	const unsigned bits = World::Unlocks();
+	const float width = min(315.f, Width() - x - 12);
+	if (width < 235) return;
+	Panel(x, y, width, 268);
+	Rect(x, y, width, 2, accent, 0.9f);
+	auto line = [&](float top, const std::string &left, const std::string &right, bool on) {
+		Text(x + 18, y + top, left.c_str(), 13, White);
+		Text(x + width - 18 - TextWidth(right.c_str(), 13), y + top, right.c_str(), 13, on ? accent : Dim);
+	};
+	if (gPage == PAGE_UNLOCKS)
+	{
+		int total = 0;
+		const int ends[] = { 5, 8, 14, 25 };
+		const char *groups[] = { "Endings", "Modes and extras", "Equipment", "Outfits" };
+		for (int i = 0, first = 0; i < 4; first = ends[i++])
+		{
+			int done = 0, count = ends[i] - first;
+			const float step = (width - 36) / count;
+			for (int j = first; j < ends[i]; ++j)
+			{
+				bool on = bits & (1u << rewards[j].bit);
+				done += on;
+				Rect(x + 18 + (j-first)*step, y + 105 + i*43, step - 2, 4, on ? accent : White, on ? 1.f : 0.13f);
+			}
+			total += done;
+			line(83 + i*43, groups[i], std::to_string(done) + " / " + std::to_string(count), done == count);
+		}
+		Text(x + 18, y + 16, "COLLECTION", 11, accent);
+		Text(x + 18, y + 35, (std::to_string(total * 4) + "% complete").c_str(), 23, White);
+		return;
+	}
+
+	const int route = World::Route(), flags = World::Choices();
+	const int target = gPage >= PAGE_ROUTE ? gPage - PAGE_ROUTE + 1 : gRow < 5 ? gRow + 1 : route;
+	Text(x + 18, y + 16, "STORY   /   CURRENT FLAGS", 11, accent);
+	Text(x + 18, y + 35, route ? ("Ending 0" + std::to_string(route)).c_str() : "Outside campaign", 22, White);
+	if (!route || !target) return;
+	line(80, "Carcass defeated", flags & 1 ? "Yes" : "No", flags & 1);
+	line(109, "P345 given", flags & 2 ? "Yes" : "No", flags & 2);
+	line(138, "Package delivered", flags & 4 ? "Yes" : "No", flags & 4);
+	Rect(x + 18, y + 171, width - 36, 1, White, 0.15f);
+	int count = target == 5 ? 1 : 3;
+	int matches = target == 5 ? !!(flags & 4) : !(flags & 4) + (!!(flags & 1) == (target >= 3)) + (!!(flags & 2) == (target % 2 == 0));
+	line(186, "Ending 0" + std::to_string(target), std::to_string(matches) + " / " + std::to_string(count) + " match", matches == count);
+	Rect(x + 18, y + 211, width - 36, 4, White, 0.15f);
+	Rect(x + 18, y + 211, (width - 36)*matches/count, 4, accent, 1);
+	Text(x + 18, y + 230, "Choices can still change.", 12, Dim);
+}
+
 static void AddWorld()
 {
+	AddPage("Ending selector", PAGE_ENDINGS, ">", "Compare live campaign choices with the five endings. Contains spoilers.");
+	AddPage("Unlockables progress", PAGE_UNLOCKS, ">", "Read your profile collection by category.");
 	AddPage("Chapters", PAGE_CHAPTERS, ">", "Starts at any chapter of the story or of another campaign.");
 	AddPage("Map browser", PAGE_MAPS, ">", "Every map that is installed, with a picture.");
 
+	AddSection("Placement randomizer", "Shuffle existing pickups or enemies without adding extra entities.");
+	AddToggle("Random item placements", "smn_random_items", "Shuffle compatible supplies when entering fresh maps. Keeps quest items in place.");
+	AddToggle("Random enemy placements", "smn_random_enemies", "Shuffle idle enemies of matching size on new maps. Excludes bosses.");
+	AddAction("Shuffle items now", "smn_reshuffle items", std::to_string(World::Moved(false)) + " moved", "Swap eligible pickups on this map. Save first.");
+	AddAction("Shuffle enemies now", "smn_reshuffle enemies", std::to_string(World::Moved(true)) + " moved", "Swap idle enemies on this map. Save first.");
 	AddSection("Time and gravity", "Slow motion, frozen time, and how heavy everything is.");
 	AddNumber("Game speed", "smn_timescale", 5, 10, 300, "Slow motion below 100, fast-forward above.", true);
 	AddToggle("Freeze time", "smn_freeze_time", "Everything stops except for you. Single player only.");
@@ -876,7 +996,7 @@ static void AddSetup()
 	AddSection("Menu", "How it looks, and its key.");
 	AddChoice("Menu theme", "smn_menu_theme", { { 0, "Crimson" }, { 1, "Amber" }, { 2, "Frost" }, { 3, "Jade" } }, "Choose the menu and overlay colors.");
 	AddKey("Menu key", gKey, "Opens and closes this menu.");
-	AddToggle("Active cheats overlay", "smn_active_cheats", "Show enabled cheats during gameplay. F2 binds the highlighted cheat.");
+	AddChoice("Active cheats overlay", "smn_active_cheats", {{0, "Off"}, {1, "Compact"}, {2, "List"}}, "Compact folds into a counter after changes. List keeps up to six cheats visible.");
 
 	AddSection("Information", "Text about what is going on.");
 	AddToggle("Info text", "smn_showinfo", "The text on the right: health, speed, weapon and map.");
@@ -917,7 +1037,8 @@ static void BuildTab()
 	case TAB_ENTITY: gPage == PAGE_NPC ? AddEnemies() : AddEntity(); break;
 
 	case TAB_WORLD:
-		gPage == PAGE_CHAPTERS ? AddChapters() : gPage == PAGE_MAPS ? AddMaps() : AddWorld();
+		if (gPage >= PAGE_ENDINGS) AddStory();
+		else gPage == PAGE_CHAPTERS ? AddChapters() : gPage == PAGE_MAPS ? AddMaps() : AddWorld();
 		break;
 
 	case TAB_CAMERA: AddCamera(); break;
@@ -979,6 +1100,7 @@ static void SearchAll()
 		collect(TAB_CHAOS, -1, true);
 		collect(TAB_WORLD, PAGE_CHAPTERS, true);
 		collect(TAB_WORLD, PAGE_MAPS, true);
+		collect(TAB_WORLD, PAGE_ENDINGS);
 	}
 
 	gIsCollecting = false;

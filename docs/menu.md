@@ -28,7 +28,7 @@ Press **Ctrl+F** or **F3** in the menu and type a name. Search includes inventor
 
 When **F2 Bind key** appears above a description, press **F2** and then the key you want. **Delete** clears the binding and **Esc** cancels. With the menu closed, a bound key toggles the cheat or steps a multiplier up by one and wraps back to 1 at its limit. Choose unused keys to avoid replacing a game action.
 
-On the **Setup** tab, **Active cheats overlay** shows enabled cheats during play. **Menu theme** changes the menu and overlay accents between Crimson, Amber, Frost and Jade. Bindings, overlay preference and theme persist between sessions.
+On the **Setup** tab, **Active cheats overlay** uses a small upper-right counter. **Compact** briefly shows names after a change. **List** keeps up to six names visible. **Menu theme** changes the menu and overlay accents between Crimson, Amber, Frost and Jade. Bindings, overlay preference and theme persist between sessions.
 
 **Reset all cheats** disables gameplay cheats and the options of the World and Camera tabs, restores the multipliers, stops chaos events and releases grabbed or frozen entities. It keeps your items, hotkeys, theme and overlay preference. It cannot undo earlier actions such as spawning or removing entities.
 
@@ -64,7 +64,7 @@ No Insert key, or only with Fn? Choose another one:
 | **Weapons** | Shortcuts to weapons and ammunition, infinite ammo, full auto, recoil and spread, damage, melee, [blood stage](weapon-blood.md), and how the weapon is held |
 | **Spawn** | [Create things](#spawn-menu), several at once, and repeat what you have created before |
 | **Entity** | [Control enemies](#npc-and-enemy-control), select, inspect, carry, freeze, move and turn |
-| **World** | [Chapters, maps, time, gravity, light, fog, weather and doors](world-camera.md#world) |
+| **World** | [Endings, unlock progress, placement randomizer, chapters, maps, time, gravity, light, fog, weather and doors](world-camera.md#world) |
 | **Camera** | [Views, photo mode, crosshair, highlights](world-camera.md#camera), triggers and hitboxes |
 | **Chaos** | [Chaos mode](chaos-mode.md) |
 | **Setup** | [Presets](#presets), reset, theme and keys of the menu, info text, event log, [speed](#speed), mouse and vertical sync |
@@ -149,7 +149,7 @@ The roof boss is left out because it crashes every map except its own.
 |---|---|
 | `smn_reset_cheats` | Reset active gameplay cheats and multipliers. |
 | `smn_preset_save 1`, `smn_preset_load 1` | Saves or loads a preset, 1 to 8. |
-| `smn_active_cheats` | Set to 1 to show the overlay. |
+| `smn_active_cheats` | 0 off, 1 compact, 2 list. |
 | `smn_menu_theme` | 0 Crimson, 1 Amber, 2 Frost, 3 Jade. |
 | `smn_menu` | Opens or closes the menu. |
 | `smn_menu_key` | Virtual key code of the menu key. Default is `45` (Insert), `0` disables it. Easier to set in the menu. |

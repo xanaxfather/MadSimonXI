@@ -38,16 +38,36 @@ static void Overlay()
 {
 	if (!gOverlay || !gOverlay->value || Ui::IsOpen() || *P::cstate != ca_active || P::gameui->IsGameUIActive())
 		return;
-	const auto active = Active();
-	if (active.empty())
-		return;
-	const float height = 34 + 16 * active.size();
-	const float y = (U::Gfx::Height - height) / 2;
-	U::Gfx::Fade(12, y, 192, height, Color(0, 0, 0), 0.78f);
-	U::Gfx::Rect(12, y, 2, height, Accent(), 1);
-	U::Gfx::Text(23, y + 6, "ACTIVE CHEATS", HintSize, Accent());
-	for (size_t i = 0; i < active.size(); ++i)
-		U::Gfx::Text(23, y + 24 + 16 * i, active[i].c_str(), HintSize, U::Gfx::White);
+	using namespace U::Gfx;
+	static std::vector<std::string> active;
+	static DWORD refreshed, changed;
+	const DWORD now = GetTickCount();
+	if (!refreshed || now - refreshed >= 150)
+	{
+		auto next = Active();
+		if (next != active) changed = now;
+		active = std::move(next);
+		refreshed = now;
+	}
+	if (active.empty()) return;
+
+	// Show details briefly after changes, then leave only a small corner indicator.
+	const int visible = (gOverlay->value >= 2 || now - changed < 3500) ? min(6, int(active.size())) : 0;
+	const std::string title = std::to_string(active.size()) + "  ACTIVE";
+	const float right = Width() - 16;
+	float width = TextWidth(title.c_str(), 11) + 32;
+	for (int i = 0; i < visible; ++i)
+		width = max(width, TextWidth(active[i].c_str(), 12) + 24);
+	const float x = right - width;
+	Rect(x, 16, width, 23, Color(0, 0, 0), 0.62f);
+	Rect(x + 10, 25, 5, 5, Accent(), 1);
+	Text(x + 22, 21, title.c_str(), 11, White);
+	if (visible)
+	{
+		Rect(x, 39, width, 5 + visible * 17, Color(0, 0, 0), 0.46f);
+		for (int i = 0; i < visible; ++i)
+			Text(x + 10, 41 + 17*i, active[i].c_str(), 12, White);
+	}
 }
 
 static void DrawTabs()
@@ -423,6 +443,8 @@ void Menu::Draw()
 	}
 
 	Description(help, help_width);
+
+	DrawStory(PanelX + PanelWidth + 14, PanelY, Accent());
 
 	// The picture of a map, beside the menu
 	if (count && !gRows[gRow].preview.empty())

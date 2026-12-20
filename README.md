@@ -32,10 +32,10 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **Your own items** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |
 | **Half-Life movement** | Walk, duck and climb [like in Half-Life 1](docs/movement.md), and skip the fades of doors. |
 | **Weapons** | Control recoil, spread, reloads, full auto, fire rate, penetration, melee speed, reach, and damage, toggle one-hit kills, change the blood stage or jump straight to weapons and ammo in Spawn. |
-| **Weapon blood** | Blood builds up across seven stages on all melee weapons. [Compare the stages](docs/weapon-blood.md) or use **CLEAN** in the inventory. |
+| **Weapon blood** | Blood builds up across seven stages on all melee weapons. [Compare the in-game stages](docs/weapon-blood.md#in-game-comparison) or use **CLEAN** in the inventory. |
 | **Practice tools** | Save positions, see triggers and hitboxes, inspect and move entities, log events. |
 | **[Enemy control](docs/menu.md#npc-and-enemy-control)** | Play as a monster or a boss, let two teams fight, make enemies passive or allied, change their health, speed and damage, freeze or respawn them, and hide jumpscares. |
-| **[World](docs/world-camera.md#world)** | Start at any chapter, browse all maps with pictures, slow or freeze the time, change gravity, light, fog and weather, unlock doors and skip cutscenes. |
+| **[World](docs/world-camera.md#world)** | [Track endings and unlockables](docs/world-camera.md#endings-and-progress), shuffle pickups and enemies, start at any chapter, browse maps, slow or freeze the time, change gravity, light, fog and weather, unlock doors and skip cutscenes. |
 | **[Camera](docs/world-camera.md#camera)** | Third person, free camera, photo mode, field of view, your own crosshair, and outlines around enemies, items and keys. |
 | **[Presets](docs/menu.md#presets)** | Save all of your cheats and options at once, and load them again. |
 | **Bug fixes** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |

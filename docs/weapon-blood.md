@@ -12,9 +12,19 @@ The pickaxe uses a higher-resolution stain layer with worn streaks and fine drop
 - **Axe, branch, sledgehammer, pickaxe and shovel** — The first splash lands near the striking end. Later hits spread flecks and smears toward the handle, leaving some of the wood grain and metal visible.
 - **Switchblade** — Stages 1–4 use the original textures. Stages 5–7 deepen the existing stains and add separate splashes near the hinge, clip and grip.
 
-![Switchblade, nightstick, axe, branch, sledgehammer, pickaxe and shovel at blood stages 2, 4 and 7](images/weapon-blood.jpg)
+## In-game comparison
 
-*[Open the full-size comparison](images/weapon-blood.jpg) to see the first hit (stage 2), stage 4 and maximum buildup (stage 7). These offline model previews use fixed lighting. In-game lighting varies.*
+Captured in `c_buscity` with the same carried light for every weapon. Click any frame for a closer look.
+
+| Weapon | Stage 2 · First hit | Stage 4 · Midway | Stage 7 · Maximum |
+|---|---|---|---|
+| **Switchblade** | ![Switchblade stage 2](images/blood-switchblade-2.jpg) | ![Switchblade stage 4](images/blood-switchblade-4.jpg) | ![Switchblade stage 7](images/blood-switchblade-7.jpg) |
+| **Nightstick** | ![Nightstick stage 2](images/blood-nightstick-2.jpg) | ![Nightstick stage 4](images/blood-nightstick-4.jpg) | ![Nightstick stage 7](images/blood-nightstick-7.jpg) |
+| **Axe** | ![Axe stage 2](images/blood-axe-2.jpg) | ![Axe stage 4](images/blood-axe-4.jpg) | ![Axe stage 7](images/blood-axe-7.jpg) |
+| **Branch** | ![Branch stage 2](images/blood-branch-2.jpg) | ![Branch stage 4](images/blood-branch-4.jpg) | ![Branch stage 7](images/blood-branch-7.jpg) |
+| **Sledgehammer** | ![Sledgehammer stage 2](images/blood-sledgehammer-2.jpg) | ![Sledgehammer stage 4](images/blood-sledgehammer-4.jpg) | ![Sledgehammer stage 7](images/blood-sledgehammer-7.jpg) |
+| **Pickaxe** | ![Pickaxe stage 2](images/blood-pickaxe-2.jpg) | ![Pickaxe stage 4](images/blood-pickaxe-4.jpg) | ![Pickaxe stage 7](images/blood-pickaxe-7.jpg) |
+| **Shovel** | ![Shovel stage 2](images/blood-shovel-2.jpg) | ![Shovel stage 4](images/blood-shovel-4.jpg) | ![Shovel stage 7](images/blood-shovel-7.jpg) |
 
 ## How it builds up
 

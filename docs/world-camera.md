@@ -10,6 +10,9 @@ Two tabs of the [menu](menu.md). Everything is off at first, and then the game i
 
 | Category | What is in it |
 |---|---|
+| **Ending selector** | Compare the current story flags with all five routes and apply one or start its map |
+| **Unlockables progress** | See the completion percentage and earned rewards by category |
+| **Placement randomizer** | Shuffle pickups and enemies independently, now or on fresh maps |
 | **Chapters** | Starts at any chapter of the story, its endings, the Doctor mode or one of the other campaigns that are installed |
 | **Map browser** | Every installed map with a picture. Type to search. A map of your own gets its picture when you play it for the first time |
 | **Time and gravity** | Game speed from 10 to 300 percent, gravity from 0 to 300 percent, and **Freeze time**, which stops everything except for you |
@@ -18,6 +21,32 @@ Two tabs of the [menu](menu.md). Everything is off at first, and then the game i
 | **Fog** | The fog of the map, none, or your own with color, density and distance |
 | **Weather** | Rain, snow, blood rain, embers or ash, as strong as you like |
 | **Doors and ways** | Opens the door in sight, unlocks all of them, and switches off invisible walls, map transitions and cutscenes |
+
+### Endings and progress
+
+![Comparing ending 2 with the current route](images/ending-selector.png)
+
+Open **World → Ending selector** during Simon's campaign. The side panel reads your current choices. Highlight an ending to compare its requirements. An unset flag shows **No** even before the decision, so the route can change as you play.
+
+| Route | Carcass defeated | P345 given to the doctor | Package delivered |
+|---|---|---|---|
+| 01 | No | No | No |
+| 02 | No | Yes | No |
+| 03 | Yes | No | No |
+| 04 | Yes | Yes | No |
+| 05 | Either | Either | Yes |
+
+**Save first.** Open a route and choose **Apply** to set the flags for the current run. The game checks them at its story gates. Applying a route after a gate won't replay that scene. **Start ending map** leaves the run and loads the selected map directly. The selector itself awards no unlocks.
+
+**World → Unlockables progress** reads 25 profile rewards across endings, modes, equipment and outfits. The percentage counts those entries equally. This viewer does not edit your profile.
+
+![Collection breakdown on a completed test profile](images/unlock-progress.png)
+
+### Placement randomizer
+
+Enable either switch before entering a fresh map, or use **Shuffle items now** and **Shuffle enemies now**. The counter shows the number of entities moved. Existing pickups trade places with other supplies. Idle enemies trade with a different enemy of matching size. Keys, puzzle items, the P345, named targets and bosses stay in place. A map without compatible pairs can show zero moves. Scripted spawns that appear later need a manual shuffle.
+
+The randomizer is for single player. It skips automatic shuffling on save restores. Turning it off prevents future shuffles. Reload a prior save to undo a shuffle.
 
 Good to know:
 

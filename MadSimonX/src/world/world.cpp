@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <map>
+#include <random>
 
 #include "chaos/events.hpp"
 #include "common/simon.h"
@@ -312,6 +313,153 @@ void World::AddFrame()
 	Camera::AddFrame();
 }
 
+static Option_t gItems, gEnemies;
+static bool gRestored;
+static int gMoved[2];
+
+// Swap existing entities. Their model, class, ammo and AI remain intact.
+static bool Eligible(edict_t *ent, bool enemies)
+{
+	if (!ent || !ent->pvPrivateData)
+		return false;
+	const auto &v = ent->v;
+	if (v.owner || v.targetname || v.target || v.globalname || (v.effects & EF_NODRAW)
+		|| (v.flags & (FL_KILLME | FL_CLIENT)) || v.solid == SOLID_NOT || !v.modelindex)
+		return false;
+
+	const char *name = U::Ent::Str(v.classname);
+	if (enemies)
+		return v.movetype == MOVETYPE_STEP && Chaos::IsMonster(ent) && !Chaos::IsBoss(ent)
+			&& !(v.spawnflags & 1) && !v.enemy && !v.aiment;
+	// Quest scripts, puzzle items, phones, keys and the doctor's pistol stay put.
+	return v.solid == SOLID_TRIGGER && (!strncmp(name, "ammo_", 5) || !strcmp(name, "weapon_syringe")
+		|| !strcmp(name, "weapon_medkit") || !strcmp(name, "weapon_flare") || !strcmp(name, "weapon_glock")
+		|| !strcmp(name, "weapon_shotgun") || !strcmp(name, "weapon_m16") || !strcmp(name, "weapon_rifle")
+		|| !strcmp(name, "weapon_vp70") || !strcmp(name, "weapon_revolver") || !strcmp(name, "weapon_nightstick"));
+}
+
+static int Shuffle(bool enemies, edict_t *base, int count)
+{
+	std::vector<edict_t *> pool;
+	for (int i = 2; i < count; ++i)
+		if (!base[i].free && Eligible(base + i, enemies))
+			pool.push_back(base + i);
+
+	static std::mt19937 rng(GetTickCount());
+	std::shuffle(pool.begin(), pool.end(), rng);
+	int moved = 0;
+	while (pool.size() > 1)
+	{
+		auto a = pool.back();
+		pool.pop_back();
+		auto it = std::find_if(pool.begin(), pool.end(), [=](edict_t *b) {
+			if (a->v.classname == b->v.classname && a->v.modelindex == b->v.modelindex)
+				return false;
+			// Both enemies must fit in the exact space previously occupied.
+			if (enemies && (a->v.mins != b->v.mins || a->v.maxs != b->v.maxs))
+				return false;
+			return (a->v.origin - b->v.origin).Length() > 32;
+		});
+		if (it == pool.end())
+			continue;
+		auto b = *it;
+		pool.erase(it);
+		const Vector origin = a->v.origin;
+		G::Server.pfnSetOrigin(a, b->v.origin);
+		G::Server.pfnSetOrigin(b, origin);
+		moved += 2;
+	}
+	gMoved[enemies] = moved;
+	G::Engine.Con_Printf("Remixed %d %s positions.\n", moved, enemies ? "enemy" : "item");
+	return moved;
+}
+
+void World::MarkRestored() { gRestored = true; }
+
+void World::Place(edict_t *base, int count, int clients)
+{
+	if (clients == 1 && !gRestored)
+	{
+		if (gItems.On()) Shuffle(false, base, count);
+		if (gEnemies.On()) Shuffle(true, base, count);
+	}
+	gRestored = false;
+}
+
+static void Reshuffle()
+{
+	if (!CSimon::Instance().IsValid() || (*P::gGlobals)->maxClients != 1)
+		return;
+	const bool enemies = !strcmp(G::Engine.Cmd_Argv(1), "enemies");
+	Shuffle(enemies, *P::sv_edicts, U::Ent::Count());
+}
+
+static void *StoryPlayer()
+{
+	auto me = CSimon::Instance().GetEntity();
+	if (!me || !me->pvPrivateData || (*P::gGlobals)->maxClients != 1)
+		return nullptr;
+	const auto map = U::Ent::Str((*P::gGlobals)->mapname);
+	return !strncmp(map, "c_", 2) ? me->pvPrivateData : nullptr;
+}
+
+// Steam's save field table lists RoofBossKilled, GivenP345 and DeliveredPackage
+// as consecutive bytes. The package overrides both other choices at the exit.
+int World::Route()
+{
+	auto p = StoryPlayer();
+	if (!p) return 0;
+	return Member<bool>(p, 0x4CF) ? 5 : 1 + 2 * Member<bool>(p, 0x4CD) + Member<bool>(p, 0x4CE);
+}
+
+static void Ending()
+{
+	auto p = StoryPlayer();
+	const int n = atoi(G::Engine.Cmd_Argv(1));
+	if (!p) return;
+	if (n >= 1 && n <= 5)
+	{
+		if (n < 5)
+		{
+			Member<bool>(p, 0x4CD) = n >= 3;
+			Member<bool>(p, 0x4CE) = n == 2 || n == 4;
+		}
+		Member<bool>(p, 0x4CF) = n == 5;
+	}
+	G::Engine.Con_Printf("Ending route %d. Roof %d, P345 %d, package %d.\n", World::Route(),
+		Member<bool>(p, 0x4CD), Member<bool>(p, 0x4CE), Member<bool>(p, 0x4CF));
+}
+
+int World::Choices()
+{
+	auto p = StoryPlayer();
+	return p ? Member<bool>(p, 0x4CD) | (Member<bool>(p, 0x4CE) << 1) | (Member<bool>(p, 0x4CF) << 2) : 0;
+}
+
+unsigned World::Unlocks()
+{
+	static unsigned bits;
+	static DWORD checked;
+	auto p = CSimon::Instance().GetPlayer();
+	if (!p || (*P::gGlobals)->maxClients != 1)
+		return 0;
+	if (!checked || GetTickCount() - checked > 5000)
+	{
+		const auto check = Fixes::Module(M::GetModLib()).At<BYTE>(0xDD000);
+		if (memcmp(check, "\x55\x8b\xec\x6a\xff", 5) || memcmp(check + 0x341, "\xc2\x0c\x00", 3))
+			return 0;
+		checked = GetTickCount();
+		bits = 0;
+		auto earned = reinterpret_cast<bool(__thiscall *)(void *, int, bool, bool)>(check);
+		for (unsigned i = 0; i < 32; ++i)
+			if (earned(p, 1u << i, false, false))
+				bits |= 1u << i;
+	}
+	return bits;
+}
+
+int World::Moved(bool enemies) { return gMoved[enemies]; }
+
 void World::Update()
 {
 	UpdateBrightness();
@@ -321,6 +469,8 @@ void World::Update()
 void World::Reset()
 {
 	gFreeze.Set(0.0f);
+	gRestored = false;
+	gMoved[0] = gMoved[1] = 0;
 	ResetMaps();
 }
 
@@ -356,6 +506,11 @@ void World::Register()
 	G::Engine.pfnAddCommand("smn_light_clear", ClearLamps_f);
 
 	RegisterLevel();
+	gItems = MakeOption("smn_random_items", "0");
+	gEnemies = MakeOption("smn_random_enemies", "0");
+	G::Engine.pfnAddCommand("smn_reshuffle", Reshuffle);
+	G::Engine.pfnAddCommand("smn_ending", Ending);
+	G::Engine.pfnAddCommand("smn_unlock_progress", [] { G::Engine.Con_Printf("Unlock flags: %08x\n", World::Unlocks()); });
 	RegisterMaps();
 }
 

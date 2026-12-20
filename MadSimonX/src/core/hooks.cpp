@@ -297,10 +297,17 @@ static void hkCreateEntities()
 		Chaos::CreateEntities();
 }
 
+static int hkRestoreEntity(edict_t *ent, SAVERESTOREDATA *data, int global)
+{
+	if (!global) World::MarkRestored();
+	return G::EntityInterface.pfnRestore(ent, data, global);
+}
+
 static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 {
 	G::EntityInterface.pfnServerActivate(edicts, count, max_clients);
 
+	World::Place(edicts, count, max_clients);
 	Chaos::OnServerActivate();
 	Movement::OnMapStart();
 	Blood::OnMapStart();
@@ -612,6 +619,7 @@ void ApplyHooks()
 	U::Memory::WritePointer(&P::Client->pCL_IsThirdPerson, hkIsThirdPerson);
 	U::Memory::WritePointer(&P::Client->pCreateEntities, hkCreateEntities);
 
+	U::Memory::WritePointer(&P::EntityInterface->pfnRestore, hkRestoreEntity);
 	U::Memory::WritePointer(&P::EntityInterface->pfnServerActivate, hkServerActivate);
 	U::Memory::WritePointer(&P::EntityInterface->pfnSave, hkSave);
 	U::Memory::WritePointer(&P::EntityInterface->pfnParmsChangeLevel, hkParmsChangeLevel);

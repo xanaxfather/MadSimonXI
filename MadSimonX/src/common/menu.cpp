@@ -96,6 +96,8 @@ static Cheat cheats[] = {
 	{ "Melee reach", "smn_melee_reach", "smn_bind_melee_reach", 1, 10 },
 	{ "Damage multiplier", "smn_damage_multiplier", "smn_bind_damage_multiplier", 1, 100 },
 	{ "Game speed", "smn_timescale", "smn_bind_timescale", 100, 300 },
+	{ "Random item placements", "smn_random_items", "smn_bind_random_items" },
+	{ "Random enemy placements", "smn_random_enemies", "smn_bind_random_enemies" },
 	{ "Freeze time", "smn_freeze_time", "smn_bind_freeze_time" },
 	{ "Gravity", "smn_gravity", "smn_bind_gravity", 100, 300 },
 	{ "Fullbright", "smn_fullbright", "smn_bind_fullbright" },

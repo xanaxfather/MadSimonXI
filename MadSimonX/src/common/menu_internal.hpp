@@ -92,6 +92,7 @@ namespace Menu
 	{
 		PAGE_CHAPTERS = 250,
 		PAGE_MAPS,
+		PAGE_ENDINGS, PAGE_UNLOCKS, PAGE_ROUTE, // five route pages
 		PAGE_PRESETS = 300,
 		PAGE_PRESET, // One for each
 	};
@@ -124,6 +125,7 @@ namespace Menu
 	// Rows show values that can change at any time. Making them again for every
 	// picture would be a waste, so it happens some times a second and after input.
 	extern void BuildRows();
+	void DrawStory(float x, float y, Color accent);
 	extern void RefreshRows();
 	extern void Invalidate();
 

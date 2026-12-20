@@ -23,6 +23,12 @@ namespace World
 	extern bool IsFullbright();
 
 	extern int LightCount();
+	void Place(edict_t *base, int count, int clients);
+	void MarkRestored();
+	int Moved(bool enemies);
+	int Route();
+	int Choices();
+	unsigned Unlocks();
 
 	// maps.cpp
 
