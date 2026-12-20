@@ -43,7 +43,7 @@ bool Menu::IsKey(cvar_t *cvar, WPARAM key)
 	return cvar->value > 0.0f && key == static_cast<WPARAM>(cvar->value);
 }
 
-static std::string KeyName(int key)
+std::string Menu::KeyName(int key)
 {
 	if (key <= 0)
 		return "None";
@@ -92,7 +92,12 @@ static void AddNumber(const char *label, const char *cvar, float step, float low
 	const float value = G::Engine.pfnGetCvarFloat(const_cast<char *>(cvar));
 	auto adjust = [=](int dir) { G::Engine.Cvar_SetValue(const_cast<char *>(cvar), std::clamp(value + step * dir, low, high)); };
 
-	gRows.push_back({ label, "<  " + std::to_string(static_cast<int>(value)) + "  >", help, [=] { adjust(1); }, adjust });
+	gRows.push_back({ label, std::to_string(static_cast<int>(value)), help, [=] { adjust(1); }, adjust });
+	auto &row = gRows.back();
+	row.slider = cvar;
+	row.low = low;
+	row.high = high;
+	row.step = step;
 }
 
 // Picks one of the steps used by the buttons below it.
@@ -390,6 +395,8 @@ bool Menu::HasPages() { return gTab == TAB_SPAWN || gTab == TAB_CHAOS; }
 
 std::string Menu::PageName()
 {
+	if (gGlobal)
+		return "Search all";
 	if (gPage < 0)
 		return c_tabNames[gTab];
 	if (gTab == TAB_SPAWN)
@@ -402,6 +409,46 @@ std::string Menu::PageName()
 void Menu::BuildRows()
 {
 	gRows.clear();
+	if (gGlobal)
+	{
+		const auto query = gSearch;
+		const int tab = gTab, page = gPage;
+		gGlobal = false;
+		std::vector<Row_t> matches;
+		auto collect = [&](int source, int sub, bool filter = false)
+		{
+			gTab = source;
+			gPage = sub;
+			gSearch = filter ? query : "";
+			BuildRows();
+			gSearch = query;
+			for (auto &row : gRows)
+			{
+				if (!filter && !query.empty() && !IsFound(row.label))
+					continue;
+				row.tab = source;
+				row.page = sub;
+				row.help = std::string(c_tabNames[source]) + "  /  " + row.help;
+				matches.push_back(std::move(row));
+			}
+		};
+		for (int i = 0; i < TAB_COUNT; ++i)
+			collect(i, -1);
+		collect(TAB_PLAYER, PAGE_INVENTORY);
+		collect(TAB_CHAOS, PAGE_TIMING);
+		collect(TAB_CHAOS, PAGE_RULES);
+		if (!query.empty())
+		{
+			collect(TAB_SPAWN, -1, true);
+			collect(TAB_CHAOS, -1, true);
+		}
+		gTab = tab;
+		gPage = page;
+		gSearch = query;
+		gGlobal = true;
+		gRows = std::move(matches);
+		return;
+	}
 
 	auto me = U::Ent::Get(1);
 
@@ -426,6 +473,9 @@ void Menu::BuildRows()
 		AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping.");
 		AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
 		AddPage("Inventory", PAGE_INVENTORY, ">", "More pages, larger stacks, and taking items away.");
+		AddToggle("Active cheats overlay", "smn_active_cheats", "Show enabled cheats during gameplay. F2 binds the highlighted cheat.");
+		AddChoice("Menu theme", "smn_menu_theme", {{0, "Crimson"}, {1, "Amber"}, {2, "Frost"}, {3, "Jade"}}, "Choose the menu and overlay colors.");
+		AddAction("Reset all cheats", "smn_reset_cheats", ">", "Disable cheats, stop chaos and restore multipliers. Keeps inventory, hotkeys and appearance.");
 		AddKey("Menu key", gKey, "Opens and closes this menu.");
 		break;
 	}
@@ -451,7 +501,12 @@ void Menu::BuildRows()
 			auto adjust = [stage](int dir) {
 				Ui::Run("smn_blood " + std::to_string(std::clamp(stage + dir, Blood::FirstStage, Blood::LastStage)));
 			};
-			gRows.push_back({ "Blood stage", "<  " + std::to_string(stage) + "  >", "1 is clean. 7 covers your hands and sleeves.", [=] { adjust(1); }, adjust });
+			gRows.push_back({ "Blood stage", std::to_string(stage), "1 is clean. 7 covers your hands and sleeves.", [=] { adjust(1); }, adjust });
+			auto &row = gRows.back();
+			row.slider = "smn_blood";
+			row.low = Blood::FirstStage;
+			row.high = Blood::LastStage;
+			row.step = 1;
 		}
 		else
 			gRows.push_back({ "Blood stage", "-", "Enable weapon blood and hold a melee weapon.", [] {} });

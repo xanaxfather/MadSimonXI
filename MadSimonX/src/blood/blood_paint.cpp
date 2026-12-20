@@ -315,6 +315,7 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 		std::swap(shape->end, other);
 
 	shape->has_two_ends = Has(lower, { "nightstick" });
+	shape->pickaxe = Has(lower, { "pickaxe" });
 	shape->switchblade = Has(lower, { "switchblade" });
 	shape->reach = Has(lower, { "shovel" }) ? 1.6f : Has(lower, { "branch" }) ? 1.35f : 1.0f;
 	shape->length = std::max(Length(shape->grip - shape->end), shape->size);
@@ -429,12 +430,6 @@ struct Point_t
 	float clot = 0.0f;  // Where it has gone dark
 	float cloth = 0.0f; // Cloth soaks it up: no shine, and the threads stay visible
 };
-
-// The noise is mostly close to the middle. This spreads it, so the amount is about the part that is covered.
-static float Cover(float noise, float amount)
-{
-	return std::clamp(((noise - 0.5f) * 1.7f + amount - 0.5f) / 0.30f, 0.0f, 1.0f);
-}
 
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 
@@ -591,6 +586,19 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 
 	// Long ones that were flung, round ones, and a fine spray
 	const float chance = stage.drops * Mix(0.32f, 1.0f, edge), pixel = texel / size;
+	if (shape.pickaxe)
+	{
+		// Break the film along the striking edge, keeping exposed scratches.
+		const Vec3 p = rel * (1.f / size);
+		const float x = Dot(p, plane.side), y = Dot(p, plane.up), z = Dot(p, axis);
+		const float wipe = Smear(87 + 65*x + 29*z, 209 + 104*y - 32*z);
+		const float flecks = Smear(366 + 117*z - 41*y, 154 + 124*x + 59*y);
+		const float grain = Noise(stretched(0.085f, 0.55f), 97);
+		const float bare = Step(0.23f, 0.65f, grain + wipe * 0.36f);
+		point.thick *= Mix(0.12f, 1.f, bare);
+		point.thick = std::max(point.thick, edge * stage.at_end * std::max(wipe, flecks));
+		point.clot = Mix(point.clot, grain, 0.42f);
+	}
 	const float flung = Drops(stretched(1.0f, 4.5f), 31, chance * 0.8f, 0.05f, 0.17f, pixel);
 	const float round = Drops(rel * (1.0f / (size * 0.9f)), 41, chance * 0.7f, 0.06f, 0.22f, pixel / 0.9f);
 	const float spray = Drops(rel * (1.0f / (size * 0.38f)), 45, chance * 0.8f, 0.07f, 0.24f, pixel / 0.38f);
@@ -605,20 +613,21 @@ static Point_t OnHand(const Shape_t &shape, bool is_sleeve, const Vec3 &pos, flo
 	const float size = shape.size, close = 1.0f - Step(4.0f, 20.0f, Length(rel) / size);
 
 	Point_t point;
-	point.cloth = 1.0f;
-	point.clot = RoughNoise(rel * (1.0f / (size * 2.0f)), 91);
-
-	if (const float amount = is_sleeve ? 0.50f * close : Mix(0.34f, 0.64f, close); amount > 0.05f)
-	{
-		const float noise = RoughNoise(rel * (1.0f / (size * 2.6f)), 51) * 0.7f + RoughNoise(rel * (1.0f / (size * 0.8f)), 55) * 0.3f;
-		point.thick = Cover(noise, amount);
-	}
-
-	const float chance = 0.6f * Mix(is_sleeve ? 0.12f : 0.3f, 1.0f, close), pixel = texel / size;
-	const float round = Drops(rel * (1.0f / (size * 1.1f)), 61, chance, 0.06f, 0.24f, pixel / 1.1f);
-	const float spray = Drops(rel * (1.0f / (size * 0.45f)), 71, chance, 0.07f, 0.25f, pixel / 0.45f);
-
-	point.thick = std::max({ point.thick, round * 0.8f, spray * 0.6f });
+	const Vec3 p = rel * (1.f / size);
+	const float pixel = texel / size;
+	const float contact = is_sleeve ? 0.56f * close : Mix(0.38f, 1.f, close);
+	// Project broken handprints in model space so adjacent UV islands agree.
+	const float warp = 9.f * Noise(p * 2.6f, 68);
+	const float transfer = Smear(226 + 54*p[0] - 29*p[2], 72 + 81*p[1] + 33*p[2] + warp);
+	const float mist = Smear(89 + 119*p[2] + 36*p[1], 310 + 103*p[0] - 54*p[1]);
+	const float grain = RoughNoise(p * 4.8f, 57);
+	const float rubbed = Smear(166 + 34*p[1] + 13*p[0], 127 + 62*p[2] - 44*p[0] + warp);
+	const float film = Step(0.24f, 0.78f, std::max(transfer, rubbed * 0.87f) * 0.82f + grain * 0.37f);
+	const float beads = Drops(p * 2.3f, 61, contact * 0.53f, 0.05f, 0.19f, pixel * 2.3f);
+	const float spray = Drops(p * 5.4f, 71, contact * 0.38f, 0.06f, 0.18f, pixel * 5.4f);
+	point.cloth = is_sleeve ? 1.f : 0.62f;
+	point.clot = Mix(grain, Noise(p * 9.f, 91), 0.36f);
+	point.thick = contact * std::max({ film * 0.94f, mist * 0.55f, beads * 0.91f, spray * 0.68f });
 	return point;
 }
 
@@ -718,10 +727,34 @@ static Image_t Halve(const Image_t &source)
 	return out;
 }
 
+// Restore local metal contrast lost to texture filtering. Limit the correction
+// near seams so a bright neighbor cannot leave a halo around a dark stain.
+static void SharpenMetal(Image_t &image)
+{
+	const auto src = image.pixels;
+	const int w = image.w;
+	for (int y = 2; y + 2 < image.h; ++y)
+		for (int x = 2; x + 2 < w; ++x)
+		{
+			const int i = y * w + x;
+			uint32_t out = src[i] & 0xff000000;
+			for (int shift = 0; shift < 24; shift += 8)
+			{
+				auto read = [&](int j) { return int((src[j] >> shift) & 255); };
+				const int center = read(i);
+				const int mean = (read(i-2) + read(i+2) + read(i-2*w) + read(i+2*w) + 2) / 4;
+				const int delta = std::clamp((center - mean) * 3 / 4, -14, 14);
+				out |= uint32_t(std::clamp(center + delta, 0, 255)) << shift;
+			}
+			image.pixels[i] = out;
+		}
+}
+
 std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, const Image_t &source)
 {
 	std::vector<Image_t> result;
-	result.push_back(Enlarge(source, 512));
+	const bool hand = shape.kinds[texture] != TEXTURE_WEAPON;
+	result.push_back(Enlarge(source, hand || shape.pickaxe ? 1024 : 512));
 
 	Image_t &image = result.front();
 	const int w = image.w, h = image.h;
@@ -814,6 +847,8 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 		}
 	}
 
+	if (shape.pickaxe && !hand)
+		SharpenMetal(image);
 	while (result.back().w > 1 || result.back().h > 1)
 		result.push_back(Halve(result.back()));
 

@@ -20,6 +20,18 @@ Press **Insert** to open or close it. The panels and sounds come from your own g
 
 **Home** hides or shows the info text on the right of the screen, with the menu open or closed. The choice is kept.
 
+## Finding and adjusting cheats
+
+<img src="images/weapon-sliders.png" alt="Weapons tab in Amber with fire rate set to 3 and F2 to bind a key" width="490">
+
+Press **Ctrl+F** or **F3** in the menu and type a name. Search includes inventory controls, spawn entries and chaos events. **Esc** leaves search. On a slider, drag the bar to change the value immediately or use the arrow keys for single steps.
+
+When **F2 Bind key** appears above a description, press **F2** and then the key you want. **Delete** clears the binding and **Esc** cancels. With the menu closed, a bound key toggles the cheat or steps a multiplier up by one and wraps back to 1 at its limit. Choose unused keys to avoid replacing a game action.
+
+On the **Player** tab, **Active cheats overlay** shows enabled cheats during play. **Menu theme** changes the menu and overlay accents between Crimson, Amber, Frost and Jade. Bindings, overlay preference and theme persist between sessions.
+
+**Reset all cheats** disables gameplay cheats, restores the four weapon multipliers to 1, stops chaos events and releases grabbed or frozen entities. It keeps your items, hotkeys, theme and overlay preference. It cannot undo earlier actions such as spawning or removing entities.
+
 ## Other keys
 
 No Insert key, or only with Fn? Choose another one:
@@ -74,6 +86,9 @@ The roof boss is left out because it crashes every map except its own.
 
 | Command | What it does |
 |---|---|
+| `smn_reset_cheats` | Reset active gameplay cheats and multipliers. |
+| `smn_active_cheats` | Set to 1 to show the overlay. |
+| `smn_menu_theme` | 0 Crimson, 1 Amber, 2 Frost, 3 Jade. |
 | `smn_menu` | Opens or closes the menu. |
 | `smn_menu_key` | Virtual key code of the menu key. Default is `45` (Insert), `0` disables it. Easier to set in the menu. |
 | `smn_info_key` | Virtual key code of the key for the info text. Default is `36` (Home), `0` disables it. |

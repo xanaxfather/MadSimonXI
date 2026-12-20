@@ -4,6 +4,8 @@
 
 In the original game, only the switchblade gets bloody. MadSimon X gives all seven melee weapons seven stages of blood buildup, even when you hold a weapon in each hand. At stage 7, blood reaches Simon's hands and sleeves.
 
+The pickaxe uses a higher-resolution stain layer with worn streaks and fine droplets. At the final stage, smaller transfer marks follow the grip and fade along the sleeve on all melee weapons.
+
 ## How the weapons change
 
 - **Nightstick (baton)** — Blood collects at both ends. Broken streaks run along the shaft, with finer droplets around the ribbed grip. Thick drops catch the light.

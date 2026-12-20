@@ -41,6 +41,7 @@ namespace Blood
 		float reach = 1.0f;
 		bool has_two_ends = false;
 		bool switchblade = false;
+		bool pickaxe = false;
 	};
 
 	struct Image_t

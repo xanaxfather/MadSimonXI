@@ -23,6 +23,9 @@ namespace Menu
 		bool is_toggle = false;
 		bool is_on = false;
 		const U::Catalog::Entry_t *entry = nullptr;
+		const char *slider = nullptr;
+		float low = 0, high = 0, step = 0;
+		int tab = -1, page = -1;
 	};
 
 	enum Tab
@@ -78,7 +81,12 @@ namespace Menu
 
 	extern cvar_t *gKey, *gInfoKey;
 	extern cvar_t *gBinding; // The key that is being chosen
-	extern bool gWasRefused;
+	extern bool gWasRefused, gGlobal;
+	extern cvar_t *gTheme, *gOverlay;
+	extern cvar_t *BindingFor(const std::string &label);
+	extern std::string KeyName(int key);
+	extern std::vector<std::string> Active();
+	extern void ResetCheats();
 
 	extern int gTab, gRow, gScroll;
 	extern std::string gSearch;

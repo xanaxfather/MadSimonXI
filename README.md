@@ -23,7 +23,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 
 | | |
 |---|---|
-| **In-game menu** | Everything in one place, in the style of the game's own menus. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
+| **In-game menu** | Search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
 | **Chaos mode** | 265 random events with 708 variations that overlap and combine. |
 | **Spawn menu** | Weapons, ammunition, monsters, items and more, with search and undo. |
 | **Outfit screen** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |

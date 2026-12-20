@@ -21,6 +21,35 @@ constexpr int ValueSize = 13;
 constexpr int HintSize = 12;
 constexpr int LabelSize = 11;
 
+static Color Accent()
+{
+	switch (gTheme ? int(gTheme->value) : 0)
+	{
+	case 1: return Color(247, 175, 74);
+	case 2: return Color(119, 200, 255);
+	case 3: return Color(95, 222, 171);
+	default: return Color(246, 57, 48);
+	}
+}
+
+constexpr float Rail = ListX + ListWidth - 158, Span = 101;
+
+static void Overlay()
+{
+	if (!gOverlay || !gOverlay->value || Ui::IsOpen() || *P::cstate != ca_active || P::gameui->IsGameUIActive())
+		return;
+	const auto active = Active();
+	if (active.empty())
+		return;
+	const float height = 34 + 16 * active.size();
+	const float y = (U::Gfx::Height - height) / 2;
+	U::Gfx::Fade(12, y, 192, height, Color(0, 0, 0), 0.78f);
+	U::Gfx::Rect(12, y, 2, height, Accent(), 1);
+	U::Gfx::Text(23, y + 6, "ACTIVE CHEATS", HintSize, Accent());
+	for (size_t i = 0; i < active.size(); ++i)
+		U::Gfx::Text(23, y + 24 + 16 * i, active[i].c_str(), HintSize, U::Gfx::White);
+}
+
 static void DrawTabs()
 {
 	float widths[TAB_COUNT];
@@ -40,12 +69,13 @@ static void DrawTabs()
 
 		if (hovered && Ui::Pointer.clicked)
 		{
+			if (gGlobal) { gGlobal = false; gSearch.clear(); }
 			SetTab(i);
 			Ui::Pointer.clicked = false;
 		}
 
 		U::Gfx::SmearText(x, TabsY, c_tabNames[i], TabSize,
-			i == gTab ? U::Gfx::Red : hovered ? Color(255, 255, 255) : Color(176, 173, 168));
+			i == gTab ? Accent() : hovered ? Color(255, 255, 255) : Color(176, 173, 168));
 
 		x += widths[i] + gap;
 	}
@@ -58,6 +88,14 @@ static void DrawValue(const Row_t &row, float y, bool selected)
 	if (row.entry && !row.entry->slot.empty())
 		right -= U::Gfx::PictureWidth(row.entry->slot, RowHeight);
 
+	if (row.slider)
+	{
+		const float v = float(atoi(row.value.c_str()));
+		const float fill = Span * std::clamp((v - row.low) / (row.high - row.low), 0.f, 1.f);
+		U::Gfx::Rect(Rail, y + 11, Span, 2, U::Gfx::Dim, 0.38f);
+		U::Gfx::Rect(Rail, y + 11, fill, 2, Accent(), 0.9f);
+		U::Gfx::Rect(Rail + fill - 2, y + 7, 4, 10, selected ? U::Gfx::White : Accent(), 1);
+	}
 	if (row.is_toggle)
 	{
 		constexpr float Box = 13.0f;
@@ -66,7 +104,7 @@ static void DrawValue(const Row_t &row, float y, bool selected)
 		U::Gfx::Rect(right, y + 5.0f, Box, Box, Color(0, 0, 0), 0.7f);
 		U::Gfx::Outline(right, y + 5.0f, Box, Box, Color(150, 146, 138), row.is_on ? 0.8f : 0.45f);
 		if (row.is_on)
-			U::Gfx::Rect(right + 3.0f, y + 8.0f, Box - 6.0f, Box - 6.0f, U::Gfx::Red, 1.0f);
+			U::Gfx::Rect(right + 3.0f, y + 8.0f, Box - 6.0f, Box - 6.0f, Accent(), 1.0f);
 		right -= 8.0f;
 	}
 
@@ -169,7 +207,7 @@ static void Footer()
 		U::Gfx::Text(x + 6, HintY + 9, name, LabelSize, U::Gfx::White);
 		U::Gfx::Text(x + w + 7, HintY + 8, action, HintSize, U::Gfx::Normal);
 	};
-	if (!gSearch.empty())
+	if (gGlobal || !gSearch.empty())
 		U::Gfx::Text(PanelX + 12, HintY + 8, Fit("Search: " + gSearch, 193, HintSize).c_str(), HintSize, U::Gfx::White);
 	else
 	{
@@ -178,18 +216,17 @@ static void Footer()
 			key(PanelX + 119, "RIGHT", "Carry");
 		else if (gTab == TAB_CHAOS && gPage >= 0 && gPage < PAGE_TIMING)
 			key(PanelX + 119, "RIGHT", "Try");
-		else if (HasPages())
-			key(PanelX + 119, "TYPE", "Search");
 		else
-			key(PanelX + 119, "TAB", "Switch");
+			key(PanelX + 109, "CTRL F", "Search");
 	}
-	const bool spawn = gTab == TAB_SPAWN && (gPage >= 0 || !gSearch.empty());
+	const bool spawn = gRow < int(gRows.size()) && gRows[gRow].entry;
 	key(PanelX + 218, "ENTER", spawn ? "Spawn" : "Select");
-	key(PanelX + 337, "ESC", gPage >= 0 || !gSearch.empty() ? "Back" : "Close");
+	key(PanelX + 337, "ESC", gGlobal || gPage >= 0 || !gSearch.empty() ? "Back" : "Close");
 }
 
 void Menu::Draw()
 {
+	Overlay();
 	static Ui::Fade s_fade;
 
 	const float opacity = s_fade.Update(IsOpen());
@@ -208,9 +245,20 @@ void Menu::Draw()
 
 	// Tabs go first: a click on one changes the items below.
 	DrawTabs();
+	if (Ui::Pointer.clicked && Ui::Pointer.IsOver(PanelX + 109, HintY, 102, 32) && !gGlobal && gSearch.empty()
+		&& !((gTab == TAB_SPAWN || gTab == TAB_CHAOS) && gPage >= 0))
+	{
+		gGlobal = true;
+		gPage = -1;
+		SetTab(gTab);
+		Ui::Pointer.clicked = false;
+	}
 	RefreshRows();
 
 	const int count = static_cast<int>(gRows.size());
+	static const char *slider;
+	if (!Ui::Pointer.held || !IsOpen())
+		slider = nullptr;
 	static bool dragging;
 	static float dragOffset;
 	if (!Ui::Pointer.held || count <= VisibleRows || !IsOpen())
@@ -237,7 +285,26 @@ void Menu::Draw()
 
 	for (int i = gScroll; i < min(gScroll + VisibleRows, count); i++)
 	{
-		if (dragging || !Ui::Pointer.IsOver(ListX, ListY + 4.0f + (i - gScroll) * RowHeight, ListWidth, RowHeight))
+		auto &row = gRows[i];
+		if (row.slider && (slider == row.slider || (Ui::Pointer.clicked && Ui::Pointer.IsOver(Rail - 5,
+			ListY + 4 + (i - gScroll) * RowHeight, Span + 10, RowHeight))))
+		{
+			gRow = i;
+			slider = row.slider;
+			const float t = std::clamp((Ui::Pointer.x - Rail) / Span, 0.f, 1.f);
+			const float value = row.low + roundf(t * (row.high - row.low) / row.step) * row.step;
+			if (int(value) != atoi(row.value.c_str()))
+			{
+				if (!strcmp(slider, "smn_blood"))
+					Ui::Run("smn_blood " + std::to_string(int(value)));
+				else
+					G::Engine.Cvar_SetValue(const_cast<char *>(slider), value);
+			}
+			row.value = std::to_string(int(value));
+			Ui::Pointer.clicked = false;
+			break;
+		}
+		if (slider || dragging || !Ui::Pointer.IsOver(ListX, ListY + 4.0f + (i - gScroll) * RowHeight, ListWidth, RowHeight))
 			continue;
 
 		if (Ui::Pointer.moved || Ui::Pointer.clicked)
@@ -260,6 +327,8 @@ void Menu::Draw()
 	Ui::Pointer.moved = false;
 
 	U::Gfx::Panel(PanelX, PanelY, PanelWidth, PanelHeight);
+	U::Gfx::Fade(PanelX + 1, PanelY + 1, PanelWidth - 2, 42, Accent(), 0.09f);
+	U::Gfx::Rect(PanelX + Pad, PanelY + 42, 30, 2, Accent(), 0.85f);
 
 	std::string heading = PageName();
 	for (auto &&c : heading)
@@ -287,9 +356,9 @@ void Menu::Draw()
 
 		if (i == gRow)
 		{
-			U::Gfx::Fade(ListX + 1.0f, y, ListWidth - 2.0f, RowHeight, Color(120, 6, 4), 0.5f);
-			U::Gfx::Rect(ListX + 1.0f, y, 2.0f, RowHeight, U::Gfx::Red, 1.0f);
-			U::Gfx::SmearText(ListX + 14.0f, y + 3.0f, row.label.c_str(), label_size, Color(236, 34, 26));
+			U::Gfx::Fade(ListX + 1.0f, y, ListWidth - 2.0f, RowHeight, Accent(), 0.23f);
+			U::Gfx::Rect(ListX + 1.0f, y, 2.0f, RowHeight, Accent(), 1.0f);
+			U::Gfx::SmearText(ListX + 14.0f, y + 3.0f, row.label.c_str(), label_size, Accent());
 		}
 		else
 			U::Gfx::Text(ListX + 14.0f, y + 3.0f, row.label.c_str(), label_size, U::Gfx::Normal);
@@ -308,13 +377,26 @@ void Menu::Draw()
 		const float offset = (track - thumb) * gScroll / (count - VisibleRows);
 
 		U::Gfx::Rect(ListX + ListWidth - 7, ListY + 4, 4, track, Color(74, 70, 65), 0.48f);
-		U::Gfx::Rect(ListX + ListWidth - 7, ListY + 4 + offset, 4, thumb, hover ? U::Gfx::Red : U::Gfx::Dim, 0.95f);
+		U::Gfx::Rect(ListX + ListWidth - 7, ListY + 4 + offset, 4, thumb, hover ? Accent() : U::Gfx::Dim, 0.95f);
 	}
 
 	U::Gfx::SmearText(ListX + 1.0f, HelpY, "DESCRIPTION", LabelSize, U::Gfx::White);
 	U::Gfx::Slot(ListX, HelpY + 18.0f, ListWidth, 54.0f);
 
 	std::string help = count ? gRows[gRow].help : "Nothing has this name.";
+	if (count)
+	{
+		if (auto bind = BindingFor(gRows[gRow].label))
+		{
+			if (gBinding == bind)
+				help = gWasRefused ? "Key unavailable. Choose another key or Esc." : "Press a key to bind. Delete clears the binding. Esc cancels.";
+			else
+			{
+				const auto key = bind->value ? KeyName(int(bind->value)) + "   /   F2 rebind" : std::string("F2  Bind key");
+				U::Gfx::Text(ListX + ListWidth - U::Gfx::TextWidth(key.c_str(), LabelSize), HelpY, key.c_str(), LabelSize, Accent());
+			}
+		}
+	}
 
 	float help_width = ListWidth - 24.0f;
 	if (const auto entry = count ? gRows[gRow].entry : nullptr; entry && !entry->preview.empty())

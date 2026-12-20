@@ -6,6 +6,9 @@
 #include <map>
 
 #include "common/outfits.hpp"
+#include "common/entedit.hpp"
+#include "utils/ent_utils.hpp"
+#include "chaos/chaos.hpp"
 #include "common/settings.hpp"
 #include "common/ui.hpp"
 
@@ -28,6 +31,98 @@ std::string Menu::gSearch;
 int Menu::gPage = -1;
 
 static bool gIsOpen;
+bool Menu::gGlobal;
+cvar_t *Menu::gTheme, *Menu::gOverlay;
+
+struct Cheat
+{
+	const char *label, *name, *keyName;
+	float normal = 0, limit = 1;
+	cvar_t *key = nullptr;
+};
+
+static Cheat cheats[] = {
+	{ "God mode", "god", "smn_bind_god" },
+	{ "Noclip", "noclip", "smn_bind_noclip" },
+	{ "No target", "notarget", "smn_bind_notarget" },
+	{ "Infinite health", "smn_infinite_health", "smn_bind_infinite_health" },
+	{ "Infinite stamina", "smn_infinite_stamina", "smn_bind_infinite_stamina" },
+	{ "Bunny hop", "smn_bhop", "smn_bind_bhop" },
+	{ "Unlimited inventory", "smn_unlimited_inventory", "smn_bind_unlimited_inventory" },
+	{ "Unlimited stacking", "smn_unlimited_stacking", "smn_bind_unlimited_stacking" },
+	{ "Infinite cassette tapes", "smn_infinite_tapes", "smn_bind_infinite_tapes" },
+	{ "Infinite ammo", "smn_infinite_ammo", "smn_bind_infinite_ammo" },
+	{ "No recoil", "smn_no_recoil", "smn_bind_no_recoil" },
+	{ "No spread", "smn_no_spread", "smn_bind_no_spread" },
+	{ "No reload", "smn_no_reload", "smn_bind_no_reload" },
+	{ "Full auto", "smn_full_auto", "smn_bind_full_auto" },
+	{ "Infinite penetration", "smn_infinite_penetration", "smn_bind_infinite_penetration" },
+	{ "No view shake", "smn_noviewpunch", "smn_bind_noviewpunch" },
+	{ "Always first draw", "smn_always_first_deploy", "smn_bind_always_first_deploy" },
+	{ "One-hit kills", "smn_one_hit_kills", "smn_bind_one_hit_kills" },
+	{ "Triggers", "smn_show_triggers", "smn_bind_show_triggers" },
+	{ "Hitboxes", "smn_show_hitboxes", "smn_bind_show_hitboxes" },
+	{ "See through walls", "smn_show_xray", "smn_bind_show_xray" },
+	{ "Event log", "smn_eventlog", "smn_bind_eventlog" },
+	{ "Entity names", "ent_info", "smn_bind_ent_info" },
+	{ "Inspector", "smn_inspect", "smn_bind_inspect" },
+	{ "Chaos mode", "smn_chaos", "smn_bind_chaos" },
+	{ "Fire rate", "smn_fire_rate", "smn_bind_fire_rate", 1, 10 },
+	{ "Faster melee", "smn_melee_speed", "smn_bind_melee_speed", 1, 5 },
+	{ "Melee reach", "smn_melee_reach", "smn_bind_melee_reach", 1, 10 },
+	{ "Damage multiplier", "smn_damage_multiplier", "smn_bind_damage_multiplier", 1, 100 },
+};
+
+static float Value(const Cheat &cheat)
+{
+	auto me = U::Ent::Get(1);
+	if (!strcmp(cheat.name, "god")) return me && (me->v.flags & FL_GODMODE);
+	if (!strcmp(cheat.name, "noclip")) return me && me->v.movetype == MOVETYPE_NOCLIP;
+	if (!strcmp(cheat.name, "notarget")) return me && (me->v.flags & FL_NOTARGET);
+	return G::Engine.pfnGetCvarFloat(const_cast<char *>(cheat.name));
+}
+
+static void Change(const Cheat &cheat, float value)
+{
+	if (!strcmp(cheat.name, "noclip") || !strcmp(cheat.name, "notarget") || !strcmp(cheat.name, "god"))
+		Ui::Run(cheat.name);
+	else
+		G::Engine.Cvar_SetValue(const_cast<char *>(cheat.name), value);
+	Invalidate();
+}
+
+void Menu::ResetCheats()
+{
+	if (*P::cstate != ca_active)
+		return;
+	for (auto &cheat : cheats)
+		if (Value(cheat) != cheat.normal)
+			Change(cheat, cheat.normal);
+	Chaos::StopAll();
+	if (EntEdit::IsGrabbing())
+		Ui::Run("ent_grab");
+	Ui::Run("ent_unfreeze_all");
+}
+
+std::vector<std::string> Menu::Active()
+{
+	std::vector<std::string> result;
+	for (auto &cheat : cheats)
+	{
+		const float value = Value(cheat);
+		if (value != cheat.normal)
+			result.push_back(std::string(cheat.label) + (cheat.normal ? "  " + std::to_string(int(value)) + "x" : ""));
+	}
+	return result;
+}
+
+cvar_t *Menu::BindingFor(const std::string &label)
+{
+	for (auto &cheat : cheats)
+		if (label == cheat.label)
+			return cheat.key;
+	return nullptr;
+}
 static std::map<int, std::string> gPageRows; // The rows that have opened the pages
 
 // State
@@ -58,6 +153,7 @@ void Menu::SetTab(int tab)
 	if (tab != gTab)
 	{
 		Ui::PlaySound("inventory/inventory_toggle.wav");
+		gGlobal = false;
 		gSearch.clear();
 		gPage = -1;
 	}
@@ -122,6 +218,12 @@ void Menu::Use(int dir)
 
 	if (dir && !row.adjust)
 		return;
+	if (gGlobal && row.tab >= 0 && !row.is_toggle && !row.slider && !row.entry)
+	{
+		gGlobal = false;
+		SetTab(row.tab);
+		ShowPage(row.page);
+	}
 
 	Ui::PlaySound("inventory/inventory_click.wav");
 
@@ -162,7 +264,12 @@ static void OnKey(WPARAM key)
 	switch (key)
 	{
 	case VK_ESCAPE:
-		if (gPage >= 0 || !gSearch.empty())
+		if (gGlobal)
+		{
+			gGlobal = false;
+			ShowPage(-1);
+		}
+		else if (gPage >= 0 || !gSearch.empty())
 			LeavePage();
 		else
 			Menu::Close();
@@ -204,7 +311,15 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		if (is_repeat)
 			return true;
 
-		gWasRefused = wParam != VK_ESCAPE && !CanBind(wParam);
+		if (wParam == VK_DELETE && gBinding != gKey && gBinding != gInfoKey)
+		{
+			G::Engine.Cvar_SetValue(gBinding->name, 0);
+			gBinding = nullptr;
+			return true;
+		}
+		gWasRefused = wParam != VK_ESCAPE && (!CanBind(wParam) || (IsKey(gKey, wParam) && gBinding != gKey)
+			|| (IsKey(gInfoKey, wParam) && gBinding != gInfoKey) || wParam == VK_F2 || wParam == VK_F3
+			|| std::any_of(std::begin(cheats), std::end(cheats), [=](const Cheat &c) { return c.key && c.key != gBinding && IsKey(c.key, wParam); }));
 		if (gWasRefused)
 			return true;
 
@@ -234,7 +349,19 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	}
 
 	if (!IsOpen())
+	{
+		if (msg == WM_KEYDOWN && *P::key_dest != 1 && !P::gameui->IsGameUIActive() && *P::cstate == ca_active && !Outfits::IsOpen())
+			for (auto &cheat : cheats)
+				if (cheat.key && IsKey(cheat.key, wParam))
+				{
+					if (is_repeat)
+						return true;
+					const float value = Value(cheat);
+					Change(cheat, value >= cheat.limit ? cheat.normal : value + 1);
+					return true;
+				}
 		return false;
+	}
 
 	if (const auto handled = Ui::ProcessMouse(hwnd, msg, lParam))
 		return handled == Ui::SWALLOW;
@@ -242,6 +369,19 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	switch (msg)
 	{
 	case WM_KEYDOWN:
+		if (wParam == VK_F3 || (wParam == 'F' && (GetKeyState(VK_CONTROL) & 0x8000)))
+		{
+			gGlobal = true;
+			ShowPage(-1);
+			return true;
+		}
+		if (wParam == VK_F2 && !is_repeat && gRow < int(gRows.size()))
+		{
+			gBinding = BindingFor(gRows[gRow].label);
+			gWasRefused = false;
+			Invalidate();
+			return true;
+		}
 		// The console and the function keys keep working.
 		if (wParam == VK_OEM_3 || (wParam >= VK_F1 && wParam <= VK_F12))
 			return false;
@@ -250,7 +390,7 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		return true;
 
 	case WM_CHAR:
-		if (HasPages() && gPage < PAGE_TIMING && gSearch.size() < 24
+		if ((gGlobal || HasPages()) && gPage < PAGE_TIMING && gSearch.size() < 24
 			&& (isalnum(static_cast<int>(wParam & 0xFF)) || wParam == '_' || (wParam == ' ' && !gSearch.empty())))
 		{
 			gSearch += static_cast<char>(tolower(static_cast<int>(wParam)));
@@ -296,5 +436,10 @@ void Menu::Register()
 	// 36 is Home.
 	gInfoKey = Settings::Register("smn_info_key", "36");
 
+	gTheme = Settings::Register("smn_menu_theme", "0");
+	gOverlay = Settings::Register("smn_active_cheats", "0");
+	for (auto &cheat : cheats)
+		cheat.key = Settings::Register(cheat.keyName, "0");
+	G::Engine.pfnAddCommand("smn_reset_cheats", ResetCheats);
 	G::Engine.pfnAddCommand("smn_menu", Toggle);
 }
