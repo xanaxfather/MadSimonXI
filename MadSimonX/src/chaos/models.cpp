@@ -357,7 +357,8 @@ static int hkDrawModel(int flags)
 
 	const int dropped = !is_held && (flags & STUDIO_RENDER) && held && held->model
 		? Blood::DroppedStage(held->index, held->model->name) : Blood::FirstStage;
-	const bool paint = is_held || dropped > Blood::FirstStage;
+	const bool paint = is_held || dropped > Blood::FirstStage ||
+		((flags & STUDIO_RENDER) && held && held->model && strstr(held->model->name, "/w_sledgeshovel.mdl"));
 	if (paint)
 		Blood::BeginModel(held->model->name, false, is_held ? 0 : dropped);
 

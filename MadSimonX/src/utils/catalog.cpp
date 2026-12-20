@@ -256,9 +256,9 @@ static void AddVariants(std::vector<Entry_t> &list)
 	};
 
 	weapon("weapon_pickaxe", "Pickaxe", "weapon_sledgehammer", "models/weapons/sledgehammer/v_e3cc3_pickaxe.mdl",
-		"models/weapons/sledgehammer/w_e3cc3_pickaxe.mdl", "inventoryitems/weapons/weapon_pickaxe.txt", "Heavy melee weapon. Counts as a sledgehammer, unless Unlimited inventory is on.");
+		"models/weapons/sledgehammer/w_e3cc3_pickaxe.mdl", "inventoryitems/weapons/weapon_pickaxe.txt", "Heavy melee weapon. Has its own inventory slot alongside the other heavy tools.");
 	weapon("weapon_sledgeshovel", "Shovel", "weapon_sledgehammer", "models/weapons/sledgeshovel/v_sledgeshovel.mdl",
-		"models/weapons/sledgeshovel/w_sledgeshovel.mdl", "inventoryitems/weapons/weapon_sledgeshovel.txt", "Heavy melee weapon. Counts as a sledgehammer, unless Unlimited inventory is on.");
+		"models/weapons/sledgeshovel/w_sledgeshovel.mdl", "inventoryitems/weapons/weapon_sledgeshovel.txt", "Heavy melee weapon. Has its own inventory slot alongside the other heavy tools.");
 	weapon("weapon_oldflashlight", "Old flashlight", "weapon_flashlight", "models/weapons/flashlight/v_oldflashlight.mdl",
 		"models/weapons/flashlight/w_oldflashlight.mdl", "inventoryitems/weapons/weapon_oldflashlight.txt", "The older flashlight model.", KIND_ITEM);
 	weapon("weapon_ooi_ak47", "AK-47", "weapon_m16", "models/weapons/ooi_ak47/v_ooi_ak47.mdl",

@@ -615,7 +615,16 @@ static void __fastcall hkTouch(void *weapon, int, void *other)
 		return Update(other);
 	}
 
-	if (!IsSpaceOn() && !IsStackingOn())
+	// The stock heavy tools share attack ID 18. Use their individual
+	// inventory scripts as IDs even on the normal, capacity-limited page.
+	auto tool = [](const std::string &id) {
+		return id == "inventoryitems/weapons/weapon_sledgehammer.txt" ||
+			id == "inventoryitems/weapons/weapon_pickaxe.txt" ||
+			id == "inventoryitems/weapons/weapon_sledgeshovel.txt";
+	};
+	const bool heavy = classname == "weapon_sledgehammer" && tool(script) &&
+		std::all_of(same.begin(), same.end(), [&](void *item) { return tool(ScriptOf(item)); });
+	if (!heavy && !IsSpaceOn() && !IsStackingOn())
 		return orgTouch(weapon, 0, other);
 
 	// It starts to count from zero, the others keep theirs.

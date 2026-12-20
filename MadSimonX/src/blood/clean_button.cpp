@@ -315,7 +315,7 @@ static void __fastcall hkActionSignal(void *inventory, int, int command)
 
 	const int slot = Member<int>(inventory, InventorySelected);
 	bool held;
-	const bool is_dirty = Blood::IsDirty(ClassnameOf(slot), held);
+	const bool is_dirty = Blood::IsDirty(slot, ClassnameOf(slot), held);
 
 	if (is_dirty)
 	{

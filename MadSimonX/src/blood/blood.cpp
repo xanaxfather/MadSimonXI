@@ -2,6 +2,7 @@
 
 #include "common/settings.hpp"
 #include "inventory/inventory.hpp"
+#include "inventory/inventory_internal.hpp"
 
 #include "fixes/patch.hpp"
 
@@ -229,7 +230,7 @@ int Blood::DroppedStage(int index, const char *model)
 	return StageOfAmount(ent->v.dmg_save);
 }
 
-bool Blood::IsDirty(const char *classname, bool &held)
+bool Blood::IsDirty(int slot, const char *classname, bool &held)
 {
 	held = false;
 	auto me = Me();
@@ -238,7 +239,11 @@ bool Blood::IsDirty(const char *classname, bool &held)
 
 	for (auto &&entry : c_weapons)
 	{
-		auto weapon = HasName(entry, classname) ? WeaponOf(me->pvPrivateData, entry.id) : nullptr;
+		if (!HasName(entry, classname))
+			continue;
+		auto player = me->pvPrivateData;
+		auto weapon = entry.id == 18 && Inventory::IsPlayer(player)
+			? Inventory::FindWeapon(player, Inventory::ItemAt(player, slot)) : WeaponOf(player, entry.id);
 		if (weapon)
 		{
 			held = IsOn() && (InHand(me, false) == weapon || InHand(me, true) == weapon);
@@ -367,7 +372,10 @@ static void hkClientCommand(edict_t *ent)
 
 	for (auto &&entry : c_weapons)
 	{
-		auto weapon = HasName(entry, classname) ? WeaponOf(player, entry.id) : nullptr;
+		if (!HasName(entry, classname))
+			continue;
+		auto weapon = entry.id == 18 && Inventory::IsPlayer(player)
+			? Inventory::FindWeapon(player, item) : WeaponOf(player, entry.id);
 		if (weapon)
 			Clean(ent, weapon);
 	}

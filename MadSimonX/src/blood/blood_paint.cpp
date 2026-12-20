@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 #undef min
 #undef max
@@ -169,12 +170,13 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 			return nullptr;
 		shape->kinds.push_back(KindOf(textures[i].name));
 		auto layout = Layout::Projected;
+		if (!is_preview && Has(lower, { "sledgeshovel" }) && Lower(textures[i].name) == "shovel.bmp")
+			layout = Layout::Shovel;
 		if (!shape->pickup && !is_preview && !shape->pickaxe)
 		{
 			const auto file = Lower(textures[i].name);
 			if (file == "skin.bmp" && Has(lower, { "axe" })) layout = Layout::Axe;
 			if (file == "tex1.bmp" && Has(lower, { "branch" })) layout = Layout::Branch;
-			if (file == "shovel.bmp") layout = Layout::Shovel;
 			if (file == "sledgehammer_handle.bmp") shape->hammerGrip = i;
 		}
 		shape->layouts.push_back(layout);
@@ -601,7 +603,7 @@ static Point_t OnAtlas(Shape_t::Layout layout, const Stage_t &stage, float u, fl
 		y = v * 730.f;
 		// The grip uses only the top 14% of the sheet. Keep flecks small
 		// there without stretching the transfers on the head.
-		y *= Mix(1.54f, 1.f, Step(.14f, .17f, v));
+		y = v < .15f ? v * 1370.f + 126.f : y + 43.f;
 		break;
 	case Layout::Branch:
 		distance = v * 1.42f;
@@ -636,6 +638,11 @@ static Point_t OnAtlas(Shape_t::Layout layout, const Stage_t &stage, float u, fl
 		spray * Step(.09f, .58f, load), rub * Step(.20f, .67f, load),
 		transfer * Step(.24f, .65f, load), strike * Step(.37f, .68f, load),
 		beads * .67f * Step(.03f, .46f, load + .12f*stage.drops) });
+	if (layout == Layout::Axe)
+	{
+		// Tighten translucent edges without turning isolated flecks opaque.
+		point.thick *= Step(.045f, .23f, point.thick);
+	}
 	point.clot = .47f*grain + .32f*wash + .21f*rub;
 	return point;
 }
@@ -672,7 +679,11 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 		const float spread = Smear(385 - 24 * z + 5 * y, 169 - 34 * x - 12 * y + bend);
 		const float grain = Noise(stretched(0.26f, 0.55f), 17);
 		const float deposit = 0.50f * pools + 0.25f * point.clot + 0.25f * grain;
-		const float film = Step(1.02f - amount, 1.28f - amount, deposit);
+		// On the hammer the broad noise field used to show up as a fuzzy
+		// stripe. Let the actual transfers define the edge of the wet film.
+		const float film = shape.hammerGrip >= 0
+			? Smear(133 + 61*z - 22*y, 241 + 71*x + 46*y) * Step(.21f, .56f, amount)
+			: Step(1.02f - amount, 1.28f - amount, deposit);
 		point.thick = std::max({
 			film * (0.18f + 0.44f * deposit),
 			impact * Step(0.08f, 0.44f, amount) * edge,
@@ -680,6 +691,11 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 			trail * Step(0.04f, 0.46f, amount),
 			spray * Step(0.10f, 0.55f, amount)
 		});
+		if (shape.hammerGrip >= 0)
+		{
+			const float scatter = Smear(346 + 83*z - 37*x, 111 + 76*y + 62*x);
+			point.thick = std::max(point.thick, scatter * Step(.29f, .59f, amount));
+		}
 		// Vary the color inside a stain without roughening its outline.
 		const float mottling = Noise(rel * (8.0f / size), 21);
 		point.clot = Mix(point.clot, deposit, 0.38f) + 0.28f * (mottling - 0.5f);
@@ -851,16 +867,96 @@ static void SharpenWeapon(Image_t &image)
 		}
 }
 
+// An edge shared by two triangles in UV space needs no adjustment. At
+// cuts in the blade sheet, break up large deposits before they hit the cut.
+static std::vector<uint8_t> BladeEdges(const Shape_t &shape, int texture, int w, int h)
+{
+	using UV = std::array<float, 2>;
+	std::map<std::pair<UV, UV>, int> edges;
+	for (const auto &face : shape.triangles)
+		if (face.texture == texture)
+			for (int i = 0; i < 3; ++i)
+				++edges[std::minmax(face.uv[i], face.uv[(i+1)%3])];
+
+	std::vector<uint8_t> mask(w*h, 255);
+	const float radius = w * .012f;
+	for (const auto &[ends, count] : edges)
+	{
+		const auto &[a, b] = ends;
+		if (count != 1 || a[1] < .42f || b[1] < .42f)
+			continue;
+		const float x = a[0]*w, y = a[1]*h;
+		const float dx = b[0]*w-x, dy = b[1]*h-y;
+		const float length2 = dx*dx + dy*dy;
+		if (length2 < 1)
+			continue;
+		const int top = std::max(0, int(std::min(y, y+dy)-radius));
+		const int bottom = std::min(h-1, int(std::max(y, y+dy)+radius));
+		for (int j = top; j <= bottom; ++j)
+			for (int i = std::max(0, int(x-radius)); i < w && i <= x+dx+radius; ++i)
+			{
+				const float u = i+.5f-x, v = j+.5f-y;
+				const float t = std::clamp((u*dx + v*dy)/length2, 0.f, 1.f);
+				const float distance = std::hypot(u-t*dx, v-t*dy);
+				auto &value = mask[j*w+i];
+				value = std::min(value, uint8_t(255*Step(0, radius, distance)));
+			}
+	}
+	return mask;
+}
+
+// Keep the shovel's baked lighting and ridges. Add material detail only
+// to the low-resolution stock sheet, leaving HD replacement packs alone.
+static void DetailShovel(Image_t &image)
+{
+	constexpr int size = 1024;
+	auto module = reinterpret_cast<HMODULE>(&__ImageBase);
+	auto resource = FindResourceA(module, "SHOVEL_DETAIL", MAKEINTRESOURCEA(10));
+	if (!resource || SizeofResource(module, resource) != size * size)
+		return;
+	auto detail = static_cast<const BYTE *>(LockResource(LoadResource(module, resource)));
+	if (!detail)
+		return;
+	for (int y = 0; y < image.h; ++y)
+		for (int x = 0; x < image.w; ++x)
+		{
+			const int sx = x * size / image.w, sy = y * size / image.h;
+			const bool wood = sx < size / 4;
+			// The visible shaft uses just 15 of the original 128 columns.
+			const int column = wood ? std::min(sx*2, 250) : std::max(sx, 262);
+			const int sample = detail[sy * size + column];
+			const float variation = wood ? (sample - 139) * .91f : (sample - 79) * 1.15f;
+			auto &pixel = image.pixels[y * image.w + x];
+			uint32_t out = pixel & 0xff000000;
+			for (int shift = 0; shift < 24; shift += 8)
+			{
+				const float base = float((pixel >> shift) & 255);
+				const float tint = wood ? (shift == 0 ? 7.f : shift == 8 ? -4.f : -12.f) : 0.f;
+				out |= uint32_t(std::clamp(base * .87f + variation + tint, 0.f, 255.f)) << shift;
+			}
+			pixel = out;
+		}
+}
+
 std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, const Image_t &source)
 {
 	std::vector<Image_t> result;
 	const bool hand = shape.kinds[texture] != TEXTURE_WEAPON;
 	const auto layout = shape.layouts[texture];
-	const bool heavyAxe = layout == Shape_t::Layout::Axe && stage >= 6;
-	result.push_back(Enlarge(source, shape.pickup ? 512 : heavyAxe ? 2048 : 1024));
+	const bool highDetail = (layout == Shape_t::Layout::Axe && stage >= 6) || layout == Shape_t::Layout::Shovel;
+	result.push_back(Enlarge(source, shape.pickup ? 512 : highDetail ? 2048 : 1024));
 
 	Image_t &image = result.front();
 	const int w = image.w, h = image.h;
+
+	if (layout == Shape_t::Layout::Shovel && source.w <= 256 && source.h <= 256)
+		DetailShovel(image);
+	if (stage == 1)
+	{
+		while (result.back().w > 1 || result.back().h > 1)
+			result.push_back(Halve(result.back()));
+		return result;
+	}
 
 	const TextureKind_t kind = shape.kinds[texture];
 	Stage_t look = c_stages[std::clamp(stage, 2, 7) - 2];
@@ -879,6 +975,7 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 	// allocating a full 2048-square array of points per background job.
 	if (layout != Shape_t::Layout::Projected)
 	{
+		const auto edges = layout == Shape_t::Layout::Axe ? BladeEdges(shape, texture, w, h) : std::vector<uint8_t>{};
 		std::vector<Point_t> row(w), below(w);
 		for (int y = h - 1; y >= 0; --y)
 		{
@@ -886,6 +983,11 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 			{
 				auto &point = row[x];
 				point = OnAtlas(layout, look, (x+.5f)/w, (y+.5f)/h);
+				if (!edges.empty() && edges[y*w+x] < 255)
+				{
+					const float edge = edges[y*w+x] / 255.f;
+					point.thick *= Step(.05f, .65f, edge + .7f*(point.clot-.5f));
+				}
 				if (point.thick <= 0.f)
 					continue;
 				const float slope = y+1 < h && x+1 < w ? below[x+1].thick - point.thick : 0.f;

@@ -331,6 +331,8 @@ void Blood::BeginModel(const char *model, bool is_left, int droppedStage)
 		return;
 
 	gStage = droppedStage ? droppedStage : StageOf(model, is_left);
+	if (!gStage && strstr(model, "v_sledgeshovel.mdl"))
+		gStage = FirstStage;
 	if (!gStage)
 		return;
 
@@ -389,7 +391,7 @@ void Blood::EndModel()
 	if (!*slot)
 	{
 		auto missing = [&](int stage, bool hands) -> Picture_t * {
-			if (stage < gModel->first_paint)
+			if (stage < gModel->first_paint && !(stage == FirstStage && strstr(gName, "sledgeshovel")))
 				return nullptr;
 			for (auto &picture : gModel->pictures)
 			{
@@ -407,9 +409,9 @@ void Blood::EndModel()
 			return nullptr;
 		};
 		next = missing(wanted, true);
-		if (!next && !strstr(gName, "/w_"))
+		if (!next && IsOn() && !strstr(gName, "/w_"))
 		{
-			for (int stage : { 2, 7, 3, 5, 4, 6 })
+			for (int stage : { 1, 2, 7, 3, 5, 4, 6 })
 				if ((next = missing(stage, false)))
 				{
 					wanted = stage;

@@ -153,7 +153,7 @@ The menu checks your installation, so counts can vary. Weapons, ammunition and i
 - **Quantity** creates up to 20 at once. They stand around that place, as many as fit.
 - **Recently spawned** keeps the last eight things you have created, also for the next time you play. **Spawn the last one again** can have a key with **F2**.
 - **Right** or a click on the small picture puts a weapon or an item straight into your inventory.
-- **Weapons** includes the Pickaxe, Shovel, Browning HP and the AK-47 from Out of It. The Pickaxe, Shovel and Sledgehammer count as one weapon, and so do the AK-47 and the M16. Drop the one you have before you take another, or turn on [Unlimited inventory](inventory.md) to carry all of them.
+- **Weapons** includes the Pickaxe, Shovel, Browning HP and the AK-47 from Out of It. The [three heavy melee weapons](inventory.md#heavy-melee-weapons) fit together in regular slots. Turn on [Unlimited inventory](inventory.md#unlimited-inventory) to carry the AK-47 and M16 together.
 - **Items** includes the Old flashlight and the Doctor and Simon lanterns. Character variants change the first-person model and keep the base weapon's stats.
 - **Quest items** lists keys and puzzle pieces by inventory name. Search by script name to distinguish similar items. Spawning one does not replay its original map triggers.
 - **Items → Medkit** heals like a syringe. It needs the [asset files](../assets/cryoffear).

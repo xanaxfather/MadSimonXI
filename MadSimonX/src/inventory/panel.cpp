@@ -1,6 +1,7 @@
 #include "inventory_internal.hpp"
 
 #include "utils/gfx.hpp"
+#include "utils/pickup.hpp"
 
 #include <algorithm>
 #include <map>
@@ -77,16 +78,8 @@ static void FreePicture(void *)
 {
 }
 
-static const Picture_t &PictureOf(const std::string &text, int size)
+static void LoadPicture(Picture_t &picture, const BYTE *pixels, const char *name)
 {
-	static std::map<std::pair<std::string, int>, Picture_t> s_pictures;
-
-	auto [it, is_new] = s_pictures.try_emplace({ text, size });
-	auto &picture = it->second;
-	if (!is_new)
-		return picture;
-
-	const auto pixels = U::Gfx::DrawSmearedText(text.c_str(), size, picture.w, picture.h);
 	const int line = picture.w * 4;
 
 	// A file as the game would read it, from the bottom up
@@ -100,17 +93,30 @@ static const Picture_t &PictureOf(const std::string &text, int size)
 	gFile[17] = 8;
 
 	for (int y = picture.h - 1; y >= 0; y--)
-		gFile.insert(gFile.end(), pixels.begin() + y * line, pixels.begin() + (y + 1) * line);
+		gFile.insert(gFile.end(), pixels + y * line, pixels + (y + 1) * line);
 
 	auto &load = *reinterpret_cast<decltype(&ReadPicture) *>(gClient + 0x1B2744);
 	auto &free = *reinterpret_cast<decltype(&FreePicture) *>(gClient + 0x1B274C);
 	const auto old_load = std::exchange(load, ReadPicture);
 	const auto old_free = std::exchange(free, FreePicture);
 
-	picture.image = reinterpret_cast<void *(__cdecl *)(const char *)>(gClient + 0x8640)("gfx/vgui/madsimon_text.tga");
+	picture.image = reinterpret_cast<void *(__cdecl *)(const char *)>(gClient + 0x8640)(name);
 
 	load = old_load;
 	free = old_free;
+}
+
+static const Picture_t &PictureOf(const std::string &text, int size)
+{
+	static std::map<std::pair<std::string, int>, Picture_t> s_pictures;
+
+	auto [it, is_new] = s_pictures.try_emplace({ text, size });
+	auto &picture = it->second;
+	if (is_new)
+	{
+		const auto pixels = U::Gfx::DrawSmearedText(text.c_str(), size, picture.w, picture.h);
+		LoadPicture(picture, pixels.data(), "gfx/vgui/madsimon_text.tga");
+	}
 	return picture;
 }
 
@@ -258,6 +264,47 @@ bool Inventory::ProcessInput(UINT msg, WPARAM wParam)
 	return true;
 }
 
+// Render the installed pickaxe instead of reusing the hammer's slot TGA.
+static void *PickaxeIcon()
+{
+	char path[] = "models/weapons/sledgehammer/w_e3cc3_pickaxe.mdl";
+	int length = 0;
+	auto file = G::Engine.COM_LoadFile(path, 5, &length);
+	if (!file)
+		return nullptr;
+	const auto icon = U::Gfx::PickupPicture({ file, file + length }, 2.36f, 1.32f);
+	G::Engine.COM_FreeFile(file);
+	if (icon.pixels.empty())
+		return nullptr;
+
+	Picture_t picture{ nullptr, SlotSize, SlotSize };
+	std::vector<BYTE> pixels;
+	for (int y = 0; y < SlotSize; ++y)
+		for (int x = 0; x < SlotSize; ++x)
+		{
+			const auto rgba = icon.pixels[(y * icon.h / SlotSize) * icon.w + x * icon.w / SlotSize];
+			for (int shift : {16, 8, 0, 24})
+				pixels.push_back(BYTE(rgba >> shift));
+		}
+	LoadPicture(picture, pixels.data(), "gfx/vgui/madsimon_pickaxe.tga");
+	return picture.image;
+}
+
+static void UpdatePickaxe(void *inventory)
+{
+	constexpr int images[] = { 0, 1, 2, 3, 4, 5, 6, 7, 9 };
+	for (int i = 0; i < 9; ++i)
+	{
+		const char *script = i < PageSize ? SlotText(i+1) :
+			reinterpret_cast<const char *>(gClient + 0x18D024 + (i-PageSize)*0x80);
+		if (!script || strcmp(script, "inventoryitems/weapons/weapon_pickaxe.txt"))
+			continue;
+		static auto icon = PickaxeIcon();
+		if (icon)
+			CallPanel((&Member<void *>(inventory, PanelImages))[images[i]], SetImage, icon);
+	}
+}
+
 // Every frame
 
 // The quick slots of the game only know places on the page that is open.
@@ -373,6 +420,7 @@ void Inventory::UpdatePanel()
 	if (gState.was_active)
 		UpdateQuickPictures(inventory);
 
+	UpdatePickaxe(inventory);
 	UpdateAmounts(inventory, player);
 
 	const int count = gState.pages.size();

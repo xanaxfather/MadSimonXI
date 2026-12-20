@@ -39,7 +39,7 @@ Files named `*_internal.hpp` are only for the files of the same part.
 
 The DLL embeds `MadSimonX/resources/blood.gray` as `BLOOD_MASK`. Keep it at 512 × 512 pixels with one byte per pixel and no file header. Players only need the DLL for this effect.
 
-In `blood_paint.cpp`, `OnNightstick` handles both ends of the baton. `OnAtlas` paints the axe, branch and shovel directly on their texture sheets so overlapping faces share one pattern. `OnWeapon` projects stains onto the hammer, pickaxe and dropped models. The switchblade uses `SwitchbladeColor` on its original stage 4 texture. `blood_pictures.cpp` prepares stages in the background on equip and reuses them when the stage changes. To check a change, compare both sides at [stages 2, 4 and 7](weapon-blood.md#settings) and check the switchblade separately at stages 5–7.
+In `blood_paint.cpp`, `OnNightstick` handles both ends of the baton. `OnAtlas` paints the axe, branch and shovel directly on their texture sheets so overlapping faces share one pattern. `OnWeapon` projects stains onto the hammer, pickaxe and dropped models. The stock shovel gets wood and steel detail from `resources/shovel.gray`, a generated 1024 × 1024 luminance map blended with the original shading before any blood is applied. The switchblade uses `SwitchbladeColor` on its original stage 4 texture. `blood_pictures.cpp` prepares stages in the background on equip and reuses them when the stage changes. To check a change, compare both sides at [stages 2, 4 and 7](weapon-blood.md#settings) and check the switchblade separately at stages 5–7.
 
 ## Adding an event
 

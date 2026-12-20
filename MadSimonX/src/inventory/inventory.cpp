@@ -320,7 +320,11 @@ static void Print()
 	if (!player)
 		return G::Engine.Con_Printf("Start a game for one player first.\n");
 
-	const auto name_of = [](void *weapon) { return weapon ? ClassOf(weapon) : "nothing"; };
+	const auto name_of = [](void *weapon) {
+		if (!weapon)
+			return "nothing";
+		return !strcmp(ClassOf(weapon), "weapon_sledgehammer") ? ScriptOf(weapon) : ClassOf(weapon);
+	};
 
 	for (int page = 0; page < static_cast<int>(gState.pages.size()); page++)
 	{

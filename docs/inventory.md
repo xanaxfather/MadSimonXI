@@ -16,6 +16,10 @@ The command checks every page and reports how many items fit. If any are missing
 
 On Nightmare, use a tape recorder even with an empty bag. Saving leaves your tape count alone. Turn this off to spend tape uses again. **Unlimited stacking** is independent.
 
+## Heavy melee weapons
+
+In single player, the Sledgehammer, Pickaxe and Shovel each take one regular slot. You can carry all three with **Unlimited inventory** and **Unlimited stacking** off. Each keeps its own [blood stage](weapon-blood.md) and can be equipped, cleaned or dropped separately. The Pickaxe icon comes from the installed pickup model.
+
 ## Unlimited inventory
 
 When the inventory is full, the next item opens another page. The inventory screen then shows **PAGE 1 / 2** with an arrow on each side.
@@ -27,7 +31,7 @@ When the inventory is full, the next item opens another page. The inventory scre
 
 - Items on every page can be used, dropped, combined, cleaned and put on a quick slot. To combine or dual wield two items from different pages, choose the command, turn the page and click the second item.
 - Empty pages disappear. A new item goes to the first free place.
-- Variants of one weapon no longer exclude each other: the Sledgehammer, Pickaxe and Shovel fit next to each other, and so do the M16 and the AK-47. Each keeps its own magazine and [blood](weapon-blood.md). Their spare ammunition stays shared.
+- You can carry the M16 and AK-47 together. Each keeps its own magazine and they share spare ammunition.
 - When you turn it off, nothing is lost. The pages stay until they are empty, but no new ones are added.
 
 ## Unlimited stacking
