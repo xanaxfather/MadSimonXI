@@ -32,6 +32,20 @@ On the **Player** tab, **Active cheats overlay** shows enabled cheats during pla
 
 **Reset all cheats** disables gameplay cheats, restores the four weapon multipliers to 1, stops chaos events and releases grabbed or frozen entities. It keeps your items, hotkeys, theme and overlay preference. It cannot undo earlier actions such as spawning or removing entities.
 
+## Player controls
+
+![Player tab with live HP, movement and jump sliders](images/player-controls.png)
+
+In single player, drag **Health editor** or use the arrow keys for one HP at a time. This sets HP once. Use **Infinite health** to keep it from dropping.
+
+**Movement speed**, **Sprint speed**, **Jump height** and **Player scale** use percentages. Set them to 100 for normal play. Half-Life movement has no sprint. Scale changes the third-person model and eye level while keeping the original collision box.
+
+**No slowdown** removes the injury penalty. **No fall damage** protects against hard landings. **Infinite flashlight** keeps the handheld light charged. **No breathing** mutes heavy breathing without changing stamina.
+
+Press **F2** on either movement action to bind a key. Use **Unstuck** to search nearby for clear ground. **Teleport to crosshair** moves you beside a visible surface. Aim at the floor for a safe landing. Walls can leave you in midair and map triggers still work.
+
+[Console commands and ranges](commands.md#player)
+
 ## Other keys
 
 No Insert key, or only with Fn? Choose another one:
@@ -46,7 +60,7 @@ No Insert key, or only with Fn? Choose another one:
 
 | Tab | Contents |
 |---|---|
-| **Player** | God mode, noclip, infinite health and stamina, bunny hop, the [inventory](inventory.md), the menu key |
+| **Player** | [Health, movement and teleportation](#player-controls), god mode, noclip, infinite stamina, bunny hop, the [inventory](inventory.md), the menu key |
 | **Weapons** | Infinite ammo, no recoil, no spread, no reload, full auto, fire rate, infinite penetration, melee speed and reach, no view shake, first draw, one-hit kills, damage multiplier, [blood stage](weapon-blood.md) and shortcuts to weapons and ammunition |
 | **View** | Triggers, hitboxes, the event log, the info text and vertical sync |
 | **Entity** | Select, inspect, carry, move, rotate and freeze |

@@ -9,6 +9,7 @@
 #include "core/global.hpp"
 
 #include "common/simon.h"
+#include "common/movement.hpp"
 
 #define POSITIONS_FILE "madsimon_positions.txt"
 
@@ -185,7 +186,7 @@ static void LoadPos_f()
 	ent->v.groundentity = nullptr;
 
 	// Otherwise the fall we have just left would hurt at the new place.
-	ent->v.flFallVelocity = 0.0f;
+	Movement::ClearFall(ent);
 
 	G::Engine.SetViewAngles(pos.angles);
 }
@@ -196,10 +197,118 @@ bool Positions::IsUsed(int slot)
 	return it != gMaps.end() && it->second[slot - 1].has_value();
 }
 
+static edict_t *LocalPlayer()
+{
+	if (G::Engine.GetMaxClients() == 1)
+		return GetLivingPlayer();
+	G::Engine.Con_Printf("Start a single-player game first.\n");
+	return nullptr;
+}
+
+static void Health()
+{
+	auto ent = LocalPlayer();
+	if (!ent)
+		return;
+	if (G::Engine.Cmd_Argc() > 1)
+	{
+		char *end;
+		const long hp = strtol(G::Engine.Cmd_Argv(1), &end, 10);
+		if (*end || hp < 1 || hp > 100)
+			return G::Engine.Con_Printf("Usage: smn_health [1-100]\n");
+		ent->v.health = float(hp);
+	}
+	G::Engine.Con_Printf("Health: %.0f\n", ent->v.health);
+}
+
+static bool ClearSpot(edict_t *ent, const Vector &spot, int hull)
+{
+	TraceResult tr;
+	G::Server.pfnTraceHull(spot, spot, dont_ignore_monsters, hull, ent, &tr);
+	const int contents = G::Server.pfnPointContents(spot);
+	return !tr.fStartSolid && !tr.fAllSolid && (contents == CONTENTS_EMPTY || contents == CONTENTS_WATER);
+}
+
+static void Relocate(bool aim)
+{
+	auto ent = LocalPlayer();
+	if (!ent)
+		return;
+
+	const int hull = (ent->v.flags & FL_DUCKING) ? head_hull : human_hull;
+	const float half = hull == head_hull ? 18.f : 36.f;
+	Vector best;
+	float nearest = 1e9f;
+	TraceResult tr;
+	if (aim)
+	{
+		Vector angles, forward;
+		G::Engine.GetViewAngles(angles);
+		G::Engine.pfnAngleVectors(angles, forward, nullptr, nullptr);
+		Vector eyes = ent->v.origin + ent->v.view_ofs;
+		eyes.z += (ent->v.view_ofs.z + half) * (Movement::PlayerScale() - 1);
+		G::Server.pfnTraceLine(eyes, eyes + forward * 8192.f, dont_ignore_monsters, ent, &tr);
+		if (tr.flFraction == 1 || tr.fStartSolid || tr.fAllSolid)
+			return G::Engine.Con_Printf("Aim at a visible surface.\n");
+
+		// Offset by the hull extent along the surface normal, including corners.
+		const Vector n = tr.vecPlaneNormal;
+		const Vector target = tr.vecEndPos + n * (1.f + 16.f * (fabsf(n.x) + fabsf(n.y)) + half * fabsf(n.z));
+		for (int back = 0; back <= 64; back += 4)
+		{
+			best = target - forward * float(back);
+			if (ClearSpot(ent, best, hull))
+			{
+				nearest = 0;
+				break;
+			}
+		}
+	}
+	else
+	{
+		// Rank walkable landings by actual distance, including differences in floor height.
+		for (int radius : { 8, 16, 24, 32, 48, 64, 96, 128, 192, 256 })
+		{
+			if (radius >= nearest)
+				break;
+			for (int i = 0; i < 16; ++i)
+			{
+				const float a = i * 0.39269908f;
+				const Vector base = ent->v.origin + Vector(radius * cosf(a), radius * sinf(a), 0);
+				for (float lift : { 1.f, 20.f, 48.f })
+				{
+					G::Server.pfnTraceHull(base + Vector(0, 0, lift), base - Vector(0, 0, 64), dont_ignore_monsters, hull, ent, &tr);
+					if (tr.fStartSolid || tr.fAllSolid || tr.flFraction == 1 || tr.vecPlaneNormal.z < 0.7f)
+						continue;
+					const Vector spot = tr.vecEndPos + Vector(0, 0, 1);
+					const float distance = (spot - ent->v.origin).Length();
+					if (distance < nearest && ClearSpot(ent, spot, hull))
+					{
+						nearest = distance;
+						best = spot;
+					}
+					break;
+				}
+			}
+		}
+	}
+	if (nearest == 1e9f)
+		return G::Engine.Con_Printf("No clear destination.\n");
+	ent->v.velocity = ent->v.basevelocity = G::ZeroVec;
+	ent->v.flags &= ~FL_ONGROUND;
+	ent->v.groundentity = nullptr;
+	Movement::ClearFall(ent);
+	G::Server.pfnSetOrigin(ent, best);
+	G::Engine.Con_Printf("Moved to %.1f %.1f %.1f\n", best.x, best.y, best.z);
+}
+
 void Positions::Register()
 {
 	ReadPositions();
 
+	G::Engine.pfnAddCommand("smn_health", Health);
+	G::Engine.pfnAddCommand("smn_unstuck", [] { Relocate(false); });
+	G::Engine.pfnAddCommand("smn_teleport", [] { Relocate(true); });
 	G::Engine.pfnAddCommand("smn_savepos", SavePos_f);
 	G::Engine.pfnAddCommand("smn_loadpos", LoadPos_f);
 }

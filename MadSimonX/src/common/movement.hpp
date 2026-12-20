@@ -1,6 +1,7 @@
 #pragma once
 
 struct usercmd_s;
+struct edict_s;
 
 //
 // The movement of Half-Life 1 and the speed limit of bunny hopping.
@@ -21,4 +22,7 @@ namespace Movement
 	extern void AfterCreateMove(usercmd_s *cmd);
 
 	extern bool IsHalfLife();
+	extern bool QuietBreathing();
+	extern float PlayerScale();
+	extern void ClearFall(edict_s *player);
 }

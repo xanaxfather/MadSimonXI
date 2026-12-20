@@ -295,12 +295,12 @@ void Menu::Draw()
 			const float value = row.low + roundf(t * (row.high - row.low) / row.step) * row.step;
 			if (int(value) != atoi(row.value.c_str()))
 			{
-				if (!strcmp(slider, "smn_blood"))
-					Ui::Run("smn_blood " + std::to_string(int(value)));
+				if (!strcmp(slider, "smn_blood") || !strcmp(slider, "smn_health"))
+					Ui::Run(std::string(slider) + " " + std::to_string(int(value)));
 				else
 					G::Engine.Cvar_SetValue(const_cast<char *>(slider), value);
 			}
-			row.value = std::to_string(int(value));
+			row.value = std::to_string(int(value)) + (row.value.ends_with("%") ? "%" : "");
 			Ui::Pointer.clicked = false;
 			break;
 		}

@@ -214,7 +214,14 @@ static void hkDrawTransparentTriangles()
 
 static void hkCalcRefdef(ref_params_t *params)
 {
+	const float height = params->viewheight[2];
+	if (!params->intermission && !params->spectator && params->health > 0 && params->viewentity == 1)
+	{
+		const float halfHull = height < 20 ? 18.f : 36.f;
+		params->viewheight[2] += (height + halfHull) * (Movement::PlayerScale() - 1);
+	}
 	G::Client.pCalcRefdef(params);
+	params->viewheight[2] = height;
 
 	if (*P::cstate == ca_active && !IsInMainMenu())
 		Chaos::OnCalcRefdef(params);

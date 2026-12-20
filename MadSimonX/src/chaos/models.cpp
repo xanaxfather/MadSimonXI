@@ -5,6 +5,7 @@
 
 #include "blood/blood.hpp"
 
+#include "common/movement.hpp"
 #include "common/viewer.hpp"
 #include "common/weapons.hpp"
 
@@ -35,6 +36,26 @@ static engine_studio_api_t *gStudio; // The client's copy
 static r_studio_interface_t *gInterface;
 
 static int (*orgDrawModel)(int flags);
+static int (*orgDrawPlayer)(int, entity_state_t *);
+
+static int hkDrawPlayer(int flags, entity_state_t *state)
+{
+	const float scale = Movement::PlayerScale();
+	auto ent = gStudio->GetCurrentEntity();
+	if (scale == 1 || !ent || ent != G::Engine.GetLocalPlayer() || !state)
+		return orgDrawPlayer(flags, state);
+
+	const Vector feet = ent->origin - Vector(0, 0, state->usehull ? 18.f : 36.f);
+	mat.MatrixMode(GL_MODELVIEW);
+	mat.PushMatrix();
+	mat.Translatef(feet.x, feet.y, feet.z);
+	mat.Scalef(scale, scale, scale);
+	mat.Translatef(-feet.x, -feet.y, -feet.z);
+	const int result = orgDrawPlayer(flags, state);
+	mat.MatrixMode(GL_MODELVIEW);
+	mat.PopMatrix();
+	return result;
+}
 static void (*orgEntityLight)(alight_s *light);
 
 static const ModelFx_t *gCurrent;
@@ -312,6 +333,9 @@ void Models::Init()
 	gInterface = reinterpret_cast<r_studio_interface_t *>(client + 0x18F830);
 	gStudio = reinterpret_cast<engine_studio_api_t *>(client + 0x5457B0);
 
+	orgDrawPlayer = gInterface->StudioDrawPlayer;
+	U::Memory::CreateMemoryBackup(&gInterface->StudioDrawPlayer, sizeof(void *));
+	U::Memory::WritePointer(&gInterface->StudioDrawPlayer, hkDrawPlayer);
 	orgDrawModel = gInterface->StudioDrawModel;
 	orgEntityLight = gStudio->StudioEntityLight;
 

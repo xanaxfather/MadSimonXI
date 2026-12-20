@@ -45,6 +45,16 @@ static Cheat cheats[] = {
 	{ "God mode", "god", "smn_bind_god" },
 	{ "Noclip", "noclip", "smn_bind_noclip" },
 	{ "No target", "notarget", "smn_bind_notarget" },
+	{ "Unstuck", "smn_unstuck", "smn_bind_unstuck", 0, 0 },
+	{ "Teleport to crosshair", "smn_teleport", "smn_bind_teleport", 0, 0 },
+	{ "Movement speed", "smn_move_speed", "smn_bind_move_speed", 100, 300 },
+	{ "Sprint speed", "smn_sprint_speed", "smn_bind_sprint_speed", 100, 300 },
+	{ "Jump height", "smn_jump_height", "smn_bind_jump_height", 100, 400 },
+	{ "No fall damage", "smn_no_fall_damage", "smn_bind_no_fall_damage" },
+	{ "Infinite flashlight", "smn_infinite_flashlight", "smn_bind_infinite_flashlight" },
+	{ "No breathing", "smn_no_breathing", "smn_bind_no_breathing" },
+	{ "No slowdown", "smn_no_slowdown", "smn_bind_no_slowdown" },
+	{ "Player scale", "smn_player_scale", "smn_bind_player_scale", 100, 200 },
 	{ "Infinite health", "smn_infinite_health", "smn_bind_infinite_health" },
 	{ "Infinite stamina", "smn_infinite_stamina", "smn_bind_infinite_stamina" },
 	{ "Bunny hop", "smn_bhop", "smn_bind_bhop" },
@@ -75,6 +85,8 @@ static Cheat cheats[] = {
 
 static float Value(const Cheat &cheat)
 {
+	if (!cheat.limit) // One-shot actions have no state to reset or display.
+		return 0;
 	auto me = U::Ent::Get(1);
 	if (!strcmp(cheat.name, "god")) return me && (me->v.flags & FL_GODMODE);
 	if (!strcmp(cheat.name, "noclip")) return me && me->v.movetype == MOVETYPE_NOCLIP;
@@ -84,7 +96,7 @@ static float Value(const Cheat &cheat)
 
 static void Change(const Cheat &cheat, float value)
 {
-	if (!strcmp(cheat.name, "noclip") || !strcmp(cheat.name, "notarget") || !strcmp(cheat.name, "god"))
+	if (!cheat.limit || !strcmp(cheat.name, "noclip") || !strcmp(cheat.name, "notarget") || !strcmp(cheat.name, "god"))
 		Ui::Run(cheat.name);
 	else
 		G::Engine.Cvar_SetValue(const_cast<char *>(cheat.name), value);
@@ -111,7 +123,7 @@ std::vector<std::string> Menu::Active()
 	{
 		const float value = Value(cheat);
 		if (value != cheat.normal)
-			result.push_back(std::string(cheat.label) + (cheat.normal ? "  " + std::to_string(int(value)) + "x" : ""));
+			result.push_back(std::string(cheat.label) + (cheat.normal ? "  " + std::to_string(int(value)) + (cheat.normal == 100 ? "%" : "x") : ""));
 	}
 	return result;
 }
@@ -357,7 +369,7 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 					if (is_repeat)
 						return true;
 					const float value = Value(cheat);
-					Change(cheat, value >= cheat.limit ? cheat.normal : value + 1);
+					Change(cheat, value >= cheat.limit ? cheat.normal : value + (cheat.normal == 100 ? 5 : 1));
 					return true;
 				}
 		return false;

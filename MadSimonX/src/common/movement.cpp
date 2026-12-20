@@ -33,6 +33,26 @@ static cvar_t *gHalfLife;
 static cvar_t *gBhopCap;
 
 static bool gIsInstalled;
+static cvar_t *gWalk, *gSprint, *gHeight, *gScale;
+static cvar_t *gNoFall, *gQuiet, *gNoSlow;
+
+bool Movement::QuietBreathing()
+{
+	return gQuiet && gQuiet->value > 0;
+}
+
+float Movement::PlayerScale()
+{
+	return gScale && G::Engine.GetMaxClients() == 1 ? std::clamp(gScale->value, 50.f, 200.f) / 100.f : 1.f;
+}
+
+void Movement::ClearFall(edict_t *player)
+{
+	player->v.flFallVelocity = 0;
+	// The Steam PostThink also checks the private landing speed.
+	if (player->pvPrivateData)
+		Member<float>(player->pvPrivateData, 0x22C4) = 0;
+}
 
 //
 // The movement code itself
@@ -50,6 +70,9 @@ struct State_t
 	playermove_t *pm;
 	bool is_half_life;
 	bool is_uncapped;
+	bool ignore_wounds;
+	float jump;
+	char height[16];
 
 	const Ladders::Box_t *box;
 	physent_t box_ent; // Stands for the box within the code of the game
@@ -76,9 +99,14 @@ static int GetKey(playermove_t *pm, const char *key)
 template <Copy_t C>
 static const char *hkInfo(const char *info, const char *key)
 {
-	if (!std::strcmp(key, "jh"))
-		return "100";
-	if (!std::strcmp(key, "low"))
+	auto &s = gState[C];
+	if (!std::strcmp(key, "jh") && (s.is_half_life || s.jump != 1))
+	{
+		const int base = s.is_half_life ? 100 : atoi(s.orgInfo(info, key));
+		sprintf_s(s.height, "%d", int(base * s.jump + 0.5f));
+		return s.height;
+	}
+	if (s.ignore_wounds && !std::strcmp(key, "low"))
 		return "0";
 
 	return gState[C].orgInfo(info, key);
@@ -116,33 +144,42 @@ static void hkMove(playermove_t *pm, int server)
 	// A wheelchair is always as slow as it is meant to be.
 	s.is_half_life = GetKey(pm, "hlm") != 0 && GetKey(pm, "chr") == 0;
 
-	if (!s.is_half_life)
-	{
-		s.orgMove(pm, server);
-		return;
-	}
+	const bool local = !pm->multiplayer && gWalk;
+	s.ignore_wounds = s.is_half_life || (local && gNoSlow->value > 0);
+	s.jump = local ? std::clamp(gHeight->value, 25.f, 400.f) / 100.f : 1.f;
+	const bool sprint = !s.is_half_life && (pm->cmd.buttons & IN_RUN) && (pm->flags & FL_SPRINTING);
+	const float speed = local ? std::clamp((sprint ? gSprint : gWalk)->value, 25.f, 300.f) / 100.f : 1.f;
+	if (!s.ignore_wounds && speed == 1 && s.jump == 1)
+		return s.orgMove(pm, server);
 
 	const float max_speed = pm->maxspeed;
 	const float percent = pm->clientmaxspeed;
 
-	// Only the value that the game itself sets is changed, not one of the player or
-	// of an event.
-	if (pm->maxspeed == 300.0f)
-		pm->maxspeed = MAX_SPEED;
-	pm->clientmaxspeed = 100.0f;
+	if (s.is_half_life)
+	{
+		// Only the value that the game itself sets is changed, not one of the player or
+		// of an event.
+		if (pm->maxspeed == 300.0f)
+			pm->maxspeed = MAX_SPEED;
+		pm->clientmaxspeed = 100.0f;
 
-	pm->flags &= ~(FL_SPRINTING | FL_EXHAUSTED);
-	pm->cmd.buttons &= ~IN_RUN;
+		pm->flags &= ~(FL_SPRINTING | FL_EXHAUSTED);
+		pm->cmd.buttons &= ~IN_RUN;
 
-	// The game halves this one again.
-	if (pm->cmd.forwardmove != 0.0f && pm->cmd.sidemove != 0.0f)
-		pm->cmd.forwardmove *= 2.0f;
+		// The game halves this one again.
+		if (pm->cmd.forwardmove != 0.0f && pm->cmd.sidemove != 0.0f)
+			pm->cmd.forwardmove *= 2.0f;
 
-	// Ducking takes 0.4 seconds instead of 0.6, so its clock runs faster. It is kept
-	// in whole numbers between two moves.
-	if (pm->flDuckTime > 0.0f)
-		pm->flDuckTime = max(pm->flDuckTime - static_cast<float>(pm->cmd.msec / 2), 0.0f);
+		// Ducking takes 0.4 seconds instead of 0.6, so its clock runs faster. It is kept
+		// in whole numbers between two moves.
+		if (pm->flDuckTime > 0.0f)
+			pm->flDuckTime = max(pm->flDuckTime - static_cast<float>(pm->cmd.msec / 2), 0.0f);
+	}
 
+	// Scale both the input and its cap so walking and sprinting keep their ratio.
+	pm->cmd.forwardmove *= speed;
+	pm->cmd.sidemove *= speed;
+	pm->maxspeed *= speed;
 	s.orgInfo = pm->PM_Info_ValueForKey;
 	pm->PM_Info_ValueForKey = hkInfo<C>;
 
@@ -386,6 +423,10 @@ static void __fastcall hkPreThink(void *self, int edx)
 	}
 
 	orgPreThink(self, edx);
+	if ((*P::gGlobals)->maxClients != 1 || !gNoFall)
+		return;
+	if (gNoFall->value > 0)
+		Movement::ClearFall(player);
 }
 
 static void(__fastcall *orgJump)(void *, int);
@@ -486,6 +527,13 @@ void Movement::OnMapStart()
 
 void Movement::Register()
 {
+	gWalk = Settings::Register("smn_move_speed", "100");
+	gSprint = Settings::Register("smn_sprint_speed", "100");
+	gHeight = Settings::Register("smn_jump_height", "100");
+	gScale = Settings::Register("smn_player_scale", "100");
+	gNoFall = Settings::Register("smn_no_fall_damage", "0");
+	gQuiet = Settings::Register("smn_no_breathing", "0");
+	gNoSlow = Settings::Register("smn_no_slowdown", "0");
 	gHalfLife = Settings::Register("smn_hl_movement", "0");
 	gBhopCap = Settings::Register("smn_bhop_cap", "0");
 }

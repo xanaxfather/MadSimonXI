@@ -1,4 +1,5 @@
 #include "events.hpp"
+#include "common/movement.hpp"
 
 #include <algorithm>
 
@@ -122,6 +123,10 @@ static bool IsMonsterSound(int entity)
 static void OnSound(P::Internal::StartSound_t play, int entity, int channel, void *sfx, float *origin, float volume, float attenuation, int flags, int pitch)
 {
 	auto sound = static_cast<Sound_t *>(sfx);
+	if (sound && !(flags & StopFlag) && Movement::QuietBreathing() && G::Engine.GetLocalPlayer()
+		&& entity == G::Engine.GetLocalPlayer()->index
+		&& !_strnicmp(sound->name, "player/", 7) && strstr(sound->name, "breath"))
+		return;
 	const bool is_changed = gPitch != 1.0f || gWobble > 0.0f || gMode;
 
 	if (gIsOwn && sound && gRunning && flags == PlainFlags)

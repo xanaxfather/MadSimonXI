@@ -87,13 +87,15 @@ static void AddKey(const char *label, cvar_t *cvar, const char *help)
 		[cvar] { gBinding = gBinding == cvar ? nullptr : cvar; gWasRefused = false; } });
 }
 
-static void AddNumber(const char *label, const char *cvar, float step, float low, float high, const char *help)
+static void AddNumber(const char *label, const char *cvar, float step, float low, float high, const char *help, bool percent = false)
 {
 	const float value = G::Engine.pfnGetCvarFloat(const_cast<char *>(cvar));
 	auto adjust = [=](int dir) { G::Engine.Cvar_SetValue(const_cast<char *>(cvar), std::clamp(value + step * dir, low, high)); };
 
 	gRows.push_back({ label, std::to_string(static_cast<int>(value)), help, [=] { adjust(1); }, adjust });
 	auto &row = gRows.back();
+	if (percent)
+		row.value += "%";
 	row.slider = cvar;
 	row.low = low;
 	row.high = high;
@@ -468,8 +470,25 @@ void Menu::BuildRows()
 		AddSwitch("Noclip", me && me->v.movetype == MOVETYPE_NOCLIP, [] { Ui::Run("noclip"); }, "Fly through walls.");
 		AddSwitch("No target", flags & FL_NOTARGET, [] { Ui::Run("notarget"); }, "Monsters do not notice you.");
 
+		const int hp = me ? int(me->v.health) : 0;
+		auto setHealth = [hp](int dir) { Ui::Run("smn_health " + std::to_string(std::clamp(hp + dir, 1, 100))); };
+		gRows.push_back({ "Health editor", std::to_string(hp), "Set current HP from 1 to 100. Use arrows for exact values.", [=] { setHealth(1); }, setHealth });
+		auto &health = gRows.back();
+		health.slider = "smn_health";
+		health.low = health.step = 1;
+		health.high = 100;
 		AddToggle("Infinite health", "smn_infinite_health", "Your health never goes down.");
 		AddToggle("Infinite stamina", "smn_infinite_stamina", "Run and dodge without getting tired.");
+		AddNumber("Movement speed", "smn_move_speed", 5, 25, 300, "Walking speed in percent. 100 is normal.", true);
+		AddNumber("Sprint speed", "smn_sprint_speed", 5, 25, 300, "Running speed in percent. Half-Life movement disables sprinting.", true);
+		AddNumber("Jump height", "smn_jump_height", 5, 25, 400, "Jump height in percent. 100 keeps the map setting.", true);
+		AddToggle("No fall damage", "smn_no_fall_damage", "Prevent landing damage without turning on god mode.");
+		AddToggle("Infinite flashlight", "smn_infinite_flashlight", "Keep the handheld flashlight charged.");
+		AddToggle("No breathing", "smn_no_breathing", "Mute your heavy breathing and exhaustion sounds.");
+		AddToggle("No slowdown", "smn_no_slowdown", "Keep your usual walking speed while injured.");
+		AddNumber("Player scale", "smn_player_scale", 5, 50, 200, "Model size and eye height in percent. Collision size stays the same.", true);
+		AddAction("Unstuck", "smn_unstuck", ">", "Move to the closest clear patch of ground nearby.");
+		AddAction("Teleport to crosshair", "smn_teleport", ">", "Move beside the surface in your sights. You can fall from walls.");
 		AddToggle("Bunny hop", "smn_bhop", "Hold jump to keep hopping.");
 		AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
 		AddPage("Inventory", PAGE_INVENTORY, ">", "More pages, larger stacks, and taking items away.");

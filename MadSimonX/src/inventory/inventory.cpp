@@ -15,6 +15,7 @@ State_t Inventory::gState;
 cvar_t *Inventory::gSpace, *Inventory::gStacking, *Inventory::gPreserve;
 
 static bool gIsInstalled;
+static cvar_t *gLight;
 static cvar_t *gInfiniteTapes;
 static bool gRecorderInstalled;
 static void(__fastcall *orgTapeUse)(void *, int, void *, void *, int, float);
@@ -91,8 +92,14 @@ static void hkPostThink(edict_t *ent)
 {
 	orgPostThink(ent);
 
-	if (ent && IsPlayer(ent->pvPrivateData))
-		Update(ent->pvPrivateData);
+	if (!ent || !IsPlayer(ent->pvPrivateData))
+		return;
+	Update(ent->pvPrivateData);
+
+	// Dual wield keeps the flashlight as a separate owned weapon.
+	if (gLight && gLight->value > 0)
+		for (auto weapon : WeaponsOf(ent->pvPrivateData, "weapon_flashlight"))
+			static_cast<CBasePlayerWeapon *>(weapon)->m_iClip = 100;
 }
 
 static int Argument(int index)
@@ -359,6 +366,7 @@ void Inventory::Register()
 {
 	G::Engine.pfnAddCommand("smn_inventory", Print);
 	G::Engine.pfnAddCommand("smn_give_keys", [] { Send("smn_inventory_keys\n"); });
+	gLight = Settings::Register("smn_infinite_flashlight", "0");
 	gInfiniteTapes = Settings::Register("smn_infinite_tapes", "0");
 	gSpace = Settings::Register("smn_unlimited_inventory", "0");
 	gStacking = Settings::Register("smn_unlimited_stacking", "0");

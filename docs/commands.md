@@ -15,6 +15,17 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_nofear` | Meant to stop Simon's breathing in the forest scene. |
 | `smn_infinite_stamina` | Infinite stamina. |
 | `smn_infinite_health` | Infinite health. |
+| `smn_health [1-100]` | Read current HP or set it once. Map health caps still apply. |
+| `smn_move_speed` | Walking speed, 25–300 percent. |
+| `smn_sprint_speed` | Sprint speed, 25–300 percent. Requires normal Cry of Fear movement. |
+| `smn_jump_height` | Jump height, 25–400 percent of the normal jump. |
+| `smn_no_fall_damage` | Prevent landing damage. Map hazards still apply. |
+| `smn_infinite_flashlight` | Keep the handheld flashlight at full charge. The phone follows story events. |
+| `smn_no_breathing` | Mute local player breathing and exhaustion sounds. Stamina still runs down. |
+| `smn_no_slowdown` | Ignore the walking speed penalty at low health. |
+| `smn_player_scale` | Scale the local player model and camera height, 50–200 percent. Collision stays unchanged. |
+| `smn_unstuck` | Find the nearest clear landing sampled within 256 units. |
+| `smn_teleport` | Move beside the surface under the crosshair if the player fits. |
 | `smn_damage_multiplier` | Scales direct weapon hits on monsters in single player from 0 to 100. Default is 1. |
 | `smn_one_hit_kills` | Set to `1` to override the multiplier with lethal damage. Scripted protections can still apply. |
 | `smn_no_recoil` | Suppress aim kick from gunfire. Separate camera effects can still play. |
