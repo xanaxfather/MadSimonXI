@@ -1,0 +1,34 @@
+# Which custom models an enemy can wear: the name of the original model, a colon,
+# and the custom models of this folder for it, all without "models/" and ".mdl".
+# Every version inside of these models has the same chance.
+#
+# A model without a line here wears the custom one of the same name, if there is one.
+# Files that are not there are skipped.
+
+slower: slower sloweraxe slowerhammer
+slower3: slower3
+slowerno: slowerno slowermad
+tenslower: tenslower tenslower4
+
+faceless: faceless faceless4
+faceless3: faceless3 faceless4
+psycho: psycho psycho4
+krypande: krypande slowercrawler
+
+suicider: suicider suicider2 suicider3
+taller: taller taller2
+faster: faster faster4
+citalopram: citalopram citalopram2
+crazyrumpel: crazyrumpel2
+runningcrazy: runningcrazy runningcrazy3
+
+sawrunner: sawrunner sawrunner2 sawrunner3 sawrunner4 sawpsycho sawpsycho2
+sawcrazy: sawcrazy sawcrazy2 sawcrazy3
+sewer_boss: sewer_boss mace2
+carcassboss: carcassboss carcassbossrotten
+
+# The scare of the Dreamer is a movement that the custom model does not have, so there
+# is one that only looks like it.
+dreamer: dreamer_scare dreamer
+lostecho/craig: craig craig2
+lostecho/dreamercrazy: dreamer

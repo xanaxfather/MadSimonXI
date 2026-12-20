@@ -25,6 +25,9 @@
     <Filter Include="src\speed">
       <UniqueIdentifier>{5b7e2c91-4d3a-4f68-a1c7-92e0d6b4f835}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\skins">
+      <UniqueIdentifier>{3c7b1d52-64ef-4a0b-9d21-b8e05f7a6c13}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\npc">
       <UniqueIdentifier>{8d2f4e16-90ab-4c53-8e7a-1f6b3d5c2a94}</UniqueIdentifier>
     </Filter>
@@ -107,6 +110,12 @@
     </ClCompile>
     <ClCompile Include="..\src\npc\scares.cpp">
       <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\skins.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\sounds.cpp">
+      <Filter>src\skins</Filter>
     </ClCompile>
     <ClCompile Include="..\src\npc\sides.cpp">
       <Filter>src\npc</Filter>

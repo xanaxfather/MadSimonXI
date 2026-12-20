@@ -21,6 +21,7 @@ struct Outfit_t
 
 constexpr int CustomNumber = 12;
 static const char c_customHoodie[] = "custom_hoodie.tga";
+static const char c_stripedHoodie[] = "custom/Striped_hoodie.tga"; // Comes with the mod, from the cutscene with the Slower
 
 // Sizes, see menu_internal.hpp
 
@@ -124,6 +125,8 @@ static void AddOwnOutfits()
 			continue;
 
 		const std::string file = "custom/" + name;
+		if (!_stricmp(file.c_str(), c_stripedHoodie))
+			continue;
 
 		name.resize(name.size() - 4); // ".tga"
 		std::replace(name.begin(), name.end(), '_', ' ');
@@ -150,6 +153,7 @@ static void MakeList()
 		{ "Sick Simon suit", "Changes the face, the hoodie, the jeans and the sleeves.", "", "", 10, 9 },
 		{ "AoM Twitcher suit", "Changes the face, the hoodie, the jeans and the sleeves.", "", "", 11, 10 },
 		{ "Custom hoodie", "Your own picture: custom_hoodie.tga", c_customHoodie, FindProblem(c_customHoodie), CustomNumber, 11 },
+		{ "Striped hoodie", "What Simon wears in the other cutscene with the Slower.", c_stripedHoodie, FindProblem(c_stripedHoodie), CustomNumber, -1 },
 	};
 
 	AddOwnOutfits();

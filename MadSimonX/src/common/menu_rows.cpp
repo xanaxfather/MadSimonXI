@@ -13,6 +13,7 @@
 #include "common/presets.hpp"
 #include "common/settings.hpp"
 #include "npc/npc.hpp"
+#include "skins/skins.hpp"
 #include "common/positions.hpp"
 #include "common/ui.hpp"
 
@@ -1100,6 +1101,14 @@ static void AddSetup()
 	AddChoice("Menu theme", "smn_menu_theme", { { 0, "Crimson" }, { 1, "Amber" }, { 2, "Frost" }, { 3, "Jade" } }, "Choose the menu and overlay colors.");
 	AddKey("Menu key", gKey, "Opens and closes this menu.");
 	AddChoice("Active cheats overlay", "smn_active_cheats", {{0, "Off"}, {1, "Compact"}, {2, "List"}}, "Compact folds into a counter after changes. List keeps up to six cheats visible.");
+
+	AddSection("Skins and sounds", "The files of a mod in madsimon/custom, next to the original ones. Nothing is overwritten.");
+	AddChoice("Monster skins", "smn_monster_skins", { { 0, "Original" }, { 1, "Custom" }, { 2, "Mixed" } },
+		Skins::ModelCount() ? "Models and sounds of the monsters. Mixed: every monster is one or the other, and one of its versions." : "There are no models in madsimon/custom/models yet.");
+	AddChoice("Music", "smn_custom_music", { { 0, "Original" }, { 1, "Custom" } },
+		Skins::MusicCount() ? "The soundtrack. The music that plays starts again in its other version." : "There is no music in madsimon/custom/mp3 yet.");
+	AddChoice("Weapon sounds", "smn_custom_weapon_sounds", { { 0, "Original" }, { 1, "Custom" } },
+		Skins::WeaponSoundCount() ? "Shots, reloading and hits." : "There are no sounds in madsimon/custom/sound/weapons_new yet.");
 
 	AddSection("Information", "Text about what is going on.");
 	AddToggle("Info text", "smn_showinfo", "The text on the right: health, speed, weapon and map.");

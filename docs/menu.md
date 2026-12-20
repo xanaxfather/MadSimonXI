@@ -80,7 +80,7 @@ Pin what you use often and it appears on the **Favorites** tab. Select a row on 
 | **World** | [Endings, placement randomizer, chapters, maps, time, gravity, light, fog, weather and doors](world-camera.md#world) |
 | **Camera** | [Views, photo mode, crosshair, highlights](world-camera.md#camera), triggers and hitboxes |
 | **Chaos** | [Chaos mode](chaos-mode.md) |
-| **Setup** | [Presets](#presets), reset, theme and keys of the menu, info text, event log, [speed](#speed), mouse and vertical sync |
+| **Setup** | [Presets](#presets), reset, [skins and sounds](#skins-and-sounds), theme and keys of the menu, info text, event log, [speed](#speed), mouse and vertical sync |
 
 Every tab is sorted into categories. The number at the right says how many options are inside. **Enter**, or **Left** and **Right**, closes and opens one, and the menu remembers it. The search looks into all of them.
 
@@ -101,6 +101,10 @@ Options that change how the game itself plays are not in here, but in the game's
 | **4 GB of memory** | The game normally stops at 2 GB, which can mean crashes and black textures. This changes one flag in `cof.exe` and works from the next start. Press it again to undo it. When Steam checks the files of the game, it goes back to 2 GB. |
 
 If something looks wrong, switch off the first two and tell us. [What they bring](fixes.md#speed-and-memory) has numbers.
+
+## Skins and sounds
+
+**Setup → Skins and sounds** switches the monsters, the music and the weapon sounds between the original and the custom ones, or mixes the monsters. [Skins and sounds](skins-and-sounds.md) says where the files go.
 
 ## NPC and enemy control
 

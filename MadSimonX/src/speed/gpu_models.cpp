@@ -127,17 +127,20 @@ struct Piece_t
 	int first = 0, count = 0;
 };
 
-struct Model_t
+namespace // Other files have a Model_t as well
 {
-	const studiohdr_t *header;
-	mstudiomodel_t original;	// To notice that another one is at its place
-	int length;
-	GLuint buffer = 0;
-	std::vector<Piece_t> parts;
+	struct Model_t
+	{
+		const studiohdr_t *header;
+		mstudiomodel_t original;	// To notice that another one is at its place
+		int length;
+		GLuint buffer = 0;
+		std::vector<Piece_t> parts;
 
-	mstudiomodel_t copy;
-	std::vector<mstudiomesh_t> meshes;
-};
+		mstudiomodel_t copy;
+		std::vector<mstudiomesh_t> meshes;
+	};
+}
 
 static std::unordered_map<const void *, std::unique_ptr<Model_t>> gModels;
 
@@ -299,17 +302,20 @@ struct Lamps_t
 static Lamps_t gLamps;
 
 // DynamicLight of the game
-struct Lamp_t
+namespace // Other files have a Lamp_t as well
 {
-	Vector origin;
-	float radius;
-	Vector color;
-	float die, decay;
-	int key;
-	Vector angles;
-	float cone_width, cone_height;
-	char picture[64];
-};
+	struct Lamp_t
+	{
+		Vector origin;
+		float radius;
+		Vector color;
+		float die, decay;
+		int key;
+		Vector angles;
+		float cone_width, cone_height;
+		char picture[64];
+	};
+}
 
 static int(__cdecl *orgGetLamps)(Vector at, Vector mins, Vector maxs, Lamp_t **lamps, int is_view_model);
 

@@ -6,6 +6,7 @@
 #include "common/simon.h"
 #include "common/weapons.hpp"
 #include "npc/npc.hpp"
+#include "skins/skins.hpp"
 #include "common/concmds.hpp"
 
 #include "blood/blood.hpp"
@@ -147,6 +148,7 @@ static void hkHUD_Frame(double time)
 {
 	UpdateVSync();
 	Settings::Update();
+	Skins::Frame();
 
 	Speed::CountFrame();
 
@@ -164,6 +166,7 @@ static void hkHUD_Frame(double time)
 		Chaos::Update();
 		Inventory::UpdatePanel();
 		Npc::Update();
+		Skins::Update();
 	}
 
 	U::NPrintf::Reset();
@@ -347,7 +350,11 @@ static int hkAddToFullPack(entity_state_s *state, int e, edict_t *ent, edict_t *
 	if (!player && Npc::HidesEntity(ent))
 		return 0;
 
-	return G::EntityInterface.pfnAddToFullPack(state, e, ent, host, flags, player, set);
+	const int is_sent = G::EntityInterface.pfnAddToFullPack(state, e, ent, host, flags, player, set);
+	if (is_sent && !player)
+		state->body = Skins::BodyOf(e, state->body);
+
+	return is_sent;
 }
 
 static void hkDispatchTouch(edict_t *pentTouched, edict_t *pentOther)
@@ -375,6 +382,7 @@ static void hkServerDeactivate()
 	EventLog::Reset();
 	Chaos::Reset();
 	Npc::Reset();
+	Skins::Reset();
 	Camera::Reset();
 	World::Reset();
 
@@ -571,6 +579,7 @@ void RestoreHooks()
 	}
 
 	U::Memory::RestoreMemoryBackups();
+	Skins::Remove();
 	Fixes::Remove();
 	Items::Remove();
 	Outfits::Remove();
@@ -605,6 +614,7 @@ void ApplyHooks()
 	Fixes::Check("inventory", Inventory::Install());
 	Fixes::Check("weapon controls", Weapons::Install());
 	Fixes::Check("enemy control", Npc::Install());
+	Fixes::Check("monster skins", Skins::Install());
 	Fixes::Check("world", World::Install());
 	Fixes::Check("speed", Speed::Install());
 	Fixes::Check("screen", Camera::Install());

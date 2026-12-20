@@ -154,5 +154,8 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls, and of monsters and weapons. The picture stays the same. |
 | `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give. |
 | `smn_more_memory` | 1: the game can use 4 GB of memory, 0: the normal 2 GB. Changes one flag in `cof.exe`, after a restart. |
+| `smn_monster_skins` | 0: original monsters, 1: [custom](skins-and-sounds.md), 2: mixed |
+| `smn_custom_music`, `smn_custom_weapon_sounds` | 1: custom music and weapon sounds |
+| `smn_custom_files [reload]` | Lists the monsters of the map that can have a custom skin, and what they wear. `reload` reads the folder again |
 | `smn_vsync` | Vertical sync, on by default. The settings of the graphics card can override it. |
 | `hud_nprintf_time` | How long debugging information stays on the screen, in seconds. |

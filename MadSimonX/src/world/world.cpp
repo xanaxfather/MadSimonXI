@@ -196,12 +196,15 @@ static void __cdecl hkBlackFog() { WithFog(orgBlackFog); }
 // game runs.
 //
 
-struct Lamp_t
+namespace // Other files have a Lamp_t as well
 {
-	Vector origin;
-	Color color;
-	float radius, flicker;
-};
+	struct Lamp_t
+	{
+		Vector origin;
+		Color color;
+		float radius, flicker;
+	};
+}
 
 static std::map<std::string, std::vector<Lamp_t>> gLamps;
 

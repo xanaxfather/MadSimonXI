@@ -15,6 +15,10 @@ The wardrobes of the game open a new screen. It replaces the old list, the outfi
 
 **Default clothes** puts the normal ones back on. **Close** keeps what you are wearing.
 
+## Striped hoodie
+
+This one comes with MadSimon X. Simon wears it in the cutscene with the Slower of another story, and it is open from the start. It needs its file `models\costumes\custom\Striped_hoodie.tga` from the [assets](installation.md).
+
 ## Your own hoodies
 
 Put a picture into `cryoffear\models\costumes\custom`. Create the folder if it is missing. The picture shows up at the end of the list with the name of its file, `Purple_Camo.tga` becomes **Purple Camo**.

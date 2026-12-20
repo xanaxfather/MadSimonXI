@@ -36,25 +36,31 @@ static constexpr Replacement_t c_replacements[] =
 	{ 0x4D26CC, 0x4D26D0, "glove" },
 };
 
-struct Picture_t
+namespace // Other files have a Picture_t as well
 {
-	GLuint source;
-	int texture;
-	bool is_replacement;
+	struct Picture_t
+	{
+		GLuint source;
+		int texture;
+		bool is_replacement;
 
-	bool is_used = false;    // In this frame
-	bool is_skipped = false; // It can not be read
-	GLuint painted = 0;
-	int stage = 0; // Of the painted picture, 0 if there is none
-};
+		bool is_used = false;    // In this frame
+		bool is_skipped = false; // It can not be read
+		GLuint painted = 0;
+		int stage = 0; // Of the painted picture, 0 if there is none
+	};
+}
 
-struct Model_t
+namespace // Other files have a Model_t as well
 {
-	std::vector<Picture_t> pictures;
-	std::shared_ptr<const Shape_t> shape;
-	int first_paint = FirstStage + 1; // The first stage for which the weapon needs paint
-	bool is_unknown = false; // Nothing to paint on it
-};
+	struct Model_t
+	{
+		std::vector<Picture_t> pictures;
+		std::shared_ptr<const Shape_t> shape;
+		int first_paint = FirstStage + 1; // The first stage for which the weapon needs paint
+		bool is_unknown = false; // Nothing to paint on it
+	};
+}
 
 struct Result_t
 {

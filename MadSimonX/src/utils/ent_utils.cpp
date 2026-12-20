@@ -36,6 +36,19 @@ static int CountNames(size_t table)
 
 int U::Ent::LateLoading::ModelCount() { return CountNames(SvModelNames); }
 model_s *U::Ent::LateLoading::ModelAt(int index) { return index > 0 && index < PrecacheLimit ? static_cast<model_s *>(InEngine<void *>(ClModels)[index]) : nullptr; }
+bool U::Ent::LateLoading::IsLoading() { return *InEngine<int>(SvState) == 1; }
+
+int U::Ent::LateLoading::FindModel(const char *name)
+{
+	auto names = InEngine<const char *>(SvModelNames);
+	for (int i = 1; i < PrecacheLimit && names[i]; i++)
+	{
+		if (!_stricmp(names[i], name))
+			return i;
+	}
+	return 0;
+}
+
 int U::Ent::LateLoading::SoundCount() { return CountNames(SvSoundNames); }
 
 bool U::Ent::LateLoading::HasRoom(int models, int sounds)

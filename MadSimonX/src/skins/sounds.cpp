@@ -1,0 +1,232 @@
+#include "skins_internal.hpp"
+
+#include <unordered_map>
+
+#include "utils/ent_utils.hpp"
+
+using namespace Skins;
+
+//
+// The sounds of the engine. The server only says "this enemy plays sound number 12",
+// so the one that plays it can still take another file, and nothing new has to be
+// announced or fits into a list.
+//
+struct Sfx_t
+{
+	char name[64];
+};
+
+static void(__cdecl *orgDynamicSound)(int, int, Sfx_t *, float *, float, float, int, int);
+static void(__cdecl *orgStaticSound)(int, int, Sfx_t *, float *, float, float, int, int);
+static void(__cdecl *orgStudioEvent)(const void *, const cl_entity_t *);
+
+static std::string gHeardMusic, gHeardEnemy, gHeardWeapon; // For the command, to see what was chosen
+static int gEventEntity; // Steps and the like come from the animation, without saying whose
+
+static bool IsWeapon(const std::string &name) { return name.starts_with("weapons/") || name.starts_with("weapons_new/"); }
+
+static bool PlaysCustom(int entity, const std::string &name)
+{
+	if (IsWeapon(name))
+		return gWeapons->value > 0.0f;
+
+	const int mode = static_cast<int>(gEnemies->value);
+	return mode == MODE_CUSTOM || (mode == MODE_MIXED && IsCustom(gEventEntity ? gEventEntity : entity));
+}
+
+//
+// The engine has room for 63 letters, and "weapons/revolver/revolver_cylinder_close.wav"
+// together with our folder is longer. Such a file gets a second, short name. It is a
+// link, so it takes no space, and a copy only where the disk does not know links.
+//
+static std::string ShortName(const std::string &file)
+{
+	static std::unordered_map<std::string, std::string> s_names;
+
+	const auto [it, is_new] = s_names.try_emplace(file);
+	if (!is_new)
+		return it->second;
+
+	unsigned hash = 2166136261u; // FNV-1a, the same in every build
+	for (const char c : file)
+		hash = (hash ^ static_cast<BYTE>(c)) * 16777619u;
+
+	char name[32];
+	snprintf(name, sizeof(name), "short/%08x.wav", hash);
+
+	const std::string root = std::string(G::Engine.pfnGetGameDirectory()) + "/";
+	const std::string from = root + PathTo(file), to = root + PathTo(name);
+
+	CreateDirectoryA((root + PathTo("short")).c_str(), nullptr);
+	DeleteFileA(to.c_str()); // It can be of a file that has been replaced since
+	if (CreateHardLinkA(to.c_str(), from.c_str(), nullptr) || CopyFileA(from.c_str(), to.c_str(), FALSE))
+		it->second = "../" + PathTo(name);
+
+	return it->second;
+}
+
+static Sfx_t *Choose(int entity, Sfx_t *sound)
+{
+	if (!sound || (gEnemies->value <= 0.0f && gWeapons->value <= 0.0f))
+		return sound;
+
+	// The signs in front are for the engine: "*" is read from the disk while it plays.
+	const char *name = sound->name;
+	std::string sign;
+	if (*name == '*')
+		sign = *name++;
+
+	const auto tidy = Tidy(name);
+	auto &heard = IsWeapon(tidy) ? gHeardWeapon : gHeardEnemy;
+	if (!Has("sound/" + tidy))
+		return sound;
+
+	heard = sound->name;
+	if (!PlaysCustom(entity, tidy))
+		return sound;
+
+	// "name~2.wav" next to a sound is a second one. Each enemy stays with one of them.
+	std::string file = "sound/" + tidy;
+	if (VoiceOf(gEventEntity ? gEventEntity : entity))
+	{
+		const auto second = file.substr(0, file.rfind('.')) + "~2.wav";
+		if (Has(second))
+			file = second;
+	}
+
+	auto path = sign + "../" + PathTo(file);
+	if (path.size() >= sizeof(sound->name))
+	{
+		path = ShortName(file);
+		if (path.empty())
+			return sound;
+		path = sign + path;
+	}
+
+	const auto custom = static_cast<Sfx_t *>(P::PrecacheSound(path.c_str()));
+	if (!custom)
+		return sound;
+
+	heard = path;
+	return custom;
+}
+
+static void __cdecl hkDynamicSound(int entity, int channel, Sfx_t *sound, float *origin, float volume, float attenuation, int flags, int pitch)
+{
+	orgDynamicSound(entity, channel, Choose(entity, sound), origin, volume, attenuation, flags, pitch);
+}
+
+static void __cdecl hkStaticSound(int entity, int channel, Sfx_t *sound, float *origin, float volume, float attenuation, int flags, int pitch)
+{
+	orgStaticSound(entity, channel, Choose(entity, sound), origin, volume, attenuation, flags, pitch);
+}
+
+static void __cdecl hkStudioEvent(const void *event, const cl_entity_t *entity)
+{
+	gEventEntity = entity ? entity->index : 0;
+	orgStudioEvent(event, entity);
+	gEventEntity = 0;
+}
+
+//
+// Music and shots. The game plays them with irrKlang, by the path of the file.
+//
+constexpr uintptr_t ClientPlayer = 0x5440A4, ClientEngine = 0x5440A8;
+constexpr uintptr_t PlayMusic = 0x7FD50;
+
+static void **gPlaySlot;
+static void *(__fastcall *orgPlay2D)(void *, int, const char *, bool, bool, bool, int, bool);
+static float gLastMusic;
+
+static void *__fastcall hkPlay2D(void *self, int, const char *file, bool loop, bool paused, bool track, int mode, bool effects)
+{
+	const auto path = Tidy(file);
+	const auto tail = [&](const char *folder) { const size_t at = path.find(folder); return at == std::string::npos ? std::string() : path.substr(at + 1); };
+
+	const auto music = tail("/mp3/"), sound = tail("/sound/");
+
+	std::string name;
+	if (!music.empty() && gMusic->value > 0.0f)
+		name = music;
+	else if (!sound.empty() && PlaysCustom(0, sound.substr(6)))
+		name = sound;
+
+	auto &heard = music.empty() ? gHeardWeapon : gHeardMusic;
+
+	if (!name.empty() && Has(name))
+	{
+		const auto custom = std::string(G::Engine.pfnGetGameDirectory()) + "/" + PathTo(name);
+		if (const auto playing = orgPlay2D(self, 0, custom.c_str(), loop, paused, track, mode, effects))
+		{
+			heard = custom;
+			return playing;
+		}
+	}
+
+	heard = path;
+	return orgPlay2D(self, 0, file, loop, paused, track, mode, effects);
+}
+
+// CMP3 in 1.6a
+struct MusicPlayer_t
+{
+	BYTE unknown[0x36];
+	char file[128];
+	int is_playing;
+};
+
+void Skins::UpdateMusic()
+{
+	const auto client = reinterpret_cast<BYTE *>(M::GetClient().Handle);
+
+	if (!gPlaySlot)
+	{
+		// It exists since the game has started, but not before the first frame.
+		const auto engine = *reinterpret_cast<void ***>(client + ClientEngine);
+		if (!engine)
+			return;
+
+		gPlaySlot = reinterpret_cast<void **>(*engine) + 2;
+		orgPlay2D = reinterpret_cast<decltype(orgPlay2D)>(*gPlaySlot);
+		U::Memory::WritePointer(gPlaySlot, hkPlay2D);
+		gLastMusic = gMusic->value;
+		return;
+	}
+
+	if (gMusic->value == gLastMusic)
+		return;
+	gLastMusic = gMusic->value;
+
+	// The one that plays right now starts again in its other version.
+	const auto player = *reinterpret_cast<MusicPlayer_t **>(client + ClientPlayer);
+	if (!player || !player->is_playing || !*player->file)
+		return;
+
+	const std::string song = player->file;
+	if (!Has("mp3/" + Tidy(song.c_str())))
+		return;
+
+	player->file[0] = 0;
+	reinterpret_cast<int(__thiscall *)(void *, const char *)>(client + PlayMusic)(player, song.c_str());
+}
+
+void Skins::PrintSounds()
+{
+	G::Engine.Con_Printf("Last music: %s\nLast weapon sound: %s\nLast enemy sound: %s\n", gHeardMusic.c_str(), gHeardWeapon.c_str(), gHeardEnemy.c_str());
+}
+
+bool Skins::InstallSounds()
+{
+	const Fixes::Module engine(M::GetEngine()), client(M::GetClient());
+
+	return engine.Hook(0xC8FE1, hkDynamicSound, &orgDynamicSound)
+		&& engine.Hook(0xC9469, hkStaticSound, &orgStaticSound)
+		&& client.Hook(0x4C6C0, hkStudioEvent, &orgStudioEvent);
+}
+
+void Skins::RemoveSounds()
+{
+	if (gPlaySlot)
+		U::Memory::WritePointer(gPlaySlot, reinterpret_cast<void *>(orgPlay2D));
+	gPlaySlot = nullptr;
+}

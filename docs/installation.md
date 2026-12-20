@@ -6,7 +6,7 @@
 
 1. [Build](development.md#building) `CrashRpt.dll`.
 2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the Medkit and the pictures of the map browser, and replaces none of the game's files.
+3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the Medkit, the Striped hoodie and the pictures of the map browser, and replaces none of the game's files.
 4. Start the game. The window title now says **MadSimonX**.
 
 The game loads a file with this name by itself, so nothing else has to be changed.
@@ -31,6 +31,7 @@ These files in `cryoffear` hold your settings and can go, too:
 | `madsimon_chaos.txt` | Chaos mode settings |
 | `madsimon_settings.txt` | Your keys and the options of the menu |
 | `madsimon_favorites.txt` | What is pinned on the [Favorites tab](menu.md#favorites) |
+| `madsimon/custom` | [Custom monsters, music and weapon sounds](skins-and-sounds.md) |
 
 ## Problems
 

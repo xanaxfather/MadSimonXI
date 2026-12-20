@@ -48,6 +48,8 @@ namespace U::Ent
 		static int ModelCount();
 		static int SoundCount();
 		static model_s *ModelAt(int index); // Null if there is none
+		static int FindModel(const char *name); // 0 if it is not loaded
+		static bool IsLoading(); // The map is, so this object is not needed
 
 	private:
 		int m_state;

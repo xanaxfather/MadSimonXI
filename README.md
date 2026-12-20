@@ -28,6 +28,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **Chaos mode** | 265 random events with 708 variations that overlap and combine. |
 | **Spawn menu** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |
 | **Outfit screen** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
+| **[Skins and sounds](docs/skins-and-sounds.md)** | Monsters, music and weapon sounds of another mod next to the original ones. Switch at any time, or mix them: every monster looks and sounds like one or the other. |
 | **Inventory** | [More pages, larger stacks](docs/inventory.md), map keys, infinite cassette tapes, clearing with undo and Simon's backpack. |
 | **Your own items** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |
 | **Half-Life movement** | Walk, duck and climb [like in Half-Life 1](docs/movement.md), and skip the fades of doors. |
@@ -75,6 +76,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | [World and camera](docs/world-camera.md) | Chapters, maps, weather, fog, lights, photo mode and highlights |
 | [Inventory](docs/inventory.md) | Pages, stacks, the backpack and clearing |
 | [Outfits](docs/outfits.md) | The wardrobe and your own hoodies |
+| [Skins and sounds](docs/skins-and-sounds.md) | Custom monsters, music and weapon sounds, and where their files go |
 | [Custom items](docs/custom-items.md) | Add your own weapons and items |
 | [Chaos mode](docs/chaos-mode.md) | Settings, categories and the full event guide |
 | [Practice tools](docs/practice-tools.md) | Positions, triggers, hitboxes, entities, event log |

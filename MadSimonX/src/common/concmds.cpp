@@ -22,6 +22,7 @@
 #include "common/simon.h"
 #include "common/weapons.hpp"
 #include "npc/npc.hpp"
+#include "skins/skins.hpp"
 #include "speed/speed.hpp"
 #include "world/world.hpp"
 
@@ -327,6 +328,7 @@ void InitConCmds()
 	Blood::Register();
 	Weapons::Register();
 	Npc::Register();
+	Skins::Register();
 	Inventory::Register();
 	EventLog::Register();
 	Chaos::Register();

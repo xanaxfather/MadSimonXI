@@ -1,0 +1,59 @@
+[← Back to the README](../README.md)
+
+# Skins and sounds
+
+Play with the monsters, music and weapon sounds of another mod, without replacing any file of the game. Both versions are there at once, and you can switch between them in the middle of a game.
+
+<img src="images/monster-skins.jpg" alt="Slowers, Faceless and Suiciders in Mixed mode" width="820">
+
+## Options
+
+**Setup → Skins and sounds**. All three are independent of each other and start with **Original**.
+
+| Option | Values |
+|---|---|
+| **Monster skins** | **Original**, **Custom**, or **Mixed**: every monster is one or the other when it appears. Its sounds always match its looks |
+| **Music** | **Original** or **Custom**. The song that plays starts again in its other version |
+| **Weapon sounds** | **Original** or **Custom**: shots, reloading, hits and the empty gun |
+
+<img src="images/skins-menu.jpg" alt="The options on the Setup tab" width="420">
+
+- A monster keeps its looks for as long as it exists, also in a saved game.
+- A custom model with several versions uses all of them, and several models can belong to one monster.
+- What has no custom version stays original.
+- Cutscenes belong to **Monster skins**. Simon wears [your outfit](outfits.md) in them, except where the story gives him another one. In **Mixed**, all figures of a map's cutscenes are of the same kind.
+- If a figure of a cutscene turns into a real monster, it keeps its looks.
+- Saved games also load without the custom files.
+- In co-op the monsters stay original.
+
+## Files
+
+They are not part of this repository. The folder is `cryoffear\madsimon\custom`:
+
+| Folder | Contents |
+|---|---|
+| `models` | Monsters, with the same names as in the `models` folder of the game |
+| `sound` | Sounds, like in `sound`. The folders `weapons` and `weapons_new` belong to **Weapon sounds**, all others to **Monster skins** |
+| `mp3` | Music, like in `mp3` |
+| `variants.txt` | Which models belong to which monster |
+| `short` | Made by MadSimon X: second names for sounds whose path is too long for the game. You can delete it |
+
+For a file that is missing, the original one is used. With two files `slower_pain1.wav` and `slower_pain1~2.wav`, every custom monster stays with one of the two.
+
+**`variants.txt`** names the original model, then all custom ones for it:
+
+```
+slower: slower sloweraxe slowerhammer
+```
+
+A model without a line uses the custom one with the same name. The console command `smn_custom_files` lists the monsters of the map with what they wear, and `smn_custom_files reload` reads the folder again.
+
+### From a mod that replaces files
+
+`tools/skins/make_pack.py` makes the folder out of one or more of these mods. It needs Python and the untouched files of the game:
+
+```
+python -B tools/skins/make_pack.py <cryoffear> <output folder> <mod> [<another mod>]
+```
+
+It leaves out what is the same as in the game. It also makes two models that the mod does not have: the cutscene with the Slower in the street with Simon's own clothes, and the scare of the Dreamer. Copy [variants.txt](../assets/cryoffear/madsimon/custom/variants.txt) next to the result.

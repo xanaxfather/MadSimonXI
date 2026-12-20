@@ -54,11 +54,14 @@ static void *Allocate(size_t size)
 
 // Words, in the smeared letters of the game
 
-struct Picture_t
+namespace // Other files have a Picture_t as well
 {
-	void *image = nullptr;
-	int w = 0, h = 0;
-};
+	struct Picture_t
+	{
+		void *image = nullptr;
+		int w = 0, h = 0;
+	};
+}
 
 static std::vector<BYTE> gFile;
 

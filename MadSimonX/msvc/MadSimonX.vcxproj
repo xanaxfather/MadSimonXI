@@ -123,6 +123,8 @@
     <ClCompile Include="..\src\npc\possess.cpp" />
     <ClCompile Include="..\src\npc\scares.cpp" />
     <ClCompile Include="..\src\npc\sides.cpp" />
+    <ClCompile Include="..\src\skins\skins.cpp" />
+    <ClCompile Include="..\src\skins\sounds.cpp" />
     <ClCompile Include="..\src\inventory\inventory.cpp" />
     <ClCompile Include="..\src\inventory\pages.cpp" />
     <ClCompile Include="..\src\inventory\panel.cpp" />
