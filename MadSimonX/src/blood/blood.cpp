@@ -1,6 +1,7 @@
 #include "blood_internal.hpp"
 
 #include "common/settings.hpp"
+#include "common/outfits.hpp"
 #include "inventory/inventory.hpp"
 #include "inventory/inventory_internal.hpp"
 
@@ -193,7 +194,7 @@ int Blood::StageOf(const char *model, bool is_left)
 		void *weapon = InHand(me, is_left);
 
 		// The old weapon can still be seen when the next one has been chosen.
-		if (!weapon || !Find(Member<int>(weapon, WeaponId)) || (!is_left && strcmp(U::Ent::Str(me->v.viewmodel), model)))
+		if (!weapon || !Find(Member<int>(weapon, WeaponId)) || (!is_left && !Outfits::IsSameViewModel(U::Ent::Str(me->v.viewmodel), model)))
 			return 0;
 
 		return VisibleStage(weapon);

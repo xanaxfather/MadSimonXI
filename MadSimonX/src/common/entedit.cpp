@@ -1,5 +1,7 @@
 #include "entedit.hpp"
 
+#include "common/settings.hpp"
+
 #include <algorithm>
 #include <cstdarg>
 #include <string>
@@ -543,7 +545,7 @@ void EntEdit::DrawInspector()
 
 void EntEdit::Register()
 {
-	gInspect = G::Engine.pfnRegisterVariable("smn_inspect", "0", 0);
+	gInspect = Settings::Register("smn_inspect", "0");
 
 	G::Engine.pfnAddCommand("ent_select", Select_f);
 	G::Engine.pfnAddCommand("ent_move", Move_f);

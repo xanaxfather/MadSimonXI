@@ -293,12 +293,12 @@ void InitConCmds()
 
 	EntInfo::Register();
 
-	C::always_first_deploy = G::Engine.pfnRegisterVariable("smn_always_first_deploy", "0", 0);
-	C::infinite_stamina = G::Engine.pfnRegisterVariable("smn_infinite_stamina", "0", 0);
-	C::infinite_health = G::Engine.pfnRegisterVariable("smn_infinite_health", "0", 0);
-	C::infinite_ammo = G::Engine.pfnRegisterVariable("smn_infinite_ammo", "0", 0);
-	C::noviewpunch = G::Engine.pfnRegisterVariable("smn_noviewpunch", "0", 0);
-	C::bhop = G::Engine.pfnRegisterVariable("smn_bhop", "0", 0);
+	C::always_first_deploy = Settings::Register("smn_always_first_deploy", "0");
+	C::infinite_stamina = Settings::Register("smn_infinite_stamina", "0");
+	C::infinite_health = Settings::Register("smn_infinite_health", "0");
+	C::infinite_ammo = Settings::Register("smn_infinite_ammo", "0");
+	C::noviewpunch = Settings::Register("smn_noviewpunch", "0");
+	C::bhop = Settings::Register("smn_bhop", "0");
 	C::show_info = Settings::Register("smn_showinfo", "1");
 	C::vsync = Settings::Register("smn_vsync", "1");
 
@@ -313,7 +313,7 @@ void InitConCmds()
 	// Raw Input
 
 	C::sensitivity = G::Engine.pfnGetCvarPointer("sensitivity");
-	C::m_rawinput = G::Engine.pfnRegisterVariable("m_rawinput", "0", 0);
+	C::m_rawinput = Settings::Register("m_rawinput", "0");
 	C::m_yaw = G::Engine.pfnGetCvarPointer("m_yaw");
 	C::m_pitch = G::Engine.pfnGetCvarPointer("m_pitch");
 

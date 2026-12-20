@@ -1,5 +1,7 @@
 #include "eventlog.hpp"
 
+#include "common/settings.hpp"
+
 #include <cstdarg>
 #include <deque>
 #include <string>
@@ -260,7 +262,7 @@ void EventLog::Draw()
 
 void EventLog::Register()
 {
-	gEnabled = G::Engine.pfnRegisterVariable("smn_eventlog", "0", 0);
+	gEnabled = Settings::Register("smn_eventlog", "0");
 	gFilter = G::Engine.pfnRegisterVariable("smn_eventlog_filter", "", 0);
 
 	G::Engine.pfnAddCommand("smn_eventlog_clear", [] { gLines.clear(); });

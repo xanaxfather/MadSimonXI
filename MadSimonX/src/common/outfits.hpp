@@ -22,4 +22,7 @@ namespace Outfits
 	// The Pickaxe comes with the arms of the doctor's campaign. Elsewhere it gets
 	// Simon's, which wear his outfit, if the asset files have them. Every frame.
 	extern void DressViewModel();
+
+	// Whether the model that is drawn is the one the game gave, or Simon's version of it.
+	extern bool IsSameViewModel(const char *given, const char *drawn);
 }

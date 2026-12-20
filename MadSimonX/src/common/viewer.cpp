@@ -1,5 +1,7 @@
 #include "viewer.hpp"
 
+#include "common/settings.hpp"
+
 #include <vector>
 
 #include "common/entedit.hpp"
@@ -363,8 +365,8 @@ void Viewer::DrawLabels()
 
 void Viewer::Register()
 {
-	gTriggers = G::Engine.pfnRegisterVariable("smn_show_triggers", "0", 0);
-	gHitboxes = G::Engine.pfnRegisterVariable("smn_show_hitboxes", "0", 0);
-	gDistance = G::Engine.pfnRegisterVariable("smn_show_distance", "1500", 0);
-	gXray = G::Engine.pfnRegisterVariable("smn_show_xray", "0", 0);
+	gTriggers = Settings::Register("smn_show_triggers", "0");
+	gHitboxes = Settings::Register("smn_show_hitboxes", "0");
+	gDistance = Settings::Register("smn_show_distance", "1500");
+	gXray = Settings::Register("smn_show_xray", "0");
 }

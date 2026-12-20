@@ -585,11 +585,16 @@ void Outfits::Draw()
 //
 // Pickaxe
 //
+static constexpr char c_stock[] = "models/weapons/sledgehammer/v_e3cc3_pickaxe.mdl";
+static constexpr char c_simon[] = "models/weapons/sledgehammer/v_e3cc3_pickaxe_simon.mdl";
+
+bool Outfits::IsSameViewModel(const char *given, const char *drawn)
+{
+	return !strcmp(given, drawn) || (!_stricmp(given, c_stock) && !_stricmp(drawn, c_simon));
+}
+
 void Outfits::DressViewModel()
 {
-	static constexpr char c_stock[] = "models/weapons/sledgehammer/v_e3cc3_pickaxe.mdl";
-	static constexpr char c_simon[] = "models/weapons/sledgehammer/v_e3cc3_pickaxe_simon.mdl";
-
 	auto hands = G::Engine.GetViewModel();
 	if (!hands || !hands->model || _stricmp(hands->model->name, c_stock))
 		return;

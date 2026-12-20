@@ -1,5 +1,7 @@
 #include "entinfo.hpp"
 
+#include "common/settings.hpp"
+
 #include <format>
 #include <string>
 
@@ -66,7 +68,7 @@ void EntInfo::Draw()
 
 void EntInfo::Register()
 {
-	gEnabled = G::Engine.pfnRegisterVariable("ent_info", "0", 0);
+	gEnabled = Settings::Register("ent_info", "0");
 	gFilter = G::Engine.pfnRegisterVariable("ent_info_filter", "", 0);
-	gType = G::Engine.pfnRegisterVariable("ent_info_type", "0", 0);
+	gType = Settings::Register("ent_info_type", "0");
 }
