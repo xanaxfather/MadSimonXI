@@ -1,5 +1,6 @@
 #include "events.hpp"
 
+#include <algorithm>
 #include <Windows.h>
 #include <gl/GL.h>
 
@@ -32,6 +33,7 @@ struct
 	decltype(&::glDepthRange) DepthRange;
 	decltype(&::glGetFloatv) GetFloatv;
 	decltype(&::glLoadMatrixf) LoadMatrixf;
+	decltype(&::glMultMatrixf) MultMatrixf;
 } static mat;
 
 static engine_studio_api_t *gStudio; // The client's copy
@@ -311,6 +313,43 @@ static int DrawHeld(int flags, bool is_held)
 	return result;
 }
 
+// Move just the held model in camera space. Roll inward, draw across the
+// sleeve below the frame, then bring the grip back up with a small rebound.
+bool Blood::BeginWipe(bool left)
+{
+	const float t = WipeProgress(left);
+	if (t <= 0 || !mat.MultMatrixf)
+		return false;
+
+	auto ease = [t](float from, float to) {
+		const float u = std::clamp((t - from) / (to - from), 0.f, 1.f);
+		return u * u * (3.f - 2.f * u);
+	};
+	const float turn = ease(0, .25f) - ease(.56f, .95f);
+	const float sweep = ease(.20f, .52f) - ease(.55f, .92f);
+	const float lift = ease(0, .19f) - ease(.19f, .38f);
+	const float settle = ease(.73f, .90f) - ease(.90f, 1.f);
+	const float side = left ? -1.f : 1.f;
+
+	GLfloat world[16];
+	constexpr GLfloat identity[] = { 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 };
+	mat.MatrixMode(GL_MODELVIEW);
+	mat.GetFloatv(GL_MODELVIEW_MATRIX, world);
+	mat.PushMatrix();
+	mat.LoadMatrixf(identity);
+	mat.Translatef(side * (1.6f * turn - 7.f * sweep), -3.f * sweep, 1.5f * turn);
+	mat.Rotatef(side * (-28.f * turn + 10.f * sweep + 2.f * settle), 0, 0, 1);
+	mat.Rotatef(9.f * lift - 38.f * sweep + 2.f * settle, 1, 0, 0);
+	mat.MultMatrixf(world);
+	return true;
+}
+
+void Blood::EndWipe()
+{
+	mat.MatrixMode(GL_MODELVIEW);
+	mat.PopMatrix();
+}
+
 static int hkDrawModel(int flags)
 {
 	const auto held = gStudio->GetCurrentEntity();
@@ -324,7 +363,10 @@ static int hkDrawModel(int flags)
 	const float originalRate = is_held ? held->curstate.framerate : 1.f;
 	if (is_held)
 		held->curstate.framerate *= Weapons::SwingRate(held->curstate.sequence);
+	const bool wiping = is_held && Blood::BeginWipe(false);
 	const int result = DrawHeld(flags, is_held);
+	if (wiping)
+		Blood::EndWipe();
 	if (is_held)
 		held->curstate.framerate = originalRate;
 
@@ -369,6 +411,7 @@ void Models::Init()
 	load(mat.DepthRange, "glDepthRange");
 	load(mat.GetFloatv, "glGetFloatv");
 	load(mat.LoadMatrixf, "glLoadMatrixf");
+	load(mat.MultMatrixf, "glMultMatrixf");
 
 	if (!ok)
 		return;

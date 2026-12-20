@@ -32,7 +32,9 @@ All seven weapons use a stain layer at least 1024 pixels on its longest side. A 
 
 ## Cleaning
 
-Select the weapon in the inventory and choose **CLEAN**, below COMBINE. The other buttons move down a row.
+Select the weapon in the inventory and choose **CLEAN**, below COMBINE. If you're holding it, close the inventory to see the wipe. Stowed weapons clean immediately.
+
+You can also use `smn_clean` while holding a bloody melee weapon. Attacking interrupts the motion and the weapon stays clean.
 
 <img src="images/clean-button.jpg" alt="The CLEAN button in the inventory" width="560">
 

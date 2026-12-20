@@ -24,4 +24,7 @@ namespace Blood
 	// Around the drawing of a model that is held.
 	extern void BeginModel(const char *model, bool is_left);
 	extern void EndModel();
+	extern float WipeProgress(bool left);
+	extern bool BeginWipe(bool left);
+	extern void EndWipe();
 }

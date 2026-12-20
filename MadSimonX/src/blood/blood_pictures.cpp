@@ -407,7 +407,10 @@ static int __fastcall hkDrawLeft(void *renderer)
 	const float rate = is_weapon ? Weapons::LeftSwingRate() : 1.f;
 	if (rate > 1)
 		start -= (G::Engine.GetClientTime() - saved) * (rate - 1);
+	const bool wiping = is_weapon && Blood::BeginWipe(true);
 	const int result = orgDrawLeft(renderer);
+	if (wiping)
+		Blood::EndWipe();
 	if (rate > 1)
 		start = saved;
 	EndModel();

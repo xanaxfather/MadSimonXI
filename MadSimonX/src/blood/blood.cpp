@@ -1,6 +1,7 @@
 #include "blood_internal.hpp"
 
 #include "common/settings.hpp"
+#include "inventory/inventory.hpp"
 
 #include "fixes/patch.hpp"
 
@@ -108,6 +109,79 @@ bool Blood::IsMelee(const char *classname)
 	return std::any_of(std::begin(c_weapons), std::end(c_weapons), [&](const Weapon_t &w) { return HasName(w, classname); });
 }
 
+static void *InHand(edict_t *me, bool left)
+{
+	void *held = U::Ent::HeldItem(me);
+	if (held && Member<int>(held, WeaponId) == DualWeapon)
+		return WeaponOf(me->pvPrivateData, Member<int>(me->pvPrivateData, left ? PlayerDualLeft : PlayerDualRight));
+	return left ? nullptr : held;
+}
+
+// Commit the clean immediately for saves and inventory. Only the view model
+// keeps the old finish until the low point of the stroke.
+static struct
+{
+	void *weapon;
+	bool left;
+	int stage;
+	float start;
+	bool sounded;
+} wipe;
+
+static void Clean(edict_t *ent, void *weapon)
+{
+	const int stage = StageOfAmount(AmountOf(weapon));
+	AmountOf(weapon) = 0;
+	if (stage == Blood::FirstStage || ent != Me() || !Blood::IsOn())
+		return;
+
+	const bool left = InHand(ent, false) != weapon;
+	if (!left || InHand(ent, true) == weapon)
+		wipe = { weapon, left, stage, -1.f, false };
+}
+
+float Blood::WipeProgress(bool left)
+{
+	if (!wipe.weapon || wipe.left != left)
+		return -1.f;
+
+	auto me = Me();
+	const float now = G::Engine.GetClientTime();
+	if (!me || !IsOn() || me->v.health <= 0 || InHand(me, left) != wipe.weapon ||
+		AmountOf(wipe.weapon) || (wipe.start >= 0 && (now < wipe.start || now >= wipe.start + 1.1f)))
+	{
+		wipe = {};
+		return -1.f;
+	}
+	if (wipe.start < 0 && Inventory::IsPanelOpen())
+		return 0.f;
+	if (me->v.button & (IN_ATTACK | IN_ATTACK2))
+	{
+		wipe = {};
+		return -1.f;
+	}
+	if (wipe.start < 0)
+		wipe.start = now;
+	const float t = (now - wipe.start) / 1.1f;
+	if (!wipe.sounded && t >= .29f)
+	{
+		wipe.sounded = true;
+		G::Engine.pfnPlaySoundByName(const_cast<char *>("weapons/sleeve_generic1.wav"), .8f);
+	}
+	return t;
+}
+
+static int VisibleStage(void *weapon)
+{
+	if (weapon == wipe.weapon)
+	{
+		const float t = Blood::WipeProgress(wipe.left);
+		if (t >= 0 && t < .46f)
+			return wipe.stage;
+	}
+	return StageOfAmount(AmountOf(weapon));
+}
+
 int Blood::StageOf(const char *model, bool is_left)
 {
 	if (!IsOn())
@@ -115,20 +189,13 @@ int Blood::StageOf(const char *model, bool is_left)
 
 	if (auto me = Me())
 	{
-		void *weapon = U::Ent::HeldItem(me);
-		if (!weapon)
-			return FirstStage;
-
-		if (Member<int>(weapon, WeaponId) == DualWeapon)
-			weapon = WeaponOf(me->pvPrivateData, Member<int>(me->pvPrivateData, is_left ? PlayerDualLeft : PlayerDualRight));
-		else if (is_left)
-			return FirstStage;
+		void *weapon = InHand(me, is_left);
 
 		// The old weapon can still be seen when the next one has been chosen.
 		if (!weapon || !Find(Member<int>(weapon, WeaponId)) || (!is_left && strcmp(U::Ent::Str(me->v.viewmodel), model)))
 			return FirstStage;
 
-		return StageOfAmount(AmountOf(weapon));
+		return VisibleStage(weapon);
 	}
 
 	// The computer that runs the game sends it, see TellClient. Two weapons at once
@@ -220,7 +287,7 @@ static void UpdateKnife(edict_t *ent, void *player)
 		if (knife != known && !amount && hits >= c_knife_hits[1])
 			amount = c_amounts[hits >= c_knife_hits[3] ? 2 : hits >= c_knife_hits[2] ? 1 : 0];
 
-		hits = c_knife_hits[min(StageOfAmount(amount), 4) - 1];
+		hits = c_knife_hits[min(VisibleStage(knife), 4) - 1];
 	}
 
 	known = knife;
@@ -285,7 +352,7 @@ static void hkClientCommand(edict_t *ent)
 	{
 		auto weapon = HasName(entry, classname) ? WeaponOf(player, entry.id) : nullptr;
 		if (weapon)
-			AmountOf(weapon) = 0;
+			Clean(ent, weapon);
 	}
 }
 
@@ -334,10 +401,15 @@ void Blood::Register()
 	gMultiplier = Settings::Register("smn_damage_multiplier", "1");
 	gIsOn = Settings::Register("smn_weapon_blood", "1");
 	G::Engine.pfnAddCommand("smn_blood", SetStage);
+	G::Engine.pfnAddCommand("smn_clean", [] {
+		if (auto weapon = gServer && IsOn() ? HeldMelee() : nullptr)
+			Clean(Me(), weapon);
+	});
 }
 
 void Blood::OnMapStart()
 {
+	wipe = {};
 	std::fill(std::begin(gKnives), std::end(gKnives), nullptr);
 }
 

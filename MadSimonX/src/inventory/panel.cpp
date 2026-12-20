@@ -179,6 +179,11 @@ static void *ShownInventory()
 	return inventory && CallPanel<bool>(inventory, IsVisible) ? inventory : nullptr;
 }
 
+bool Inventory::IsPanelOpen()
+{
+	return ShownInventory() != nullptr;
+}
+
 static void CloseMenu(void *inventory)
 {
 	CallPanel(Member<void *>(inventory, PanelMenu), SetVisible, false);

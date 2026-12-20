@@ -15,6 +15,7 @@ namespace Inventory
 	extern void Reset(); // The map ends
 
 	// The pages in the screen of the inventory, every frame.
+	extern bool IsPanelOpen();
 	extern void UpdatePanel();
 	extern bool ProcessInput(UINT msg, WPARAM wParam);
 
