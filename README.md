@@ -25,7 +25,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 |---|---|
 | **[In-game menu](docs/menu.md)** | Pin [favorites](docs/menu.md#favorites) with **F4**, search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
 | **[Player controls](docs/menu.md#player-controls)** | Set HP, adjust walking, sprinting, jump height and player scale, or teleport to your crosshair. |
-| **[Chaos mode](docs/chaos-mode.md)** | 265 random events with 708 variations that overlap and combine. |
+| **[Chaos mode](docs/chaos-mode.md)** | 280 random events with 731 variations that overlap and combine. |
 | **[Spawn menu](docs/menu.md#spawn-menu)** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |
 | **[Outfit screen](docs/outfits.md)** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
 | **[Skins and sounds](docs/skins-and-sounds.md)** | Monsters, music and weapon sounds of another mod next to the original ones. Switch at any time, or mix them: every monster looks and sounds like one or the other. |

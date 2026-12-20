@@ -1,7 +1,5 @@
 #include "chaos_internal.hpp"
 
-#include "common/settings.hpp"
-
 #include <algorithm>
 #include <deque>
 #include <format>
@@ -865,9 +863,10 @@ void Chaos::Register()
 	AddEntityEvents();
 	AddSoundEvents();
 	AddBrokenEvents();
+	AddFunEvents();
 	gLastVariant.assign(Events().size(), -1);
 
-	auto cvar = [](const char *name, const char *value) { return Settings::Register(name, value); };
+	auto cvar = [](const char *name, const char *value) { return G::Engine.pfnRegisterVariable(const_cast<char *>(name), const_cast<char *>(value), 0); };
 
 	gEnabled = cvar("smn_chaos", "0");
 	gGrace = cvar("smn_chaos_grace", "1");

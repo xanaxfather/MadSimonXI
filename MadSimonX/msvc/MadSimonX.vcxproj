@@ -166,6 +166,7 @@
     <ClCompile Include="..\src\items\custom_items.cpp" />
     <ClCompile Include="..\src\chaos\chaos.cpp" />
     <ClCompile Include="..\src\chaos\events_broken.cpp" />
+    <ClCompile Include="..\src\chaos\events_fun.cpp" />
     <ClCompile Include="..\src\chaos\events_entity.cpp" />
     <ClCompile Include="..\src\chaos\events_light.cpp" />
     <ClCompile Include="..\src\chaos\events_monster.cpp" />

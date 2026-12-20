@@ -13,7 +13,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | The counter of syringes and Medkits has even gaps and one center line, with one, two or three digits | own |
 | The Pickaxe has its own picture in the inventory, and its description no longer shows a Sledgehammer with the text too high. The Sledgehammer's description is centred like the other weapons'. Needs the [asset files](installation.md) | own |
 | Messages about dual wielding name the Pickaxe and the Shovel instead of calling them "Sledgehammer" | own |
-| Bunny hop, the infinite health, stamina and ammo, No view punch, Always first deploy, Raw input, the Chaos options and the overlays of the menu are kept for the next start like the other options | own |
+| Bunny hop, the infinite health, stamina and ammo, No view punch, Always first deploy, Raw input and the overlays of the menu are kept for the next start like the other options | own |
 | The Pickaxe with Simon's arms gets bloody again | own |
 | The Pickaxe shows Simon's arms and [outfit](outfits.md) instead of other arms, outside the doctor's maps and Out of It. Needs the [asset files](installation.md) | own |
 | The game no longer freezes for about 18 seconds before the main menu | B301 |
