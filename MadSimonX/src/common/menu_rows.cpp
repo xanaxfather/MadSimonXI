@@ -785,31 +785,53 @@ static void AddEntity()
 }
 
 // The index is the game's unlock bit, independent of the menu order.
-struct Reward { unsigned bit; const char *name; };
+struct Reward { unsigned bit; const char *name, *help; };
+static constexpr const char *InSecretRoom = "Outfit. Put it on in the secret room.";
 static constexpr Reward rewards[] = {
-	{ 0, "Ending 1" }, { 1, "Ending 2" }, { 2, "Ending 3" }, { 3, "Ending 4" }, { 4, "Ending 5" },
-	{ 5, "Nightmare difficulty" }, { 22, "Developer commentary" }, { 31, "Doctor's Story" },
-	{ 24, "Night vision mask" }, { 23, "Hidden package" }, { 6, "FAMAS" }, { 19, "AoMDC axe" },
-	{ 20, "Camera of death" }, { 21, "Simon's book" },
-	{ 7, "David Leatherhoff" }, { 8, "ModDB" }, { 9, "Hello Kitty" }, { 10, "Afraid of Monsters" },
-	{ 11, "Camouflage" }, { 12, "Half-Life Creations" }, { 13, "Black Metal" },
-	{ 14, "Team Psykskallar" }, { 15, "Awesome" }, { 16, "Sick Simon" }, { 17, "AoM Twitcher" }
+	{ 0, "Ending 1", "Let Carcass live and keep the P345." },
+	{ 1, "Ending 2", "Let Carcass live and give the doctor the P345." },
+	{ 2, "Ending 3", "Defeat Carcass and keep the P345." },
+	{ 3, "Ending 4", "Defeat Carcass and give the doctor the P345." },
+	{ 4, "Ending 5", "Deliver the secret package." },
+	{ 5, "Nightmare difficulty", "The hardest difficulty, for a new game." },
+	{ 22, "Developer commentary", "Switch it on in the difficulty menu." },
+	{ 31, "Doctor's Story", "Click the doctor on the Unlockables screen to play." },
+	{ 24, "Night vision mask", "Press the flashlight key to see in the dark." },
+	{ 23, "Hidden package", "Deliver it for Ending 5." },
+	{ 6, "FAMAS", "Assault rifle with infinite ammo." },
+	{ 19, "AoMDC axe", "Melee weapon from Afraid of Monsters." },
+	{ 20, "Camera of death", "A camera used as a weapon." },
+	{ 21, "Simon's book", "The book of Simon, used as a weapon." },
+	{ 7, "David Leatherhoff", InSecretRoom }, { 8, "ModDB", InSecretRoom }, { 9, "Hello Kitty", InSecretRoom },
+	{ 10, "Afraid of Monsters", InSecretRoom }, { 11, "Camouflage", InSecretRoom },
+	{ 12, "Half-Life Creations", InSecretRoom }, { 13, "Black Metal", InSecretRoom },
+	{ 14, "Team Psykskallar", InSecretRoom }, { 15, "Awesome", InSecretRoom },
+	{ 16, "Sick Simon", InSecretRoom }, { 17, "AoM Twitcher", InSecretRoom }
 };
 
-static bool progress, pressed;
+static bool progress;
+static int pressed;
 bool Menu::UnlockScreen()
 {
 	if (!P::cstate || *P::cstate != ca_active || !P::gameui || P::gameui->IsGameUIActive() || Menu::IsOpen())
 		return false;
 	auto level = G::Engine.pfnGetLevelName();
 	if (level && strstr(level, "c_unlockables")) return true;
-	progress = pressed = false;
+	progress = false;
+	pressed = 0;
 	return false;
 }
 
-static bool OverButton(int x, int y)
+// Main Menu and Information stand side by side in the middle, Back alone.
+enum { BUTTON_NONE, BUTTON_MENU, BUTTON_TOGGLE, BUTTON_GAME };
+
+static int ButtonAt(int x, int y)
 {
-	return x >= 510 && x < 702 && y >= 503 && y < 557;
+	if (y < 503 || y >= 557) return BUTTON_NONE;
+	if (progress) return x >= 304 && x < 496 ? BUTTON_TOGGLE : BUTTON_NONE;
+	if (x >= 201 && x < 393) return BUTTON_MENU;
+	if (x >= 407 && x < 599) return BUTTON_TOGGLE;
+	return x >= 393 && x < 407 ? BUTTON_GAME : BUTTON_NONE; // The game's own button is still under the gap
 }
 
 bool Menu::UnlockInput(UINT msg, WPARAM key, LPARAM pos)
@@ -823,24 +845,26 @@ bool Menu::UnlockInput(UINT msg, WPARAM key, LPARAM pos)
 	}
 	const int x = short(LOWORD(pos)) - int(U::Gfx::Width()*U::Gfx::Scale())/2 + 400;
 	const int y = short(HIWORD(pos)) - int(720*U::Gfx::Scale())/2 + 300;
+	const int button = ButtonAt(x,y);
 	if (msg == WM_LBUTTONUP && pressed)
 	{
-		pressed = false;
-		if (OverButton(x,y))
+		if (button == pressed && button != BUTTON_GAME)
 		{
-			progress = !progress;
 			Ui::PlaySound("ui/3d_click.wav");
+			if (button == BUTTON_TOGGLE) progress = !progress;
+			else G::Engine.pfnClientCmd("disconnect"); // What the game's button does
 		}
+		pressed = 0;
 		return true;
 	}
-	if (msg == WM_LBUTTONDOWN && OverButton(x,y)) return pressed = true;
+	if (msg == WM_LBUTTONDOWN && button) { pressed = button; return true; }
 	return progress && x >= 84 && x <= 716 && y >= 138 && y <= 475;
 }
 
 void Menu::DrawUnlocks()
 {
 	using namespace U::Gfx;
-	if (!UnlockScreen()) { progress = pressed = false; return; }
+	if (!UnlockScreen()) { progress = false; pressed = 0; return; }
 	const float unit = 1 / Scale(), left = Width()/2 - 400*unit, top = Height/2 - 300*unit;
 	auto box = [&](int x,int y,int w,int h,Color c) {
 		Rect(left+x*unit,top+y*unit,w*unit,h*unit,c,1);
@@ -853,16 +877,27 @@ void Menu::DrawUnlocks()
 	const Color black(4,3,3), steel(129,119,111), red(171,30,22);
 	int mx,my;
 	G::Engine.GetMousePosition(&mx,&my);
-	const bool hot = OverButton(mx-int(left/unit+.5f),my-int(top/unit+.5f));
-	box(510,503,192,54,black);
-	for (int i=0;i<5;++i)
+	const int hot = ButtonAt(mx-int(left/unit+.5f),my-int(top/unit+.5f));
+	// Made from the Main Menu button, which is a part of the game's background picture.
+	const std::string art = progress ? "madsimon/menu/back.tga" : "madsimon/menu/buttons.tga";
+	const int from = progress ? 304 : 201;
+	auto plain = [&](int x,const char *label) {
+		box(x,503,192,54,steel);
+		box(x+5,508,182,44,black);
+		text(x+96,517,label,22,red,true);
+	};
+	if (PictureWidth(art,54*unit) > 0)
+		Picture(art,left+from*unit,top+503*unit,54*unit);
+	else if (progress)
+		plain(304,"BACK");
+	else
 	{
-		box(510+i,503+i,192-2*i,1,steel);
-		box(510+i,503+i,1,54-2*i,Color(69,62,58));
-		box(510+i,556-i,192-2*i,1,Color(28,24,22));
-		box(701-i,503+i,1,54-2*i,Color(40,34,32));
+		box(393,503,14,54,black);
+		plain(201,"MAIN MENU");
+		plain(407,"INFORMATION");
 	}
-	text(606,517,progress ? "UNLOCKABLES" : "PROGRESS",22,hot ? White : red,true);
+	if (hot == BUTTON_MENU || hot == BUTTON_TOGGLE)
+		Outline(left+(progress ? 304 : hot == BUTTON_MENU ? 201 : 407)*unit,top+503*unit,192*unit,54*unit,red,1);
 	if (!progress) return;
 	const unsigned flags = World::Unlocks();
 	auto earned = [&](int i){ return (flags & (1u << rewards[i].bit)) != 0; };
@@ -871,26 +906,33 @@ void Menu::DrawUnlocks()
 	box(84,138,632,272,steel);
 	box(85,139,630,270,black);
 	text(400,151,"COLLECTION    /    " + std::to_string(total) + " OF 25    /    " + std::to_string(total*4) + "%",21,White,true);
-	const int groups[] = {0,5,8,14,25};
-	const char *names[] = {"Endings","Modes and extras","Equipment","Outfits"};
-	std::string hint = "Point at a segment to check a reward.";
-	for (int i=0;i<4;++i)
+	box(113,180,574,4,Color(58,52,50));
+	box(113,180,574*total/int(std::size(rewards)),4,red);
+
+	struct Group { const char *name; int first, last, x, y; };
+	static constexpr Group groups[] = {
+		{"Endings",0,5,113,194}, {"Modes and extras",5,8,113,318},
+		{"Equipment",8,14,310,194}, {"Outfits",14,25,500,194}
+	};
+	const int px = int(mx-left/unit), py = int(my-top/unit);
+	std::string hint = "Red: unlocked.  Grey: still locked.  Point at a name to see what it is.";
+	for (auto &&group : groups)
 	{
-		int count = groups[i+1]-groups[i], done = 0, y=196+51*i;
-		for (int j=0;j<count;++j)
+		int done = 0;
+		for (int i=group.first;i<group.last;++i)
 		{
-			const int k=groups[i]+j, x=113+574*j/count, w=574*(j+1)/count-574*j/count-3;
-			done += earned(k);
-			bool hover = mx >= left/unit+x && mx < left/unit+x+w && my >= top/unit+y+20 && my < top/unit+y+39;
-			box(x,y+23,w,12,hover ? White : earned(k) ? red : Color(58,52,50));
-			if (hover) hint = std::string(rewards[k].name) + (earned(k) ? "  /  Earned" : "  /  Locked");
+			const int y = group.y+23+17*(i-group.first);
+			const bool hover = px >= group.x && px < group.x+185 && py >= y && py < y+17;
+			done += earned(i);
+			box(group.x,y+5,7,7,earned(i) ? red : Color(58,52,50));
+			text(group.x+15,y,rewards[i].name,14,hover ? White : earned(i) ? Color(205,198,192) : Color(105,99,95));
+			if (hover) hint = std::string(rewards[i].name) + (earned(i) ? " (unlocked): " : " (locked): ") + rewards[i].help;
 		}
-		text(113,y,names[i],17,White);
-		text(650,y,std::to_string(done)+" / "+std::to_string(count),16,White,true);
+		text(group.x,group.y,std::string(group.name)+"   "+std::to_string(done)+" / "+std::to_string(group.last-group.first),16,White);
 	}
 	box(125,427,551,49,steel);
 	box(126,428,549,47,black);
-	text(400,441,hint,18,White,true);
+	text(400,442,hint,15,White,true);
 }
 
 static constexpr const char *routes[] = {

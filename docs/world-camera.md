@@ -37,11 +37,11 @@ Open **World → Ending selector** during Simon's campaign. The side panel reads
 
 **Save first.** Open a route and choose **Apply** to set the flags for the current run. The game checks them at its story gates. Applying a route after a gate won't replay that scene. **Start ending map** leaves the run and loads the selected map directly. The selector itself awards no unlocks.
 
-**Main Menu → Unlockables → Progress** reads 25 profile rewards across endings, modes, equipment and outfits. The percentage counts those entries equally. This viewer does not edit your profile.
+**Main Menu → Unlockables → Information** lists 25 profile rewards across endings, modes, equipment and outfits. The percentage counts those entries equally. This viewer does not edit your profile.
 
-![Progress inside the original Unlockables screen](images/unlock-progress.png)
+![Information inside the original Unlockables screen](images/unlock-progress.png)
 
-Click **Progress** beside **Main Menu**. Hover over a segment to see the reward and its status. Click **Unlockables** to return to the grid.
+Click **Information** beside **Main Menu**. Red rewards are unlocked, grey ones still locked. Point at a name to see what it is. **Back** or **Esc** returns to the grid.
 
 ### Placement randomizer
 
