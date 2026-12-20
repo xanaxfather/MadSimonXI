@@ -1,7 +1,7 @@
 #include "inventory_internal.hpp"
 
+#include "utils/file_utils.hpp"
 #include "utils/gfx.hpp"
-#include "utils/pickup.hpp"
 
 #include <algorithm>
 #include <map>
@@ -202,6 +202,35 @@ static char *SlotText(int slot)
 	return reinterpret_cast<char *(__thiscall *)(void *, int)>(gClient + 0x6CDD0)(gHud, slot);
 }
 
+const char *Inventory::OwnPicture(const char *script, const char *key)
+{
+	static constexpr const char *c_slot = "gfx/vgui/weapons/sledgehammer/640_pickaxe_slot.tga";
+	static constexpr const char *c_check = "gfx/vgui/weapons/sledgehammer/640_pickaxe_check.tga";
+
+	if (!script || !key || _stricmp(script, "inventoryitems/weapons/weapon_pickaxe.txt"))
+		return nullptr;
+
+	static const bool s_installed = U::File::FileExists(c_slot) && U::File::FileExists(c_check);
+	if (!s_installed)
+		return nullptr;
+
+	if (!strcmp(key, "inventory_picture") || !strcmp(key, "quick_picture"))
+		return c_slot;
+	return strcmp(key, "check_picture") ? nullptr : c_check;
+}
+
+// Every picture of an item is read from its script here
+static char *(__fastcall *orgCheckItem)(void *hud, int, const char *key, const char *script);
+
+static char *__fastcall hkCheckItem(void *hud, int, const char *key, const char *script)
+{
+	// The game copies the answer, but it is not const: give it a buffer of its own
+	static char s_answer[128];
+	if (auto own = Inventory::OwnPicture(script, key))
+		return strcpy_s(s_answer, own) ? orgCheckItem(hud, 0, key, script) : s_answer;
+	return orgCheckItem(hud, 0, key, script);
+}
+
 static const char *ReadText(const char *key, const char *script)
 {
 	auto value = reinterpret_cast<char *(__thiscall *)(void *, const char *, const char *)>(gClient + 0x6EE90)(gHud, key, script);
@@ -262,47 +291,6 @@ bool Inventory::ProcessInput(UINT msg, WPARAM wParam)
 
 	Turn(is_key ? wParam == VK_NEXT || wParam == VK_RIGHT : GET_WHEEL_DELTA_WPARAM(wParam) < 0);
 	return true;
-}
-
-// Render the installed pickaxe instead of reusing the hammer's slot TGA.
-static void *PickaxeIcon()
-{
-	char path[] = "models/weapons/sledgehammer/w_e3cc3_pickaxe.mdl";
-	int length = 0;
-	auto file = G::Engine.COM_LoadFile(path, 5, &length);
-	if (!file)
-		return nullptr;
-	const auto icon = U::Gfx::PickupPicture({ file, file + length }, 2.36f, 1.32f);
-	G::Engine.COM_FreeFile(file);
-	if (icon.pixels.empty())
-		return nullptr;
-
-	Picture_t picture{ nullptr, SlotSize, SlotSize };
-	std::vector<BYTE> pixels;
-	for (int y = 0; y < SlotSize; ++y)
-		for (int x = 0; x < SlotSize; ++x)
-		{
-			const auto rgba = icon.pixels[(y * icon.h / SlotSize) * icon.w + x * icon.w / SlotSize];
-			for (int shift : {16, 8, 0, 24})
-				pixels.push_back(BYTE(rgba >> shift));
-		}
-	LoadPicture(picture, pixels.data(), "gfx/vgui/madsimon_pickaxe.tga");
-	return picture.image;
-}
-
-static void UpdatePickaxe(void *inventory)
-{
-	constexpr int images[] = { 0, 1, 2, 3, 4, 5, 6, 7, 9 };
-	for (int i = 0; i < 9; ++i)
-	{
-		const char *script = i < PageSize ? SlotText(i+1) :
-			reinterpret_cast<const char *>(gClient + 0x18D024 + (i-PageSize)*0x80);
-		if (!script || strcmp(script, "inventoryitems/weapons/weapon_pickaxe.txt"))
-			continue;
-		static auto icon = PickaxeIcon();
-		if (icon)
-			CallPanel((&Member<void *>(inventory, PanelImages))[images[i]], SetImage, icon);
-	}
 }
 
 // Every frame
@@ -420,7 +408,6 @@ void Inventory::UpdatePanel()
 	if (gState.was_active)
 		UpdateQuickPictures(inventory);
 
-	UpdatePickaxe(inventory);
 	UpdateAmounts(inventory, player);
 
 	const int count = gState.pages.size();
@@ -440,7 +427,8 @@ bool Inventory::InstallPanel()
 {
 	const Fixes::Module client(M::GetClient());
 
-	if (!client.Hook(0x44670, hkSelectItem, &orgSelectItem) || !client.Hook(0x43130, hkActionSignal, &orgActionSignal))
+	if (!client.Hook(0x44670, hkSelectItem, &orgSelectItem) || !client.Hook(0x43130, hkActionSignal, &orgActionSignal) ||
+		!client.Hook(0x6EE90, hkCheckItem, &orgCheckItem))
 		return false;
 
 	gClient = client.At<BYTE>(0);

@@ -172,11 +172,13 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 		auto layout = Layout::Projected;
 		if (!is_preview && Has(lower, { "sledgeshovel" }) && Lower(textures[i].name) == "shovel.bmp")
 			layout = Layout::Shovel;
-		if (!shape->pickup && !is_preview && !shape->pickaxe)
+		if (!shape->pickup && !is_preview)
 		{
 			const auto file = Lower(textures[i].name);
-			if (file == "skin.bmp" && Has(lower, { "axe" })) layout = Layout::Axe;
+			// "pickaxe" contains "axe", but it has no axe texture
+			if (file == "skin.bmp" && Has(lower, { "axe" }) && !shape->pickaxe) layout = Layout::Axe;
 			if (file == "tex1.bmp" && Has(lower, { "branch" })) layout = Layout::Branch;
+			// The pickaxe has the hammer's handle, so it gets the same stains
 			if (file == "sledgehammer_handle.bmp") shape->hammerGrip = i;
 		}
 		shape->layouts.push_back(layout);
@@ -285,6 +287,15 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 		shape->length = span[axis] * fraction;
 		shape->other_length = span[axis] - shape->length;
 		shape->size = span[axis] / 23.f;
+		float farthest = 0.0f;
+		if (shape->pickaxe)
+			for (const auto &triangle : weapon)
+				for (const auto &v : triangle.pos)
+					if (const float d = Length(v - shape->grip); d > farthest)
+					{
+						farthest = d;
+						shape->tip = v;
+					}
 		return shape;
 	}
 
@@ -363,6 +374,53 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 
 	if (Has(lower, { "branch", "shovel" }))
 		std::swap(shape->end, other);
+
+	// The tip of the pick sticks out sideways, so the farthest point would tilt the
+	// axis across the handle and streak it. Follow the handle up to the head instead.
+	// Its hands are meshed finer than the hammer's, so take their size from the
+	// handle, which is the hammer's: 1/29.3 of it, as on the hammer.
+	if (shape->pickaxe && shape->hammerGrip >= 0)
+	{
+		float top_distance = 0.0f;
+		for (auto &&t : weapon)
+			if (t.texture == shape->hammerGrip)
+				for (auto &&pos : t.pos)
+					top_distance = std::max(top_distance, Length(pos - shape->grip));
+
+		Vec3 top{};
+		int count = 0;
+		for (auto &&t : weapon)
+			if (t.texture == shape->hammerGrip)
+				for (auto &&pos : t.pos)
+					if (Length(pos - shape->grip) > top_distance - 1.5f)
+					{
+						top = top + pos;
+						count++;
+					}
+
+		const Vec3 up = count ? top * (1.0f / count) - shape->grip : Vec3{};
+		if (const float up_length = Length(up); up_length > 0.0f)
+		{
+			const Vec3 axis = up * (1.0f / up_length);
+			float low = 0.0f, high = 0.0f, head = 0.0f;
+			for (auto &&t : weapon)
+				for (auto &&pos : t.pos)
+				{
+					const float along = Dot(pos - shape->grip, axis);
+					head = std::max(head, along);
+					if (t.texture == shape->hammerGrip)
+					{
+						low = std::min(low, along);
+						high = std::max(high, along);
+					}
+				}
+			shape->tip = shape->end;
+			shape->end = shape->grip + axis * head;
+			other = shape->grip + axis * low;
+			if (high > low)
+				shape->size = (high - low) / 29.3f;
+		}
+	}
 
 	shape->switchblade = Has(lower, { "switchblade" });
 	shape->reach = Has(lower, { "shovel" }) ? 1.6f : Has(lower, { "branch" }) ? 1.35f : 1.0f;
@@ -681,7 +739,9 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 		const float deposit = 0.50f * pools + 0.25f * point.clot + 0.25f * grain;
 		// On the hammer the broad noise field used to show up as a fuzzy
 		// stripe. Let the actual transfers define the edge of the wet film.
-		const float film = shape.hammerGrip >= 0
+		// The dropped pickaxe has no hands to find the handle, but is the same weapon
+		const bool hammer = shape.hammerGrip >= 0 || shape.pickaxe;
+		const float film = hammer
 			? Smear(133 + 61*z - 22*y, 241 + 71*x + 46*y) * Step(.21f, .56f, amount)
 			: Step(1.02f - amount, 1.28f - amount, deposit);
 		point.thick = std::max({
@@ -691,7 +751,7 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 			trail * Step(0.04f, 0.46f, amount),
 			spray * Step(0.10f, 0.55f, amount)
 		});
-		if (shape.hammerGrip >= 0)
+		if (hammer)
 		{
 			const float scatter = Smear(346 + 83*z - 37*x, 111 + 76*y + 62*x);
 			point.thick = std::max(point.thick, scatter * Step(.29f, .59f, amount));
@@ -701,21 +761,18 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 		point.clot = Mix(point.clot, deposit, 0.38f) + 0.28f * (mottling - 0.5f);
 	}
 
-	// Long ones that were flung, round ones, and a fine spray
-	const float chance = stage.drops * Mix(0.32f, 1.0f, edge), pixel = texel / size;
+	// The point of the pick goes in first and comes out coated, more with each stage
 	if (shape.pickaxe)
 	{
-		// Break the film along the striking edge, keeping exposed scratches.
-		const Vec3 p = rel * (1.f / size);
-		const float x = Dot(p, plane.side), y = Dot(p, plane.up), z = Dot(p, axis);
-		const float wipe = Smear(87 + 65*x + 29*z, 209 + 104*y - 32*z);
-		const float flecks = Smear(366 + 117*z - 41*y, 154 + 124*x + 59*y);
-		const float grain = Noise(stretched(0.085f, 0.55f), 97);
-		const float bare = Step(0.23f, 0.65f, grain + wipe * 0.36f);
-		point.thick *= Mix(0.36f, 1.f, bare);
-		point.thick = std::max(point.thick, edge * stage.at_end * 1.12f * std::max(wipe, flecks));
-		point.clot = Mix(point.clot, grain, 0.42f);
+		const Vec3 t = (pos - shape.tip) * (1.0f / size);
+		const float more = Step(0.40f, 0.70f, stage.at_end);
+		const float close = 1.0f - Step(1.0f + 3.0f * more, 3.0f + 9.0f * more, Length(t));
+		const float coat = Smear(140 + 37 * t[0] - 11 * t[2], 300 + 33 * t[1] + 14 * t[0]);
+		point.thick = std::max(point.thick, close * Step(0.30f, 0.62f, coat + 0.40f * close) * (0.25f + 0.40f * more));
 	}
+
+	// Long ones that were flung, round ones, and a fine spray
+	const float chance = stage.drops * Mix(0.32f, 1.0f, edge), pixel = texel / size;
 	const float flung = Drops(stretched(1.0f, 4.5f), 31, chance * 0.8f, 0.05f, 0.17f, pixel);
 	const float round = Drops(rel * (1.0f / (size * 0.9f)), 41, chance * 0.7f, 0.06f, 0.22f, pixel / 0.9f);
 	const float spray = Drops(rel * (1.0f / (size * 0.38f)), 45, chance * 0.8f, 0.07f, 0.24f, pixel / 0.38f);
@@ -960,12 +1017,6 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 
 	const TextureKind_t kind = shape.kinds[texture];
 	Stage_t look = c_stages[std::clamp(stage, 2, 7) - 2];
-	if (shape.pickaxe && !hand)
-	{
-		// The narrow head loses more film to scratches than the hammer.
-		look.at_end += 0.045f;
-		look.reach *= 1.07f;
-	}
 	const Vec3 axis = (shape.grip - shape.end) * (1.0f / shape.length);
 	const Vec3 side = Cross(axis, std::abs(axis[2]) < 0.9f ? Vec3{0, 0, 1} : Vec3{0, 1, 0});
 	const Vec3 unit = side * (1.0f / std::max(Length(side), 0.0001f));

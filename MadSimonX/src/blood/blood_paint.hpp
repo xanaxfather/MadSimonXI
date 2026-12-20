@@ -36,6 +36,7 @@ namespace Blood
 		std::vector<TextureKind_t> kinds; // One for each texture
 
 		Vec3 grip{}, end{}; // Where it is held, and the end that hits
+		Vec3 tip{}; // The point of the pickaxe, which hits first
 		float length = 0.0f, other_length = 0.0f; // From the grip to both ends
 		float size = 0.0f; // How large a hand is in this model, as they are made in different sizes
 		float reach = 1.0f;

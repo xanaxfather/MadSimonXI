@@ -11,6 +11,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Buttons in dialogs have their text in the middle and no empty space beside it | own |
 | Letters in menus are no longer cut off ("1.00" looked like "1.CC") | own |
 | The counter of syringes and Medkits has even gaps and one center line, with one, two or three digits | own |
+| The Pickaxe has its own picture in the inventory, and its description no longer shows a Sledgehammer with the text too high. Needs the [asset files](installation.md) | own |
 | The game no longer freezes for about 18 seconds before the main menu | B301 |
 | Closing the window ends the game properly instead of with a crash | B352 |
 | Sounds and voices go on where they stopped when you leave the pause menu | B544 |

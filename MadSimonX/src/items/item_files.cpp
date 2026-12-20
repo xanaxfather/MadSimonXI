@@ -1,5 +1,7 @@
 #include "items/item_files.hpp"
 
+#include "inventory/inventory.hpp"
+
 #include "utils/file_utils.hpp"
 
 #include <algorithm>
@@ -63,6 +65,8 @@ std::string Items::FromScript(const std::string &path, const std::string &name)
 				fields.emplace(key, words[1]);
 		}
 	}
+	if (auto own = Inventory::OwnPicture(path.c_str(), name.c_str()))
+		return own;
 	auto value = fields.find(name);
 	return value == fields.end() ? std::string{} : value->second;
 }

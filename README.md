@@ -61,7 +61,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 
 1. [Build the DLL](docs/development.md#building). It comes out as `CrashRpt.dll`.
 2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Merge [assets/cryoffear](assets/cryoffear) into `Cry of Fear\cryoffear` for the Medkit.
+3. Merge [assets/cryoffear](assets/cryoffear) into `Cry of Fear\cryoffear` for the Medkit, the Striped hoodie and the pictures of the Pickaxe.
 4. Start the game and press **Insert**. Find **Medkit** under **Spawn → Items**.
 
 > [!IMPORTANT]
