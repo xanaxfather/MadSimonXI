@@ -194,18 +194,18 @@ struct Swap_t
 
 static std::vector<Swap_t> gSwaps;
 static bool gHasLooked;
-static int gSyringe = -1, gCross = -1;
+static int gSyringe = -1, gCross = -1, gNumber = -1;
 static HSPRITE gSyringeSprite, gCrossSprite;
 static HSPRITE *gHudSprites;
 static int gHudSpriteCount;
-static bool gWideIcon;
+static bool gWideIcon, gIsSyringe;
 static const Item_t *gShown;
 
 void Items::ResetHud()
 {
 	gSwaps.clear();
 	gHasLooked = false;
-	gSyringe = gCross = -1;
+	gSyringe = gCross = gNumber = -1;
 	gShown = nullptr;
 }
 
@@ -221,6 +221,8 @@ static void FindIcons(const char *names, int count)
 			gSyringe = i;
 		if (!strncmp(names + i * NameSize, "cof_mag_cross", NameSize))
 			gCross = i;
+		if (!strncmp(names + i * NameSize, "number_0", NameSize))
+			gNumber = i;
 	}
 
 	for (auto &&item : All())
@@ -259,7 +261,9 @@ static const Item_t *ShownItem()
 
 static pfnEngSrc_pfnSPR_Set_t orgSetSprite;
 static pfnEngSrc_pfnSPR_DrawHoles_t orgDrawSprite;
+static pfnEngSrc_pfnSPR_DrawAdditive_t orgDrawDigit;
 static int gOffset;
+static struct { HSPRITE sprite; int r, g, b; } gCurrent;
 
 static void hkSetSprite(HSPRITE sprite, int r, int g, int b)
 {
@@ -267,6 +271,8 @@ static void hkSetSprite(HSPRITE sprite, int r, int g, int b)
 	// start on the bottom edge of the HUD with different baselines.
 	gOffset = sprite && sprite == gSyringeSprite ? -8 : sprite && sprite == gCrossSprite ? 1 : 0;
 	gWideIcon = false;
+	gIsSyringe = sprite && sprite == gSyringeSprite;
+	gCurrent = { sprite, r, g, b };
 	// During redraw swap.sprite holds the original handle.
 	for (auto &&swap : gSwaps)
 	{
@@ -274,13 +280,14 @@ static void hkSetSprite(HSPRITE sprite, int r, int g, int b)
 		{
 			gOffset = swap.offset;
 			gWideIcon = swap.index == gSyringe && swap.item->id == "weapon_medkit";
+			gIsSyringe = swap.index == gSyringe;
 		}
 	}
 
 	orgSetSprite(sprite, r, g, b);
 }
 
-static void hkDrawSprite(int frame, int x, int y, const rect_s *rect)
+static void DrawIcon(int frame, int x, int y, const rect_s *rect)
 {
 	if (!gWideIcon)
 		return orgDrawSprite(frame, x, y + gOffset, rect);
@@ -299,6 +306,121 @@ static void hkDrawSprite(int frame, int x, int y, const rect_s *rect)
 	scale(1.125f, 1, 1);
 	orgDrawSprite(frame, x, y + gOffset, rect);
 	pop();
+}
+
+//
+// The counter of syringes and medkits. The game puts the number into a box for three
+// digits: far from the sign with one, right at it with two, and over it with three.
+// So wait until all of its parts are there, and place them by what can be seen of them.
+// The game draws the number first, then the icon and the sign.
+//
+
+struct Part_t
+{
+	decltype(gCurrent) look;
+	int frame, x, y;
+	rect_s rect;
+	bool is_icon;
+};
+
+static std::vector<Part_t> gParts;
+
+// Where each digit starts and ends in its 20 pixels
+static constexpr struct { int left, right; } DigitEdges[] = {
+	{ 5, 18 }, { 10, 17 }, { 6, 18 }, { 4, 17 }, { 5, 18 }, { 5, 18 }, { 5, 17 }, { 6, 18 }, { 5, 17 }, { 4, 17 }
+};
+
+constexpr int DigitSlot = 24, DigitMiddle = 12, DigitGap = 4;
+constexpr int CrossLeft = 4, CrossRight = 12, CrossMiddle = 7, PartGap = 9;
+constexpr int SyringeRight = 23, IconRight = 28; // The thin end of the syringe reaches over the sign
+
+static void SetLook(const Part_t &part)
+{
+	hkSetSprite(part.look.sprite, part.look.r, part.look.g, part.look.b);
+}
+
+// Not the counter after all: as the game wanted it
+static void DrawParts()
+{
+	if (gParts.empty())
+		return;
+
+	const auto current = gCurrent;
+
+	for (auto &&part : gParts)
+	{
+		SetLook(part);
+		if (part.is_icon)
+			DrawIcon(part.frame, part.x, part.y, &part.rect);
+		else
+			orgDrawDigit(part.frame, part.x, part.y, &part.rect);
+	}
+
+	gParts.clear();
+	hkSetSprite(current.sprite, current.r, current.g, current.b);
+}
+
+static void hkDrawDigit(int frame, int x, int y, const rect_s *rect)
+{
+	const bool is_digit = rect && gNumber >= 0 && gNumber < gHudSpriteCount && gCurrent.sprite == gHudSprites[gNumber]
+		&& rect->left % DigitSlot == 0 && rect->left / DigitSlot < static_cast<int>(std::size(DigitEdges));
+
+	if (is_digit)
+	{
+		gParts.push_back({ gCurrent, frame, x, y, *rect, false });
+		return;
+	}
+
+	DrawParts();
+	orgDrawDigit(frame, x, y, rect);
+}
+
+static void DrawCounter(int frame, const rect_s *rect)
+{
+	const auto cross = gCurrent;
+	const auto icon = gParts.back();
+	gParts.pop_back();
+
+	// The right end of the number never moves. The game would shift it with a third digit.
+	auto edges = [](const Part_t &digit) { return DigitEdges[digit.rect.left / DigitSlot]; };
+	int right = gParts.back().x + 18 - 20 * max(static_cast<int>(gParts.size()) - 2, 0);
+	const int middle = gParts.back().y + DigitMiddle;
+
+	for (auto it = gParts.rbegin(); it != gParts.rend(); ++it)
+	{
+		SetLook(*it);
+		orgDrawDigit(it->frame, right - edges(*it).right, it->y, &it->rect);
+		right -= edges(*it).right - edges(*it).left + 1 + DigitGap;
+	}
+
+	right += DigitGap - PartGap;
+	gParts.clear();
+
+	orgSetSprite(cross.sprite, cross.r, cross.g, cross.b);
+	orgDrawSprite(frame, right - CrossRight, middle - CrossMiddle, rect);
+	right -= CrossRight - CrossLeft + 1 + PartGap;
+
+	SetLook(icon);
+	DrawIcon(icon.frame, right - (icon.look.sprite == gSyringeSprite ? SyringeRight : IconRight), icon.y + 1, &icon.rect);
+	hkSetSprite(cross.sprite, cross.r, cross.g, cross.b);
+}
+
+static void hkDrawSprite(int frame, int x, int y, const rect_s *rect)
+{
+	if (gIsSyringe && rect && !gParts.empty() && !gParts.back().is_icon)
+	{
+		gParts.push_back({ gCurrent, frame, x, y, *rect, true });
+		return;
+	}
+
+	if (gCrossSprite && gCurrent.sprite == gCrossSprite && gParts.size() > 1 && gParts.back().is_icon)
+	{
+		DrawCounter(frame, rect);
+		return;
+	}
+
+	DrawParts();
+	DrawIcon(frame, x, y, rect);
 }
 
 int Items::DrawHud(float time, int intermission)
@@ -333,15 +455,19 @@ int Items::DrawHud(float time, int intermission)
 
 	auto &set = *reinterpret_cast<pfnEngSrc_pfnSPR_Set_t *>(client + 0x1B2618);
 	auto &draw = *reinterpret_cast<pfnEngSrc_pfnSPR_DrawHoles_t *>(client + 0x1B2620);
+	auto &digit = *reinterpret_cast<pfnEngSrc_pfnSPR_DrawAdditive_t *>(client + 0x1B2624);
 
 	orgSetSprite = std::exchange(set, hkSetSprite);
 	orgDrawSprite = std::exchange(draw, hkDrawSprite);
+	orgDrawDigit = std::exchange(digit, hkDrawDigit);
 	exchange();
 
 	const int result = G::Client.pHudRedrawFunc(time, intermission);
 
+	DrawParts();
 	exchange();
 	set = orgSetSprite;
 	draw = orgDrawSprite;
+	digit = orgDrawDigit;
 	return result;
 }
