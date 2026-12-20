@@ -4,7 +4,7 @@
 
 In the original game, only the switchblade gets bloody. MadSimon X gives all seven melee weapons seven stages of blood buildup, even when you hold a weapon in each hand. At stage 7, blood reaches Simon's hands and sleeves.
 
-The pickaxe uses a higher-resolution stain layer with worn streaks and fine droplets. At the final stage, smaller transfer marks follow the grip and fade along the sleeve on all melee weapons.
+All seven weapons use a stain layer at least 1024 pixels on its longest side. A light sharpening pass keeps droplets and streaks distinct. The pickaxe retains more blood around the head while leaving scratches visible. At the final stage, smaller transfer marks follow the grip and fade along the sleeve on all melee weapons.
 
 ## How the weapons change
 

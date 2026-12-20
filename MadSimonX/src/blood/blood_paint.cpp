@@ -602,8 +602,8 @@ static Point_t OnWeapon(const Shape_t &shape, const Stage_t &stage, const Projec
 		const float flecks = Smear(366 + 117*z - 41*y, 154 + 124*x + 59*y);
 		const float grain = Noise(stretched(0.085f, 0.55f), 97);
 		const float bare = Step(0.23f, 0.65f, grain + wipe * 0.36f);
-		point.thick *= Mix(0.12f, 1.f, bare);
-		point.thick = std::max(point.thick, edge * stage.at_end * std::max(wipe, flecks));
+		point.thick *= Mix(0.36f, 1.f, bare);
+		point.thick = std::max(point.thick, edge * stage.at_end * 1.12f * std::max(wipe, flecks));
 		point.clot = Mix(point.clot, grain, 0.42f);
 	}
 	const float flung = Drops(stretched(1.0f, 4.5f), 31, chance * 0.8f, 0.05f, 0.17f, pixel);
@@ -734,9 +734,9 @@ static Image_t Halve(const Image_t &source)
 	return out;
 }
 
-// Restore local metal contrast lost to texture filtering. Limit the correction
+// Restore local weapon contrast lost to texture filtering. Limit the correction
 // near seams so a bright neighbor cannot leave a halo around a dark stain.
-static void SharpenMetal(Image_t &image)
+static void SharpenWeapon(Image_t &image)
 {
 	const auto src = image.pixels;
 	const int w = image.w;
@@ -761,13 +761,19 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 {
 	std::vector<Image_t> result;
 	const bool hand = shape.kinds[texture] != TEXTURE_WEAPON;
-	result.push_back(Enlarge(source, hand || shape.pickaxe ? 1024 : 512));
+	result.push_back(Enlarge(source, 1024));
 
 	Image_t &image = result.front();
 	const int w = image.w, h = image.h;
 
 	const TextureKind_t kind = shape.kinds[texture];
-	const Stage_t &look = c_stages[std::clamp(stage, 2, 7) - 2];
+	Stage_t look = c_stages[std::clamp(stage, 2, 7) - 2];
+	if (shape.pickaxe && !hand)
+	{
+		// The narrow head loses more film to scratches than the hammer.
+		look.at_end += 0.045f;
+		look.reach *= 1.07f;
+	}
 	const Vec3 axis = (shape.grip - shape.end) * (1.0f / shape.length);
 	const Vec3 side = Cross(axis, std::abs(axis[2]) < 0.9f ? Vec3{0, 0, 1} : Vec3{0, 1, 0});
 	const Vec3 unit = side * (1.0f / std::max(Length(side), 0.0001f));
@@ -854,8 +860,8 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 		}
 	}
 
-	if (shape.pickaxe && !hand)
-		SharpenMetal(image);
+	if (!hand)
+		SharpenWeapon(image);
 	while (result.back().w > 1 || result.back().h > 1)
 		result.push_back(Halve(result.back()));
 
