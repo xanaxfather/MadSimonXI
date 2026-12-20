@@ -23,7 +23,7 @@ cvar_t *Menu::gInfoKey;
 cvar_t *Menu::gBinding;
 bool Menu::gWasRefused;
 
-int Menu::gTab;
+int Menu::gTab = TAB_PLAYER;
 int Menu::gRow;
 int Menu::gScroll;
 static int gWheel;
@@ -185,6 +185,7 @@ cvar_t *Menu::BindingFor(const std::string &label)
 	return nullptr;
 }
 static std::map<int, std::string> gPageRows; // The rows that have opened the pages
+static int gFavoritePage = -1; // Opened from the favorites, so that is where it leads back to
 
 // State
 
@@ -219,6 +220,7 @@ void Menu::SetTab(int tab)
 		gGlobal = false;
 		gSearch.clear();
 		gPage = -1;
+		gFavoritePage = -1;
 	}
 
 	gTab = tab;
@@ -291,10 +293,18 @@ void Menu::Use(int dir)
 
 	Ui::PlaySound("inventory/inventory_click.wav");
 
+	const bool is_favorite = gTab == TAB_FAVORITES;
 	if (dir)
 		row.adjust(dir);
 	else
 		row.activate();
+
+	// Its page belongs to another tab.
+	if (is_favorite && gTab == TAB_FAVORITES && gPage >= 0)
+	{
+		gTab = row.tab;
+		gFavoritePage = gPage;
+	}
 
 	Invalidate();
 }
@@ -312,7 +322,14 @@ void Menu::LeavePage()
 		return;
 	}
 
-	ShowPage(ParentOf(gPage));
+	if (old >= 0 && old == gFavoritePage)
+	{
+		gFavoritePage = -1;
+		gTab = TAB_FAVORITES;
+		ShowPage(-1);
+	}
+	else
+		ShowPage(ParentOf(gPage));
 
 	// Back to the row that has opened it
 	BuildRows();
@@ -443,6 +460,17 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		return false;
 	}
 
+	if (msg == WM_RBUTTONDOWN)
+	{
+		// The keys may have chosen another row than the one below the pointer.
+		if (Ui::Pointer.IsOver(ListX, ListY + 4, ListWidth, min(VisibleRows, int(gRows.size()) - gScroll) * RowHeight))
+		{
+			SetRow(gScroll + int((Ui::Pointer.y - ListY - 4) / RowHeight));
+			TogglePin();
+		}
+		return true;
+	}
+
 	if (const auto handled = Ui::ProcessMouse(hwnd, msg, lParam))
 		return handled == Ui::SWALLOW;
 
@@ -460,6 +488,12 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			gBinding = BindingFor(gRows[gRow].label);
 			gWasRefused = false;
 			Invalidate();
+			return true;
+		}
+		if (wParam == VK_F4 && !(GetKeyState(VK_MENU) & 0x8000))
+		{
+			if (!is_repeat)
+				TogglePin();
 			return true;
 		}
 		// The console and the function keys keep working.

@@ -114,25 +114,11 @@ sighandle_t &sighandle_t::Resolve()
 	return *this;
 }
 
-sighandle_t &sighandle_t::Rip()
-{
-	if (!Ptr)
-		return *this;
-
-	Ptr = *reinterpret_cast<void **>(Ptr);
-	return *this;
-}
-
 module_t::module_t(const char *libname)
 {
 	Handle = GetModuleHandleA(libname);
 	Size = GetModuleSize(Handle);
 	LastByte = U::Memory::PtrOffset(Handle, Size - 1);
-}
-
-sighandle_t module_t::Sig()
-{
-	return sighandle_t(this);
 }
 
 NAMESPACE_END

@@ -14,7 +14,6 @@ namespace U::Memory
 
 	extern bool WriteMemory(void *addr, const void *data, size_t size, ptrdiff_t offset = 0, bool use_setmem = false);
 	extern bool WriteU8(void *addr, uint8_t value, ptrdiff_t offset = 0);
-	extern bool WriteU16(void *addr, uint16_t value, ptrdiff_t offset = 0);
 	extern bool WriteU24(void *addr, uint32_t value, ptrdiff_t offset = 0);
 	extern bool WriteU24(void *addr, const int8_t value[3], ptrdiff_t offset = 0);
 	extern bool WriteU32(void *addr, uint32_t value, ptrdiff_t offset = 0);

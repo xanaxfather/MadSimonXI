@@ -16,6 +16,7 @@ Press **Insert** to open or close it. The panels and sounds come from your own g
 | **Enter** | Use or open |
 | **Tab** | Next tab |
 | **Esc** | Back, or close |
+| **F4**, right mouse button | [Pin or unpin](#favorites) the row |
 | Letters | Search, on the Spawn and Chaos tabs and in the lists of maps |
 
 **Home** hides or shows the info text on the right of the screen, with the menu open or closed. The choice is kept.
@@ -56,10 +57,20 @@ No Insert key, or only with Fn? Choose another one:
 
 **Info text key** on the Setup tab works the same way. Letters, digits and the keys of the menu itself cannot be used. A key you choose no longer does anything else in the game, so leave out F5 and F9 if you use quick save.
 
+## Favorites
+
+Pin what you use often and it appears on the **Favorites** tab. Select a row on any tab or in the search and press **F4**, or click it with the right mouse button. The same again removes it. Pinned rows have a small square in front of them.
+
+- Cheats, sliders, actions, things to spawn, chaos events, maps and whole pages can be pinned. They work on the **Favorites** tab as they do on their own one. **Esc** leads back from a page that you opened there.
+- Favorites are in the order you pinned them, and are kept in `madsimon_favorites.txt` for the next time you play.
+- "Not here now" means that the row exists only at times, like the ones for the entity in front of Simon.
+- The questions before something is cleared can't be pinned, only the page that asks.
+
 ## Tabs
 
 | Tab | Contents |
 |---|---|
+| **Favorites** | [What you have pinned](#favorites) |
 | **Player** | The [inventory](inventory.md), [health and protection, movement, teleportation and saved positions](#player-controls), the size of Simon |
 | **Weapons** | Shortcuts to weapons and ammunition, infinite ammo, full auto, recoil and spread, damage, melee, [blood stage](weapon-blood.md), and how the weapon is held |
 | **Spawn** | [Create things](#spawn-menu), several at once, and repeat what you have created before |

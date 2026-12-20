@@ -192,10 +192,9 @@ static void Prepare()
 	static const std::pair<const char *, int> c_smears[] =
 	{
 		{ c_title, TitleSize },
-		{ c_tabNames[0], TabSize }, { c_tabNames[1], TabSize }, { c_tabNames[2], TabSize }, { c_tabNames[3], TabSize }, { c_tabNames[4], TabSize }, { c_tabNames[5], TabSize }, { c_tabNames[6], TabSize }, { c_tabNames[7], TabSize },
 		{ "PLAYER", HeadingSize }, { "DESCRIPTION", LabelSize }, { "God mode", RowSize },
 	};
-	constexpr size_t Count = std::size(c_smears);
+	constexpr size_t Count = std::size(c_smears) + TAB_COUNT;
 
 	if (s_step > Count + 2)
 		return;
@@ -205,7 +204,12 @@ static void Prepare()
 	else if (!U::Gfx::AreFontsReady())
 		return;
 	else if (s_step <= Count)
-		U::Gfx::PrepareSmear(c_smears[s_step - 1].first, c_smears[s_step - 1].second);
+	{
+		if (s_step <= TAB_COUNT)
+			U::Gfx::PrepareSmear(c_tabNames[s_step - 1], TabSize);
+		else
+			U::Gfx::PrepareSmear(c_smears[s_step - 1 - TAB_COUNT].first, c_smears[s_step - 1 - TAB_COUNT].second);
+	}
 	else if (s_step == Count + 1)
 		U::Catalog::All();
 	else
@@ -286,9 +290,11 @@ static void Footer()
 		else
 			key(PanelX + 109, "CTRL F", "Search");
 	}
-	const bool spawn = gRow < int(gRows.size()) && gRows[gRow].entry;
-	key(PanelX + 218, "ENTER", spawn ? "Spawn" : "Select");
-	key(PanelX + 337, "ESC", gGlobal || gPage >= 0 || !gSearch.empty() ? "Back" : "Close");
+	const bool has_row = gRow < int(gRows.size());
+	if (has_row && CanPin(gRows[gRow]))
+		key(PanelX + 214, "F4", gRows[gRow].is_pinned ? "Unpin" : "Pin");
+	key(PanelX + 296, "ENTER", has_row && gRows[gRow].entry ? "Spawn" : "Select");
+	key(PanelX + 408, "ESC", gGlobal || gPage >= 0 || !gSearch.empty() ? "Back" : "Close");
 }
 
 void Menu::Draw()
@@ -432,6 +438,9 @@ void Menu::Draw()
 			if (!row.is_open)
 				U::Gfx::Rect(ListX + 15.5f, y + 7.0f, 2.0f, 9.0f, c, 1.0f);
 		}
+
+		if (row.is_pinned && gTab != TAB_FAVORITES)
+			U::Gfx::Rect(ListX + 5.0f, y + 9.0f, 5.0f, 5.0f, Accent(), 1.0f);
 
 		if (i == gRow)
 		{

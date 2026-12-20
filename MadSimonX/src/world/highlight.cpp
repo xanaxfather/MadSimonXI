@@ -46,6 +46,12 @@ struct
 	decltype(&::glPolygonMode) PolygonMode;
 	decltype(&::glPolygonOffset) PolygonOffset;
 	decltype(&::glGetIntegerv) GetIntegerv;
+	decltype(&::glPushClientAttrib) PushClientAttrib;
+	decltype(&::glPopClientAttrib) PopClientAttrib;
+	decltype(&::glEnableClientState) EnableClientState;
+	decltype(&::glDisableClientState) DisableClientState;
+	decltype(&::glVertexPointer) VertexPointer;
+	decltype(&::glDrawArrays) DrawArrays;
 } static mask;
 
 static bool LoadMask()
@@ -71,6 +77,12 @@ static bool LoadMask()
 	load(mask.PolygonMode, "glPolygonMode");
 	load(mask.PolygonOffset, "glPolygonOffset");
 	load(mask.GetIntegerv, "glGetIntegerv");
+	load(mask.PushClientAttrib, "glPushClientAttrib");
+	load(mask.PopClientAttrib, "glPopClientAttrib");
+	load(mask.EnableClientState, "glEnableClientState");
+	load(mask.DisableClientState, "glDisableClientState");
+	load(mask.VertexPointer, "glVertexPointer");
+	load(mask.DrawArrays, "glDrawArrays");
 
 	s_state = ok;
 	return ok;
@@ -228,10 +240,18 @@ static const U::Catalog::Entry_t *KeyOfDoor(const edict_t *ent)
 
 static void Draw(const std::vector<Vector> &points, GLenum mode)
 {
-	gl.Begin(mode);
-	for (auto &&point : points)
-		gl.Vertex3fv(&point.x);
-	gl.End();
+	if (points.empty())
+		return;
+
+	// In one call, a model has thousands of them.
+	mask.PushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+	mask.DisableClientState(GL_COLOR_ARRAY);
+	mask.DisableClientState(GL_TEXTURE_COORD_ARRAY);
+	mask.DisableClientState(GL_NORMAL_ARRAY);
+	mask.EnableClientState(GL_VERTEX_ARRAY);
+	mask.VertexPointer(3, GL_FLOAT, sizeof(Vector), points.data());
+	mask.DrawArrays(mode, 0, static_cast<GLsizei>(points.size()));
+	mask.PopClientAttrib();
 }
 
 void Highlight::DrawWorld()

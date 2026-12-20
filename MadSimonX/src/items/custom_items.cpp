@@ -332,7 +332,7 @@ static constexpr struct { int left, right; } DigitEdges[] = {
 
 constexpr int DigitSlot = 24, DigitMiddle = 12, DigitGap = 4;
 constexpr int CrossLeft = 4, CrossRight = 12, CrossMiddle = 7, PartGap = 9;
-constexpr int SyringeRight = 23, IconRight = 28; // The thin end of the syringe reaches over the sign
+constexpr int SyringeRight = 31, IconRight = 28; // The dark tip of the syringe is wider than it looks
 
 static void SetLook(const Part_t &part)
 {

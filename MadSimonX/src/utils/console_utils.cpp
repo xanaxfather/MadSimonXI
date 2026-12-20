@@ -7,9 +7,6 @@
 
 NAMESPACE_BEGIN
 
-static bool color_saved = false;
-static Color default_color;
-
 static Color *GetConsoleColor()
 {
 	// CGameConsoleDialog
@@ -22,31 +19,13 @@ static Color *GetConsoleColor()
 	return clr_current;
 }
 
-static void CheckColorBackup()
-{
-	if (!color_saved)
-	{
-		color_saved = true;
-		default_color = *GetConsoleColor();
-	}
-}
-
 void SetColor(Color clr)
 {
-	CheckColorBackup();
 	*GetConsoleColor() = clr;
-}
-
-void ResetColor()
-{
-	CheckColorBackup();
-	*GetConsoleColor() = default_color;
 }
 
 void Print(Color clr, const char *fmt, ...)
 {
-	CheckColorBackup();
-
 	char buf[1024];
 	va_list args;
 	va_start(args, fmt);
@@ -57,21 +36,19 @@ void Print(Color clr, const char *fmt, ...)
 
 	Color clr_backup = *clr_current;
 	*clr_current = clr;
-	G::Engine.Con_Printf(buf);
+	G::Engine.Con_Printf("%s", buf);
 	*clr_current = clr_backup;
 }
 
 void Print(const char *fmt, ...)
 {
-	CheckColorBackup();
-
 	char buf[1024];
 	va_list args;
 	va_start(args, fmt);
 	vsprintf_s(buf, fmt, args);
 	va_end(args);
 
-	G::Engine.Con_Printf(buf);
+	G::Engine.Con_Printf("%s", buf);
 }
 
 NAMESPACE_END

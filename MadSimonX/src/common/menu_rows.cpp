@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <map>
+#include <utility>
 
 #include "blood/blood.hpp"
 #include "chaos/chaos.hpp"
@@ -47,7 +48,7 @@ static bool gIsCollecting; // For the search, which looks into all of them
 void Menu::RegisterSections()
 {
 	// Only the first one is open, so every tab fits on one page.
-	static const char *const c_names[SectionSets] = { "smn_menu_open_player", "smn_menu_open_weapons", "smn_menu_open_spawn", "smn_menu_open_entity",
+	static const char *const c_names[SectionSets] = { "smn_menu_open_favorites", "smn_menu_open_player", "smn_menu_open_weapons", "smn_menu_open_spawn", "smn_menu_open_entity",
 		"smn_menu_open_world", "smn_menu_open_camera", "smn_menu_open_chaos", "smn_menu_open_setup", "smn_menu_open_chapters" };
 	for (int i = 0; i < SectionSets; i++)
 		gSections[i] = Settings::Register(c_names[i], i == TAB_CHAOS ? "3" : "1");
@@ -280,6 +281,7 @@ static void AddEntry(const U::Catalog::Entry_t &entry)
 
 	Row_t row{ entry.name, entry.flags & U::Catalog::IS_UNUSED ? "Unused" : "", entry.help, [=] { Ui::Run(create); } };
 	row.entry = &entry;
+	row.page = entry.kind;
 	if (can_have)
 		row.adjust = [=](int dir) { Ui::Run(dir > 0 ? give : create); };
 	gRows.push_back(std::move(row));
@@ -350,6 +352,7 @@ static void AddChaosEvents()
 		auto toggle = [=] { Chaos::SetEntry(i, !is_on); };
 
 		gRows.push_back({ e.name, is_on ? "On" : "Off", e.help, toggle, [=](int dir) { dir > 0 ? (void)Chaos::Fire(id) : toggle(); }, true, is_on });
+		gRows.back().page = e.category;
 	}
 }
 
@@ -1118,6 +1121,8 @@ static void BuildTab()
 {
 	switch (gTab)
 	{
+	case TAB_FAVORITES: AddFavorites(); break;
+
 	case TAB_PLAYER:
 		if (gPage < 0)
 			AddPlayer();
@@ -1160,41 +1165,54 @@ static void BuildTab()
 	}
 }
 
+std::vector<Row_t> Menu::CollectRows(int tab, int page, const std::string &search)
+{
+	const auto old_search = std::exchange(gSearch, search);
+	const int old_tab = std::exchange(gTab, tab), old_page = std::exchange(gPage, page);
+	const bool was_collecting = std::exchange(gIsCollecting, true);
+	auto rows = std::exchange(gRows, {});
+
+	gSectionCount = 0;
+	BuildTab();
+	FoldSections();
+	for (auto &row : gRows)
+	{
+		row.tab = tab;
+		if (row.page < 0)
+			row.page = page;
+	}
+
+	gSearch = old_search;
+	gTab = old_tab;
+	gPage = old_page;
+	gIsCollecting = was_collecting;
+	rows.swap(gRows);
+	return rows;
+}
+
 static void SearchAll()
 {
-	const auto query = gSearch;
-	const int tab = gTab, page = gPage;
 	std::vector<Row_t> matches;
 
-	gIsCollecting = true;
-	auto collect = [&](int source, int sub, bool filter = false)
+	// Long lists look for the text themselves, also in what their rows do not show.
+	auto collect = [&](int tab, int page, bool is_list = false)
 	{
-		gTab = source;
-		gPage = sub;
-		gSearch = filter ? query : "";
-		gRows.clear();
-		gSectionCount = 0;
-		BuildTab();
-		FoldSections();
-		gSearch = query;
-		for (auto &row : gRows)
+		for (auto &row : CollectRows(tab, page, is_list ? gSearch : ""))
 		{
-			if (!filter && !query.empty() && !IsFound(row.label))
+			if (!is_list && !IsFound(row.label))
 				continue;
-			row.tab = source;
-			row.page = sub;
-			row.help = std::string(c_tabNames[source]) + "  /  " + row.help;
+			row.help = std::string(c_tabNames[tab]) + "  /  " + row.help;
 			matches.push_back(std::move(row));
 		}
 	};
 
-	for (int i = 0; i < TAB_COUNT; ++i)
+	for (int i = TAB_PLAYER; i < TAB_COUNT; ++i)
 		collect(i, -1);
 	collect(TAB_PLAYER, PAGE_INVENTORY);
 	collect(TAB_ENTITY, PAGE_NPC);
 	collect(TAB_CHAOS, PAGE_TIMING);
 	collect(TAB_CHAOS, PAGE_RULES);
-	if (!query.empty())
+	if (!gSearch.empty())
 	{
 		collect(TAB_SPAWN, -1, true);
 		collect(TAB_CHAOS, -1, true);
@@ -1203,21 +1221,21 @@ static void SearchAll()
 		collect(TAB_WORLD, PAGE_ENDINGS);
 	}
 
-	gIsCollecting = false;
-	gTab = tab;
-	gPage = page;
 	gRows = std::move(matches);
 }
 
 void Menu::BuildRows()
 {
 	if (gGlobal)
-		return SearchAll();
-
-	gRows.clear();
-	gSectionCount = 0;
-	BuildTab();
-	FoldSections();
+		SearchAll();
+	else
+	{
+		gRows.clear();
+		gSectionCount = 0;
+		BuildTab();
+		FoldSections();
+	}
+	MarkFavorites();
 }
 
 static DWORD gBuiltAt;

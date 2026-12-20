@@ -32,7 +32,6 @@ namespace U::Memory
 		bool CheckU32(uint32_t value, ptrdiff_t offset = 0);
 
 		sighandle_t &Resolve();
-		sighandle_t &Rip();
 	};
 
 	struct module_t
@@ -43,7 +42,5 @@ namespace U::Memory
 
 		module_t() = default;
 		module_t(const char *libname);
-
-		sighandle_t Sig();
 	};
 }

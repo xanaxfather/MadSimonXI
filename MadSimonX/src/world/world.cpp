@@ -433,7 +433,7 @@ static void Ending()
 int World::Choices()
 {
 	auto p = StoryPlayer();
-	return p ? Member<bool>(p, 0x4CD) | (Member<bool>(p, 0x4CE) << 1) | (Member<bool>(p, 0x4CF) << 2) : 0;
+	return p ? int(Member<bool>(p, 0x4CD)) | (Member<bool>(p, 0x4CE) << 1) | (Member<bool>(p, 0x4CF) << 2) : 0;
 }
 
 unsigned World::Unlocks()

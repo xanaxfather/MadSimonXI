@@ -23,7 +23,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 
 | | |
 |---|---|
-| **In-game menu** | Search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
+| **In-game menu** | Pin [favorites](docs/menu.md#favorites) with **F4**, search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
 | **[Player controls](docs/menu.md#player-controls)** | Set HP, adjust walking, sprinting, jump height and player scale, or teleport to your crosshair. |
 | **Chaos mode** | 265 random events with 708 variations that overlap and combine. |
 | **Spawn menu** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |

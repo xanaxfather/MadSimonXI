@@ -66,6 +66,9 @@
     <ClCompile Include="..\src\npc\npc.cpp">
       <Filter>src\npc</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\common\favorites.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\common\presets.cpp">
       <Filter>src\npc</Filter>
     </ClCompile>

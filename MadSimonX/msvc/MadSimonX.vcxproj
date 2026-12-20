@@ -108,6 +108,7 @@
     <ClCompile Include="..\src\inventory\clear.cpp" />
     <ClCompile Include="..\src\inventory\game.cpp" />
     <ClCompile Include="..\src\npc\npc.cpp" />
+    <ClCompile Include="..\src\common\favorites.cpp" />
     <ClCompile Include="..\src\common\presets.cpp" />
     <ClCompile Include="..\src\speed\speed.cpp" />
     <ClCompile Include="..\src\speed\walls.cpp" />

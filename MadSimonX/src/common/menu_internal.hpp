@@ -25,7 +25,8 @@ namespace Menu
 		const U::Catalog::Entry_t *entry = nullptr;
 		const char *slider = nullptr;
 		float low = 0, high = 0, step = 0;
-		int tab = -1, page = -1;
+		int tab = -1, page = -1; // Where it belongs, if that is not the open page
+		bool is_pinned = false;
 
 		int section = -1; // The row is the heading of a category that can be folded
 		bool is_open = false, is_inside = false;
@@ -37,6 +38,7 @@ namespace Menu
 
 	enum Tab
 	{
+		TAB_FAVORITES,
 		TAB_PLAYER,
 		TAB_WEAPONS,
 		TAB_SPAWN,
@@ -49,12 +51,12 @@ namespace Menu
 		TAB_COUNT
 	};
 
-	inline constexpr const char *c_tabNames[TAB_COUNT] = { "Player", "Weapons", "Spawn", "Entity", "World", "Camera", "Chaos", "Setup" };
+	inline constexpr const char *c_tabNames[TAB_COUNT] = { "Favorites", "Player", "Weapons", "Spawn", "Entity", "World", "Camera", "Chaos", "Setup" };
 
 	// Sizes for a 720 pixels high screen. The preview uses the same ones.
 
 	inline constexpr float PanelX = 32.0f;
-	inline constexpr float PanelWidth = 430.0f;
+	inline constexpr float PanelWidth = 492.0f;
 	inline constexpr float Pad = 16.0f;
 
 	inline constexpr float TitleY = 18.0f;
@@ -125,6 +127,14 @@ namespace Menu
 	// Rows show values that can change at any time. Making them again for every
 	// picture would be a waste, so it happens some times a second and after input.
 	extern void BuildRows();
+	extern std::vector<Row_t> CollectRows(int tab, int page, const std::string &search = ""); // Of any page, without headings
+
+	// Favorites
+	extern void AddFavorites();
+	extern void MarkFavorites();
+	extern bool CanPin(const Row_t &row);
+	extern void TogglePin();
+
 	void DrawStory(float x, float y, Color accent);
 	extern void RefreshRows();
 	extern void Invalidate();

@@ -190,7 +190,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Menu::Close();
 		Outfits::Reset();
 		Blood::Reset();
-	Weapons::Reset();
+		Weapons::Reset();
 		return ret;
 	}
 

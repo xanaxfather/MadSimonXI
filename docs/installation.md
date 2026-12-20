@@ -30,6 +30,7 @@ These files in `cryoffear` hold your settings and can go, too:
 | `madsimon/maps` | Pictures of the maps |
 | `madsimon_chaos.txt` | Chaos mode settings |
 | `madsimon_settings.txt` | Your keys and the options of the menu |
+| `madsimon_favorites.txt` | What is pinned on the [Favorites tab](menu.md#favorites) |
 
 ## Problems
 

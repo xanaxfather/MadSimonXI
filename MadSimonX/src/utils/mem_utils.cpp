@@ -174,11 +174,6 @@ bool WriteU8(void *addr, uint8_t value, ptrdiff_t offset)
 	return WriteMemory(addr, &value, sizeof(value), offset);
 }
 
-bool WriteU16(void *addr, uint16_t value, ptrdiff_t offset)
-{
-	return WriteMemory(addr, &value, sizeof(value), offset);
-}
-
 bool WriteU24(void *addr, const int8_t value[3], ptrdiff_t offset)
 {
 	return WriteMemory(addr, value, 3, offset);
