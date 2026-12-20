@@ -183,31 +183,73 @@ static const Texture_t &GetPicture(const std::string &path)
 	return it->second;
 }
 
+static std::vector<uint8_t> LoadFile(const std::string &path)
+{
+	std::vector<uint8_t> data;
+	int length = 0;
+	if (auto bytes = G::Engine.COM_LoadFile(const_cast<char *>(path.c_str()), 5, &length))
+	{
+		if (length > 0 && length < 32 * 1024 * 1024)
+			data.assign(bytes, bytes + length);
+		G::Engine.COM_FreeFile(bytes);
+	}
+	return data;
+}
+
+// Some models have their pictures in a second file with a T at the end of its name.
+// They are put behind the model, as if it had been one file.
+static std::vector<uint8_t> LoadModel(const std::string &path)
+{
+	auto is_model = [](const std::vector<uint8_t> &file) { return file.size() >= sizeof(studiohdr_t) && !memcmp(file.data(), "IDST", 4); };
+
+	auto data = LoadFile(path);
+	if (!is_model(data))
+		return {};
+	if (reinterpret_cast<const studiohdr_t *>(data.data())->numtextures)
+		return data;
+
+	const auto other = LoadFile(path.substr(0, path.size() - 4) + "T.mdl");
+	if (!is_model(other))
+		return data;
+
+	const auto from = *reinterpret_cast<const studiohdr_t *>(other.data());
+	if (from.numtextures <= 0 || from.textureindex <= 0 || from.textureindex + size_t(from.numtextures) * sizeof(mstudiotexture_t) > other.size())
+		return data;
+
+	data.resize((data.size() + 3) & ~3u);
+	const int start = static_cast<int>(data.size());
+	data.insert(data.end(), other.begin(), other.end());
+
+	auto header = reinterpret_cast<studiohdr_t *>(data.data());
+	header->length = static_cast<int>(data.size());
+	header->numtextures = from.numtextures;
+	header->textureindex = start + from.textureindex;
+	header->numskinref = from.numskinref;
+	header->numskinfamilies = from.numskinfamilies;
+	header->skinindex = start + from.skinindex;
+	for (int i = 0; i < from.numtextures; i++)
+		reinterpret_cast<mstudiotexture_t *>(data.data() + header->textureindex)[i].index += start;
+	return data;
+}
+
 // Only keep the current selection and one reusable GL texture.
-bool U::Gfx::Turntable(const std::string &path, float x, float y, float size, bool upright)
+bool U::Gfx::Turntable(const std::string &path, float x, float y, float size, bool upright, int body)
 {
 	static std::string last;
+	static int last_body;
 	static std::vector<uint8_t> data;
 	static std::shared_ptr<const Blood::Shape_t> shape;
 	static Texture_t texture;
 	static DWORD start, rendered;
 	const auto now = GetTickCount();
-	if (last != path)
+	if (last != path || last_body != body)
 	{
 		last = path;
-		data.clear();
-		shape.reset();
+		last_body = body;
 		start = now;
 		rendered = 0;
-		int length = 0;
-		auto bytes = G::Engine.COM_LoadFile(const_cast<char *>(path.c_str()), 5, &length);
-		if (bytes)
-		{
-			if (length > 0 && length < 32*1024*1024) data.assign(bytes, bytes + length);
-			G::Engine.COM_FreeFile(bytes);
-			if (data.size() >= sizeof(studiohdr_t) && !memcmp(data.data(), "IDST", 4))
-				shape = Blood::ReadShape(data, "", true);
-		}
+		data = LoadModel(path);
+		shape = Blood::ReadShape(data, "", body);
 	}
 	if (!shape) return false;
 	if (!rendered || now - rendered >= 42)

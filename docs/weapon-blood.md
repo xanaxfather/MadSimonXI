@@ -12,11 +12,11 @@ The pickaxe uses a higher-resolution stain layer with worn streaks and fine drop
 - **Axe, branch, sledgehammer, pickaxe and shovel** — The first splash lands near the striking end. Later hits spread flecks and smears toward the handle, leaving some of the wood grain and metal visible.
 - **Switchblade** — Stages 1–4 use the original textures. Stages 5–7 deepen the existing stains and add separate splashes near the hinge, clip and grip.
 
-## In-game comparison
+## Comparison
 
-[![Seven melee weapons at blood stages 2, 4 and 7](images/weapon-blood.jpg)](images/weapon-blood.jpg)
+[![Seven melee weapons, clean and at blood stages 3, 5 and 7](images/weapon-blood.jpg)](images/weapon-blood.jpg)
 
-[Open the full comparison](images/weapon-blood.jpg). Captured in `c_buscity` with the same carried light at each stage.
+[Open it in full size](images/weapon-blood.jpg). These are renders, not screenshots: the models of the game with the blood exactly as MadSimon X paints it, in studio light.
 
 ## How it builds up
 

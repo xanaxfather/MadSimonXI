@@ -86,7 +86,7 @@ namespace U::Gfx
 	// A TGA of the game, with its path from the folder "cryoffear". As wide as its
 	// shape wants, nothing is drawn if it does not exist.
 	extern void Picture(const std::string &path, float x, float y, float h);
-	bool Turntable(const std::string &path, float x, float y, float size, bool upright);
+	bool Turntable(const std::string &path, float x, float y, float size, bool upright, int body = 0);
 	extern float PictureWidth(const std::string &path, float h);
 
 	// Makes fonts in the background, so the first text does not stop the game.

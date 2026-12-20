@@ -44,7 +44,7 @@ static std::string SpawnModel(const U::Catalog::Entry_t &e)
 		{"knife","switchblade"}, {"hammer","nightstick"}, {"beretta","glock"}, {"P228","p345"},
 		{"uzi","tmp"}, {"mp5k","m16"}, {"crab","slower2"}, {"slowerstuck","tenslower2"},
 		{"rcrazy","runningcrazy"}, {"crazybitch","crazywoman"}, {"child","children"},
-		{"facelessv","twisterv"}, {"twitcher","props/blandat/zombie"}, {"twitcher2","props/blandat/zombie2"},
+		{"facelessv","twisterv"}, {"zombie","slower"}, {"nerd","flygare"}, {"generic","player"}, {"twitcher","props/blandat/zombie"}, {"twitcher2","props/blandat/zombie2"},
 		{"twitcher3","props/blandat/zombie3"}, {"twitcher4","props/blandat/zombie4"},
 		{"bosschainsaw","chainsawguy"}, {"sewerboss","sewer_boss"}, {"doctorboss","doctor_boss"},
 		{"booksimonsledgehammer","booksimon_m"}
@@ -56,6 +56,13 @@ static std::string SpawnModel(const U::Catalog::Entry_t &e)
 	return {};
 }
 
+// Most monsters show the first version of each part. The weapons of this one are parts.
+static int SpawnBody(const U::Catalog::Entry_t &e)
+{
+	constexpr int Shotgun = 1, Sledgehammer = 4, Flare = 10;
+	return e.classname == "monster_booksimon" ? Shotgun : e.classname == "monster_booksimonsledgehammer" ? Sledgehammer + Flare : 0;
+}
+
 static void DrawSpawn(const Row_t &row)
 {
 	using namespace U::Gfx;
@@ -65,7 +72,7 @@ static void DrawSpawn(const Row_t &row)
 	if (path.empty()) return;
 	Panel(x, PanelY, size, size + 32);
 	Rect(x + 8, PanelY + 8, size - 16, size - 16, Color(0,0,0), .58f);
-	const bool ok = Turntable(path, x + 10, PanelY + 10, size - 20, row.entry->kind == U::Catalog::KIND_MONSTER);
+	const bool ok = Turntable(path, x + 10, PanelY + 10, size - 20, row.entry->kind == U::Catalog::KIND_MONSTER, SpawnBody(*row.entry));
 	if (!ok)
 	{
 		const float height = size * .55f;

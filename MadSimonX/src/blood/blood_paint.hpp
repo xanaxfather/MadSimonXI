@@ -53,7 +53,8 @@ namespace Blood
 	extern TextureKind_t KindOf(const char *texture);
 
 	// The model as it is in memory, without its pictures. Null if there is nothing to paint.
-	extern std::shared_ptr<const Shape_t> ReadShape(const std::vector<uint8_t> &model, const std::string &name, bool pickup = false);
+	// With a body it is for a preview, and has only the parts that the game shows with it.
+	extern std::shared_ptr<const Shape_t> ReadShape(const std::vector<uint8_t> &model, const std::string &name, int body = -1);
 
 	// The picture and all of its smaller copies.
 	extern std::vector<Image_t> Paint(const Shape_t &shape, int texture, int stage, const Image_t &source);

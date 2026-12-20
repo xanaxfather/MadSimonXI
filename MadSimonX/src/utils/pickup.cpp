@@ -18,7 +18,7 @@ Image_t U::Gfx::PickupPicture(const std::vector<uint8_t> &file, float yaw, float
 		header->textureindex + size_t(header->numtextures) * sizeof(mstudiotexture_t) > file.size())
 		return {};
 	auto textures = reinterpret_cast<const mstudiotexture_t *>(file.data() + header->textureindex);
-	auto owned = cached ? nullptr : ReadShape(file, "", true);
+	auto owned = cached ? nullptr : ReadShape(file, "", 0);
 	const auto shape = cached ? cached : owned.get();
 	if (!shape || shape->triangles.empty())
 		return {};

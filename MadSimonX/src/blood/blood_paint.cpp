@@ -93,8 +93,9 @@ TextureKind_t Blood::KindOf(const char *texture)
 	return Has(name, { "finger", "glove", "hand", "diffuse" }) ? TEXTURE_HAND : TEXTURE_WEAPON;
 }
 
-std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &model, const std::string &name, bool pickup)
+std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &model, const std::string &name, int body)
 {
+	const bool is_preview = body >= 0;
 	if (model.size() < sizeof(studiohdr_t))
 		return nullptr;
 	const auto base = model.data();
@@ -103,7 +104,7 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 	if (header->numbones <= 0 || header->numbones > MAXSTUDIOBONES || header->numseq <= 0 || header->numtextures <= 0)
 		return nullptr;
 
-	// Pickup previews read the installed model from disk before the engine loads it.
+	// Previews read the installed model from disk before the engine loads it.
 	auto fits = [&](int offset, int count, size_t stride) {
 		return offset >= 0 && size_t(offset) <= model.size() && count >= 0 &&
 			size_t(count) <= (model.size() - offset) / stride;
@@ -173,8 +174,14 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 			return nullptr;
 		const auto models = reinterpret_cast<const mstudiomodel_t *>(base + parts[p].modelindex);
 
+		// Versions of the same part, like another shirt or no head. Only one is there at a time.
+		const int shown = is_preview ? body / std::max(parts[p].base, 1) % std::max(parts[p].nummodels, 1) : -1;
+
 		for (int m = 0; m < parts[p].nummodels; m++)
 		{
+			if (is_preview && m != shown)
+				continue;
+
 			const auto &sub = models[m];
 			if (!fits(sub.vertindex, sub.numverts, sizeof(Vec3)) || !fits(sub.vertinfoindex, sub.numverts, 1) ||
 				!fits(sub.meshindex, sub.nummesh, sizeof(mstudiomesh_t)))
@@ -233,7 +240,7 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 		}
 	}
 
-	if (pickup)
+	if (is_preview)
 		return shape;
 
 	if (weapon.empty() || hands.empty())

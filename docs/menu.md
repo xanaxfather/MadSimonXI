@@ -59,6 +59,8 @@ No Insert key, or only with Fn? Choose another one:
 
 ## Favorites
 
+<img src="images/favorites.png" alt="Favorites tab with two cheats, two sliders and a monster" width="480">
+
 Pin what you use often and it appears on the **Favorites** tab. Select a row on any tab or in the search and press **F4**, or click it with the right mouse button. The same again removes it. Pinned rows have a small square in front of them.
 
 - Cheats, sliders, actions, things to spawn, chaos events, maps and whole pages can be pinned. They work on the **Favorites** tab as they do on their own one. **Esc** leads back from a page that you opened there.
@@ -130,7 +132,7 @@ Sides are kept in your saved games. **Everybody back to normal** takes them back
 
 <img src="images/spawn-preview.gif" alt="The Spawn tab with a turning 3D preview of a Glock, a Slower and the Sawrunner" width="620">
 
-Highlight a spawn entry to see a rotating 3D preview beside the menu. It reads the installed model and texture. Entries without a usable model keep their existing artwork when available.
+Highlight a spawn entry to see a rotating 3D preview beside the menu. It reads the installed model and texture, and shows the parts that the game shows. Entries without a usable model keep their existing artwork when available.
 
 | Category | Entries |
 |---|---|
