@@ -59,6 +59,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 |---|---|
 | The revolver's reload sounds play in full. Each was cut off at once by a sound of the rifle | B137 |
 | The 16th document no longer overwrites the iron sights, the fade of the screen and Simon's clothes. The list of documents had one place too few | B133 |
+| Memory no longer grows by about 3 MB with every level loaded. Menus, the inventory, hints and messages loaded their pictures again each time and never freed the old ones | B191 |
+| **Clear inventory** after loading a game also takes the melee weapons and the camera. They lost the name of their item in the saved game | own |
 | Chaos effects that turn the view keep its direction within one turn, so long spins don't make the aim jitter | own |
 | The nightstick's three attacks work as intended | B022 |
 | The doctor's mask stays off after a level change | B289 |

@@ -134,7 +134,23 @@ void *Inventory::FindWeapon(void *player, const std::string &script)
 			return weapon;
 	}
 
-	return nullptr;
+	// Some weapons, like the melee ones and the camera, lose the name of their item in a
+	// saved game. Found by their class instead, and given the name back.
+	// Only when it cannot be another item of the same class.
+	const auto &classname = ClassOfItem(script);
+	void *found = nullptr;
+	for (auto weapon : Weapons(player))
+	{
+		if (classname != ClassOf(weapon))
+			continue;
+		if (*ScriptOf(weapon) || found)
+			return nullptr;
+		found = weapon;
+	}
+
+	if (found)
+		Member<string_t>(found, WeaponScript) = StringOf(script);
+	return found;
 }
 
 int Inventory::AmmoIndex(const char *name)

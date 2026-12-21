@@ -2,6 +2,9 @@
 
 #include <cstring>
 #include <iterator>
+#include <string>
+#include <algorithm>
+#include <unordered_map>
 
 #include "core/global.hpp"
 
@@ -434,6 +437,61 @@ static bool MoveDocuments(const Fixes::Module &client)
 	return ok;
 }
 
+//
+// B191: menus, the inventory, hints and messages loaded their pictures from disk again
+// each time they were shown or a level started, and never freed the old ones: about
+// 3 MB more memory for every level loaded. These places now load each picture once.
+// Places that keep their picture and delete it later still get their own copy.
+//
+
+static void *(__cdecl *gLoadTGA)(const char *path);
+
+static void *__cdecl CachedLoadTGA(const char *path)
+{
+	static std::unordered_map<std::string, void *> s_images;
+	if (!path)
+		return gLoadTGA(path);
+
+	std::string key = path;
+	std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return c == '\\' ? '/' : static_cast<char>(tolower(c)); });
+
+	if (auto it = s_images.find(key); it != s_images.end())
+		return it->second;
+
+	auto image = gLoadTGA(path);
+	if (image)
+		s_images.emplace(std::move(key), image);
+	return image;
+}
+
+static bool CachePictures(const Fixes::Module &client)
+{
+	// Each passes the new picture on, or only checks that it exists.
+	static constexpr uintptr_t c_sites[] =
+	{
+		0x1E775, 0x1E7C1, 0x1E80D, 0x1E859, 0x1E8A1, 0x1EB52, 0x2BE8F, 0x2BED4, 0x2BF1B, 0x2BF60, 0x2BFA7, 0x2BFEC,
+		0x2C033, 0x2C078, 0x2C0BF, 0x2C104, 0x2C14B, 0x2C190, 0x2C1D7, 0x2C223, 0x2E0E6, 0x2E11E, 0x2E156, 0x2E18E,
+		0x2E1C6, 0x2E1FE, 0x2E236, 0x2E26E, 0x2E2A6, 0x2E2DE, 0x2EF3B, 0x2EFBD, 0x2F00F, 0x2F091, 0x2F0E3, 0x2F165,
+		0x2F1B7, 0x2F239, 0x2F28B, 0x2F30D, 0x2F35F, 0x2F3E1, 0x2F433, 0x2F4B5, 0x2F507, 0x2F589, 0x2F5DB, 0x2F65D,
+		0x2F6AF, 0x2F731, 0x32C4F, 0x39ACC, 0x39B04, 0x39B46, 0x39B7E, 0x39BBD, 0x39BF5, 0x39C2D, 0x3A078, 0x3A205,
+		0x3DAB9, 0x3DAE4, 0x3E11C, 0x3E143, 0x3E6B2, 0x3E6EC, 0x3E726, 0x3F195, 0x3F258, 0x405FF, 0x40EB3, 0x40ED5,
+		0x4102F, 0x41084, 0x410CB, 0x41117, 0x43595, 0x436BE, 0x437E2, 0x43B84, 0x43C36, 0x43DE4, 0x43F1B, 0x43F8B,
+		0x43FFB, 0x4425E, 0x442FA, 0x44396, 0x4448F, 0x44542, 0x445F5, 0x44952, 0x44A6A, 0x44C87, 0x45422, 0x454A6,
+		0x45515, 0x45585, 0x46751, 0x467B3, 0x467E2, 0x4AD11, 0x4AD77, 0x4B4E9, 0x4B510, 0x6BED4, 0x6F3E5, 0x6F593,
+		0x6F5CF, 0x6F60B, 0x6F647, 0x6F81F, 0x700BC, 0x7019B, 0x7023C, 0x70489, 0x70560, 0x70624, 0x70755, 0x70812,
+		0x708BA, 0x7095E, 0x71AA6
+	};
+	constexpr uintptr_t c_load = 0x8640;
+
+	gLoadTGA = reinterpret_cast<decltype(gLoadTGA)>(client.At(c_load));
+
+	// Each place is checked on its own. Most must fit, or this is another game.
+	int done = 0;
+	for (auto site : c_sites)
+		done += client.Call(site, c_load, reinterpret_cast<const void *>(CachedLoadTGA));
+	return done * 10 >= static_cast<int>(std::size(c_sites)) * 9;
+}
+
 void Fixes::InstallClientEarly()
 {
 	// Too early for M::GetClient().
@@ -496,6 +554,7 @@ void Fixes::InstallClient()
 	// rifle, which played after it on the same channel. It ends like the others now.
 	Check("B137", client.Jump(0x4F4A6, { 0x6A, 0x01, 0x8D, 0x45, 0xF4 }, 0x4F56E));
 	Check("B133", MoveDocuments(client));
+	Check("B191", CachePictures(client));
 
 	if (const auto vgui = GetModuleHandleA("vgui.dll"))
 	{
