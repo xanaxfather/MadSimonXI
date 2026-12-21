@@ -11,7 +11,7 @@ using namespace Speed;
 Gl_t Speed::gl;
 void **Speed::gTable;
 BYTE *Speed::gClient;
-cvar_t *Speed::gBatchWalls, *Speed::gGpuModels;
+cvar_t *Speed::gBatchWalls, *Speed::gGpuModels, *Speed::gSoftHighlights;
 
 bool Speed::HasGl()
 {
@@ -229,6 +229,7 @@ void Speed::OnNewMap()
 
 void Speed::Register()
 {
+	gSoftHighlights = Settings::Register("smn_soft_highlights", "1");
 	gBatchWalls = Settings::Register("smn_fast_walls", "1");
 	gGpuModels = Settings::Register("smn_fast_models", "1");
 

@@ -505,6 +505,86 @@ static bool IsCode(const void *pointer)
 		&& info.State == MEM_COMMIT && (info.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY));
 }
 
+// Replace only the high-quality wall gloss pass. The original direction
+// lightmap is coarse, so a narrow moving peak can reveal individual texels.
+static constexpr GLenum FragmentARB = 0x8804;
+static struct
+{
+	void(APIENTRY *generate)(GLsizei, GLuint *);
+	void(APIENTRY *bind)(GLenum, GLuint);
+	void(APIENTRY *upload)(GLenum, GLenum, GLsizei, const void *);
+	void(APIENTRY *query)(GLenum, GLenum, GLint *);
+	void(APIENTRY *read)(GLenum, GLenum, void *);
+} arb;
+static GLuint gGlossSource, gSoftGloss;
+static std::vector<GLuint> gChecked;
+static bool gGlossReady;
+
+static void InspectGloss(GLuint id)
+{
+	if (std::find(gChecked.begin(), gChecked.end(), id) != gChecked.end())
+		return;
+	GLint length = 0;
+	arb.query(FragmentARB, 0x8627, &length); // PROGRAM_LENGTH_ARB
+	// A new program is bound once before the game uploads its source.
+	if (length < 1)
+		return;
+	gChecked.push_back(id);
+	if (length > 4096)
+		return;
+	std::string code(length, '\0');
+	arb.read(FragmentARB, 0x8628, code.data()); // PROGRAM_STRING_ARB
+	const char peak[] = "POW specdot.a, specdot.a, scaler.r;";
+	const auto at = code.find(peak);
+	if (at == std::string::npos || code.find("MUL_SAT color, color, specdot.a;") == std::string::npos || code.find("TEMP ") == std::string::npos || code.find("ADD halfvec, halfvec, vec;") == std::string::npos ||
+		code.find("TEX vec, tex_face, texture[3], 2D;") == std::string::npos)
+		return;
+
+	// Broader, lower peak. Suppress grazing light from adjacent walls and
+	// directions that cancel when the baked light vectors interpolate.
+	code.replace(at, sizeof(peak) - 1,
+		"POW specdot.a, specdot.a, soft.r;\n"
+		"MUL specdot.a, specdot.a, specdot.x;");
+	code.insert(code.find("ADD halfvec, halfvec, vec;"),
+		"MAD_SAT specdot.x, vec.z, soft.g, soft.b;\n");
+	// Fade weak highlights using the direct light already sampled here.
+	// Bright emitters saturate this weight and keep their local shine.
+	code.insert(code.find("MUL_SAT color, color, specdot.a;"),
+		"DP3_SAT specdot.y, color, soft.wwww;\n"
+		"MUL specdot.a, specdot.a, specdot.y;\n");
+	code.insert(code.find("TEMP "), "PARAM soft = { 10, 0.72, 0.08, 1.4 };\n");
+
+	gGlossSource = id;
+	if (!gSoftGloss)
+		arb.generate(1, &gSoftGloss);
+	if (!gSoftGloss)
+		return;
+	arb.bind(FragmentARB, gSoftGloss);
+	arb.upload(FragmentARB, 0x8875, static_cast<GLsizei>(code.size()), code.data());
+	GLint error = 0;
+	gl.GetIntegerv(0x864B, &error); // PROGRAM_ERROR_POSITION_ARB
+	gGlossReady = error == -1;
+	if (!gGlossReady)
+		G::Engine.Con_Printf("Wall shader error at %d: %.48s\n", error, code.c_str() + min(static_cast<size_t>(error), code.size()));
+	arb.bind(FragmentARB, id);
+	G::Engine.Con_Printf("Soft wall highlights: %s\n", gGlossReady ? "ready" : "using original shader");
+}
+
+static void APIENTRY BindWallProgram(GLenum target, GLuint id)
+{
+	if (gIsWaiting)
+		Flush();
+	const bool enabled = target == FragmentARB && id && gSoftHighlights && gSoftHighlights->value > 0;
+	if (enabled && !gGlossSource)
+	{
+		arb.bind(target, id);
+		InspectGloss(id);
+		if (id != gGlossSource || !gGlossReady)
+			return;
+	}
+	arb.bind(target, enabled && gGlossReady && id == gGlossSource ? gSoftGloss : id);
+}
+
 static void TakeTable()
 {
 	static void *last[SLOT_COUNT];
@@ -518,6 +598,21 @@ static void TakeTable()
 		for (int i = 0; i < SLOT_COUNT; i++)
 			gOurs[i] = IsCode(gOriginal[i]) ? gStubs + i * 32 : gOriginal[i];
 
+		// Match the extension entry points once, leaving the stock path on
+		// drivers without ARB fragment programs.
+		auto get = reinterpret_cast<PROC(WINAPI *)(const char *)>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "wglGetProcAddress"));
+		if (get)
+		{
+			auto load = [&](auto &fn, const char *name) {
+				fn = reinterpret_cast<std::remove_reference_t<decltype(fn)>>(get(name));
+				return IsCode(reinterpret_cast<void *>(fn));
+			};
+			if (load(arb.bind, "glBindProgramARB") && load(arb.generate, "glGenProgramsARB") &&
+				load(arb.upload, "glProgramStringARB") && load(arb.query, "glGetProgramivARB") && load(arb.read, "glGetProgramStringARB"))
+				for (int i = 0; i < SLOT_COUNT; ++i)
+					if (gOriginal[i] == reinterpret_cast<void *>(arb.bind))
+						gOurs[i] = reinterpret_cast<void *>(&BindWallProgram);
+		}
 		gOurs[SLOT_DRAW_ARRAYS] = reinterpret_cast<void *>(&ourDrawArrays);
 		gOurs[SLOT_MATRIX_MODE] = reinterpret_cast<void *>(&ourMatrixMode);
 	}
@@ -600,6 +695,9 @@ static void __cdecl hkDrawDynamicLights()
 void Speed::ResetWalls()
 {
 	gLightState = 0;
+	gChecked.clear();
+	gGlossSource = 0;
+	gGlossReady = false;
 }
 
 // The walls of a new map go to the graphics card.

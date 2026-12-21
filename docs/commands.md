@@ -163,6 +163,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_kohtep2` | Drops weapons, items and ammunition in front of you. |
 | `smn_showinfo` | The info text on the right: health, speed, weapon, map. **Home** does the same, or the key you have [chosen](menu.md#other-keys). |
 | `fps_max` | The game's own frame limit. The tool lets it go above 100 and keeps the walking speed right. With vertical sync on, set it well above the refresh rate of your screen. |
+| `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also smooths dynamic lighting on props. |
 | `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give. |
 | `smn_more_memory` | 1: the game can use 4 GB of memory, 0: the normal 2 GB. Changes one flag in `cof.exe`, after a restart. |

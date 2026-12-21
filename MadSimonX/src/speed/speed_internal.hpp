@@ -131,5 +131,5 @@ namespace Speed
 
 	extern void RegisterMemory();
 
-	extern cvar_t *gBatchWalls, *gGpuModels;
+	extern cvar_t *gBatchWalls, *gGpuModels, *gSoftHighlights;
 }

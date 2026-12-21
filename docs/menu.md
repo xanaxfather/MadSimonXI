@@ -96,6 +96,7 @@ Options that change how the game itself plays are not in here, but in the game's
 
 | | |
 |---|---|
+| **Soft wall highlights** | Softens bright reflections that move over glossy tiles as you turn. Uses the existing high-quality specular pass with Faster walls enabled. On by default. |
 | **Faster walls** | Draws walls, fences and leaves in large groups, and their light on the graphics card. Helps most with lamps, the flashlight and night vision. On by default. |
 | **Faster models** | The graphics card moves and lights monsters and weapons. On scenery such as scattered papers, light falls across the surface and fades briefly when the last lamp disappears. Helps most in a crowd. On by default. |
 | **4 GB of memory** | The game normally stops at 2 GB, which can mean crashes and black textures. This changes one flag in `cof.exe` and works from the next start. Press it again to undo it. When Steam checks the files of the game, it goes back to 2 GB. |
