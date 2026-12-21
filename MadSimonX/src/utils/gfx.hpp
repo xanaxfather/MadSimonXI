@@ -86,6 +86,17 @@ namespace U::Gfx
 	// A TGA of the game, with its path from the folder "cryoffear". As wide as its
 	// shape wants, nothing is drawn if it does not exist.
 	extern void Picture(const std::string &path, float x, float y, float h);
+
+	// Soft round puffs in the world that face the camera, for DrawTransparentTriangles.
+	// Glowing ones add light, the others are smoke.
+	struct Puff_t
+	{
+		float origin[3];
+		float size;
+		Color color;
+		float alpha;
+	};
+	extern void Puffs(const std::vector<Puff_t> &puffs, const float right[3], const float up[3], bool is_glowing);
 	bool Turntable(const std::string &path, float x, float y, float size, bool upright, int body = 0);
 	extern float PictureWidth(const std::string &path, float h);
 

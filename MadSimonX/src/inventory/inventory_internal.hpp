@@ -159,4 +159,17 @@ namespace Inventory
 
 	extern bool RunClear(void *player, const char *what);
 	extern void ForgetUndo();
+
+	// Shared by the screens, see panel.cpp
+	extern int RoundsIn(void *player, const std::string &script); // Loaded rounds of a gun, or -1
+	extern void *MakeTextLabel(void *parent);
+	extern void ShowTextLabel(void *label, const std::string &text, int size, int x, int y, bool is_centered, unsigned ink = 0);
+	extern void *MakeScreenButton(void *parent, int w, int h, int command); // Its signal goes to the inventory
+
+	// documents.cpp
+	extern void ToggleDocumentOrder();
+	extern bool InstallDocuments();
+
+	// quickheal.cpp
+	extern void QuickHeal(void *player);
 }

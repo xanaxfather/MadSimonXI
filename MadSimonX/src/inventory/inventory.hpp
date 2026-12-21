@@ -2,6 +2,8 @@
 
 #include "core/global.hpp"
 
+#include <string>
+
 //
 // More pages for the inventory, larger stacks, and emptying it again. The game keeps
 // its six places, they are a window onto the page that is open. Everything here is
@@ -24,6 +26,16 @@ namespace Inventory
 	extern bool CanUndo();
 	extern bool KeepsQuestItems();
 	extern bool HasBackpack();
+
+	// Loaded rounds of a gun that the player has, or -1.
+	extern int LoadedRounds(const std::string &script);
+
+	// The screen of the documents, every frame and for keys and clicks.
+	extern bool DocumentsInput(UINT msg, WPARAM wParam);
+	extern void OpenDocuments();
+
+	// Heals with the weakest healing item, from the key or "smn_quick_heal".
+	extern void UpdateQuickHeal();
 
 	// Pictures of the asset files in place of the game's for an inventory script, or
 	// null: the Pickaxe's own, and a centred Sledgehammer description.

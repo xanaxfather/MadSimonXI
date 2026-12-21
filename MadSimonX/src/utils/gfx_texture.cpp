@@ -1,6 +1,8 @@
 #include "gfx_internal.hpp"
 #include "pickup.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <map>
 #include <string>
 #include <vector>
@@ -278,4 +280,67 @@ void U::Gfx::Picture(const std::string &path, float x, float y, float h)
 
 	SetColor(White, 1.0f);
 	DrawTexture(tex, ToPixels(x), ToPixels(y), ToPixels(h * tex.w / tex.h), ToPixels(h));
+}
+
+// Puffs in the world
+
+void U::Gfx::Puffs(const std::vector<Puff_t> &puffs, const float right[3], const float up[3], bool is_glowing)
+{
+	static Texture_t s_puff;
+
+	if (!s_puff.id)
+	{
+		// Round, soft, and a little uneven like smoke
+		constexpr int Size = 64;
+		std::vector<BYTE> pixels(Size * Size * 4);
+		for (int y = 0; y < Size; y++)
+		{
+			for (int x = 0; x < Size; x++)
+			{
+				const float dx = (x + 0.5f) / Size * 2.0f - 1.0f, dy = (y + 0.5f) / Size * 2.0f - 1.0f;
+				const float d = sqrtf(dx * dx + dy * dy);
+				const float noise = 0.85f + 0.15f * sinf(x * 0.9f + sinf(y * 0.7f) * 2.0f) * cosf(y * 0.8f - x * 0.3f);
+				const float a = max(0.0f, 1.0f - d);
+				auto p = &pixels[(y * Size + x) * 4];
+				p[0] = p[1] = p[2] = 255;
+				p[3] = static_cast<BYTE>(min(255.0f, a * a * noise * 255.0f));
+			}
+		}
+		Upload(s_puff, Size, Size, pixels.data());
+	}
+
+	if (puffs.empty() || !s_puff.id)
+		return;
+
+	Begin();
+	gl.Enable(GL_DEPTH_TEST);
+	gl.DepthFunc(GL_LEQUAL);
+	gl.DepthMask(GL_FALSE);
+	gl.BlendFunc(GL_SRC_ALPHA, is_glowing ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
+	gl.Enable(GL_TEXTURE_2D);
+	gl.BindTexture(GL_TEXTURE_2D, s_puff.id);
+
+	gl.Begin(GL_QUADS);
+	for (auto &&puff : puffs)
+	{
+		const float h = puff.size * 0.5f;
+		float corner[4][3];
+		for (int i = 0; i < 3; i++)
+		{
+			corner[0][i] = puff.origin[i] - right[i] * h + up[i] * h;
+			corner[1][i] = puff.origin[i] + right[i] * h + up[i] * h;
+			corner[2][i] = puff.origin[i] + right[i] * h - up[i] * h;
+			corner[3][i] = puff.origin[i] - right[i] * h - up[i] * h;
+		}
+
+		gl.Color4ub(puff.color.r, puff.color.g, puff.color.b, static_cast<BYTE>(std::clamp(puff.alpha, 0.0f, 1.0f) * 255.0f));
+		gl.TexCoord2f(0, 0); gl.Vertex3f(corner[0][0], corner[0][1], corner[0][2]);
+		gl.TexCoord2f(1, 0); gl.Vertex3f(corner[1][0], corner[1][1], corner[1][2]);
+		gl.TexCoord2f(1, 1); gl.Vertex3f(corner[2][0], corner[2][1], corner[2][2]);
+		gl.TexCoord2f(0, 1); gl.Vertex3f(corner[3][0], corner[3][1], corner[3][2]);
+	}
+	gl.End();
+
+	gl.Disable(GL_TEXTURE_2D);
+	End();
 }

@@ -2,6 +2,7 @@
 
 #include "common/settings.hpp"
 #include "fixes/patch.hpp"
+#include "inventory/inventory.hpp"
 #include "utils/gfx.hpp"
 
 #include <algorithm>
@@ -21,6 +22,10 @@ static const struct
 	{ "smn_pickup_notes", "1" },
 	{ "smn_hold_to_drop", "0" },
 	{ "smn_esc_closes", "1" },
+	{ "smn_document_tools", "1" },
+	{ "smn_quick_heal_key", "72" }, // H
+	{ "smn_save_reminder", "15" },
+	{ "smn_save_hint_style", "1" },
 };
 
 static cvar_t *gOptions[Comfort::OPTION_COUNT];
@@ -30,6 +35,11 @@ static BYTE *gClient;
 bool Comfort::IsOn(Option option)
 {
 	return gOptions[option] && gOptions[option]->value != 0.0f;
+}
+
+float Comfort::Value(Option option)
+{
+	return gOptions[option] ? gOptions[option]->value : 0.0f;
 }
 
 void Comfort::Register()
@@ -69,15 +79,76 @@ static const Screen_t c_screens[] = {
 	{ 0x1438, 0x46230, 1, { 0x55, 0x8B, 0xEC, 0x8B, 0x45, 0x08, 0x83, 0xF8, 0x0A } }, // Keypad
 	{ 0x1460, 0x308B0, 5, { 0x55, 0x8B, 0xEC, 0x8B, 0x45, 0x08, 0x48, 0x56, 0x8B } }, // Padlock, also tells the server
 	{ 0x1450, 0x3EEF0, 2, { 0x55, 0x8B, 0xEC, 0x81, 0xEC, 0x84, 0x02, 0x00, 0x00 } }, // Computer
+	{ 0x1434, 0x470B0, 3, { 0x55, 0x8B, 0xEC, 0x8B, 0x45, 0x08, 0x83, 0xE8, 0x01 } }, // A note being read, which then goes to the documents
 };
 
 static bool gScreensOk;
 static bool gSkipChar; // The Esc that Windows makes out of the key
 
+// A screen of the game that takes the keys: the inventory, notes, puzzles, menus
+static bool AnyScreenOpen()
+{
+	static constexpr uintptr_t c_members[] = { 0x1404, 0x1434, 0x1438, 0x143C, 0x1444, 0x1448, 0x144C, 0x1450, 0x1460, 0x147C, 0x1480 };
+
+	auto viewport = Viewport();
+	if (!viewport)
+		return true;
+
+	for (auto member : c_members)
+	{
+		auto panel = Member<void *>(viewport, member);
+		if (panel && (*static_cast<bool(__thiscall ***)(void *)>(panel))[10](panel)) // isVisible
+			return true;
+	}
+	return false;
+}
+
+static bool gIsRepeat;
+
+static bool IsQuickHealKey(UINT msg, WPARAM wParam)
+{
+	gIsRepeat = false;
+
+	const int key = static_cast<int>(Comfort::Value(Comfort::QUICK_HEAL));
+	if (key <= 0)
+		return false;
+
+	// Mouse 4 and 5 are VK_XBUTTON1 and 2.
+	if (key == VK_XBUTTON1 || key == VK_XBUTTON2)
+		return msg == WM_XBUTTONDOWN && HIWORD(wParam) == (key == VK_XBUTTON1 ? XBUTTON1 : XBUTTON2);
+
+	// Once for each press, not again while the key is held
+	static bool s_isHeld;
+	if (static_cast<int>(wParam) != key)
+		return false;
+	if (msg == WM_KEYUP)
+		s_isHeld = false;
+	if (msg != WM_KEYDOWN || GetKeyState(VK_CONTROL) & 0x8000)
+		return false;
+
+	gIsRepeat = std::exchange(s_isHeld, true);
+	return true;
+}
+
 bool Comfort::ProcessInput(UINT msg, WPARAM wParam)
 {
 	if (msg == WM_CHAR && wParam == VK_ESCAPE && std::exchange(gSkipChar, false))
 		return true;
+
+	if (Inventory::DocumentsInput(msg, wParam))
+	{
+		gSkipChar = msg == WM_KEYDOWN && wParam == VK_ESCAPE;
+		return true;
+	}
+
+	if (IsQuickHealKey(msg, wParam))
+	{
+		if (AnyScreenOpen())
+			return false;
+		if (!gIsRepeat)
+			G::Engine.pfnClientCmd(const_cast<char *>("smn_quick_heal\n"));
+		return true;
+	}
 
 	if (msg != WM_KEYDOWN || wParam != VK_ESCAPE || !gScreensOk || !IsOn(ESC_CLOSES))
 		return false;
@@ -125,14 +196,14 @@ static std::deque<Note_t> gNotes;
 static float gQuietUntil = -1.0f; // Nothing new after a load until then; below 0: not yet known
 static float gLastTime;
 
-static bool IsQuiet()
+bool Comfort::IsQuiet()
 {
 	return gQuietUntil < 0.0f || G::Engine.GetClientTime() < gQuietUntil;
 }
 
 static void AddNote(const std::string &script, const std::string &name, int amount, const char *suffix)
 {
-	if (!Comfort::IsOn(Comfort::PICKUP_NOTES) || IsQuiet())
+	if (!Comfort::IsOn(Comfort::PICKUP_NOTES) || Comfort::IsQuiet())
 		return;
 
 	std::string picture = ReadText("inventory_picture", script.c_str());
@@ -197,8 +268,9 @@ static int __cdecl hkInventoryMessage(const char *name, int size, void *buffer)
 		if (after + 1 < bytes + size && !after[1] && script.size() > 1)
 		{
 			const std::string nice = ReadText("nice_name", script.c_str());
+			const int rounds = nice.size() > 1 ? Inventory::LoadedRounds(script) : -1;
 			if (nice.size() > 1)
-				AddNote(script, nice, 0, "");
+				AddNote(script, nice, max(rounds, 0), rounds > 0 ? " rounds" : "");
 		}
 	}
 
@@ -229,9 +301,10 @@ static void DrawNote(const Note_t &note, float right, float y)
 	Slot(px, py, picture, picture);
 	if (!note.picture.empty())
 	{
-		// Fits into the square, whatever its shape
-		const float wide = PictureWidth(note.picture, picture);
-		const float h = wide > picture ? picture * picture / wide : picture;
+		// Inside the frame, whatever its shape: the art of many items goes to its edges.
+		const float room = picture - 6.0f;
+		const float wide = PictureWidth(note.picture, room);
+		const float h = wide > room ? room * room / wide : room;
 		const float w = PictureWidth(note.picture, h);
 		Picture(note.picture, px + (picture - w) / 2.0f, py + (picture - h) / 2.0f, h);
 	}

@@ -24,7 +24,9 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | | |
 |---|---|
 | **[In-game menu](docs/menu.md)** | Pin [favorites](docs/menu.md#favorites) with **F4**, search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
-| **[Easier inventory](docs/inventory.md#easier-to-read-and-use)** | Ammunition and amounts on the slots, a syringe gauge, page dots, notes for what was picked up, Esc for keypads and an optional hold to drop. All under **Options → Gameplay**. |
+| **[Easier inventory](docs/inventory.md#easier-to-read-and-use)** | Ammunition and amounts on the slots, a syringe gauge, page dots, notes for what was picked up, Esc for keypads and notes, and an optional hold to drop. All under **Options → Gameplay**. |
+| **[Quick heal and save reminder](docs/inventory.md#quick-heal)** | One key heals with the weakest item. After a while without saving, a red smoke trail, Simon's words or a compass show the way to the nearest tape recorder. |
+| **[Document search](docs/inventory.md#the-documents)** | Type to search the documents, sort them A to Z, and see which ones are new. |
 | **[Player controls](docs/menu.md#player-controls)** | Set HP, adjust walking, sprinting, jump height and player scale, or teleport to your crosshair. |
 | **[Chaos mode](docs/chaos-mode.md)** | 320 random events with 806 variations that overlap and combine. |
 | **[Spawn menu](docs/menu.md#spawn-menu)** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |

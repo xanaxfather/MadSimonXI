@@ -78,13 +78,39 @@ Small additions that look like part of the game. Each one is an option under **O
 
 | Option | What it does | Default |
 |---|---|---|
-| **Esc closes keypads, padlocks and computers** | Esc leaves these screens as their own Close or Cancel button does. Before, only a click did. | On |
+| **Esc closes keypads, padlocks and computers** | Esc leaves these screens as their own Close or Cancel button does, and puts a note that you are reading away into the documents. Before, only a click did. | On |
 | **Hold to drop items** | **Drop** has to be held for a moment. The button fills while you hold it, and letting go early drops nothing. | Off |
 | **Show what was picked up** | Items, weapons and ammunition appear at the right edge for a few seconds, with their picture and how many there were. | On |
 | **Inventory: amounts of stacked items** | **x3** in the corner of syringes, Medkits, flares and stacked tapes. | On |
 | **Inventory: ammunition of guns** | Loaded and spare rounds in the corner of each gun, like **15 / 30**. | On |
 | **Inventory: syringe gauge** | Ten marks under syringes and Medkits, one for each that you carry out of the ten the game allows. | On |
 | **Inventory: pages as dots** | Dots for the pages of an [unlimited inventory](#unlimited-inventory) instead of **PAGE 1 / 2**. | On |
+| **Documents: search, sorting and NEW** | See [the documents](#the-documents). | On |
+| **Quick heal key** | See [quick heal](#quick-heal). H, Q, G, T, 6, Mouse 4, Mouse 5 or none. | H |
+| **Remind me to save** | See [the save reminder](#save-reminder). Never, or after 10, 15, 20 or 30 minutes. | 15 minutes |
+| **Way to the tape recorder** | Red smoke trail, Simon's words or compass. | Smoke trail |
+
+A gun that you pick up also tells how many rounds are in it, like **+15 rounds**.
+
+### Quick heal
+
+The quick heal key takes out the weakest healing item, uses it, and goes back to what Simon held. All healing items heal the same, so the game's own syringes go first and the Medkits are kept. It plays the usual animations, so it takes about three seconds and can be interrupted like any injection. With full health Simon says that he doesn't need it, and nothing is used. The key does nothing while a screen of the game is open. `smn_quick_heal` does the same and can be bound to any key.
+
+### Save reminder
+
+After some time of play without saving, Simon says that he hasn't saved in a while, and for half a minute a hint shows the way to the nearest tape recorder. It comes back after the same time again, until you save. Saving and loading start the time anew.
+
+| Hint | What it is |
+|---|---|
+| **Red smoke trail** | Wisps of red smoke drift along the way, like the path to the trader in Killing Floor. They follow the paths that the monsters of the map walk on, and go straight on where those end. |
+| **Simon's words** | A thought in the game's own line of messages, like "There was a tape recorder up ahead, downstairs." |
+| **Compass** | A thin line at the top of the screen with a mark for the way to go and the distance in meters. At its ends, the mark pulses and points to the side. |
+
+`smn_save_hint` shows the hint at once and prints how far it is.
+
+### The documents
+
+On the screen of the documents you can type to search the titles and the text of all documents. Backspace deletes a letter and Esc clears the search, then closes the screen. Tab, or a click on **SORT**, switches between the order in which they were found and A to Z. Documents found since the screen was last open say **NEW**. Documents that you haven't read yet don't show up in searches. Nothing of this is saved in the save games.
 
 ## Commands
 
@@ -101,6 +127,14 @@ Small additions that look like part of the game. Each one is an option under **O
 | `smn_ammo_counts` | Loaded and spare rounds on guns, on by default. |
 | `smn_healing_gauge` | Marks under syringes and Medkits, on by default. |
 | `smn_page_dots` | Dots for the pages, on by default. |
+| `smn_document_tools` | Search, sorting and NEW in the documents, on by default. |
+| `smn_documents_sort` | `1` sorts the documents A to Z. Tab switches it. |
+| `smn_documents` | Opens the documents. |
+| `smn_quick_heal` | Heals with the weakest healing item. |
+| `smn_quick_heal_key` | The key for it as a Windows key code: `72` H (default), `0` none. |
+| `smn_save_reminder` | Minutes without saving until the reminder, `15` by default, `0` never. |
+| `smn_save_hint_style` | `1` smoke trail, `2` Simon's words, `3` compass. |
+| `smn_save_hint` | Shows the way to the nearest tape recorder now. |
 | `smn_preserve_quest_items` | Clearing keeps quest items, on by default. |
 | `smn_clear_inventory` | Clears the inventory. The commands don't ask first. |
 | `smn_clear_weapons` | Clears the weapons. |

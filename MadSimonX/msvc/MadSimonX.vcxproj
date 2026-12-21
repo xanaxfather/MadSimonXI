@@ -129,12 +129,15 @@
     <ClCompile Include="..\src\inventory\inventory.cpp" />
     <ClCompile Include="..\src\inventory\pages.cpp" />
     <ClCompile Include="..\src\inventory\panel.cpp" />
+    <ClCompile Include="..\src\inventory\documents.cpp" />
+    <ClCompile Include="..\src\inventory\quickheal.cpp" />
     <ClCompile Include="..\src\inventory\saves.cpp" />
     <ClCompile Include="..\src\inventory\stacks.cpp" />
     <ClCompile Include="..\src\blood\blood_pictures.cpp" />
     <ClCompile Include="..\src\blood\blood_paint.cpp" />
     <ClCompile Include="..\src\blood\blood.cpp" />
     <ClCompile Include="..\src\common\comfort.cpp" />
+    <ClCompile Include="..\src\common\savehint.cpp" />
     <ClCompile Include="..\src\common\game_options.cpp" />
     <ClCompile Include="..\src\fixes\buttons.cpp" />
     <ClCompile Include="..\src\fixes\coop.cpp" />
@@ -221,6 +224,7 @@
     <ClInclude Include="..\src\inventory\inventory.hpp" />
     <ClInclude Include="..\src\inventory\inventory_internal.hpp" />
     <ClInclude Include="..\src\common\comfort.hpp" />
+    <ClInclude Include="..\src\common\savehint.hpp" />
     <ClInclude Include="..\src\common\game_options.hpp" />
     <ClInclude Include="..\src\common\movement.hpp" />
     <ClInclude Include="..\src\common\ladders.hpp" />

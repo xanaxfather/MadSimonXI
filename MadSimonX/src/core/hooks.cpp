@@ -33,6 +33,7 @@
 #include "common/precache.hpp"
 #include "common/rawinput.hpp"
 
+#include "common/savehint.hpp"
 #include "common/comfort.hpp"
 #include "common/doors.hpp"
 #include "common/entedit.hpp"
@@ -166,6 +167,8 @@ static void hkHUD_Frame(double time)
 		World::Update();
 		Chaos::Update();
 		Inventory::UpdatePanel();
+		Inventory::UpdateQuickHeal();
+		SaveHint::Update();
 		Npc::Update();
 		Skins::Update();
 	}
@@ -196,6 +199,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Blood::Reset();
 		Weapons::Reset();
 		Comfort::Reset();
+		SaveHint::Reset();
 		return ret;
 	}
 
@@ -214,6 +218,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Chaos::DrawHud();
 		Fixes::DrawChat();
 		Comfort::Draw();
+		SaveHint::Draw();
 		Outfits::Draw();
 		Menu::Draw();
 
@@ -232,6 +237,7 @@ static void hkDrawTransparentTriangles()
 		Viewer::DrawWorld();
 		Highlight::DrawWorld();
 		Chaos::DrawWorld();
+		SaveHint::DrawWorld();
 	}
 }
 
@@ -619,6 +625,7 @@ void ApplyHooks()
 	Fixes::Check("doors", Doors::Install());
 	Fixes::Check("game options", GameOptions::Install());
 	Fixes::Check("comfort", Comfort::Install());
+	Fixes::Check("save reminder", SaveHint::Install());
 	Fixes::Check("blood", Blood::Install());
 	Fixes::Check("inventory", Inventory::Install());
 	Fixes::Check("weapon controls", Weapons::Install());

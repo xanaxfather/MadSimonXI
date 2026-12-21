@@ -17,10 +17,18 @@ namespace Comfort
 		PICKUP_NOTES,  // Picture and words at the side for what was picked up
 		HOLD_TO_DROP,  // Drop only after holding the button
 		ESC_CLOSES,    // Esc leaves keypads, padlocks and computers
+		DOCUMENT_TOOLS, // Search, sorting and "NEW" in the documents
+		QUICK_HEAL,    // Virtual key that heals, 0 for none
+		SAVE_REMINDER, // Minutes without saving until a reminder, 0 for none
+		SAVE_HINT,     // 1 smoke trail, 2 Simon's words, 3 compass
 		OPTION_COUNT,
 	};
 
 	extern bool IsOn(Option option);
+	extern float Value(Option option);
+
+	// Right after a load or a new map, when the game gives everything again
+	extern bool IsQuiet();
 
 	extern void Register();
 	extern bool Install();

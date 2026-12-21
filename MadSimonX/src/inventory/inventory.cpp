@@ -301,6 +301,8 @@ static void hkClientCommand(edict_t *ent)
 		if (is_valid(first) && is_valid(second))
 			Combine(player, is_dual, first, second);
 	}
+	else if (command == "smn_quick_heal")
+		QuickHeal(player);
 	else if (command == "smn_inventory_keys")
 		GiveKeys(player);
 	else if (command == "smn_inventory_clear")
@@ -421,6 +423,8 @@ void Inventory::Register()
 {
 	G::Engine.pfnAddCommand("smn_inventory", Print);
 	G::Engine.pfnAddCommand("smn_give_keys", [] { Send("smn_inventory_keys\n"); });
+	G::Engine.pfnAddCommand("smn_quick_heal", [] { Send("smn_quick_heal\n"); });
+	G::Engine.pfnAddCommand("smn_documents", OpenDocuments);
 	gLight = Settings::Register("smn_infinite_flashlight", "0");
 	gInfiniteTapes = Settings::Register("smn_infinite_tapes", "0");
 	gSpace = Settings::Register("smn_unlimited_inventory", "0");
@@ -522,6 +526,8 @@ bool Inventory::Install()
 		gServer = nullptr; // There is no player for any of it.
 		return false;
 	}
+
+	Fixes::Check("documents", InstallDocuments());
 
 	// After the others, so that this sees a command first.
 	orgPostThink = P::EntityInterface->pfnPlayerPostThink;

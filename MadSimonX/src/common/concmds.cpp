@@ -5,6 +5,7 @@
 
 #include "chaos/chaos.hpp"
 
+#include "common/savehint.hpp"
 #include "common/comfort.hpp"
 #include "common/doors.hpp"
 #include "common/movement.hpp"
@@ -339,5 +340,6 @@ void InitConCmds()
 	Highlight::Register();
 	Menu::Register();
 	Comfort::Register();
+	SaveHint::Register();
 	Presets::Register(); // Last, it looks at all of the others
 }

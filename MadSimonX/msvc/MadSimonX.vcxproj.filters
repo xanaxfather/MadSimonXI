@@ -129,6 +129,12 @@
     <ClCompile Include="..\src\inventory\panel.cpp">
       <Filter>src\inventory</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\inventory\documents.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\quickheal.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\inventory\saves.cpp">
       <Filter>src\inventory</Filter>
     </ClCompile>
@@ -148,6 +154,9 @@
       <Filter>src\blood</Filter>
     </ClCompile>
     <ClCompile Include="..\src\common\comfort.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\savehint.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
     <ClCompile Include="..\src\common\game_options.cpp">
@@ -396,6 +405,9 @@
       <Filter>src\blood</Filter>
     </ClInclude>
     <ClInclude Include="..\src\common\comfort.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\savehint.hpp">
       <Filter>src\common</Filter>
     </ClInclude>
     <ClInclude Include="..\src\common\game_options.hpp">

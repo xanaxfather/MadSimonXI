@@ -8,6 +8,7 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <tuple>
 
 //
 // The pages in the screen of the inventory: two buttons with the number of the page
@@ -19,6 +20,7 @@ using namespace Inventory;
 
 constexpr int CommandPrev = 58, CommandNext = 59; // After "CLEAN"
 constexpr int CommandCombine = 51, CommandDrop = 52, CommandDual = 53;
+constexpr int CommandDocuments = 16, CommandSort = 60; // The NOTES button, and our sorting of documents
 
 // Places in the inventory of the game
 constexpr uintptr_t PanelMenu = 0xDC, PanelDual = 0xE8, PanelCombine = 0xEC, PanelSelected = 0xF0, PanelFrame = 0xF8;
@@ -111,15 +113,21 @@ static void LoadPicture(Picture_t &picture, const BYTE *pixels, const char *name
 	free = old_free;
 }
 
-static const Picture_t &PictureOf(const std::string &text, int size)
+// Ink 0 keeps the light letters of the game, others are 0xRRGGBB for paper.
+static const Picture_t &PictureOf(const std::string &text, int size, unsigned ink = 0)
 {
-	static std::map<std::pair<std::string, int>, Picture_t> s_pictures;
+	static std::map<std::tuple<std::string, int, unsigned>, Picture_t> s_pictures;
 
-	auto [it, is_new] = s_pictures.try_emplace({ text, size });
+	auto [it, is_new] = s_pictures.try_emplace({ text, size, ink });
 	auto &picture = it->second;
 	if (is_new)
 	{
-		const auto pixels = U::Gfx::DrawSmearedText(text.c_str(), size, picture.w, picture.h);
+		auto pixels = U::Gfx::DrawSmearedText(text.c_str(), size, picture.w, picture.h);
+		for (size_t i = 0; ink && i + 3 < pixels.size(); i += 4)
+		{
+			pixels[i] = static_cast<BYTE>(ink), pixels[i + 1] = static_cast<BYTE>(ink >> 8), pixels[i + 2] = static_cast<BYTE>(ink >> 16);
+			pixels[i + 3] = static_cast<BYTE>(min(255, pixels[i + 3] * 5 / 4));
+		}
 		LoadPicture(picture, pixels.data(), "gfx/vgui/madsimon_text.tga");
 	}
 	return picture;
@@ -243,9 +251,9 @@ static void *MakeLabel(void *parent)
 }
 
 // The position is the right end, or the middle.
-static void ShowText(void *label, const std::string &text, int size, int x, int y, bool is_centered)
+static void ShowText(void *label, const std::string &text, int size, int x, int y, bool is_centered, unsigned ink = 0)
 {
-	const auto &picture = PictureOf(text, size);
+	const auto &picture = PictureOf(text, size, ink);
 
 	CallPanel(label, SetImage, picture.image);
 	CallPanel(label, SetSize, picture.w, picture.h);
@@ -254,7 +262,7 @@ static void ShowText(void *label, const std::string &text, int size, int x, int 
 }
 
 // The same steps as in the game, with the colors of one of its own buttons
-static void *MakeButton(void *inventory, int w, int h, int command)
+static void *MakeButton(void *inventory, int w, int h, int command, void *parent = nullptr)
 {
 	auto button = static_cast<BYTE *>(Allocate(ButtonSize));
 	auto signal = static_cast<void **>(Allocate(sizeof(void *) * 3));
@@ -272,7 +280,7 @@ static void *MakeButton(void *inventory, int w, int h, int command)
 	signal[1] = inventory;
 	signal[2] = reinterpret_cast<void *>(command);
 
-	CallPanel(button, SetPanelParent, Member<void *>(inventory, PanelPicture));
+	CallPanel(button, SetPanelParent, parent ? parent : Member<void *>(inventory, PanelPicture));
 	CallPanel(button, AddActionSignal, signal);
 	CallPanel(button, SetVisible, false);
 
@@ -382,6 +390,9 @@ static void __fastcall hkActionSignal(void *inventory, int, int command)
 	if (command == CommandPrev || command == CommandNext)
 		return Turn(command == CommandNext);
 
+	if (command == CommandSort)
+		return ToggleDocumentOrder();
+
 	if (command == CommandCombine || command == CommandDual)
 		gPendingPage = gState.open;
 
@@ -451,6 +462,24 @@ static void UpdateQuickPictures(void *inventory)
 	}
 }
 
+int Inventory::RoundsIn(void *player, const std::string &script)
+{
+	auto weapon = player && IsWeapon(script) ? FindWeapon(player, script) : nullptr;
+	const int type = weapon ? Member<int>(weapon, WeaponAmmoType) : 0;
+	const int loaded = weapon ? Member<int>(weapon, 0x1E4) : -1;
+
+	// Batteries, syringes and flares are ammunition too, but not rounds.
+	if (type <= 0 || loaded < 0 || type == AmmoIndex("flashlight") || type == AmmoIndex("syringe") || type == AmmoIndex("flares"))
+		return -1;
+
+	return loaded;
+}
+
+int Inventory::LoadedRounds(const std::string &script)
+{
+	return gClient ? RoundsIn(Player(), script) : -1;
+}
+
 // What the corner of a slot says: the size of a stack, or the rounds of a gun.
 static std::string CornerText(void *player, const std::string &script)
 {
@@ -463,18 +492,12 @@ static std::string CornerText(void *player, const std::string &script)
 	if (const int amount = CountOf(player, script); amount)
 		return Comfort::IsOn(Comfort::STACK_SIZES) && amount > 1 ? "x" + std::to_string(amount) : "";
 
-	if (!Comfort::IsOn(Comfort::AMMO_COUNTS) || !IsWeapon(script))
+	const int loaded = Comfort::IsOn(Comfort::AMMO_COUNTS) ? RoundsIn(player, script) : -1;
+	if (loaded < 0)
 		return {};
 
 	auto weapon = FindWeapon(player, script);
-	const int type = weapon ? Member<int>(weapon, WeaponAmmoType) : 0;
-	const int loaded = weapon ? Member<int>(weapon, 0x1E4) : -1;
-
-	// Batteries, syringes and flares are ammunition too, but not rounds.
-	if (type <= 0 || loaded < 0 || type == AmmoIndex("flashlight") || type == AmmoIndex("syringe") || type == AmmoIndex("flares"))
-		return {};
-
-	return std::to_string(loaded) + " / " + std::to_string(AmmoOf(player, type));
+	return std::to_string(loaded) + " / " + std::to_string(AmmoOf(player, Member<int>(weapon, WeaponAmmoType)));
 }
 
 // Ten marks for the ten syringes that the game lets Simon carry.
@@ -756,4 +779,31 @@ bool Inventory::InstallPanel()
 	gClient = client.At<BYTE>(0);
 	gHud = gClient + 0x18A0C0;
 	return true;
+}
+
+// For the other screens
+
+void *Inventory::MakeTextLabel(void *parent)
+{
+	return MakeLabel(parent);
+}
+
+void Inventory::ShowTextLabel(void *label, const std::string &text, int size, int x, int y, bool is_centered, unsigned ink)
+{
+	ShowText(label, text, size, x, y, is_centered, ink);
+}
+
+void *Inventory::MakeScreenButton(void *parent, int w, int h, int command)
+{
+	auto viewport = gClient ? *reinterpret_cast<void **>(gClient + 0x1B2600) : nullptr;
+	auto inventory = viewport ? Member<void *>(viewport, 0x1404) : nullptr;
+	return inventory ? MakeButton(inventory, w, h, command, parent) : nullptr;
+}
+
+void Inventory::OpenDocuments()
+{
+	auto viewport = gClient ? *reinterpret_cast<void **>(gClient + 0x1B2600) : nullptr;
+	auto inventory = viewport ? Member<void *>(viewport, 0x1404) : nullptr;
+	if (inventory && Member<void *>(viewport, 0x1480))
+		orgActionSignal(inventory, 0, CommandDocuments);
 }

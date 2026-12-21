@@ -18,6 +18,10 @@ static const char c_options[] =
 	"\"smn_ammo_counts\" { \"Inventory: ammunition of guns\" { BOOL } { \"1\" } }"
 	"\"smn_healing_gauge\" { \"Inventory: syringe gauge\" { BOOL } { \"1\" } }"
 	"\"smn_page_dots\" { \"Inventory: pages as dots\" { BOOL } { \"1\" } }"
+	"\"smn_document_tools\" { \"Documents: search, sorting and NEW\" { BOOL } { \"1\" } }"
+	"\"smn_quick_heal_key\" { \"Quick heal key\" { LIST \"None\" \"0\" \"H\" \"72\" \"Q\" \"81\" \"G\" \"71\" \"T\" \"84\" \"6\" \"54\" \"Mouse 4\" \"5\" \"Mouse 5\" \"6\" } { \"72\" } }"
+	"\"smn_save_reminder\" { \"Remind me to save\" { LIST \"Never\" \"0\" \"After 10 minutes\" \"10\" \"After 15 minutes\" \"15\" \"After 20 minutes\" \"20\" \"After 30 minutes\" \"30\" } { \"15\" } }"
+	"\"smn_save_hint_style\" { \"Way to the tape recorder\" { LIST \"Red smoke trail\" \"1\" \"Simon's words\" \"2\" \"Compass\" \"3\" } { \"1\" } }"
 	"}";
 
 constexpr size_t PageSize = 0xC0;
