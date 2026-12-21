@@ -16,7 +16,7 @@
 using namespace Inventory;
 
 constexpr int Documents = 16;
-constexpr int RowHeight = 30, RowWidth = 422;
+constexpr int RowHeight = 30;
 constexpr int TextSize = 14;
 constexpr size_t MaxQuery = 24;
 constexpr unsigned Dim = 0x807D78; // The game's grey for words that only explain
@@ -29,7 +29,7 @@ constexpr uintptr_t ScreenDigits[] = { 0x154, 0x198, 0x1DC, 0x220 };
 // A note of the HUD: the start of its fifth line is known from the code.
 constexpr uintptr_t NoteSize = 0x1A0, NoteLabelFromLine = 0x100 + 0x30 + 0x40 - 0x80; // szText3, from szLine[4]
 
-constexpr int SetPos = 0, GetPos = 1, GetSize = 3, SetVisible = 9, IsVisible = 10;
+constexpr int SetPos = 0, GetPos = 1, SetSize = 2, GetSize = 3, SetVisible = 9, IsVisible = 10;
 
 static BYTE *gClient;
 static bool gNotesKnown;
@@ -205,7 +205,7 @@ static void Layout(void *screen)
 	}
 
 	const auto order = Order(screen);
-	const int top = gRows[1].y, left = 230, right = left + RowWidth;
+	const int top = gRows[1].y, left = 230;
 
 	for (int i = 1; i <= Documents; i++)
 	{
@@ -222,26 +222,43 @@ static void Layout(void *screen)
 			CallPanel(gNewLabels[i], SetVisible, false);
 	}
 
-	// Above the notebook: what a key does in grey, what it is now in white
+	// Center the whole toolbar on the notebook, independent of the text
+	// margin. Measure the actual VGUI images, including their faded edges.
+	if (!gSearchKey || !gSearch || !gSortKey || !gSortText)
+		return;
 	const int y = top - LabelsAbove;
-	int x = 0, unused = 0, w = 0;
-	if (gSearchKey && gSearch)
+	int width, unused;
+	CallPanel(panel, GetSize, &width, &unused);
+	auto measure = [&](void *label, const std::string &text, unsigned ink) {
+		ShowTextLabel(label, text, TextSize, 0, y, false, ink);
+		int w;
+		CallPanel(label, GetSize, &w, &unused);
+		return w;
+	};
+	constexpr int gap = 6, groups = 32, paper = 480;
+	const int search = measure(gSearchKey, "SEARCH", Dim);
+	const int tab = measure(gSortKey, "TAB", Dim);
+	const int sort = measure(gSortText, gOrder && gOrder->value ? "A - Z" : "FOUND FIRST", 0);
+	const int fixed = search + tab + sort + groups + gap * 2;
+	auto query = gQuery.empty() ? "TYPE A WORD" : gQuery + "_";
+	int value = measure(gSearch, query, gQuery.empty() ? Dim : 0);
+	while (fixed + value > paper && query.size() > 4)
 	{
-		ShowTextLabel(gSearchKey, "SEARCH", TextSize, left, y, false, Dim);
-		CallPanel(gSearchKey, SetPos, left, y);
-		CallPanel(gSearchKey, GetSize, &w, &unused);
-		ShowTextLabel(gSearch, gQuery.empty() ? "TYPE A WORD" : gQuery + "_", TextSize, left, y, false, gQuery.empty() ? Dim : 0);
-		CallPanel(gSearch, SetPos, left + w + 10, y);
+		query = "..." + query.substr(4);
+		value = measure(gSearch, query, 0);
 	}
-	if (gSortKey && gSortText)
-	{
-		ShowTextLabel(gSortText, gOrder && gOrder->value != 0.0f ? "A - Z" : "FOUND FIRST", TextSize, right, y, false);
-		CallPanel(gSortText, GetPos, &x, &unused);
-		ShowTextLabel(gSortKey, "TAB", TextSize, x - 10, y, false, Dim);
-	}
+
+	int x = (width - fixed - value) / 2;
+	CallPanel(gSearchKey, SetPos, x, y);
+	x += search + gap;
+	CallPanel(gSearch, SetPos, x, y);
+	x += value + groups;
+	CallPanel(gSortKey, SetPos, x, y);
+	CallPanel(gSortText, SetPos, x + tab + gap, y);
 	if (gSort)
 	{
-		CallPanel(gSort, SetPos, right - 120, y - 4);
+		CallPanel(gSort, SetPos, x, y - 4);
+		CallPanel(gSort, SetSize, tab + gap + sort, 22);
 		CallPanel(gSort, SetVisible, true);
 	}
 }

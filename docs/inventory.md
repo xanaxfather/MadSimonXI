@@ -29,7 +29,7 @@ When the inventory is full, the next item opens another page. The inventory scre
 | Mouse | The arrows, or the wheel |
 | Keyboard | **Page Up** and **Page Down**, or **Left** and **Right** |
 
-- Items on every page can be used, dropped, combined, cleaned and put on a quick slot. To combine or dual wield two items from different pages, choose the command, turn the page and click the second item.
+- Items on every page can be used, dropped, combined, cleaned and put on a quick slot. With the item menu open, press **1**, **2** or **3** on the keyboard or number pad to assign the matching quick slot. To combine or dual wield two items from different pages, choose the command, turn the page and click the second item.
 - Empty pages disappear. A new item goes to the first free place.
 - You can carry the M16 and AK-47 together. Each keeps its own magazine and they share spare ammunition.
 - When you turn it off, nothing is lost. The pages stay until they are empty, but no new ones are added.
@@ -121,7 +121,7 @@ When Simon tries a locked door, he remembers it. When you look at that door agai
 
 ### The documents
 
-On the screen of the documents you can type to search the titles and the text of all documents. What you type shows above the notebook, in the letters of the game. Backspace deletes a letter and Esc clears the search, then closes the screen. Tab, or a click on the order at the top right, switches between the order in which they were found and A to Z. Documents found since the screen was last open have a drop of blood in the margin. Documents that you haven't read yet don't show up in searches. Nothing of this is saved in the save games.
+On the screen of the documents you can type to search the titles and the text of all documents. What you type shows above the notebook, in the letters of the game. Backspace deletes a letter and Esc clears the search, then closes the screen. Tab, or a click on the sort order above the notebook, switches between the order in which they were found and A to Z. Documents found since the screen was last open have a drop of blood in the margin. Documents that you haven't read yet don't show up in searches. Nothing of this is saved in the save games.
 
 ## Commands
 

@@ -19,7 +19,7 @@
 using namespace Inventory;
 
 constexpr int CommandPrev = 58, CommandNext = 59; // After "CLEAN"
-constexpr int CommandCombine = 51, CommandDrop = 52, CommandDual = 53;
+constexpr int CommandCombine = 51, CommandDrop = 52, CommandDual = 53, CommandQuickFirst = 54;
 constexpr int CommandDocuments = 16, CommandSort = 60; // The NOTES button, and our sorting of documents
 
 // Places in the inventory of the game
@@ -430,8 +430,26 @@ static void __fastcall hkSelectItem(void *inventory, int, int slot)
 	CallPanel(Member<void *>(inventory, PanelFrame), SetVisible, false);
 }
 
-bool Inventory::ProcessInput(UINT msg, WPARAM wParam)
+bool Inventory::ProcessInput(UINT msg, WPARAM wParam, LPARAM flags)
 {
+	// Use the same action as the three buttons, including the game's checks,
+	// click sound and quick-slot tracking across inventory pages.
+	const int index = wParam >= '1' && wParam <= '3' ? int(wParam - '1') :
+		wParam >= VK_NUMPAD1 && wParam <= VK_NUMPAD3 ? int(wParam - VK_NUMPAD1) : -1;
+	if (msg == WM_KEYDOWN && index >= 0)
+	{
+		auto inventory = ShownInventory();
+		if (!inventory || !CallPanel<bool>(Member<void *>(inventory, PanelMenu), IsVisible))
+			return false;
+		auto button = (&Member<void *>(inventory, PanelMenuButtons))[4 + index];
+		const int selected = Member<int>(inventory, PanelSelected);
+		if (!button || !CallPanel<bool>(button, IsVisible) || selected < 1 || selected > PageSize)
+			return false;
+		if (!(flags & (1L << 30)))
+			hkActionSignal(inventory, 0, CommandQuickFirst + index);
+		return true;
+	}
+
 	const bool is_key = msg == WM_KEYDOWN && (wParam == VK_PRIOR || wParam == VK_NEXT || wParam == VK_LEFT || wParam == VK_RIGHT);
 	if ((!is_key && msg != WM_MOUSEWHEEL) || gState.pages.size() < 2 || !Player() || !ShownInventory())
 		return false;

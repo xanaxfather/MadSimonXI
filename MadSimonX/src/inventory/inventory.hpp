@@ -19,7 +19,7 @@ namespace Inventory
 	// The pages in the screen of the inventory, every frame.
 	extern bool IsPanelOpen();
 	extern void UpdatePanel();
-	extern bool ProcessInput(UINT msg, WPARAM wParam);
+	extern bool ProcessInput(UINT msg, WPARAM wParam, LPARAM flags);
 
 	// For the menu: null if it can be done, or what is in the way.
 	extern const char *WhyNot();

@@ -480,7 +480,7 @@ static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Comfort::ProcessInput(msg, wParam))
 		return 0;
 
-	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Inventory::ProcessInput(msg, wParam))
+	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Inventory::ProcessInput(msg, wParam, lParam))
 		return 0;
 
 	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Camera::ProcessInput(msg, wParam))

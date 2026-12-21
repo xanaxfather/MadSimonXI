@@ -31,6 +31,7 @@ uniform vec3 shade;
 uniform vec3 direction;
 uniform float lambert;
 uniform int lamp_count;
+uniform int scenery;
 uniform vec4 lamp_at[4];	// With the radius, squared
 uniform vec4 lamp_cone[4];	// Where it points to, and how narrow. 2 is everywhere
 uniform vec3 lamp_color[4];
@@ -43,7 +44,8 @@ void main()
 {
 	int b = int(gl_Vertex.w) * 3;
 	vec4 v = vec4(gl_Vertex.xyz, 1.0);
-	vec4 eye = gl_ModelViewMatrix * vec4(dot(bones[b], v), dot(bones[b + 1], v), dot(bones[b + 2], v), 1.0);
+	vec4 world = vec4(dot(bones[b], v), dot(bones[b + 1], v), dot(bones[b + 2], v), 1.0);
+	vec4 eye = gl_ModelViewMatrix * world;
 
 	gl_Position = gl_ProjectionMatrix * eye;
 	gl_ClipVertex = eye;
@@ -74,14 +76,14 @@ void main()
 			float angle = (min(dot(n, direction), 1.0) + lambert - 1.0) / lambert;
 			light = max(ambient + shade - max(angle, 0.0) * shade, 0.0);
 
-			// The lamps shine from where the bone is, not the corner.
+			// Large props can have many sheets of paper sharing one bone.
 			vec3 bone = vec3(bones[k].w, bones[k + 1].w, bones[k + 2].w);
 
 			for (int i = 0; i < 4; i++)
 			{
 				if (i < lamp_count)
 				{
-					vec3 way = bone - lamp_at[i].xyz;
+					vec3 way = (scenery != 0 ? world.xyz : bone) - lamp_at[i].xyz;
 					float far = dot(way, way);
 					float power = max(1.0 - far / lamp_at[i].w, 0.0);
 
@@ -91,7 +93,8 @@ void main()
 					if (lamp_cone[i].w < 1.5)
 					{
 						float cone = dot(lamp_cone[i].xyz, way);
-						power = cone < lamp_cone[i].w ? 0.0 : power * (cone - lamp_cone[i].w) / (1.0 - lamp_cone[i].w);
+						float beam = max(cone - lamp_cone[i].w, 0.0) / max(1.0 - lamp_cone[i].w, 0.00001);
+						power *= scenery != 0 ? smoothstep(0.0, 1.0, beam) : beam;
 					}
 
 					light += max(-dot(n, way) * power, 0.0) * lamp_color[i];
@@ -109,7 +112,7 @@ void main()
 
 static struct
 {
-	GLint bones, ambient, shade, direction, lambert, lamp_count, lamp_at, lamp_cone, lamp_color, part, picture_scale;
+	GLint bones, ambient, shade, direction, lambert, lamp_count, scenery, lamp_at, lamp_cone, lamp_color, part, picture_scale;
 } gAt;
 
 static GLuint gProgram;
@@ -158,8 +161,11 @@ static const T *In(const studiohdr_t *header, int offset)
 	return reinterpret_cast<const T *>(reinterpret_cast<const BYTE *>(header) + offset);
 }
 
+static void ClearPropLights();
+
 void Speed::ResetModels()
 {
+	ClearPropLights();
 	for (auto &&[key, model] : gModels)
 	{
 		if (model->buffer)
@@ -187,7 +193,7 @@ static bool HasShader()
 		{
 			auto at = [](const char *name) { return gl.GetUniformLocation(gProgram, name); };
 
-			gAt = { at("bones"), at("ambient"), at("shade"), at("direction"), at("lambert"), at("lamp_count"),
+			gAt = { at("bones"), at("ambient"), at("shade"), at("direction"), at("lambert"), at("lamp_count"), at("scenery"),
 				at("lamp_at"), at("lamp_cone"), at("lamp_color"), at("part"), at("picture_scale") };
 			state = 1;
 		}
@@ -301,6 +307,23 @@ struct Lamps_t
 
 static Lamps_t gLamps;
 
+// The engine visibility trace can reject every light on a prop for a frame.
+// Fade the previous sample out briefly, keeping its original world position.
+struct PropLight
+{
+	model_t *model;
+	float time;
+	Lamps_t lamps;
+	float colors[MAX_LAMPS][3];
+};
+
+static std::unordered_map<int, PropLight> gPropLights;
+
+static void ClearPropLights()
+{
+	gPropLights.clear();
+}
+
 // DynamicLight of the game
 namespace // Other files have a Lamp_t as well
 {
@@ -328,7 +351,7 @@ static int __cdecl hkGetLamps(Vector at, Vector mins, Vector maxs, Lamp_t **lamp
 	for (int i = 0; i < gLamps.count; i++)
 	{
 		const Lamp_t &lamp = *lamps[i];
-		Vector origin = lamp.origin, forward, right;
+		Vector origin = lamp.origin, forward(0, 0, 0), right;
 
 		// The flashlight comes from behind the weapon, whatever its angle is.
 		if (is_view_model && lamp.key == -666)
@@ -392,7 +415,36 @@ static void BeginModel()
 	}
 
 	const auto light = ClientAt<float>(0x4D26F4);
-	const int lamps = min(*ClientAt<int>(0x4CE4B0), gLamps.count);
+	int lamps = min(*ClientAt<int>(0x4CE4B0), gLamps.count);
+	const auto entity = EntityOf(gDraw.that);
+	const bool scenery = entity->model && !_strnicmp(entity->model->name, "models/props/", 13);
+	const Lamps_t *positions = &gLamps;
+	const float *colors = ClientAt<float>(0x4E0518);
+	float faded[MAX_LAMPS * 3];
+
+	if (scenery && entity->index > 0)
+	{
+		auto &last = gPropLights[entity->index];
+		const float now = G::Engine.GetClientTime();
+		const float age = now - last.time;
+		if (lamps > 0)
+		{
+			last.model = entity->model;
+			last.time = now;
+			last.lamps = gLamps;
+			last.lamps.count = lamps;
+			std::memcpy(last.colors, colors, lamps * sizeof(last.colors[0]));
+		}
+		else if (last.model == entity->model && age >= 0 && age < 0.10f)
+		{
+			positions = &last.lamps;
+			lamps = positions->count;
+			for (int i = 0; i < lamps * 3; ++i)
+				faded[i] = last.colors[i / 3][i % 3] * (1.0f - age / 0.10f);
+			colors = faded;
+		}
+	}
+	gl.Uniform1i(gAt.scenery, scenery);
 
 	gl.Uniform3fv(gAt.ambient, 1, light);
 	gl.Uniform3fv(gAt.shade, 1, light + 3);
@@ -402,9 +454,9 @@ static void BeginModel()
 
 	if (lamps > 0)
 	{
-		gl.Uniform4fv(gAt.lamp_at, lamps, gLamps.at[0]);
-		gl.Uniform4fv(gAt.lamp_cone, lamps, gLamps.cone[0]);
-		gl.Uniform3fv(gAt.lamp_color, lamps, ClientAt<float>(0x4E0518));
+		gl.Uniform4fv(gAt.lamp_at, lamps, positions->at[0]);
+		gl.Uniform4fv(gAt.lamp_cone, lamps, positions->cone[0]);
+		gl.Uniform3fv(gAt.lamp_color, lamps, colors);
 	}
 
 	auto offset = [](size_t bytes) { return reinterpret_cast<void *>(bytes); };
