@@ -17,9 +17,10 @@ using namespace Inventory;
 
 constexpr int Documents = 16;
 constexpr int RowHeight = 30, RowWidth = 422;
-constexpr int TextSize = 14, NewSize = 12;
+constexpr int TextSize = 14;
 constexpr size_t MaxQuery = 24;
-constexpr unsigned Pencil = 0x2E323C, RedInk = 0xA8140F; // On the paper of the notebook
+constexpr unsigned Dim = 0x807D78; // The game's grey for words that only explain
+constexpr int LabelsAbove = 64; // Over the notebook, on the dark background
 
 // Members of the screen, arrays from document 1 on
 constexpr uintptr_t ScreenButtons = 0x100, ScreenPanel = 0x148, ScreenNotes = 0x2A8;
@@ -28,7 +29,7 @@ constexpr uintptr_t ScreenDigits[] = { 0x154, 0x198, 0x1DC, 0x220 };
 // A note of the HUD: the start of its fifth line is known from the code.
 constexpr uintptr_t NoteSize = 0x1A0, NoteLabelFromLine = 0x100 + 0x30 + 0x40 - 0x80; // szText3, from szLine[4]
 
-constexpr int SetPos = 0, GetPos = 1, SetVisible = 9, IsVisible = 10;
+constexpr int SetPos = 0, GetPos = 1, GetSize = 3, SetVisible = 9, IsVisible = 10;
 
 static BYTE *gClient;
 static bool gNotesKnown;
@@ -37,7 +38,7 @@ static cvar_t *gOrder;
 static bool gNew[Documents + 1];
 static std::string gQuery;
 static bool gIsOpen;
-static void *gSearch, *gSort, *gSortText, *gNewLabels[Documents + 1];
+static void *gSearchKey, *gSearch, *gSortKey, *gSort, *gSortText, *gNewLabels[Documents + 1];
 
 namespace
 {
@@ -194,7 +195,9 @@ static void Layout(void *screen)
 
 	if (!gSearch)
 	{
+		gSearchKey = MakeTextLabel(panel);
 		gSearch = MakeTextLabel(panel);
+		gSortKey = MakeTextLabel(panel);
 		gSortText = MakeTextLabel(panel);
 		gSort = MakeScreenButton(panel, 120, 22, 60);
 		for (int i = 1; i <= Documents; i++)
@@ -212,21 +215,33 @@ static void Layout(void *screen)
 
 		ShowRow(screen, i, is_shown ? top + place * RowHeight : gRows[i].y, is_shown);
 
+		// A drop of blood in the margin
 		if (gNewLabels[i] && is_shown && gNew[i])
-			ShowTextLabel(gNewLabels[i], "NEW", NewSize, right - 8, top + place * RowHeight + (RowHeight - NewSize * 5 / 4) / 2, false, RedInk);
+			ShowDrop(gNewLabels[i], left + 30, top + place * RowHeight + RowHeight / 2);
 		else if (gNewLabels[i])
 			CallPanel(gNewLabels[i], SetVisible, false);
 	}
 
-	// Above the first row
-	const int y = top - TextSize * 5 / 4 - 8;
-	if (gSearch)
-		ShowTextLabel(gSearch, gQuery.empty() ? "TYPE TO SEARCH" : "SEARCH: " + gQuery + "_", TextSize, left, y, false, Pencil), CallPanel(gSearch, SetPos, left, y);
-	if (gSortText)
-		ShowTextLabel(gSortText, gOrder && gOrder->value != 0.0f ? "TAB  SORT: A - Z" : "TAB  SORT: FOUND", TextSize, right, y, false, Pencil);
+	// Above the notebook: what a key does in grey, what it is now in white
+	const int y = top - LabelsAbove;
+	int x = 0, unused = 0, w = 0;
+	if (gSearchKey && gSearch)
+	{
+		ShowTextLabel(gSearchKey, "SEARCH", TextSize, left, y, false, Dim);
+		CallPanel(gSearchKey, SetPos, left, y);
+		CallPanel(gSearchKey, GetSize, &w, &unused);
+		ShowTextLabel(gSearch, gQuery.empty() ? "TYPE A WORD" : gQuery + "_", TextSize, left, y, false, gQuery.empty() ? Dim : 0);
+		CallPanel(gSearch, SetPos, left + w + 10, y);
+	}
+	if (gSortKey && gSortText)
+	{
+		ShowTextLabel(gSortText, gOrder && gOrder->value != 0.0f ? "A - Z" : "FOUND FIRST", TextSize, right, y, false);
+		CallPanel(gSortText, GetPos, &x, &unused);
+		ShowTextLabel(gSortKey, "TAB", TextSize, x - 10, y, false, Dim);
+	}
 	if (gSort)
 	{
-		CallPanel(gSort, SetPos, right - 120, y - 2);
+		CallPanel(gSort, SetPos, right - 120, y - 4);
 		CallPanel(gSort, SetVisible, true);
 	}
 }
@@ -242,7 +257,7 @@ static void Restore(void *screen)
 			CallPanel(gNewLabels[i], SetVisible, false);
 	}
 
-	for (auto label : { gSearch, gSortText, gSort })
+	for (auto label : { gSearchKey, gSearch, gSortKey, gSortText, gSort })
 		if (label)
 			CallPanel(label, SetVisible, false);
 }

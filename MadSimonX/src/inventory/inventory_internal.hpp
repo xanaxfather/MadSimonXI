@@ -164,6 +164,7 @@ namespace Inventory
 	extern int RoundsIn(void *player, const std::string &script); // Loaded rounds of a gun, or -1
 	extern void *MakeTextLabel(void *parent);
 	extern void ShowTextLabel(void *label, const std::string &text, int size, int x, int y, bool is_centered, unsigned ink = 0);
+	extern void ShowDrop(void *label, int x, int y); // A drop of blood, centred there
 	extern void *MakeScreenButton(void *parent, int w, int h, int command); // Its signal goes to the inventory
 
 	// documents.cpp

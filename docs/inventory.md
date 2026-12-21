@@ -85,7 +85,7 @@ Small additions that look like part of the game. Each one is an option under **O
 | **Inventory: ammunition of guns** | Loaded and spare rounds in the corner of each gun, like **15 / 30**. | On |
 | **Inventory: syringe gauge** | Ten marks under syringes and Medkits, one for each that you carry out of the ten the game allows. | On |
 | **Inventory: pages as dots** | Dots for the pages of an [unlimited inventory](#unlimited-inventory) instead of **PAGE 1 / 2**. | On |
-| **Documents: search, sorting and NEW** | See [the documents](#the-documents). | On |
+| **Documents: search, sorting and new ones** | See [the documents](#the-documents). | On |
 | **Quick heal key** | See [quick heal](#quick-heal). H, Q, G, T, 6, Mouse 4, Mouse 5 or none. | H |
 | **Remind me to save** | See [the save reminder](#save-reminder). Never, or after 10, 15, 20 or 30 minutes. | 15 minutes |
 | **Way to the tape recorder** | Red smoke trail, Simon's words or compass. | Smoke trail |
@@ -110,7 +110,7 @@ After some time of play without saving, Simon says that he hasn't saved in a whi
 
 ### The documents
 
-On the screen of the documents you can type to search the titles and the text of all documents. Backspace deletes a letter and Esc clears the search, then closes the screen. Tab, or a click on **SORT**, switches between the order in which they were found and A to Z. Documents found since the screen was last open say **NEW**. Documents that you haven't read yet don't show up in searches. Nothing of this is saved in the save games.
+On the screen of the documents you can type to search the titles and the text of all documents. What you type shows above the notebook, in the letters of the game. Backspace deletes a letter and Esc clears the search, then closes the screen. Tab, or a click on the order at the top right, switches between the order in which they were found and A to Z. Documents found since the screen was last open have a drop of blood in the margin. Documents that you haven't read yet don't show up in searches. Nothing of this is saved in the save games.
 
 ## Commands
 
@@ -127,7 +127,7 @@ On the screen of the documents you can type to search the titles and the text of
 | `smn_ammo_counts` | Loaded and spare rounds on guns, on by default. |
 | `smn_healing_gauge` | Marks under syringes and Medkits, on by default. |
 | `smn_page_dots` | Dots for the pages, on by default. |
-| `smn_document_tools` | Search, sorting and NEW in the documents, on by default. |
+| `smn_document_tools` | Search, sorting and marks for new documents, on by default. |
 | `smn_documents_sort` | `1` sorts the documents A to Z. Tab switches it. |
 | `smn_documents` | Opens the documents. |
 | `smn_quick_heal` | Heals with the weakest healing item. |

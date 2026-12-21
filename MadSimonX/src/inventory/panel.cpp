@@ -807,3 +807,34 @@ void Inventory::OpenDocuments()
 	if (inventory && Member<void *>(viewport, 0x1480))
 		orgActionSignal(inventory, 0, CommandDocuments);
 }
+
+void Inventory::ShowDrop(void *label, int x, int y)
+{
+	constexpr int Size = 16;
+
+	// A few overlapping blots, dark at the edge and with a wet light at the top left
+	const auto &picture = MadePicture("drop", Size, Size, [](BYTE *pixels)
+	{
+		static constexpr float c_blots[][3] = { { 8.0f, 8.5f, 4.6f }, { 6.4f, 7.2f, 2.6f }, { 10.2f, 9.8f, 2.4f }, { 8.8f, 5.6f, 2.2f }, { 12.6f, 12.0f, 1.1f } };
+		for (int py = 0; py < Size; py++)
+		{
+			for (int px = 0; px < Size; px++)
+			{
+				float inside = 0.0f;
+				for (auto &&blot : c_blots)
+				{
+					const float d = sqrtf((px + 0.5f - blot[0]) * (px + 0.5f - blot[0]) + (py + 0.5f - blot[1]) * (py + 0.5f - blot[1]));
+					inside = max(inside, std::clamp(blot[2] - d + 0.5f, 0.0f, 1.0f) * min(blot[2] - d + 1.5f, 1.0f));
+				}
+				const float shine = max(0.0f, 1.0f - sqrtf((px - 6.0f) * (px - 6.0f) + (py - 6.0f) * (py - 6.0f)) / 2.2f);
+				const float depth = std::clamp(1.0f - sqrtf((px - 8.0f) * (px - 8.0f) + (py - 8.5f) * (py - 8.5f)) / 6.0f, 0.0f, 1.0f);
+				Put(pixels, Size, px, py, static_cast<BYTE>(95 + 55 * depth + 60 * shine), static_cast<BYTE>(8 + 40 * shine), static_cast<BYTE>(6 + 36 * shine), static_cast<BYTE>(inside * 240.0f));
+			}
+		}
+	});
+
+	CallPanel(label, SetImage, picture.image);
+	CallPanel(label, SetSize, picture.w, picture.h);
+	CallPanel(label, SetPos, x - Size / 2, y - Size / 2);
+	CallPanel(label, SetVisible, true);
+}
