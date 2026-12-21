@@ -865,6 +865,7 @@ void Chaos::Register()
 	AddBrokenEvents();
 	AddFunEvents();
 	AddPartyEvents();
+	AddShowEvents();
 	gLastVariant.assign(Events().size(), -1);
 
 	auto cvar = [](const char *name, const char *value) { return G::Engine.pfnRegisterVariable(const_cast<char *>(name), const_cast<char *>(value), 0); };

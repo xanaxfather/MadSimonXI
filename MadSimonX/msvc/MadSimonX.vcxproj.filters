@@ -276,6 +276,9 @@
     <ClCompile Include="..\src\chaos\events_party.cpp">
       <Filter>src\chaos</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\chaos\events_show.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\chaos\events_entity.cpp">
       <Filter>src\chaos</Filter>
     </ClCompile>

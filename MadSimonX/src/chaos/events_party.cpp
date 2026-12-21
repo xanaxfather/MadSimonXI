@@ -233,38 +233,80 @@ static void DrawChat(const Run_t &r)
 static const char *const c_prizes[] = { "+25 HEALTH", "-10 HEALTH", "2 MORE EVENTS", "NOTHING", "FULL HEALTH", "NEXT EVENT SOONER" };
 static constexpr float c_spinTime = 4.5f;
 
+static constexpr float c_settle = c_spinTime + 0.35f; // The reel bumps past the prize and falls back
+
 static float ReelPosition(const Run_t &r)
 {
 	const float target = std::size(c_prizes) * 5.0f + r.i[0];
-	const float k = 1.0f - powf(1.0f - Clamp01(r.t / c_spinTime), 3.0f);
-	return target * k;
+	const float k = Clamp01(r.t / c_spinTime);
+	const float bump = Clamp01((r.t - c_spinTime * 0.85f) / (c_settle - c_spinTime * 0.85f));
+	return target * (1.0f - powf(1.0f - k, 3.0f)) + 0.3f * sinf(bump * 3.14159f);
 }
 
 static void DrawSlots(const Run_t &r)
 {
-	const float w = 380.0f, x = (Width() - w) / 2.0f, y = 220.0f, row = 46.0f;
-	Box(x - 14.0f, y - 60.0f, w + 28.0f, 3 * row + 90.0f, Color(90, 10, 20), 0.95f);
-	for (int i = 0; i < 12; i++)
-		Rect(x - 6.0f + i * (w + 4.0f) / 12.0f, y - 50.0f, 10.0f, 10.0f, Hue(i / 12.0f + r.t), 1.0f);
-	Centered("SLOT MACHINE", y - 34.0f, 22, Color(255, 215, 80));
+	const float w = 360.0f, row = 48.0f, h = 3 * row, x = (Width() - w) / 2.0f, y = 230.0f;
+	const Color gold(235, 190, 80), ink(50, 22, 22);
+	const bool stopped = r.t > c_settle, won = r.i[0] != 1 && r.i[0] != 3;
 
-	Rect(x, y, w, 3 * row, Color(245, 240, 225), 1.0f);
-	const float pos = ReelPosition(r);
+	// The cabinet, with lamps that chase around while it spins and blink when it stops
+	Rect(x - 22.0f, y - 80.0f, w + 44.0f, h + 124.0f, Color(62, 8, 16), 0.96f);
+	Outline(x - 22.0f, y - 80.0f, w + 44.0f, h + 124.0f, gold, 1.0f);
+	Outline(x - 18.0f, y - 76.0f, w + 36.0f, h + 116.0f, gold, 0.3f);
+	for (int i = 0; i < 16; i++)
+	{
+		const bool lit = stopped ? fmodf(r.t, 0.5f) < 0.25f : (i + static_cast<int>(r.t * 12.0f)) % 4 == 0;
+		Rect(x + 4.0f + i * (w - 16.0f) / 15.0f, y - 68.0f, 8.0f, 8.0f, lit ? Color(255, 232, 150) : Color(105, 64, 30), 1.0f);
+	}
+	Centered("SLOT MACHINE", y - 50.0f, 22, gold, true);
+
+	// The reel: rows fade toward the edges, and smear a little while they are fast
+	Rect(x, y, w, h, Color(250, 246, 235), 1.0f);
+	Run_t later = r;
+	later.t += 0.03f;
+	const float pos = ReelPosition(r), blur = Clamp01((ReelPosition(later) - pos) / 0.03f / 25.0f);
 	const int top = static_cast<int>(floorf(pos));
-	const float shift = (pos - top) * row;
+	const int count = static_cast<int>(std::size(c_prizes));
 	for (int k = -1; k <= 2; k++)
 	{
-		const float ty = y + (k + 1) * row - shift;
-		if (ty < y - 4.0f || ty > y + 2 * row + 4.0f)
+		const float ty = y + (k + 1) * row - (pos - top) * row;
+		const float d = (ty + row / 2.0f - (y + h / 2.0f)) / row;
+		if (fabsf(d) > 1.45f)
 			continue;
-		const char *prize = c_prizes[((top + k) % static_cast<int>(std::size(c_prizes)) + std::size(c_prizes)) % std::size(c_prizes)];
-		Centered(prize, ty + 12.0f, 20, Color(40, 20, 20));
-	}
-	Outline(x, y + row, w, row, Color(220, 30, 30), 1.0f);
-	Outline(x + 1.0f, y + row + 1.0f, w - 2.0f, row - 2.0f, Color(220, 30, 30), 1.0f);
 
-	if (r.t > c_spinTime && fmodf(r.t, 0.4f) < 0.28f)
-		Centered(r.i[0] == 3 ? "Better luck next time" : r.i[0] == 1 ? "The house wins" : "WINNER!", y + 3 * row + 8.0f, 18, White);
+		const char *prize = c_prizes[((top + k) % count + count) % count];
+		const int size = fabsf(d) < 0.5f ? 22 : 18;
+		const float fade = Clamp01(1.25f - fabsf(d) * 0.75f), ly = ty + (row - size) / 2.0f;
+		SetOpacity(fade * (1.0f - 0.5f * blur));
+		Centered(prize, ly, size, ink);
+		if (blur > 0.05f)
+		{
+			SetOpacity(fade * 0.22f * blur);
+			Centered(prize, ly - 9.0f, size, ink);
+			Centered(prize, ly + 9.0f, size, ink);
+		}
+	}
+	SetOpacity(1.0f);
+
+	// Shade at the edges, so it looks like a drum
+	for (int i = 0; i < 6; i++)
+	{
+		const float a = 0.3f * (1.0f - i / 6.0f);
+		Rect(x, y + i * 6.0f, w, 6.0f, Color(0, 0, 0), a);
+		Rect(x, y + h - (i + 1) * 6.0f, w, 6.0f, Color(0, 0, 0), a);
+	}
+
+	// The pay line
+	if (stopped)
+		Rect(x, y + row, w, row, won ? gold : Color(120, 120, 120), 0.12f + 0.1f * sinf(r.t * 9.0f));
+	Rect(x, y + row - 1.0f, w, 2.0f, Color(200, 40, 40), 0.85f);
+	Rect(x, y + 2 * row - 1.0f, w, 2.0f, Color(200, 40, 40), 0.85f);
+	Text(x - 16.0f, y + row + 12.0f, ">", 22, gold);
+	Text(x + w + 5.0f, y + row + 12.0f, "<", 22, gold);
+	Outline(x, y, w, h, gold, 1.0f);
+
+	if (stopped)
+		Centered(r.i[0] == 3 ? "Better luck next time" : r.i[0] == 1 ? "The house wins" : "WINNER!", y + h + 14.0f, 18, won ? gold : White);
 }
 
 // Self-destruct
@@ -773,13 +815,13 @@ void Chaos::AddPartyEvents()
 			}
 
 			const int now = static_cast<int>(ReelPosition(r));
-			if (now != r.i[1] && r.t < c_spinTime)
+			if (now != r.i[1] && r.t < c_settle)
 			{
 				r.i[1] = now;
 				Sound("ui/buttonclick.wav", 0.6f, 120);
 			}
 
-			if (r.t > c_spinTime && !r.i[2]++)
+			if (r.t > c_settle && !r.i[2]++)
 			{
 				switch (r.i[0])
 				{
