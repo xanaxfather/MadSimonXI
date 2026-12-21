@@ -40,6 +40,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Monsters no longer walk through thin walls, or end up in one after a scene | B118, B119 |
 | They turn at the same speed at any frame rate | B117 |
 | They see from their eyes, not from a random place | B085 |
+| Crawlers notice you and come after you again. Their eyes were put 50 units to one side, often in a wall | B290 |
+| Dying with a burning flare in the hand no longer makes the throw pick a weapon for the dead Simon, which could crash | B105 |
 | Exploding heads hurt those nearby, not somewhere else | B051 |
 | Crawlers make their crawling sounds | B303 |
 | The saw hits at its own pace instead of with every frame | B047 |

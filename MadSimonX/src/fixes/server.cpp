@@ -116,9 +116,25 @@ static void __fastcall hkSetEyePosition(void *monster, int)
 	entvars_t *vars = Vars(monster);
 	const auto *model = static_cast<const ModelHeader_t *>(G::Server.pfnGetModelPtr(vars->pContainingEntity));
 
-	// Without a height the one from the monster itself is right.
+	// Without a height the one from the monster itself is right. Only the height:
+	// view_ofs does not turn with the monster, and the crawlers' models put the
+	// eye 50 units forward, which left it in a wall and the crawlers blind (B290).
 	if (model && model->eyeposition.z > 0.0f)
-		vars->view_ofs = model->eyeposition;
+		vars->view_ofs = Vector(0.0f, 0.0f, model->eyeposition.z);
+}
+
+// B105: dying with a burning flare in the hand throws it away, and 0.9 seconds
+// later the throw picks the next weapon for the dead player. That could crash.
+static void(__fastcall *orgFlareHolster)(void *, int);
+
+static void __fastcall hkFlareHolster(void *flare, int)
+{
+	orgFlareHolster(flare, 0);
+
+	void *player = Member<void *>(flare, 0x160);
+	void *&think = Member<void *>(flare, 0x78);
+	if (player && Vars(player)->health <= 0.0f && think == ServerAt(0x3F110))
+		think = nullptr;
 }
 
 // B022: all three swings of the nightstick used the sound and the shake of the
@@ -374,6 +390,7 @@ void Fixes::InstallServer()
 	// The player and the story
 	Check("held weapons", server.Code(0xF29D4, { 0xFF, 0x90, 0x18, 0x01, 0x00, 0x00 }, hkInitMessage));
 	Check("B022", server.Hook(0x5D210, hkNightstick, &orgNightstick));
+	Check("B105", server.Hook(0x3DC60, hkFlareHolster, &orgFlareHolster));
 	Check("B289", server.Code(0xEB715, { 0x8B, 0x4F, 0x04, 0xF3, 0x0F, 0x10, 0x81, 0x68, 0x02, 0x00, 0x00 }, hkDoctorMask));
 	Check("B569", server.Hook(0xA5BB0, hkBlurUse, &orgBlurUse));
 

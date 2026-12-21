@@ -140,6 +140,7 @@ namespace Chaos
 	extern void AddFunEvents();
 	extern void AddPartyEvents();
 	extern void AddShowEvents();
+	extern void AddGameEvents();
 
 	// Requests for this frame
 
