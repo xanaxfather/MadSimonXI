@@ -26,6 +26,9 @@ static const struct
 	{ "smn_quick_heal_key", "72" }, // H
 	{ "smn_save_reminder", "15" },
 	{ "smn_save_hint_style", "1" },
+	{ "smn_locked_doors", "1" },
+	{ "smn_pause_reading", "1" },
+	{ "smn_combine_hints", "1" },
 };
 
 static cvar_t *gOptions[Comfort::OPTION_COUNT];
@@ -83,6 +86,7 @@ static const Screen_t c_screens[] = {
 };
 
 static bool gScreensOk;
+static bool gIsPausedHere; // Pause while reading asked for the pause
 static bool gSkipChar; // The Esc that Windows makes out of the key
 
 // A screen of the game that takes the keys: the inventory, notes, puzzles, menus
@@ -381,6 +385,7 @@ void Comfort::Draw()
 
 void Comfort::Reset()
 {
+	gIsPausedHere = false;
 	gNotes.clear();
 	gQuietUntil = -1.0f;
 	gSkipChar = false;
@@ -400,4 +405,39 @@ bool Comfort::Install()
 	const bool notes = !memcmp(client.At(0x6E760), c_message, sizeof(c_message)) && client.Hook(0x6E760, hkInventoryMessage, &orgInventoryMessage);
 
 	return gScreensOk && notes;
+}
+
+//
+// Pause while reading: the game stands still while a note or the documents are open,
+// as it does in the pause menu. The menu pauses and unpauses on its own, so after it
+// the pause is asked for again.
+//
+
+
+static void Unpause()
+{
+	if (std::exchange(gIsPausedHere, false))
+		G::Engine.pfnClientCmd(const_cast<char *>("unpause\n"));
+}
+
+void Comfort::Update()
+{
+	auto viewport = Viewport();
+	const auto visible = [viewport](uintptr_t member)
+	{
+		auto panel = viewport ? Member<void *>(viewport, member) : nullptr;
+		return panel && (*static_cast<bool(__thiscall ***)(void *)>(panel))[10](panel);
+	};
+
+	const bool is_reading = IsOn(PAUSE_READING) && G::Engine.GetMaxClients() == 1 && (visible(0x1434) || visible(0x1480));
+
+	if (P::gameui->IsGameUIActive())
+		gIsPausedHere = false; // Its own pause, and it takes it away again
+	else if (is_reading && !gIsPausedHere)
+	{
+		G::Engine.pfnClientCmd(const_cast<char *>("setpause\n"));
+		gIsPausedHere = true;
+	}
+	else if (!is_reading)
+		Unpause();
 }

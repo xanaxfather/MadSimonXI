@@ -4,7 +4,7 @@
 
 Open the console and type them in. Other pages have their own lists: [menu](menu.md#commands), [inventory](inventory.md#commands), [chaos mode](chaos-mode.md#commands), [practice tools](practice-tools.md).
 
-`noclip`, `god` and `notarget` work as well.
+`noclip`, `god` and `notarget` work as well. With `god` nothing can kill Simon: not the grab of the Taller, the Sawer's chainsaw, the book Simon's sledgehammer or a saw, and god mode stays on while climbing ladders. `kill` and the weapons that end it yourself still work.
 
 ## Player
 

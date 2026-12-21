@@ -57,6 +57,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 | | |
 |---|---|
+| God mode stays on after climbing a ladder. The ladder turned it off when Simon got off | own |
 | The revolver's reload sounds play in full. Each was cut off at once by a sound of the rifle | B137 |
 | The 16th document no longer overwrites the iron sights, the fade of the screen and Simon's clothes. The list of documents had one place too few | B133 |
 | Memory no longer grows by about 3 MB with every level loaded. Menus, the inventory, hints and messages loaded their pictures again each time and never freed the old ones | B191 |

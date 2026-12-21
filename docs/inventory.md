@@ -76,6 +76,10 @@ A saved game with several pages also opens without the tool, but then shows only
 
 Small additions that look like part of the game. Each one is an option under **Options → Gameplay** in the game's own menu, and off it leaves the game as it was.
 
+<img src="images/comfort.jpg" alt="Document search with drops of blood, chain links on the scissor halves, a pickup note with the smoke trail, the compass, a remembered locked door and god mode next to the Sawer" width="820">
+
+From the top left: document search, items that can be combined, a pickup note with the red smoke trail behind it, the compass to the tape recorder, a door that Simon remembers, and god mode right next to the Sawer.
+
 | Option | What it does | Default |
 |---|---|---|
 | **Esc closes keypads, padlocks and computers** | Esc leaves these screens as their own Close or Cancel button does, and puts a note that you are reading away into the documents. Before, only a click did. | On |
@@ -89,6 +93,9 @@ Small additions that look like part of the game. Each one is an option under **O
 | **Quick heal key** | See [quick heal](#quick-heal). H, Q, G, T, 6, Mouse 4, Mouse 5 or none. | H |
 | **Remind me to save** | See [the save reminder](#save-reminder). Never, or after 10, 15, 20 or 30 minutes. | 15 minutes |
 | **Way to the tape recorder** | Red smoke trail, Simon's words or compass. | Smoke trail |
+| **Inventory: mark what can be combined** | Two small chain links in the corner of items that go together with something that Simon has, like the two halves of the scissors. While you choose what to combine, only the partners stay marked, and brighter. | On |
+| **Pause while reading** | The game stands still while a note or the documents are open, so nothing can attack while you read. Single player only. | On |
+| **Remember locked doors** | See [locked doors](#locked-doors). | On |
 
 A gun that you pick up also tells how many rounds are in it, like **+15 rounds**.
 
@@ -107,6 +114,10 @@ After some time of play without saving, Simon says that he hasn't saved in a whi
 | **Compass** | A thin line at the top of the screen with a mark for the way to go and the distance in meters. At its ends, the mark pulses and points to the side. |
 
 `smn_save_hint` shows the hint at once and prints how far it is.
+
+### Locked doors
+
+When Simon tries a locked door, he remembers it. When you look at that door again later, he thinks "I already tried this door. It's locked." in the game's own line of messages, so you don't walk back to try it again. He stays quiet for a few seconds after trying it, and says it at most every 45 seconds. Once the door is open, nothing is said. The doors are kept in `madsimon_doors.txt` in the game folder, for every map and across saves.
 
 ### The documents
 
@@ -134,6 +145,9 @@ On the screen of the documents you can type to search the titles and the text of
 | `smn_quick_heal_key` | The key for it as a Windows key code: `72` H (default), `0` none. |
 | `smn_save_reminder` | Minutes without saving until the reminder, `15` by default, `0` never. |
 | `smn_save_hint_style` | `1` smoke trail, `2` Simon's words, `3` compass. |
+| `smn_combine_hints` | Chain links on items that can be combined, on by default. |
+| `smn_pause_reading` | Pauses the game while a note or the documents are open, on by default. |
+| `smn_locked_doors` | Simon remembers locked doors, on by default. |
 | `smn_save_hint` | Shows the way to the nearest tape recorder now. |
 | `smn_preserve_quest_items` | Clearing keeps quest items, on by default. |
 | `smn_clear_inventory` | Clears the inventory. The commands don't ask first. |

@@ -159,6 +159,12 @@
     <ClCompile Include="..\src\common\savehint.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\common\god.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\lockeddoors.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\common\game_options.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
@@ -408,6 +414,12 @@
       <Filter>src\common</Filter>
     </ClInclude>
     <ClInclude Include="..\src\common\savehint.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\god.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\lockeddoors.hpp">
       <Filter>src\common</Filter>
     </ClInclude>
     <ClInclude Include="..\src\common\game_options.hpp">

@@ -5,6 +5,7 @@
 
 #include "chaos/chaos.hpp"
 
+#include "common/god.hpp"
 #include "common/savehint.hpp"
 #include "common/comfort.hpp"
 #include "common/doors.hpp"
@@ -43,6 +44,7 @@ static void pfnHost_God_f()
 	int *flags = &ent->v.flags;
 
 	*flags ^= FL_GODMODE;
+	God::Wanted(*flags & FL_GODMODE);
 	if (*flags & FL_GODMODE)
 		G::Engine.Con_Printf("godmode ON\n");
 	else

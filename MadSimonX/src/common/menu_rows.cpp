@@ -694,7 +694,7 @@ static void AddPlayer()
 	AddPage("Inventory", PAGE_INVENTORY, ">", "More pages, larger stacks, and taking items away.");
 
 	AddSection("Health and protection", "What can hurt you, and what you have left.");
-	AddSwitch("God mode", flags & FL_GODMODE, [] { Ui::Run("god"); }, "Nothing can hurt you.");
+	AddSwitch("God mode", flags & FL_GODMODE, [] { Ui::Run("god"); }, "Nothing can hurt or kill you, not even grabs and the Sawer.");
 	AddSwitch("No target", flags & FL_NOTARGET, [] { Ui::Run("notarget"); }, "Monsters do not notice you.");
 	AddToggle("Infinite health", "smn_infinite_health", "Your health never goes down.");
 	AddHealth(me);

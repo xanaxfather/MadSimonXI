@@ -24,12 +24,13 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | | |
 |---|---|
 | **[In-game menu](docs/menu.md)** | Pin [favorites](docs/menu.md#favorites) with **F4**, search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
-| **[Easier inventory](docs/inventory.md#easier-to-read-and-use)** | Ammunition and amounts on the slots, a syringe gauge, page dots, notes for what was picked up, Esc for keypads and notes, and an optional hold to drop. All under **Options → Gameplay**. |
+| **[Easier inventory](docs/inventory.md#easier-to-read-and-use)** | Ammunition and amounts on the slots, a syringe gauge, page dots, notes for what was picked up, marks on items that can be combined, a pause while reading, Simon remembering locked doors, Esc for keypads and notes, and an optional hold to drop. All under **Options → Gameplay**. |
 | **[Quick heal and save reminder](docs/inventory.md#quick-heal)** | One key heals with the weakest item. After a while without saving, a red smoke trail, Simon's words or a compass show the way to the nearest tape recorder. |
 | **[Document search](docs/inventory.md#the-documents)** | Type to search the documents, sort them A to Z, and see which ones are new by a drop of blood in the margin. |
 | **[Player controls](docs/menu.md#player-controls)** | Set HP, adjust walking, sprinting, jump height and player scale, or teleport to your crosshair. |
 | **[Chaos mode](docs/chaos-mode.md)** | 320 random events with 806 variations that overlap and combine. |
 | **[Spawn menu](docs/menu.md#spawn-menu)** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |
+| **[True god mode](docs/commands.md)** | `god` now also stops the attacks that kill at once, like the grab of the Taller and the Sawer's chainsaw, and stays on while climbing ladders. |
 | **[Outfit screen](docs/outfits.md)** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
 | **[Skins and sounds](docs/skins-and-sounds.md)** | Monsters, music and weapon sounds of another mod next to the original ones. Switch at any time, or mix them: every monster looks and sounds like one or the other. |
 | **[Inventory](docs/inventory.md)** | [More pages, larger stacks](docs/inventory.md), map keys, infinite cassette tapes, clearing with undo and Simon's backpack. |
@@ -46,6 +47,8 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Faster drawing](docs/menu.md#speed)** | Walls, lamps, monsters and weapons need a fraction of the processor time, with the same picture. The game can use 4 GB of memory. |
 | **[Smooth frame rates](docs/commands.md#other)** | No more limit of 100 frames per second, and vertical sync against tearing. |
 | **[Max quality launcher](docs/max-quality.md)** | Real antialiasing, 16x filtering and full-size textures. |
+
+<p align="center"><img src="docs/images/comfort.jpg" alt="Document search, combine marks, a pickup note with the smoke trail, the compass, a remembered locked door and god mode next to the Sawer" width="820"></p>
 
 <p align="center"><img src="docs/images/spawn-preview.gif" alt="The Spawn tab with a turning 3D preview of a Glock, a Slower and the Sawrunner" width="720"></p>
 

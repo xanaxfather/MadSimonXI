@@ -21,6 +21,9 @@ namespace Comfort
 		QUICK_HEAL,    // Virtual key that heals, 0 for none
 		SAVE_REMINDER, // Minutes without saving until a reminder, 0 for none
 		SAVE_HINT,     // 1 smoke trail, 2 Simon's words, 3 compass
+		LOCKED_DOORS,  // Simon remembers doors that were locked
+		PAUSE_READING, // The game stops while notes and documents are open
+		COMBINE_HINTS, // Items that go together are marked in the inventory
 		OPTION_COUNT,
 	};
 
@@ -34,6 +37,7 @@ namespace Comfort
 	extern bool Install();
 
 	extern bool ProcessInput(UINT msg, WPARAM wParam);
+	extern void Update(); // Every frame of play
 	extern void Draw();
 	extern void Reset();
 

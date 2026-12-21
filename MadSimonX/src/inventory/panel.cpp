@@ -36,7 +36,7 @@ static BYTE *gClient;
 static void *gHud;
 
 static void *gPrev, *gNext, *gPrevText, *gNextText, *gNumber;
-static void *gAmounts[PageSize], *gGauges[PageSize];
+static void *gAmounts[PageSize], *gGauges[PageSize], *gLinks[PageSize];
 static void *gDots, *gHoldFill;
 static bool gSeeThrough; // Labels let the mouse through
 
@@ -533,8 +533,139 @@ static const Picture_t &GaugePicture(int count)
 	});
 }
 
+// Combine hints: items whose script names another one that Simon has. The game
+// takes the other's map name or its name.
+namespace
+{
+	struct Names_t
+	{
+		std::string with, map, nice; // In small letters
+	};
+}
+
+static const Names_t &NamesOf(const std::string &script)
+{
+	static std::map<std::string, Names_t> s_names;
+
+	auto [it, is_new] = s_names.try_emplace(script);
+	if (is_new)
+	{
+		const auto lower = [](std::string text)
+		{
+			std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
+			return text;
+		};
+		it->second.with = lower(ReadText("combined_with", script.c_str()));
+		it->second.map = lower(ReadText("map_name", script.c_str()));
+		it->second.nice = lower(ReadText("nice_name", script.c_str()));
+	}
+	return it->second;
+}
+
+static bool GoTogether(const std::string &a, const std::string &b)
+{
+	if (a.empty() || b.empty() || a == b)
+		return false;
+
+	const auto &x = NamesOf(a), &y = NamesOf(b);
+	const auto names = [](const Names_t &with, const Names_t &other) { return !with.with.empty() && (with.with == other.map || with.with == other.nice); };
+	return names(x, y) || names(y, x);
+}
+
+// Two links of a chain on a dark badge, so they read on any item's picture
+static const Picture_t &LinkPicture(bool is_bright)
+{
+	constexpr int W = 26, H = 19;
+
+	return MadePicture(is_bright ? "link1" : "link0", W, H, [=](BYTE *pixels)
+	{
+		const auto ring = [](float x, float y, float cx, float cy)
+		{
+			// A rounded box drawn as a line, turned by 30 degrees
+			constexpr float c = 0.866f, s = 0.5f;
+			const float rx = (x - cx) * c + (y - cy) * s, ry = -(x - cx) * s + (y - cy) * c;
+			const float dx = max(fabsf(rx) - 2.4f, 0.0f), dy = max(fabsf(ry) - 0.4f, 0.0f);
+			return std::clamp(1.0f - fabsf(sqrtf(dx * dx + dy * dy) - 3.1f) / 0.95f, 0.0f, 1.0f);
+		};
+		const auto badge = [](float x, float y)
+		{
+			const float dx = max(fabsf(x - W / 2.0f) - (W / 2.0f - 5.0f), 0.0f), dy = max(fabsf(y - H / 2.0f) - (H / 2.0f - 5.0f), 0.0f);
+			return std::clamp(5.0f - sqrtf(dx * dx + dy * dy), 0.0f, 1.0f);
+		};
+
+		for (int y = 0; y < H; y++)
+		{
+			for (int x = 0; x < W; x++)
+			{
+				const float px = x + 0.5f, py = y + 0.5f;
+				const float line = max(ring(px, py, 9.6f, 11.0f), ring(px, py, 16.0f, 7.8f));
+				const float back = badge(px, py) * 0.62f;
+				const float a = line + (1.0f - line) * back;
+				if (a <= 0.0f)
+					continue;
+
+				const float v = (is_bright ? 236.0f : 178.0f) * line / a, d = 14.0f * (1.0f - line / a);
+				Put(pixels, W, x, y, static_cast<BYTE>(v + d), static_cast<BYTE>(v * 0.985f + d * 0.8f), static_cast<BYTE>(v * 0.96f + d * 0.7f), static_cast<BYTE>(a * 255));
+			}
+		}
+	});
+}
+
+static void UpdateLinks(void *inventory, void *player)
+{
+	// Everything that Simon has, on every page
+	std::vector<std::string> all;
+	for (int i = 0; i < gState.page_size; i++)
+		all.push_back(ItemAt(player, i + 1));
+	for (int p = 0; p < static_cast<int>(gState.pages.size()); p++)
+	{
+		if (p != gState.open)
+			all.insert(all.end(), gState.pages[p].items.begin(), gState.pages[p].items.end());
+	}
+
+	// While one is chosen to be combined, only what goes with it
+	const int chosen = Member<int>(inventory, PanelCombine);
+	const auto first = chosen >= 1 && chosen <= gState.page_size ? ItemAt(player, chosen) : std::string();
+
+	for (int i = 0; i < PageSize; i++)
+	{
+		const auto script = i < gState.page_size ? ItemAt(player, i + 1) : std::string();
+		bool is_shown = false, is_bright = false;
+
+		if (Comfort::IsOn(Comfort::COMBINE_HINTS) && !script.empty())
+		{
+			if (!first.empty())
+				is_shown = is_bright = GoTogether(first, script);
+			else
+				is_shown = std::any_of(all.begin(), all.end(), [&](const std::string &other) { return GoTogether(script, other); });
+		}
+
+		auto &link = gLinks[i];
+		if (is_shown && !link)
+			link = MakeLabel(Member<void *>(inventory, PanelPicture));
+		if (!link)
+			continue;
+		if (!is_shown)
+		{
+			CallPanel(link, SetVisible, false);
+			continue;
+		}
+
+		int x = 0, y = 0;
+		CallPanel((&Member<void *>(inventory, PanelItemButtons))[i], GetPos, &x, &y);
+		const auto &picture = LinkPicture(is_bright);
+		CallPanel(link, SetImage, picture.image);
+		CallPanel(link, SetSize, picture.w, picture.h);
+		// The top left corner: the counts are at the bottom right
+		CallPanel(link, SetPos, x + 4, y + 4);
+		CallPanel(link, SetVisible, true);
+	}
+}
+
 static void UpdateAmounts(void *inventory, void *player)
 {
+	UpdateLinks(inventory, player);
+
 	for (int i = 0; i < PageSize; i++)
 	{
 		const auto script = i < gState.page_size ? ItemAt(player, i + 1) : std::string();
@@ -810,25 +941,52 @@ void Inventory::OpenDocuments()
 
 void Inventory::ShowDrop(void *label, int x, int y)
 {
-	constexpr int Size = 16;
+	constexpr int Size = 24, Samples = 4;
 
-	// A few overlapping blots, dark at the edge and with a wet light at the top left
-	const auto &picture = MadePicture("drop", Size, Size, [](BYTE *pixels)
+	// A wet drop on paper: a lens of dark red with a thinner rim, light from the top
+	// left, a soft shadow below and a few small drops that splashed off.
+	static constexpr float c_blots[][3] = { { 12.0f, 12.6f, 6.3f }, { 14.9f, 9.6f, 2.6f }, { 9.2f, 15.2f, 2.2f }, { 18.6f, 6.2f, 1.15f }, { 5.6f, 18.4f, 0.9f }, { 19.6f, 15.6f, 0.7f } };
+	const auto inside = [](float px, float py)
 	{
-		static constexpr float c_blots[][3] = { { 8.0f, 8.5f, 4.6f }, { 6.4f, 7.2f, 2.6f }, { 10.2f, 9.8f, 2.4f }, { 8.8f, 5.6f, 2.2f }, { 12.6f, 12.0f, 1.1f } };
+		float d = -99.0f;
+		for (auto &&blot : c_blots)
+			d = max(d, blot[2] - sqrtf((px - blot[0]) * (px - blot[0]) + (py - blot[1]) * (py - blot[1])));
+		const float a = atan2f(py - 12.6f, px - 12.0f);
+		return d + 0.25f * sinf(a * 5.0f + 1.3f) + 0.15f * sinf(a * 9.0f);
+	};
+
+	const auto &picture = MadePicture("drop", Size, Size, [&](BYTE *pixels)
+	{
 		for (int py = 0; py < Size; py++)
 		{
 			for (int px = 0; px < Size; px++)
 			{
-				float inside = 0.0f;
-				for (auto &&blot : c_blots)
+				float r = 0.0f, g = 0.0f, b = 0.0f, alpha = 0.0f;
+				for (int s = 0; s < Samples * Samples; s++)
 				{
-					const float d = sqrtf((px + 0.5f - blot[0]) * (px + 0.5f - blot[0]) + (py + 0.5f - blot[1]) * (py + 0.5f - blot[1]));
-					inside = max(inside, std::clamp(blot[2] - d + 0.5f, 0.0f, 1.0f) * min(blot[2] - d + 1.5f, 1.0f));
+					const float sx = px + (s % Samples + 0.5f) / Samples, sy = py + (s / Samples + 0.5f) / Samples;
+					const float d = inside(sx, sy);
+					const float cover = std::clamp(d * 1.5f + 0.5f, 0.0f, 1.0f);
+					const float shadow = std::clamp((inside(sx - 0.9f, sy - 1.1f) + 1.2f) / 2.4f, 0.0f, 1.0f) * 0.35f;
+
+					const float h = sqrtf(std::clamp(d / 5.5f, 0.0f, 1.0f));
+					const float nx = inside(sx - 0.3f, sy) - inside(sx + 0.3f, sy), ny = inside(sx, sy - 0.3f) - inside(sx, sy + 0.3f);
+					const float light = std::clamp(0.5f + 0.5f * (-nx * 0.6f - ny * 0.8f), 0.0f, 1.0f);
+					const float rim = std::clamp(1.0f - d / 1.6f, 0.0f, 1.0f);
+					const float shine = std::clamp(d / 2.0f, 0.0f, 1.0f) * (powf(std::clamp(1.0f - sqrtf((sx - 9.6f) * (sx - 9.6f) + (sy - 9.4f) * (sy - 9.4f)) / 1.4f, 0.0f, 1.0f), 2.0f)
+						+ 0.3f * powf(std::clamp(1.0f - sqrtf((sx - 14.6f) * (sx - 14.6f) + (sy - 15.2f) * (sy - 15.2f)) / 1.2f, 0.0f, 1.0f), 2.0f));
+
+					float cr = 55.0f + 75.0f * h + 25.0f * light - 30.0f * rim, cg = 2.0f + 4.0f * h, cb = 3.0f + 4.0f * h;
+					cr += (255.0f - cr) * shine, cg += (215.0f - cg) * shine, cb += (210.0f - cb) * shine;
+
+					const float body = cover * 0.97f, under = (1.0f - cover) * shadow;
+					r += cr * body + 20.0f * under, g += cg * body + 18.0f * under, b += cb * body + 18.0f * under;
+					alpha += body + under;
 				}
-				const float shine = max(0.0f, 1.0f - sqrtf((px - 6.0f) * (px - 6.0f) + (py - 6.0f) * (py - 6.0f)) / 2.2f);
-				const float depth = std::clamp(1.0f - sqrtf((px - 8.0f) * (px - 8.0f) + (py - 8.5f) * (py - 8.5f)) / 6.0f, 0.0f, 1.0f);
-				Put(pixels, Size, px, py, static_cast<BYTE>(95 + 55 * depth + 60 * shine), static_cast<BYTE>(8 + 40 * shine), static_cast<BYTE>(6 + 36 * shine), static_cast<BYTE>(inside * 240.0f));
+
+				const float n = Samples * Samples;
+				const float w = alpha > 0.0f ? 1.0f / alpha : 0.0f;
+				Put(pixels, Size, px, py, static_cast<BYTE>(r * w), static_cast<BYTE>(g * w), static_cast<BYTE>(b * w), static_cast<BYTE>(std::clamp(alpha / n, 0.0f, 1.0f) * 255.0f));
 			}
 		}
 	});

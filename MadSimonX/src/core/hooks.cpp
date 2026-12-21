@@ -33,6 +33,8 @@
 #include "common/precache.hpp"
 #include "common/rawinput.hpp"
 
+#include "common/god.hpp"
+#include "common/lockeddoors.hpp"
 #include "common/savehint.hpp"
 #include "common/comfort.hpp"
 #include "common/doors.hpp"
@@ -169,6 +171,9 @@ static void hkHUD_Frame(double time)
 		Inventory::UpdatePanel();
 		Inventory::UpdateQuickHeal();
 		SaveHint::Update();
+		God::Update();
+		LockedDoors::Update();
+		Comfort::Update();
 		Npc::Update();
 		Skins::Update();
 	}
@@ -626,6 +631,8 @@ void ApplyHooks()
 	Fixes::Check("game options", GameOptions::Install());
 	Fixes::Check("comfort", Comfort::Install());
 	Fixes::Check("save reminder", SaveHint::Install());
+	Fixes::Check("god mode against kill moves", God::Install());
+	Fixes::Check("locked doors", LockedDoors::Install());
 	Fixes::Check("blood", Blood::Install());
 	Fixes::Check("inventory", Inventory::Install());
 	Fixes::Check("weapon controls", Weapons::Install());
