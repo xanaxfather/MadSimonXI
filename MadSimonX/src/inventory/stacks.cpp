@@ -1,5 +1,7 @@
 #include "inventory_internal.hpp"
 
+#include "common/comfort.hpp"
+#include "items/custom_items.hpp"
 #include "utils/ent_utils.hpp"
 
 #include <algorithm>
@@ -29,7 +31,14 @@ static int __fastcall hkGiveAmmo(void *player, int, int count, char *name, int l
 	if (IsStackingOn() && IsPlayer(player) && IsStack(name))
 		limit = max(limit, MaxAmount);
 
-	return orgGiveAmmo(player, 0, count, name, limit, is_silent);
+	const int index = name && !is_silent && IsPlayer(player) ? AmmoIndex(name) : -1;
+	const int before = index > 0 ? AmmoOf(player, index) : 0;
+	const int result = orgGiveAmmo(player, 0, count, name, limit, is_silent);
+
+	if (index > 0)
+		Comfort::NoteAmmo(name, AmmoOf(player, index) - before, Items::TouchedScript());
+
+	return result;
 }
 
 static int __fastcall hkCanHaveAmmo(void *rules, int, void *player, const char *name, int limit)

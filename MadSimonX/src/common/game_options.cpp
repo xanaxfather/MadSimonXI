@@ -11,6 +11,13 @@ static const char c_options[] =
 	"\"smn_bhop_cap\" { \"Bunny hop speed cap\" { BOOL } { \"0\" } }"
 	"\"smn_door_skip\" { \"Skip door fades\" { BOOL } { \"0\" } }"
 	"\"smn_weapon_blood\" { \"Blood on every melee weapon\" { BOOL } { \"1\" } }"
+	"\"smn_esc_closes\" { \"Esc closes keypads, padlocks and computers\" { BOOL } { \"1\" } }"
+	"\"smn_hold_to_drop\" { \"Hold to drop items\" { BOOL } { \"0\" } }"
+	"\"smn_pickup_notes\" { \"Show what was picked up\" { BOOL } { \"1\" } }"
+	"\"smn_stack_sizes\" { \"Inventory: amounts of stacked items\" { BOOL } { \"1\" } }"
+	"\"smn_ammo_counts\" { \"Inventory: ammunition of guns\" { BOOL } { \"1\" } }"
+	"\"smn_healing_gauge\" { \"Inventory: syringe gauge\" { BOOL } { \"1\" } }"
+	"\"smn_page_dots\" { \"Inventory: pages as dots\" { BOOL } { \"1\" } }"
 	"}";
 
 constexpr size_t PageSize = 0xC0;

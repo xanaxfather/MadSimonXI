@@ -5,6 +5,7 @@
 
 #include "chaos/chaos.hpp"
 
+#include "common/comfort.hpp"
 #include "common/doors.hpp"
 #include "common/movement.hpp"
 #include "common/ent_cmds.hpp"
@@ -337,5 +338,6 @@ void InitConCmds()
 	Camera::Register();
 	Highlight::Register();
 	Menu::Register();
+	Comfort::Register();
 	Presets::Register(); // Last, it looks at all of the others
 }

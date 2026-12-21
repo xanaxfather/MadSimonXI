@@ -24,6 +24,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | | |
 |---|---|
 | **[In-game menu](docs/menu.md)** | Pin [favorites](docs/menu.md#favorites) with **F4**, search every tab with **Ctrl+F**, bind cheats with **F2**, drag sliders and choose a theme. Press **Insert**, or [choose a key](docs/menu.md#other-keys). |
+| **[Easier inventory](docs/inventory.md#easier-to-read-and-use)** | Ammunition and amounts on the slots, a syringe gauge, page dots, notes for what was picked up, Esc for keypads and an optional hold to drop. All under **Options → Gameplay**. |
 | **[Player controls](docs/menu.md#player-controls)** | Set HP, adjust walking, sprinting, jump height and player scale, or teleport to your crosshair. |
 | **[Chaos mode](docs/chaos-mode.md)** | 320 random events with 806 variations that overlap and combine. |
 | **[Spawn menu](docs/menu.md#spawn-menu)** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |
@@ -74,7 +75,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | [Installation](docs/installation.md) | Install, remove, fix problems |
 | [Menu](docs/menu.md) | Keys, tabs, presets and the spawn menu |
 | [World and camera](docs/world-camera.md) | Chapters, maps, weather, fog, lights, photo mode and highlights |
-| [Inventory](docs/inventory.md) | Pages, stacks, the backpack and clearing |
+| [Inventory](docs/inventory.md) | Pages, stacks, the backpack, clearing and what the slots show |
 | [Outfits](docs/outfits.md) | The wardrobe and your own hoodies |
 | [Skins and sounds](docs/skins-and-sounds.md) | Custom monsters, music and weapon sounds, and where their files go |
 | [Custom items](docs/custom-items.md) | Add your own weapons and items |

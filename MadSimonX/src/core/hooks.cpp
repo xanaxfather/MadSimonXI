@@ -33,6 +33,7 @@
 #include "common/precache.hpp"
 #include "common/rawinput.hpp"
 
+#include "common/comfort.hpp"
 #include "common/doors.hpp"
 #include "common/entedit.hpp"
 #include "common/entinfo.hpp"
@@ -194,6 +195,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Outfits::Reset();
 		Blood::Reset();
 		Weapons::Reset();
+		Comfort::Reset();
 		return ret;
 	}
 
@@ -211,6 +213,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		EntEdit::DrawInspector();
 		Chaos::DrawHud();
 		Fixes::DrawChat();
+		Comfort::Draw();
 		Outfits::Draw();
 		Menu::Draw();
 
@@ -463,6 +466,9 @@ static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 	if (Outfits::ProcessInput(hwnd, msg, wParam, lParam) || Menu::ProcessInput(hwnd, msg, wParam, lParam))
 		return 0;
 
+	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Comfort::ProcessInput(msg, wParam))
+		return 0;
+
 	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Inventory::ProcessInput(msg, wParam))
 		return 0;
 
@@ -612,6 +618,7 @@ void ApplyHooks()
 	Fixes::Check("movement", Movement::Install());
 	Fixes::Check("doors", Doors::Install());
 	Fixes::Check("game options", GameOptions::Install());
+	Fixes::Check("comfort", Comfort::Install());
 	Fixes::Check("blood", Blood::Install());
 	Fixes::Check("inventory", Inventory::Install());
 	Fixes::Check("weapon controls", Weapons::Install());

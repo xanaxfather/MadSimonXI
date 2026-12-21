@@ -157,6 +157,12 @@ static void hkMessage(CBaseEntity *player, const char *text, int type, int flags
 	orgMessage(player, text, type, flags);
 }
 
+const char *Items::TouchedScript()
+{
+	const Item_t *item = gTouched ? ItemOf(gTouched) : nullptr;
+	return item && !item->script.empty() ? item->script.c_str() : nullptr;
+}
+
 void Items::Install()
 {
 	if (All().empty())

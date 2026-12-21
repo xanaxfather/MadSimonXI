@@ -22,7 +22,7 @@ In single player, the Sledgehammer, Pickaxe and Shovel each take one regular slo
 
 ## Unlimited inventory
 
-When the inventory is full, the next item opens another page. The inventory screen then shows **PAGE 1 / 2** with an arrow on each side.
+When the inventory is full, the next item opens another page. The inventory screen then shows a dot for each page, the open one filled, with an arrow on each side. With more than six pages, or with **Pages as dots** off, it says **PAGE 1 / 2** instead.
 
 | To turn the page | |
 |---|---|
@@ -36,7 +36,7 @@ When the inventory is full, the next item opens another page. The inventory scre
 
 ## Unlimited stacking
 
-Ammunition, syringes, Medkits, flares and cassette tapes have no limit of their own any more, only a common one of 30,000. Magazines hold as much as before, and using something still uses it up. A number in the corner of the item shows how many you have.
+Ammunition, syringes, Medkits, flares and cassette tapes have no limit of their own any more, only a common one of 30,000. Magazines hold as much as before, and using something still uses it up. A number in the corner of the item shows how many you have, like **x3**.
 
 - Dropping takes one from the stack.
 - Syringes and Medkits are counted separately as soon as one of the two options is on.
@@ -72,6 +72,20 @@ Pages, stacks and variants are kept in the saved game and between maps. Older sa
 
 A saved game with several pages also opens without the tool, but then shows only the page that was open. Load it with the tool to get to the rest, and don't save over it without.
 
+## Easier to read and use
+
+Small additions that look like part of the game. Each one is an option under **Options → Gameplay** in the game's own menu, and off it leaves the game as it was.
+
+| Option | What it does | Default |
+|---|---|---|
+| **Esc closes keypads, padlocks and computers** | Esc leaves these screens as their own Close or Cancel button does. Before, only a click did. | On |
+| **Hold to drop items** | **Drop** has to be held for a moment. The button fills while you hold it, and letting go early drops nothing. | Off |
+| **Show what was picked up** | Items, weapons and ammunition appear at the right edge for a few seconds, with their picture and how many there were. | On |
+| **Inventory: amounts of stacked items** | **x3** in the corner of syringes, Medkits, flares and stacked tapes. | On |
+| **Inventory: ammunition of guns** | Loaded and spare rounds in the corner of each gun, like **15 / 30**. | On |
+| **Inventory: syringe gauge** | Ten marks under syringes and Medkits, one for each that you carry out of the ten the game allows. | On |
+| **Inventory: pages as dots** | Dots for the pages of an [unlimited inventory](#unlimited-inventory) instead of **PAGE 1 / 2**. | On |
+
 ## Commands
 
 | Command | What it does |
@@ -80,6 +94,13 @@ A saved game with several pages also opens without the tool, but then shows only
 | `smn_infinite_tapes` | Set to `1` for free saves at Nightmare tape recorders. |
 | `smn_unlimited_inventory` | When set to `1`, a full inventory gets another page. |
 | `smn_unlimited_stacking` | When set to `1`, stacks have no limit of their own. |
+| `smn_esc_closes` | Esc closes keypads, padlocks and computers, on by default. |
+| `smn_hold_to_drop` | Drop only after holding the button. |
+| `smn_pickup_notes` | Shows what was picked up at the right edge, on by default. |
+| `smn_stack_sizes` | Amounts in the corner of stacked items, on by default. |
+| `smn_ammo_counts` | Loaded and spare rounds on guns, on by default. |
+| `smn_healing_gauge` | Marks under syringes and Medkits, on by default. |
+| `smn_page_dots` | Dots for the pages, on by default. |
 | `smn_preserve_quest_items` | Clearing keeps quest items, on by default. |
 | `smn_clear_inventory` | Clears the inventory. The commands don't ask first. |
 | `smn_clear_weapons` | Clears the weapons. |

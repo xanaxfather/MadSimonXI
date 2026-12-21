@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="src">
@@ -146,6 +146,9 @@
     </ClCompile>
     <ClCompile Include="..\src\blood\blood.cpp">
       <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\comfort.cpp">
+      <Filter>src\common</Filter>
     </ClCompile>
     <ClCompile Include="..\src\common\game_options.cpp">
       <Filter>src\common</Filter>
@@ -391,6 +394,9 @@
     </ClInclude>
     <ClInclude Include="..\src\blood\blood.hpp">
       <Filter>src\blood</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\comfort.hpp">
+      <Filter>src\common</Filter>
     </ClInclude>
     <ClInclude Include="..\src\common\game_options.hpp">
       <Filter>src\common</Filter>

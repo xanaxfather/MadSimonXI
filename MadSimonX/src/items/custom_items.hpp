@@ -43,6 +43,9 @@ namespace Items
 	// Between creating the entity and spawning it.
 	extern bool Configure(edict_t *ent, const Item_t &item);
 
+	// The script of the custom item that is being picked up, or null.
+	extern const char *TouchedScript();
+
 	extern void Install();
 	extern void Remove();
 
