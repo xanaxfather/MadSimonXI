@@ -137,6 +137,23 @@ static void __fastcall hkFlareHolster(void *flare, int)
 		think = nullptr;
 }
 
+// B108: most env_models have no animation, but thought ten times a second for
+// as long as the map ran, and sent their state again each time. Using one starts
+// its thinking again, and then it stops after one more think.
+static void(__fastcall *orgEnvModelThink)(void *, int);
+
+static void __fastcall hkEnvModelThink(void *model, int)
+{
+	orgEnvModelThink(model, 0);
+
+	constexpr int LOOKS_AT_PLAYER = 8;
+	const entvars_t *vars = Vars(model);
+	if ((vars->spawnflags & LOOKS_AT_PLAYER) || vars->framerate != 0.0f || Member<int>(model, 0x110) || Member<int>(model, 0x114))
+		return;
+
+	reinterpret_cast<void(__thiscall *)(void *)>(ServerAt(0x17AD0))(model); // DontThink
+}
+
 // B022: all three swings of the nightstick used the sound and the shake of the
 // second one.
 static void(__fastcall *orgNightstick)(void *, int);
@@ -391,6 +408,11 @@ void Fixes::InstallServer()
 	Check("held weapons", server.Code(0xF29D4, { 0xFF, 0x90, 0x18, 0x01, 0x00, 0x00 }, hkInitMessage));
 	Check("B022", server.Hook(0x5D210, hkNightstick, &orgNightstick));
 	Check("B105", server.Hook(0x3DC60, hkFlareHolster, &orgFlareHolster));
+	Check("B108", server.Hook(0xA0B90, hkEnvModelThink, &orgEnvModelThink));
+
+	// B111: while a camera with a target was on, every frame searched all entities
+	// for the target and then did nothing with it.
+	Check("B111", server.Jump(0xEDE29, { 0x8D, 0x8F, 0x48, 0x23, 0x00, 0x00 }, 0xEDE6A));
 	Check("B289", server.Code(0xEB715, { 0x8B, 0x4F, 0x04, 0xF3, 0x0F, 0x10, 0x81, 0x68, 0x02, 0x00, 0x00 }, hkDoctorMask));
 	Check("B569", server.Hook(0xA5BB0, hkBlurUse, &orgBlurUse));
 

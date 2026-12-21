@@ -8,6 +8,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 | | |
 |---|---|
+| Letters with accents in menus and notes, as in translations, have their right width and no longer can crash the game | B579 |
 | Buttons in dialogs have their text in the middle and no empty space beside it | own |
 | Letters in menus are no longer cut off ("1.00" looked like "1.CC") | own |
 | The counter of syringes and Medkits has even gaps and one center line, with one, two or three digits | own |
@@ -112,6 +113,8 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Walls, fences and leaves are drawn in large groups, not one by one. Their light is made by the graphics card, so lamps, the flashlight and night vision cost much less | B195, B355 |
 | The graphics card moves and lights monsters and weapons, not the processor | B287 |
 | Smoke, sparks and blood no longer read their file from the disk each time, and no longer lose that memory | B193 |
+| Models that stand still in the maps, about four in five of them, no longer think ten times a second for nothing | B108 |
+| Scenes seen through a camera no longer search all things of the map in every frame | B111 |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
 
 How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:

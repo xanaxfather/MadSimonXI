@@ -380,6 +380,19 @@ static __declspec(naked) void hkEndCombining()
 	}
 }
 
+//
+// B579: the menus' and notes' fonts looked up the width of a letter with its
+// number as a signed byte, so a letter above 127 (an accent, as in translations)
+// read in front of the table: a wrong width, or a crash.
+//
+
+static void(__fastcall *orgCharWidths)(void *, int, int, int *, int *, int *);
+
+static void __fastcall hkCharWidths(void *font, int, int letter, int *a, int *b, int *c)
+{
+	orgCharWidths(font, 0, letter & 0xFF, a, b, c);
+}
+
 void Fixes::InstallClientEarly()
 {
 	// Too early for M::GetClient().
@@ -437,4 +450,13 @@ void Fixes::InstallClient()
 	Check("B291", client.Call(0x6231C, 0x5BFF0, hkHasDynamicLights));
 	Check("B334", client.Call(0x4541C, 0x6EE90, hkHoverItem) && client.Call(0x45422, 0x8640, hkHoverPicture));
 	Check("B342", client.Hook(0x831E0, hkFindEntity, &orgFindEntity));
+
+	if (const auto vgui = GetModuleHandleA("vgui.dll"))
+	{
+		const Module fonts(vgui);
+		Check("B579", fonts.Bytes(0x20CB0, { 0x8B, 0x44, 0x24, 0x04, 0x56, 0x8D, 0x54, 0x40, 0x12 }, { 0x8B, 0x44, 0x24, 0x04, 0x56, 0x8D, 0x54, 0x40, 0x12 })
+			&& fonts.Hook(0x20CB0, hkCharWidths, &orgCharWidths));
+	}
+	else
+		Check("B579", false);
 }
