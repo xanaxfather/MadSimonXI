@@ -273,8 +273,8 @@ static void Entity_Killed_f()
 	U::Ent::Despawn(false);
 }
 
-// Uses everything with this name, as a trigger of the map would. Things of this
-// class without a name get it first, so that "ent_fire cof_addcodenote" works.
+// Uses everything with this name, as a trigger of the map would. Given a class, it uses
+// the things of that class: those without a name get it, the others by their own.
 static void Entity_Fire_f()
 {
 	if (G::Engine.Cmd_Argc() < 2)
@@ -290,26 +290,37 @@ static void Entity_Fire_f()
 
 	int count = 0;
 	string_t named = 0;
+	std::vector<std::string> targets{ name };
 	for (int i = 1; i < U::Ent::Count(); i++)
 	{
 		auto ent = U::Ent::Get(i);
 		if (!ent || ent->free || !ent->pvPrivateData)
 			continue;
 
-		if (name == U::Ent::Str(ent->v.targetname))
+		const std::string target = ent->v.targetname ? U::Ent::Str(ent->v.targetname) : "";
+		if (target == name)
 			count++;
-		else if (!ent->v.targetname && name == U::Ent::Str(ent->v.classname))
+		else if (name == U::Ent::Str(ent->v.classname))
 		{
-			if (!named)
-				named = MAKE_STRING(_strdup(name.c_str()));
-			ent->v.targetname = named;
+			if (target.empty())
+			{
+				if (!named)
+					named = MAKE_STRING(_strdup(name.c_str()));
+				ent->v.targetname = named;
+			}
+			else if (std::find(targets.begin(), targets.end(), target) == targets.end())
+				targets.push_back(target);
 			count++;
 		}
 	}
 
 	G::Engine.Con_Printf("Used %i of %s.\n", count, name.c_str());
+	auto activator = static_cast<CBaseEntity *>(me->pvPrivateData);
 	if (count)
-		P::FireTargets(name.c_str(), static_cast<CBaseEntity *>(me->pvPrivateData), static_cast<CBaseEntity *>(me->pvPrivateData), USE_TOGGLE, 0.0f);
+	{
+		for (const auto &target : targets)
+			P::FireTargets(target.c_str(), activator, activator, USE_TOGGLE, 0.0f);
+	}
 }
 
 static void Entity_SetName_f()

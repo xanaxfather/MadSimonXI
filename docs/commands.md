@@ -104,7 +104,7 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `ent_remove` | Removes the entity the player is currently looking at. |
 | `ent_killed` | Kills the entity the player is currently looking at. |
 | `ent_setname` | Changes the entity's name. |
-| `ent_fire <name>` | Uses everything with this name, as a trigger of the map would. Things of this class that have no name are used too. |
+| `ent_fire <name>` | Uses everything with this name, as a trigger of the map would. Given a class, it uses all things of that class. |
 | `ent_getname` | Retrieves the entity's name. |
 | `smn_spawn_count` | How many `ent_create` spawns at once, 1 to 20. |
 | `ent_again` | Spawns the last thing once more. |
