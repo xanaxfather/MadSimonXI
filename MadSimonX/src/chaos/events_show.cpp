@@ -226,7 +226,7 @@ static void DrawForecast(const Run_t &r)
 		return;
 
 	SetOpacity(Clamp01(min(r.t * 3.0f, (9.0f - r.t) * 2.0f)));
-	const float x = 40.0f, y = Height - 230.0f;
+	const float x = 40.0f, y = Height - 340.0f; // Above the health and stamina bars
 	Panel2(x, y, 460.0f, 34.0f, Color(20, 70, 160), 0.95f);
 	Text(x + 12.0f, y + 7.0f, "WEATHER REPORT  -  LIVE", 18, White);
 	Panel2(x, y + 34.0f, 460.0f, 60.0f, Color(240, 240, 240), 0.95f);
