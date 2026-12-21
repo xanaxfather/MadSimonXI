@@ -1,5 +1,7 @@
 #pragma once
 
+#include "fixes/patch.hpp"
+
 //
 // Makes the game faster without a change to the picture. It draws most things one
 // by one, so it waits for one core of the processor while the graphics card has
@@ -19,6 +21,16 @@ namespace Speed
 
 	// Once per frame, for smn_frame_times.
 	extern void CountFrame();
+
+	// The intro, which any key skips, and the loading picture.
+	extern void ShowStart(HWND window);
+	extern void CloseStartScreen();
+
+	// Watches the option for both.
+	extern void UpdateStart();
+
+	// Reads pictures and files faster.
+	extern bool InstallLoading(const Fixes::Module &engine);
 
 	// The game can use 4 GB of memory instead of 2, from its next start on.
 	extern bool HasMoreMemory();

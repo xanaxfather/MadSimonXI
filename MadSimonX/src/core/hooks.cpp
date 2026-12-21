@@ -155,6 +155,7 @@ static void hkHUD_Frame(double time)
 	Skins::Frame();
 
 	Speed::CountFrame();
+	Speed::UpdateStart();
 
 	const bool is_playing = *P::cstate == ca_active && !IsInMainMenu();
 	U::Catalog::Update(is_playing);
@@ -620,6 +621,7 @@ void ApplyCoreHooks()
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame_Init);
 
 	Fixes::InstallEngine();
+	Fixes::Check("loading", Speed::InstallLoading(Fixes::Module(M::GetEngine())));
 	Fixes::InstallClientEarly();
 }
 

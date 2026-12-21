@@ -11,6 +11,7 @@
 #include "utils/gfx.hpp"
 
 #include "patch.hpp"
+#include "speed/speed.hpp"
 
 using Fixes::Check;
 using Fixes::Member;
@@ -45,6 +46,10 @@ static bool(*gIsViewEntityActive)();
 static bool hkSteamInit()
 {
 	using UseCrashHandler_t = void(*)(const char *, const char *, const char *, bool, void *, void *);
+
+	// The first moment at which this DLL can do more than wait.
+	if (const auto game = *Fixes::Module(M::GetEngine()).At<IGame *>(0x1D08CC))
+		Speed::ShowStart(game->GetMainWindow());
 
 	const auto steam = GetModuleHandleA("steam_api.dll");
 

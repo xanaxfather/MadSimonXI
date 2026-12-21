@@ -235,6 +235,7 @@ void Speed::Register()
 
 	G::Engine.pfnAddCommand("smn_frame_times", FrameTimes_f);
 	RegisterMemory();
+	RegisterStart();
 }
 
 bool Speed::Install()

@@ -130,6 +130,7 @@ namespace Speed
 	extern bool InstallEffects(const Fixes::Module &client);
 
 	extern void RegisterMemory();
+	extern void RegisterStart();
 
 	extern cvar_t *gBatchWalls, *gGpuModels, *gSoftHighlights;
 }

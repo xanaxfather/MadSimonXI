@@ -22,6 +22,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | The Weather Report of Chaos mode stays above the health and stamina bars | own |
 | The Pickaxe shows Simon's arms and [outfit](outfits.md) instead of other arms, outside the doctor's maps and Out of It. Needs the [asset files](installation.md) | own |
 | The game no longer freezes for about 18 seconds before the main menu | B301 |
+| Any key or click skips the whole intro, and the window no longer hangs while it plays. Closing the window during the intro ends the game. See [Quick start](menu.md#speed) | own |
 | Closing the window ends the game properly instead of with a crash | B352 |
 | Sounds and voices go on where they stopped when you leave the pause menu | B544 |
 | The game may use all processor cores, not only the first | B254 |
@@ -125,6 +126,8 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Smoke, sparks and blood no longer read their file from the disk each time, and no longer lose that memory | B193 |
 | Models that stand still in the maps, about four in five of them, no longer think ten times a second for nothing | B108 |
 | Scenes seen through a camera no longer search all things of the map in every frame | B111 |
+| The loading picture appears at once. The game painted it one pixel at a time, which took over 3 seconds at 2560x1440. See [Quick start](menu.md#speed) | B257 |
+| The main menu and maps load faster: textures and the checksums of files are read in a fraction of the time, with the same result | own |
 | Picking up an item or reading a hint stutters less: the files of items, hints and weapons are read once in the background when the game starts | B363, B365 |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
 

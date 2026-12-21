@@ -1,5 +1,6 @@
 #include "quality.hpp"
 #include "common/menu.hpp"
+#include "speed/speed.hpp"
 #include "utils/gfx.hpp"
 
 #include <algorithm>
@@ -306,6 +307,7 @@ static void FinishUnlocks()
 
 static BOOL WINAPI hkSwapBuffers(HDC dc)
 {
+	Speed::CloseStartScreen();
 	FinishUnlocks();
 	if (!gIsOn) return org.SwapBuffers(dc);
 	RECT rc = {};

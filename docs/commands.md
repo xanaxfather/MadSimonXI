@@ -166,6 +166,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also smooths dynamic lighting on props. |
 | `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give. |
+| `smn_quick_start` | 1 by default. Any key skips the intro, and the loading picture shows at once. 0 puts the two files of the game back. |
 | `smn_more_memory` | 1: the game can use 4 GB of memory, 0: the normal 2 GB. Changes one flag in `cof.exe`, after a restart. |
 | `smn_monster_skins` | 0: original monsters, 1: [custom](skins-and-sounds.md), 2: mixed |
 | `smn_custom_music`, `smn_custom_weapon_sounds` | 1: custom music and weapon sounds |

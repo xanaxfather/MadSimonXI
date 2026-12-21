@@ -115,6 +115,8 @@
     <ClCompile Include="..\src\speed\warm.cpp" />
     <ClCompile Include="..\src\speed\gpu_models.cpp" />
     <ClCompile Include="..\src\speed\memory.cpp" />
+    <ClCompile Include="..\src\speed\startup.cpp" />
+    <ClCompile Include="..\src\speed\loading.cpp" />
     <ClCompile Include="..\src\world\world.cpp" />
     <ClCompile Include="..\src\world\level.cpp" />
     <ClCompile Include="..\src\world\camera.cpp" />

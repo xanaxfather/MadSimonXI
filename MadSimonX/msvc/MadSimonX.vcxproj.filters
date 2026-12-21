@@ -90,6 +90,12 @@
     <ClCompile Include="..\src\speed\memory.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\speed\startup.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\loading.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\world\world.cpp">
       <Filter>src\npc</Filter>
     </ClCompile>
