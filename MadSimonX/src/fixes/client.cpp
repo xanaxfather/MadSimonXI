@@ -1,6 +1,7 @@
 #include "fixes.hpp"
 
 #include <cstring>
+#include <iterator>
 
 #include "core/global.hpp"
 
@@ -393,6 +394,46 @@ static void __fastcall hkCharWidths(void *font, int, int letter, int *a, int *b,
 	orgCharWidths(font, 0, letter & 0xFF, a, b, c);
 }
 
+//
+// B133: the HUD kept 16 documents, but numbered them 1 to 16, so the 16th one was
+// written over what follows: the iron sights, the fade of the screen and Simon's
+// clothes. The list moves one place forward, into 3000 bytes in front of it that
+// no code uses, and so has room for all 16. Everything after it stays where it was.
+//
+
+static bool MoveDocuments(const Fixes::Module &client)
+{
+	constexpr uintptr_t c_move = 0x1A0; // One document
+	constexpr uintptr_t c_hud = 0x18A0C0;
+
+	// Where the documents are written: the offsets in the code that adds one.
+	constexpr uintptr_t c_add[] = { 0x6F23C, 0x6F258, 0x6F278, 0x6F298, 0x6F2B8, 0x6F2D8, 0x6F2F8, 0x6F318, 0x6F338, 0x6F358 };
+	constexpr uintptr_t c_add_from[] = { 0xF9B, 0xFBB, 0xFDB, 0xFFB, 0xF1B, 0xF3B, 0xF5B, 0xF7B, 0x101B, 0x104B };
+	// Where the list of documents reads them.
+	constexpr uintptr_t c_read[] = { 0x2B019, 0x2B156, 0x2B18B };
+	constexpr uintptr_t c_read_from[] = { 0xF9C, 0x113C, 0x299C };
+
+	auto value = [&](uintptr_t offset) { return *client.At<uintptr_t>(offset); };
+
+	// Check everything first, so that no half is changed.
+	for (size_t i = 0; i < std::size(c_add); i++)
+		if (value(c_add[i]) != c_add_from[i])
+			return false;
+	if (value(0x6F367) != 0x108C)
+		return false;
+	for (size_t i = 0; i < std::size(c_read); i++)
+		if (value(c_read[i]) != client.At<BYTE>(c_hud + c_read_from[i]) - static_cast<BYTE *>(nullptr))
+			return false;
+
+	bool ok = true;
+	for (size_t i = 0; i < std::size(c_add); i++)
+		ok &= client.Value(c_add[i], reinterpret_cast<void *>(c_add_from[i]), reinterpret_cast<void *>(c_add_from[i] - c_move));
+	ok &= client.Value(0x6F367, reinterpret_cast<void *>(0x108C), reinterpret_cast<void *>(0x108C - c_move));
+	for (size_t i = 0; i < std::size(c_read); i++)
+		ok &= client.Address(c_read[i], c_hud + c_read_from[i], client.At(c_hud + c_read_from[i] - c_move));
+	return ok;
+}
+
 void Fixes::InstallClientEarly()
 {
 	// Too early for M::GetClient().
@@ -454,6 +495,7 @@ void Fixes::InstallClient()
 	// B137: each reload sound of the revolver was cut off at once by a sound of the
 	// rifle, which played after it on the same channel. It ends like the others now.
 	Check("B137", client.Jump(0x4F4A6, { 0x6A, 0x01, 0x8D, 0x45, 0xF4 }, 0x4F56E));
+	Check("B133", MoveDocuments(client));
 
 	if (const auto vgui = GetModuleHandleA("vgui.dll"))
 	{

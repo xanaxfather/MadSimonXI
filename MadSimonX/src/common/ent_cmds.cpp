@@ -273,6 +273,45 @@ static void Entity_Killed_f()
 	U::Ent::Despawn(false);
 }
 
+// Uses everything with this name, as a trigger of the map would. Things of this
+// class without a name get it first, so that "ent_fire cof_addcodenote" works.
+static void Entity_Fire_f()
+{
+	if (G::Engine.Cmd_Argc() < 2)
+	{
+		G::Engine.Con_Printf("Syntax: %s <Name or class>\n", G::Engine.Cmd_Argv(0));
+		return;
+	}
+
+	auto me = CSimon::Instance().GetEntity();
+	const std::string name = G::Engine.Cmd_Argv(1);
+	if (!me || !me->pvPrivateData || name.empty())
+		return;
+
+	int count = 0;
+	string_t named = 0;
+	for (int i = 1; i < U::Ent::Count(); i++)
+	{
+		auto ent = U::Ent::Get(i);
+		if (!ent || ent->free || !ent->pvPrivateData)
+			continue;
+
+		if (name == U::Ent::Str(ent->v.targetname))
+			count++;
+		else if (!ent->v.targetname && name == U::Ent::Str(ent->v.classname))
+		{
+			if (!named)
+				named = MAKE_STRING(_strdup(name.c_str()));
+			ent->v.targetname = named;
+			count++;
+		}
+	}
+
+	G::Engine.Con_Printf("Used %i of %s.\n", count, name.c_str());
+	if (count)
+		P::FireTargets(name.c_str(), static_cast<CBaseEntity *>(me->pvPrivateData), static_cast<CBaseEntity *>(me->pvPrivateData), USE_TOGGLE, 0.0f);
+}
+
 static void Entity_SetName_f()
 {
 	if (G::Engine.Cmd_Argc() < 2)
@@ -431,6 +470,7 @@ void EntCmds::Register()
 	G::Engine.pfnAddCommand("ent_killed", Entity_Killed_f);
 	G::Engine.pfnAddCommand("ent_killall", Entity_KillAll_f);
 	G::Engine.pfnAddCommand("ent_setname", Entity_SetName_f);
+	G::Engine.pfnAddCommand("ent_fire", Entity_Fire_f);
 	G::Engine.pfnAddCommand("ent_getname", Entity_GetName_f);
 	G::Engine.pfnAddCommand("ent_dump", Entity_Dump_f);
 	G::Engine.pfnAddCommand("ent_find", Entity_Find_f);

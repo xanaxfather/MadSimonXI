@@ -58,6 +58,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | | |
 |---|---|
 | The revolver's reload sounds play in full. Each was cut off at once by a sound of the rifle | B137 |
+| The 16th document no longer overwrites the iron sights, the fade of the screen and Simon's clothes. The list of documents had one place too few | B133 |
+| Chaos effects that turn the view keep its direction within one turn, so long spins don't make the aim jitter | own |
 | The nightstick's three attacks work as intended | B022 |
 | The doctor's mask stays off after a level change | B289 |
 | A morphine trip and the blur of a map no longer end each other | B569 |

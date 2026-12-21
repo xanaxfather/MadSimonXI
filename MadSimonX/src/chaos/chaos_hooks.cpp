@@ -109,7 +109,8 @@ void Chaos::AfterCreateMove(float frametime, usercmd_t *cmd)
 		const float yaw = remainderf(angles.y - gAnglesBefore.y, 360.0f);
 
 		angles.x = std::clamp(gAnglesBefore.x + pitch * f.pitch_scale + f.add_pitch, -88.0f, 88.0f);
-		angles.y = gAnglesBefore.y + yaw * f.yaw_scale + f.add_yaw;
+		// Kept in one turn: spinning for long would otherwise lose precision.
+		angles.y = remainderf(gAnglesBefore.y + yaw * f.yaw_scale + f.add_yaw, 360.0f);
 
 		G::Engine.SetViewAngles(angles);
 		cmd->viewangles = angles;
