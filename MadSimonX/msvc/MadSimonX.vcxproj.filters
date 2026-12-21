@@ -126,6 +126,9 @@
     <ClCompile Include="..\src\skins\sounds.cpp">
       <Filter>src\skins</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\skins\steps.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\npc\sides.cpp">
       <Filter>src\npc</Filter>
     </ClCompile>

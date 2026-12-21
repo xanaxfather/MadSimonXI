@@ -1,5 +1,7 @@
 #include "skins_internal.hpp"
 #include "common/comfort.hpp"
+#include "steps.hpp"
+#include "fixes/fixes.hpp"
 
 #include <unordered_map>
 
@@ -116,57 +118,17 @@ namespace
 {
 	struct Scene
 	{
-		float lowered, speed, room, delay, nextProbe;
-		bool crouched;
-		unsigned step;
-		std::string last, reflection, magazine;
-		float echoAt, echoVolume, dropAt;
-		int echoPitch;
-		unsigned drops, reflected;
+		float lowered;
+		std::string magazine;
+		float dropAt;
+		unsigned drops;
 	} scene;
 }
 
 void Skins::ResetEffects()
 {
 	scene = {};
-}
-
-// Keep the material, timing and left/right pairs picked by player movement.
-static Sfx_t *Step(Sfx_t *sound, float &volume, int &pitch)
-{
-	if (_strnicmp(sound->name, "player/footsteps/", 17))
-		return sound;
-	auto name = Tidy(sound->name);
-	if (!name.ends_with(".wav") || name.size() < 23)
-		return sound;
-	auto &take = name[name.size() - 5];
-	if (take < '1' || take > '4' || name.find("twig_snap") != std::string::npos)
-		return sound;
-
-	if (Comfort::IsOn(Comfort::FOOTSTEPS))
-	{
-		if (name == scene.last)
-		{
-			take = '1' + ((take - '1') ^ 1);
-			if (auto other = static_cast<Sfx_t *>(P::PrecacheSound(name.c_str())))
-				sound = other;
-		}
-		scene.last = name;
-		// Never consume a random number from the game's prediction stream.
-		static constexpr int offsets[] = { -1, 2, 0, -2, 1, 0, 2, -1, 1, -2, 0 };
-		pitch += offsets[scene.step++ % std::size(offsets)] + (scene.speed > 185 ? 1 : 0);
-		volume *= scene.crouched ? 0.78f : scene.speed < 115 ? 0.91f : 1.0f;
-	}
-
-	if (Comfort::IsOn(Comfort::STEP_REFLECTIONS) && scene.room > 0.05f)
-	{
-		scene.reflection = sound->name;
-		scene.echoAt = G::Engine.GetClientTime() + scene.delay;
-		const bool soft = name.find("carpet") != std::string::npos || name.find("snow") != std::string::npos;
-		scene.echoVolume = volume * scene.room * (soft ? 0.035f : 0.095f);
-		scene.echoPitch = pitch - 3;
-	}
-	return sound;
+	Steps::Reset();
 }
 
 static float Clearance(Vector eye, Vector delta)
@@ -219,35 +181,12 @@ void Skins::SceneEffects(ref_params_t *view)
 	{
 		scene.lowered = 0;
 		scene.magazine.clear();
-		scene.reflection.clear();
 		return;
 	}
 
 	const float now = view->time;
 	Vector eyes(view->vieworg), forward(view->forward), right(view->right);
-	scene.speed = Vector(view->simvel).Length2D();
-	scene.crouched = view->viewheight[2] < 20;
-	if (Comfort::IsOn(Comfort::STEP_REFLECTIONS) && (now >= scene.nextProbe || now < scene.nextProbe - 0.25f))
-	{
-		// A roof and nearby side walls give a single quiet early reflection.
-		const float roof = Clearance(eyes, Vector(0, 0, 256));
-		const float sides = (Clearance(eyes, right * 256) + Clearance(eyes, right * -256)) * 0.5f;
-		scene.room = (1 - roof) * (1 - sides);
-		scene.delay = 0.025f + sides * 0.045f;
-		scene.nextProbe = now + 0.2f;
-	}
-	if (!scene.reflection.empty() && now >= scene.echoAt)
-	{
-		if (Comfort::IsOn(Comfort::STEP_REFLECTIONS) && now - scene.echoAt < 0.08f)
-		{
-			if (auto echo = static_cast<Sfx_t *>(P::PrecacheSound(scene.reflection.c_str())))
-			{
-				++scene.reflected;
-				orgDynamicSound(1, CHAN_AUTO, echo, eyes, scene.echoVolume, 0, 0, scene.echoPitch);
-			}
-		}
-		scene.reflection.clear();
-	}
+	Steps::Frame(view);
 
 	auto weapon = G::Engine.GetViewModel();
 	if (!weapon || !weapon->model || (weapon->curstate.effects & EF_NODRAW))
@@ -278,8 +217,13 @@ void Skins::SceneEffects(ref_params_t *view)
 
 static void __cdecl hkDynamicSound(int entity, int channel, Sfx_t *sound, float *origin, float volume, float attenuation, int flags, int pitch)
 {
-	if (sound && !flags && entity == 1 && pitch == 100 && (Comfort::IsOn(Comfort::FOOTSTEPS) || Comfort::IsOn(Comfort::STEP_REFLECTIONS)))
-		sound = Step(sound, volume, pitch);
+	if (sound && !flags && pitch == 100 && !_strnicmp(sound->name, "player/footsteps/", 17))
+	{
+		const auto player = G::Engine.GetLocalPlayer();
+		if (player && player->index == entity && Steps::Play(sound->name, volume))
+			return;
+	}
+
 	orgDynamicSound(entity, channel, Choose(entity, sound), origin, volume, attenuation, flags, pitch);
 }
 
@@ -391,13 +335,16 @@ void Skins::UpdateMusic()
 
 void Skins::PrintSounds()
 {
-	G::Engine.Con_Printf("Footsteps varied: %u, reflections: %u, magazines dropped: %u, wall lowering: %.2f, enclosure: %.2f\n", scene.step, scene.reflected, scene.drops, scene.lowered, scene.room);
+	Steps::Print();
+	G::Engine.Con_Printf("Magazines dropped: %u, wall lowering: %.2f\n", scene.drops, scene.lowered);
 	G::Engine.Con_Printf("Last music: %s\nLast weapon sound: %s\nLast enemy sound: %s\n", gHeardMusic.c_str(), gHeardWeapon.c_str(), gHeardEnemy.c_str());
 }
 
 bool Skins::InstallSounds()
 {
 	const Fixes::Module engine(M::GetEngine()), client(M::GetClient());
+
+	Fixes::Check("footsteps", Steps::Install(engine));
 
 	return engine.Hook(0xC8FE1, hkDynamicSound, &orgDynamicSound)
 		&& engine.Hook(0xC9469, hkStaticSound, &orgStaticSound)
