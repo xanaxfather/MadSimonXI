@@ -11,6 +11,9 @@ namespace Speed
 	extern void Register();
 	extern bool Install();
 
+	// Reads the files of items, hints and weapons once in the background. (B363)
+	extern void WarmFiles();
+
 	// The models and walls of the last map are gone.
 	extern void OnNewMap();
 

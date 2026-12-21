@@ -81,6 +81,9 @@
     <ClCompile Include="..\src\speed\walls.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\speed\warm.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\speed\gpu_models.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>

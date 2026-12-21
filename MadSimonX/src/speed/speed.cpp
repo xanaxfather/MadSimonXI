@@ -243,6 +243,8 @@ bool Speed::Install()
 	gClient = client.At<BYTE>(0);
 	gTable = client.At<void *>(0x1BE640);
 
+	WarmFiles();
+
 	bool ok = InstallWalls(client);
 	ok &= InstallModels(client);
 	ok &= InstallEffects(client);

@@ -14,6 +14,10 @@ namespace Fixes
 	// As early as possible, before the game has drawn any text.
 	void InstallEngine();
 
+	// With the deferred fixes, when the engine has its commands and GameUI is loaded.
+	void InstallOptions();
+	void RemoveOptions();
+
 	// When hl.dll and client.dll are loaded.
 	void Install();
 

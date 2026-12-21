@@ -119,6 +119,59 @@ static void hkLoadLightStyle(char *style, const char *saved, int)
 // the most.
 //
 
+//
+// The Video page of the options restarted the whole engine to apply a new screen
+// mode, and also when only Brightness or Gamma had moved. The game crashed in that
+// restart, and the game in progress was lost with it. Brightness and Gamma work at
+// once, and a new screen mode is saved before the restart and used from the next
+// start of the game.
+//
+
+static void Restart_f()
+{
+	static constexpr const char *c_text = "The new screen mode is saved. Start the game again to use it.";
+
+	G::Engine.Con_Printf("%s\n", c_text);
+	G::Engine.pfnCenterPrint(c_text);
+}
+
+static cmd_function_t *gRestart;
+static xcommand_t gOrgRestart;
+
+static bool ReplaceRestart()
+{
+	for (auto cmd = reinterpret_cast<cmd_function_t *>(G::Engine.GetFirstCmdFunctionHandle()); cmd; cmd = cmd->next)
+	{
+		if (cmd->name && !std::strcmp(cmd->name, "_restart"))
+		{
+			if (cmd->callback != Restart_f)
+				gOrgRestart = cmd->callback;
+			gRestart = cmd;
+			cmd->callback = Restart_f;
+			return true;
+		}
+	}
+	return false;
+}
+
+// The engine keeps the command when MadSimonX is unloaded.
+void Fixes::RemoveOptions()
+{
+	if (gRestart && gOrgRestart)
+		gRestart->callback = gOrgRestart;
+	gRestart = nullptr;
+}
+
+void Fixes::InstallOptions()
+{
+	Check("restart", ReplaceRestart());
+
+	// The Video page sets a flag when a slider has moved, and then restarts. Both
+	// sliders change settings that the renderer reads in every frame.
+	const auto gameui = GetModuleHandleA("GameUI.dll");
+	Check("sliders", gameui && Module(gameui).Bytes(0x571BD, { 0xC7, 0x45, 0xF4, 0x01, 0x00, 0x00, 0x00 }, { 0xC7, 0x45, 0xF4, 0x00, 0x00, 0x00, 0x00 }));
+}
+
 void Fixes::FreeProcessor()
 {
 	DWORD_PTR process = 0;

@@ -9,6 +9,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | | |
 |---|---|
 | Letters with accents in menus and notes, as in translations, have their right width and no longer can crash the game | B579 |
+| Brightness and Gamma in the video options work at once, without restarting the whole game. A new screen size or window mode no longer crashes the game: it is saved and used from the next start | own |
 | Buttons in dialogs have their text in the middle and no empty space beside it | own |
 | Letters in menus are no longer cut off ("1.00" looked like "1.CC") | own |
 | The counter of syringes and Medkits has even gaps and one center line, with one, two or three digits | own |
@@ -38,6 +39,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 | | |
 |---|---|
+| The Sawrunner's chainsaw plays its hit sound on a hit and its miss sound on a miss, not the other way round | B046 |
+| A shot at the Faster's head makes sparks and the sound once, not twice | B027 |
 | Monsters no longer walk through thin walls, or end up in one after a scene | B118, B119 |
 | They turn at the same speed at any frame rate | B117 |
 | They see from their eyes, not from a random place | B085 |
@@ -54,6 +57,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 | | |
 |---|---|
+| The revolver's reload sounds play in full. Each was cut off at once by a sound of the rifle | B137 |
 | The nightstick's three attacks work as intended | B022 |
 | The doctor's mask stays off after a level change | B289 |
 | A morphine trip and the blur of a map no longer end each other | B569 |
@@ -115,6 +119,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Smoke, sparks and blood no longer read their file from the disk each time, and no longer lose that memory | B193 |
 | Models that stand still in the maps, about four in five of them, no longer think ten times a second for nothing | B108 |
 | Scenes seen through a camera no longer search all things of the map in every frame | B111 |
+| Picking up an item or reading a hint stutters less: the files of items, hints and weapons are read once in the background when the game starts | B363, B365 |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
 
 How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:

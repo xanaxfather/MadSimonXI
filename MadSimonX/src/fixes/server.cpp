@@ -413,6 +413,14 @@ void Fixes::InstallServer()
 	// B111: while a camera with a target was on, every frame searched all entities
 	// for the target and then did nothing with it.
 	Check("B111", server.Jump(0xEDE29, { 0x8D, 0x8F, 0x48, 0x23, 0x00, 0x00 }, 0xEDE6A));
+
+	// B046: the chainsaw of the Sawrunner played its miss sound on a hit and its
+	// hit sound on a miss.
+	Check("B046", server.Address(0x212C20, 0x1B8854, server.At(0x1B8830))
+		&& server.Address(0x212C24, 0x1B8830, server.At(0x1B8854)));
+
+	// B027: a shot at the Faster's head made sparks and the sound twice.
+	Check("B027", server.Bytes(0x3D610, { 0x74, 0x07 }, { 0x74, 0x1A }));
 	Check("B289", server.Code(0xEB715, { 0x8B, 0x4F, 0x04, 0xF3, 0x0F, 0x10, 0x81, 0x68, 0x02, 0x00, 0x00 }, hkDoctorMask));
 	Check("B569", server.Hook(0xA5BB0, hkBlurUse, &orgBlurUse));
 

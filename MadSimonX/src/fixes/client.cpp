@@ -451,6 +451,10 @@ void Fixes::InstallClient()
 	Check("B334", client.Call(0x4541C, 0x6EE90, hkHoverItem) && client.Call(0x45422, 0x8640, hkHoverPicture));
 	Check("B342", client.Hook(0x831E0, hkFindEntity, &orgFindEntity));
 
+	// B137: each reload sound of the revolver was cut off at once by a sound of the
+	// rifle, which played after it on the same channel. It ends like the others now.
+	Check("B137", client.Jump(0x4F4A6, { 0x6A, 0x01, 0x8D, 0x45, 0xF4 }, 0x4F56E));
+
 	if (const auto vgui = GetModuleHandleA("vgui.dll"))
 	{
 		const Module fonts(vgui);
