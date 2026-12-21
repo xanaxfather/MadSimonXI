@@ -28,6 +28,15 @@ Play with the monsters, music and weapon sounds of another mod, without replacin
 - Saved games also load without the custom files.
 - In co-op the monsters stay original.
 
+## Movement and reloads
+
+The game's **Gameplay** tab has four independent switches, all on by default.
+
+- **Enhanced footsteps** keeps the original surface recordings and changes their pitch slightly. Slow walking and crouching sound softer.
+- **Footstep reflections** adds a quiet, short reflection based on overhead and side clearance. Snow and carpet absorb more of the sound.
+- **Lower weapon near walls** moves the first-person model down and back as you face a wall. Your aim stays the same.
+- **Physical magazine drops** uses the magazine removal sound cue in first-person animations. The magazine bounces and fades after 14 seconds. It holds no usable ammo. The Glock, VP70, P345, TMP, G43 and M16 use their own models. The MP5, FAMAS and Browning cues use similar magazines. Custom animations without a supported cue skip the effect.
+
 ## Files
 
 They are not part of this repository. The folder is `cryoffear\madsimon\custom`:

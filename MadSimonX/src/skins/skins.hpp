@@ -16,6 +16,8 @@ namespace Skins
 		MODE_MIXED, // Every enemy is one or the other
 	};
 
+	extern void SceneEffects(ref_params_t *view);
+	extern void ResetEffects();
 	extern void Register();
 	extern bool Install();
 	extern void Remove();

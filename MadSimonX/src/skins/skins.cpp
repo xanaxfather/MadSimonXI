@@ -865,6 +865,7 @@ void Skins::Frame()
 
 void Skins::Reset()
 {
+	ResetEffects();
 	gLooks.clear();
 	gWaiting.clear();
 	gOriginals.clear();

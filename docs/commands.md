@@ -168,6 +168,10 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_more_memory` | 1: the game can use 4 GB of memory, 0: the normal 2 GB. Changes one flag in `cof.exe`, after a restart. |
 | `smn_monster_skins` | 0: original monsters, 1: [custom](skins-and-sounds.md), 2: mixed |
 | `smn_custom_music`, `smn_custom_weapon_sounds` | 1: custom music and weapon sounds |
+| `smn_footsteps` | Varies the pitch of Simon's original surface sounds slightly and softens slow and crouched steps. |
+| `smn_step_reflections` | Adds one quiet reflection under a ceiling near walls. Independent of footstep variation. |
+| `smn_weapon_obstruction` | Lowers the first-person model near solid map geometry. Aim and hit detection stay the same. |
+| `smn_magazine_drops` | Drops a temporary cosmetic magazine at supported reload animation cues. |
 | `smn_custom_files [reload]` | Lists the monsters of the map that can have a custom skin, and what they wear. `reload` reads the folder again |
 | `smn_vsync` | Vertical sync, on by default. The settings of the graphics card can override it. |
 | `hud_nprintf_time` | How long debugging information stays on the screen, in seconds. |

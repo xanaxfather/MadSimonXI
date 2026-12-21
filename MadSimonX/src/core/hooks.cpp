@@ -286,6 +286,9 @@ static void hkCalcRefdef(ref_params_t *params)
 
 	if (!gHasMovedCamera)
 		MoveCamera(params);
+
+	if (*P::cstate == ca_active && !params->nextView && !Camera::IsFree() && !Npc::IsPossessing() && !Chaos::IsThirdPerson())
+		Skins::SceneEffects(params);
 }
 
 static int hkUpdateClientData(client_data_t *data, float time)

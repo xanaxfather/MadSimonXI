@@ -24,6 +24,10 @@ namespace Comfort
 		LOCKED_DOORS,  // Simon remembers doors that were locked
 		PAUSE_READING, // The game stops while notes and documents are open
 		COMBINE_HINTS, // Items that go together are marked in the inventory
+		FOOTSTEPS,
+		STEP_REFLECTIONS,
+		WEAPON_OBSTRUCTION,
+		MAGAZINE_DROPS,
 		OPTION_COUNT,
 	};
 

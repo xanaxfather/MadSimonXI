@@ -29,6 +29,10 @@ static const struct
 	{ "smn_locked_doors", "1" },
 	{ "smn_pause_reading", "1" },
 	{ "smn_combine_hints", "1" },
+	{ "smn_footsteps", "1" },
+	{ "smn_step_reflections", "1" },
+	{ "smn_weapon_obstruction", "1" },
+	{ "smn_magazine_drops", "1" },
 };
 
 static cvar_t *gOptions[Comfort::OPTION_COUNT];
