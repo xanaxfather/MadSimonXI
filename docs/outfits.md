@@ -18,7 +18,7 @@ The wardrobes of the game open a new screen. It replaces the old list, the outfi
 
 ## Striped hoodie
 
-This one comes with MadSimon X. Simon wears it in the cutscene with the Slower of another story, and it is open from the start. It also changes the sleeves that you see behind your weapon. It needs the files `Striped_hoodie.tga` and `Striped_hoodie_sleeve.tga` in `models\costumes\custom`, from the [assets](installation.md).
+This one comes with MadSimon X. Simon wears it in the cutscene with the Slower of another story, and it is open from the start. The sleeves that you see behind your weapon have the same purple, charcoal and pale bands as the hoodie, in straight rings around the arm, and its purple cuff. It needs the files `Striped_hoodie.tga` and `Striped_hoodie_sleeve.tga` in `models\costumes\custom`, from the [assets](installation.md).
 
 ## Your own hoodies
 

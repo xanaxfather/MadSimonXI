@@ -10,7 +10,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 |---|---|
 | Letters with accents in menus and notes, as in translations, have their right width and no longer can crash the game | B579 |
 | Brightness and Gamma in the video options work at once, without restarting the whole game. A new screen size or window mode no longer crashes the game: it is saved and used from the next start | own |
-| Buttons in dialogs have their text in the middle and no empty space beside it | own |
+| Confirmation dialogs, Options footers and keyboard binding buttons fit their translated labels | own |
+| Film grain uses one animated noise field across the screen to avoid visible tile boundaries at 1440p | own |
 | Letters in menus are no longer cut off ("1.00" looked like "1.CC") | own |
 | The counter of syringes and Medkits has even gaps and one center line, with one, two or three digits | own |
 | The Pickaxe has its own picture in the inventory, and its description no longer shows a Sledgehammer with the text too high. The Sledgehammer's description is centred like the other weapons'. Needs the [asset files](installation.md) | own |
