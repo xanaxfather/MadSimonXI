@@ -167,6 +167,7 @@
     <ClCompile Include="..\src\chaos\chaos.cpp" />
     <ClCompile Include="..\src\chaos\events_broken.cpp" />
     <ClCompile Include="..\src\chaos\events_fun.cpp" />
+    <ClCompile Include="..\src\chaos\events_party.cpp" />
     <ClCompile Include="..\src\chaos\events_entity.cpp" />
     <ClCompile Include="..\src\chaos\events_light.cpp" />
     <ClCompile Include="..\src\chaos\events_monster.cpp" />
@@ -233,6 +234,7 @@
     <ClInclude Include="..\resources\resource.h" />
     <ClInclude Include="..\src\chaos\chaos.hpp" />
     <ClInclude Include="..\src\chaos\events.hpp" />
+    <ClInclude Include="..\src\chaos\fun_internal.hpp" />
     <ClInclude Include="..\src\chaos\shaders.hpp" />
     <ClInclude Include="..\src\common\concmds.hpp" />
     <ClInclude Include="..\src\common\entedit.hpp" />

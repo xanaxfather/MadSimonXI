@@ -273,6 +273,9 @@
     <ClCompile Include="..\src\chaos\events_fun.cpp">
       <Filter>src\chaos</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\chaos\events_party.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\chaos\events_entity.cpp">
       <Filter>src\chaos</Filter>
     </ClCompile>
@@ -438,6 +441,9 @@
       <Filter>src\chaos</Filter>
     </ClInclude>
     <ClInclude Include="..\src\chaos\events.hpp">
+      <Filter>src\chaos</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\chaos\fun_internal.hpp">
       <Filter>src\chaos</Filter>
     </ClInclude>
     <ClInclude Include="..\src\chaos\shaders.hpp">
