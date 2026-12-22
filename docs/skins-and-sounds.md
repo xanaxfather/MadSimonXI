@@ -39,7 +39,11 @@ The game's **Gameplay** tab has four independent switches, all on by default.
 
 ## Files
 
-They are not part of this repository. The folder is `cryoffear\madsimon\custom`:
+The monsters and weapon sounds come from the [Modding Pack](https://www.moddb.com/mods/modding-pack) by ArielKruger on ModDB. The pack itself collects work of others: its author gives the credit for the skins and models to their original creators.
+
+The music is too large for this repository (650 MB). To have it as well, download the pack and put its songs into `mp3`. Without them you hear the original music.
+
+The folder is `cryoffear\madsimon\custom`:
 
 | Folder | Contents |
 |---|---|
