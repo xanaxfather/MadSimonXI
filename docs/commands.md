@@ -58,7 +58,7 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_bhop_cap` | When set to `1`, the game limits the speed of bunny hopping again. |
 | `smn_hl_movement` | When set to `1`, you [move like in Half-Life 1](movement.md). |
 | `smn_door_skip` | When set to `1`, doors have no black screen. |
-| `m_rawinput` | Raw mouse input, as in other GoldSrc games. |
+| `m_rawinput` | Raw mouse input: the movement comes straight from the mouse, without the speed and acceleration of Windows. Also under **Options → Gameplay**. |
 
 ## Campaign and placement
 
@@ -161,6 +161,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 |---|---|
 | `find` | Search for console commands and variables by substring. |
 | `smn_about` | Displays product information. |
+| `smn_crashtest` | Ends the game with a mistake, to try the [crash report](menu.md#when-the-game-crashes): 1 memory, 2 an error of the engine, 3 endless calls, 4 another thread. 5 stands still for 45 seconds. Unsaved progress is lost. |
 | `smn_kohtep` | The original author's favorite weapon. |
 | `smn_kohtep2` | Drops weapons, items and ammunition in front of you. |
 | `smn_showinfo` | The info text on the right: health, speed, weapon, map. **Home** does the same, or the key you have [chosen](menu.md#other-keys). |
@@ -170,6 +171,11 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_better_water` | 1 by default. Water has small waves and mirrors what stands around it. 0 is the water of the game. |
 | `smn_ambient_occlusion` | Darkens corners and the ground below things, in percent from 0 to 300. 100 by default, 0 turns it off. |
 | `smn_soft_smoke` | 1 by default. Smoke, steam and fog fade out where they touch something. |
+| `smn_light_shafts` | 1 by default. Strength of the light in the air around lamps and the flashlight, up to 3. |
+| `smn_better_fog` | 1 by default. Strength of the fog near the ground, and of the light that it takes on, up to 3. |
+| `smn_better_fire` | 1 by default. Light for shots and fire. |
+| `smn_smooth_gradients` | 1 by default. No stripes and rings in dark gradients. |
+| `smn_lights` | Shows how many lamps have a beam right now, the mist and the fires. |
 | `smn_smooth_monsters` | 1 by default. Monsters move evenly between two thoughts, and their animations flow into each other. Only the picture changes, not what a shot hits. |
 | `smn_antialiasing` | 1 by default. Smooths the edges of the picture. |
 | `smn_bloom` | 1 by default. Strength of the glow around bright things, up to 3. |
@@ -186,6 +192,8 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_custom_music`, `smn_custom_weapon_sounds` | 1: custom music and weapon sounds |
 | `smn_footsteps` | 1 by default. Steps with a left and a right foot and a weight that fits sneaking, running, sprinting and landing. |
 | `smn_step_reflections` | 1 by default. Steps echo from the walls around you and ring on in rooms. Also the strength: 0.5 is half as loud, 2 twice. |
+| `smn_room_echo` | 1 by default. Strength of the echo of all other sounds, up to 2. |
+| `smn_muffled_sounds` | 1 by default. How much walls and doors swallow of what is behind them. |
 | `smn_weapon_obstruction` | Lowers the first-person model near solid map geometry. Aim and hit detection stay the same. |
 | `smn_magazine_drops` | Drops a temporary cosmetic magazine at supported reload animation cues. |
 | `smn_custom_files [reload]` | Lists the monsters of the map that can have a custom skin, and what they wear. `reload` reads the folder again |

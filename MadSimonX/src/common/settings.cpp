@@ -51,6 +51,12 @@ cvar_t *Settings::Register(const char *name, const char *value)
 	return cvar;
 }
 
+void Settings::Each(void(*func)(const char *, float, float, void *), void *param)
+{
+	for (const auto &setting : gSettings)
+		func(setting.cvar->name, setting.cvar->value, setting.normal, param);
+}
+
 float Settings::NormalOf(const cvar_t *cvar)
 {
 	for (auto &&setting : gSettings)

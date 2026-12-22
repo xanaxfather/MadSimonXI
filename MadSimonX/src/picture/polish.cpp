@@ -13,18 +13,19 @@ using namespace Picture;
 // costs little once another one is on.
 //
 
-static cvar_t *gEdges, *gBloom, *gContrast;
+static cvar_t *gEdges, *gBloom, *gContrast, *gGradients;
 
 void Picture::RegisterPolish()
 {
 	gEdges = Settings::Register("smn_antialiasing", "1");
 	gBloom = Settings::Register("smn_bloom", "1");
 	gContrast = Settings::Register("smn_contrast", "1");
+	gGradients = Settings::Register("smn_smooth_gradients", "1");
 }
 
 static bool IsOn()
 {
-	return gEdges->value > 0.0f || gBloom->value > 0.0f || gContrast->value > 0.0f;
+	return gEdges->value > 0.0f || gBloom->value > 0.0f || gContrast->value > 0.0f || gGradients->value > 0.0f;
 }
 
 // The game never clears the picture. Where a map has nothing to draw, as above some halls
@@ -80,7 +81,7 @@ void main()
 static const char *c_finish = R"(
 varying vec2 uv;
 uniform sampler2D glow, wide;
-uniform vec4 parts; // Edges, bloom, contrast
+uniform vec4 parts; // Edges, bloom, contrast, gradients
 
 const vec3 EYE = vec3(0.299, 0.587, 0.114);
 
@@ -103,10 +104,31 @@ vec3 smooth_edges(vec3 middle)
 	return l < low || l > high ? inner : outer;
 }
 
+// Dark gradients have only a few steps, which show as rings and stripes. Where the picture
+// goes up or down evenly, the mean of points around has the steps in between.
+vec3 smooth_steps(vec3 color)
+{
+	float turn = grid(gl_FragCoord.xy + 5.0) * 6.2832, size = 1.0 / (720.0 * frame.y);
+	for (int i = 0; i < 3; i++)
+	{
+		float reach = (i == 0 ? 6.0 : i == 1 ? 15.0 : 34.0) * size * (0.6 + 0.4 * grid(gl_FragCoord.yx + float(i) * 11.0));
+		vec2 way = vec2(cos(turn), sin(turn)) * reach * frame.xy, side = vec2(-way.y * frame.x / frame.y, way.x * frame.y / frame.x);
+		vec3 a = texture2D(scene, uv + way).rgb, b = texture2D(scene, uv - way).rgb, c = texture2D(scene, uv + side).rgb, d = texture2D(scene, uv - side).rgb;
+
+		vec3 most = max(max(abs(a - color), abs(b - color)), max(abs(c - color), abs(d - color)));
+		vec3 bend = max(abs((a + b) * 0.5 - color), abs((c + d) * 0.5 - color));
+		if (max(most.r, max(most.g, most.b)) < 3.2 / 255.0 && max(bend.r, max(bend.g, bend.b)) < 1.6 / 255.0)
+			color = (a + b + c + d) * 0.2 + color * 0.2;
+		turn += 2.39996;
+	}
+	return color;
+}
+
 void main()
 {
 	vec3 color = texture2D(scene, uv).rgb;
 	if (parts.x > 0.0) color = smooth_edges(color);
+	if (parts.w > 0.0) color = smooth_steps(color);
 
 	vec4 far_glow = texture2D(wide, uv);
 
@@ -152,7 +174,7 @@ void Picture::DrawPolish()
 	static GLuint pick, shrink, spread, finish;
 	static bool has_failed;
 
-	const float parts[] = { gEdges->value > 0.0f ? 1.0f : 0.0f, std::clamp(gBloom->value, 0.0f, 3.0f), std::clamp(gContrast->value, 0.0f, 3.0f), 0.0f };
+	const float parts[] = { gEdges->value > 0.0f ? 1.0f : 0.0f, std::clamp(gBloom->value, 0.0f, 3.0f), std::clamp(gContrast->value, 0.0f, 3.0f), gGradients->value > 0.0f ? 1.0f : 0.0f };
 	if (!IsOn() || has_failed || !U::Gfx::IsReady() || !HasGl())
 		return;
 

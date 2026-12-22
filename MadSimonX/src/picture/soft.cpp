@@ -1,5 +1,8 @@
 #include "picture_internal.hpp"
 
+#include "air.hpp"
+#include "flames.hpp"
+
 #include "common/settings.hpp"
 #include "utils/gfx.hpp"
 
@@ -19,6 +22,7 @@ static GLint gWhole = -1;
 static bool gIsFresh; // The depth was copied in this frame
 
 static const char *c_fragment = R"(
+uniform float reach; // How far in front of a wall it starts to fade
 uniform vec4 kind; // 1 if it is added to the picture, fog, size of the picture on the card
 void main()
 {
@@ -32,7 +36,7 @@ void main()
 	}
 
 	float here = range((gl_FragCoord.z - frame.z) / frame.w);
-	float soft = clamp((far_at(gl_FragCoord.xy * kind.zw) - here) / 22.0, 0.0, 1.0) * clamp((here - 5.0) / 30.0, 0.0, 1.0);
+	float soft = clamp((far_at(gl_FragCoord.xy * kind.zw) - here) / reach, 0.0, 1.0) * clamp((here - 5.0) / 30.0, 0.0, 1.0);
 	soft = soft * soft * (3.0 - 2.0 * soft);
 
 	gl_FragColor = kind.x > 0.5 ? vec4(color.rgb * soft, color.a) : vec4(color.rgb, color.a * soft);
@@ -65,7 +69,7 @@ static GLint gBefore;
 
 // The unit of the textures has to be the first one afterwards, and the engine remembers what it
 // has bound there. So nothing but the second unit is touched.
-static bool Begin(int mode)
+static bool Begin(int mode, bool is_fire = false)
 {
 	static bool has_failed;
 
@@ -117,6 +121,11 @@ static bool Begin(int mode)
 		gKind[0] = -1.0f;
 	}
 
+	// Fire burns inside of barrels and between logs. With the distance of smoke it was gone.
+	static float reach;
+	if (const float wanted = is_fire ? 4.0f : 22.0f; reach != wanted)
+		gl.Uniform1f(gl.GetUniformLocation(gProgram, "reach"), reach = wanted);
+
 	SetKind(mode);
 	Bind(1, COPY_DEPTH);
 	draw.ActiveTexture(0x84C0);
@@ -150,14 +159,31 @@ static bool IsSmoke(const cl_entity_t *entity)
 	return false;
 }
 
+// The flat beams that the game has below its lamps
+static bool IsBeam(const cl_entity_t *entity)
+{
+	const char *name = entity->model ? entity->model->name : "";
+	return strstr(name, "lightfog") != nullptr;
+}
+
 static void(__cdecl *orgDrawSprite)(cl_entity_t *);
 
 static void __cdecl hkDrawSprite(cl_entity_t *entity)
 {
-	const bool is_soft = IsSmoke(entity) && Begin(entity->curstate.rendermode);
-	orgDrawSprite(entity);
+	const bool is_fire = strstr(entity->model ? entity->model->name : "", "fire") != nullptr;
+	if (Flames::IsFire(entity))
+		Flames::Seen(entity->origin, 34.0f * max(0.3f, entity->curstate.scale));
+
+	const int amount = entity->curstate.renderamt;
+	if (const float covered = IsBeam(entity) ? Air::Covers(entity->origin) : 0.0f; covered > 0.0f)
+		entity->curstate.renderamt = static_cast<int>(amount * (1.0f - 0.6f * covered));
+
+	const bool is_soft = (is_fire || IsSmoke(entity)) && Begin(entity->curstate.rendermode, is_fire);
+	if (!Flames::IsFire(entity) || !Flames::DrawBetween(entity, orgDrawSprite))
+		orgDrawSprite(entity);
 	if (is_soft)
 		End();
+	entity->curstate.renderamt = amount;
 }
 
 // Particles of the game. Each kind says by itself how it is mixed.
@@ -173,7 +199,8 @@ static void(__fastcall *orgDrawParticles)(void *);
 
 static void __fastcall hkDrawParticles(void *system)
 {
-	if (!Begin(kRenderTransAdd))
+	Flames::SeenParticles(system);
+	if (!Begin(kRenderTransAdd, Flames::IsFire(system)))
 	{
 		orgDrawParticles(system);
 		return;

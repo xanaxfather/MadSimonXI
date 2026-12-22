@@ -17,6 +17,18 @@ namespace Steps
 	extern bool Play(const char *name, float volume);
 
 	extern void Frame(const ref_params_s *view);
+
+	// The room around Simon
+	struct Space_t
+	{
+		float meters = 0.0f, openness = 1.0f; // How far away the walls are, and how much is sky
+		bool is_under_water = false;
+
+		struct { float meters, side; } walls[13]; // The nearest first. The side is 1 at the right.
+		size_t count = 0;
+	};
+
+	extern const Space_t &Space();
 	extern void Reset();
 	extern void Print();
 }

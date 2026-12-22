@@ -1,11 +1,13 @@
 #include "hooks.hpp"
 
 #include "core/global.hpp"
+#include "core/crash.hpp"
 #include "core/quality.hpp"
 
 #include "common/simon.h"
 #include "common/weapons.hpp"
 #include "npc/npc.hpp"
+#include "picture/flames.hpp"
 #include "picture/picture.hpp"
 #include "skins/skins.hpp"
 #include "common/concmds.hpp"
@@ -152,6 +154,7 @@ static void UpdateVSync()
 
 static void hkHUD_Frame(double time)
 {
+	Crash::Update();
 	UpdateVSync();
 	Settings::Update();
 	Skins::Frame();
@@ -247,6 +250,7 @@ static void hkDrawTransparentTriangles()
 	Picture::DrawOcclusion();
 	Picture::DrawWaterFirst();
 	G::Client.pDrawTransparentTriangles();
+	Picture::DrawAir();
 
 	if (*P::cstate == ca_active && !IsInMainMenu())
 	{
@@ -332,6 +336,7 @@ static void hkCreateEntities()
 
 	if (*P::cstate == ca_active)
 		Chaos::CreateEntities();
+	Flames::CreateEntities();
 }
 
 static int hkRestoreEntity(edict_t *ent, SAVERESTOREDATA *data, int global)
@@ -342,6 +347,7 @@ static int hkRestoreEntity(edict_t *ent, SAVERESTOREDATA *data, int global)
 
 static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 {
+	Crash::Note("Map loaded, %d objects", count);
 	G::EntityInterface.pfnServerActivate(edicts, count, max_clients);
 
 	World::Place(edicts, count, max_clients);
@@ -373,6 +379,7 @@ static void hkSave(edict_t *ent, SAVERESTOREDATA *data)
 static void hkParmsChangeLevel()
 {
 	// The game is about to be saved, with all that was changed in it.
+	Crash::Note("Saving, or going to another map");
 	Chaos::OnSave();
 	Npc::OnSave();
 
@@ -462,7 +469,7 @@ static BOOL WINAPI hkGetCursorPos(LPPOINT lpPoint)
 		lpPoint->x = cx;
 		lpPoint->y = cy;
 	}
-	else if (C::m_rawinput && C::m_rawinput->value > 0.0f)
+	else if (RawInput::IsOn())
 	{
 		//
 		// Just like in the case of the quick fix, it simply replaces the result
@@ -511,7 +518,7 @@ static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 	if (msg == WM_KEYDOWN && *P::key_dest != 1 && Chaos::OnKeyDown(wParam))
 		return 0;
 
-	ProcessRawInput(msg, wParam, lParam);
+	RawInput::Process(msg, wParam, lParam);
 
 	return CallWindowProc(P::WndProc, hwnd, msg, wParam, lParam);
 }
@@ -576,7 +583,9 @@ static void hkCL_CreateMove(float frametime, usercmd_t *cmd, bool active)
 
 	Chaos::BeforeCreateMove();
 
+	RawInput::Move();
 	G::Client.pCL_CreateMove(frametime, cmd, active);
+	RawInput::AfterMove();
 	Movement::AfterCreateMove(cmd);
 
 	// Nothing may be fired, swung or used while one of our screens has the keys.
@@ -608,6 +617,8 @@ void BackupOriginalCode()
 
 void RestoreHooks()
 {
+	Crash::Remove();
+
 	// There is no window procedure to restore if the game was closed (or turned
 	// out to be an unknown build) before the hooks were installed.
 	if (P::WndProc && U::Memory::IsDllLoaded("hw.dll"))
@@ -616,7 +627,7 @@ void RestoreHooks()
 		// and there is no point in trying to modify the game window in any way.
 
 		SetWindowLongPtr(P::game->GetMainWindow(), GWL_WNDPROC, (LONG)P::WndProc);
-		ToggleRawInputForWindow(P::game->GetMainWindow(), false);
+		RawInput::Listen(P::game->GetMainWindow(), false);
 	}
 
 	U::Memory::RestoreMemoryBackups();
@@ -638,7 +649,9 @@ void ApplyCoreHooks()
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame_Init);
 
+	Crash::Install();
 	Fixes::InstallEngine();
+	Fixes::InstallLimits();
 	Fixes::Check("loading", Speed::InstallLoading(Fixes::Module(M::GetEngine())));
 	Fixes::InstallClientEarly();
 }
@@ -646,7 +659,9 @@ void ApplyCoreHooks()
 void ApplyHooks()
 {
 	BackupOriginalCode();
+	Fixes::Check("crash report", Crash::InstallGame(Fixes::Module(M::GetEngine())));
 	Fixes::Install();
+	Fixes::InstallRainLimit();
 	Items::Install();
 	Outfits::Install();
 	Fixes::Check("movement", Movement::Install());
@@ -715,5 +730,5 @@ void ApplyHooks()
 
 	P::WndProc = (WNDPROC)SetWindowLongPtr(P::game->GetMainWindow(), GWL_WNDPROC, (LONG)hkWndProc);
 	U::Memory::SpliceAPI("USER32.dll", "GetCursorPos", hkGetCursorPos, &orgGetCursorPos, false);
-	ToggleRawInputForWindow(P::game->GetMainWindow(), true);
+	RawInput::Listen(P::game->GetMainWindow(), true);
 }

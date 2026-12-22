@@ -91,11 +91,16 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | Option | What it does |
 |---|---|
 | **HUD size** | Larger health, stamina and messages for high resolutions |
+| **Raw mouse input** | The mouse is read directly, without the acceleration of Windows. Off at first |
 | **Ambient occlusion** | Darkens corners and the ground below things |
 | **Better lighting** | The flashlight and lamps fade out softly, and weak light comes back from the walls |
 | **Better flashlight** | The beam reaches further and has a bright, soft middle instead of a dark spot with hard rings |
 | **Better water and reflections** | Small waves, and a mirror of what stands around the water |
 | **Soft smoke and fog** | Smoke, steam and fog fade out where they touch a wall or the floor, without a hard line |
+| **Light shafts** | The flashlight, street lamps and other lamps of the map shine through dust in the air. A beam ends where something stands in its way, and flickers along with its lamp |
+| **Better fog** | Fog lies thicker near the ground, drifts, and takes on the light of lamps, also with light shafts off. Outside at night there is a thin mist |
+| **Better muzzle flashes and fire** | A shot lights up the room for a moment. Fires in barrels and fireplaces light what is around them, flicker, and burn more smoothly |
+| **Smooth dark gradients** | No more stripes and rings where the dark gets slowly brighter |
 | **Smooth monster animation** | Monsters move evenly, and one animation flows into the next. Hits work as before |
 | **Smooth edges (antialiasing)** | No more stairs along edges, with hardly any cost |
 | **Bloom** | Lamps and other bright things shine over their borders |
@@ -115,6 +120,14 @@ The same place without and with each option.
 **Better water and reflections**
 
 <img src="images/better-water.jpg" alt="A pond in the park, without and with a mirror of the van, the trees and the lamps" width="820">
+
+**Light shafts and better fog**
+
+<img src="images/light-shafts.jpg" alt="Street lamps in the park and lamps in a subway tunnel, without and with visible light in the air" width="820">
+
+**Better muzzle flashes**
+
+<img src="images/muzzle-flash.jpg" alt="A shot that lights up the wooden wall of a tunnel" width="600">
 
 **Soft smoke and fog**
 

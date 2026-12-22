@@ -1,5 +1,8 @@
 #include "picture_internal.hpp"
 
+#include "air.hpp"
+#include "flames.hpp"
+
 #include "common/settings.hpp"
 #include "fixes/fixes.hpp"
 #include "utils/gfx.hpp"
@@ -27,6 +30,8 @@ void Picture::Register()
 	RegisterLens();
 	RegisterPolish();
 	RegisterSoft();
+	RegisterAir();
+	Flames::Register();
 }
 
 bool Picture::HasBetterLight()
@@ -166,7 +171,7 @@ void Picture::Bind(int unit, Copy_t copy)
 
 static int Divide(Copy_t copy)
 {
-	return copy < COPY_HALF ? 1 : copy == COPY_HALF ? 2 : copy < COPY_WIDE ? 4 : 16;
+	return copy < COPY_HALF ? 1 : copy <= COPY_AIR ? 2 : copy < COPY_WIDE ? 4 : 16;
 }
 
 void Picture::Prepare(Copy_t copy, const View_t &view)
@@ -329,20 +334,6 @@ static int __cdecl hkCreateTexture(const char *file, int mipmaps, int id)
 // for the frame, and this is one more: weak, and close to the wall.
 //
 
-struct Lamp_t
-{
-	Vector origin;
-	float radius;
-	Vector color;
-	float die, decay;
-	int key;
-	Vector angles;
-	float cone[2];
-	char picture[64];
-};
-
-static_assert(sizeof(Lamp_t) == 0x7C);
-
 //
 // The game draws the sky into the last part of the depth, and the world before it. But if
 // no sky is in sight it left out the first half of that, and a cloud or another model of
@@ -386,7 +377,7 @@ static void ImproveFlashlight(float time)
 	if (!has_picture)
 		return;
 
-	const auto lamps = reinterpret_cast<Lamp_t *>(gClient + 0x4CC550);
+	const auto lamps = reinterpret_cast<Light_t *>(gClient + 0x4CC550);
 	for (int i = 0; i < 32; i++)
 	{
 		auto &lamp = lamps[i];
@@ -401,6 +392,18 @@ static void ImproveFlashlight(float time)
 	}
 }
 
+// What a flashlight does to the air. Also those of others.
+static void AddFlashlights(float time)
+{
+	if (!Air::HasBeams() || !gClient)
+		return;
+
+	const auto lamps = reinterpret_cast<const Light_t *>(gClient + 0x4CC550);
+	for (int i = 0; i < 32; i++)
+		if (const auto &lamp = lamps[i]; lamp.die >= time && lamp.radius > 0.0f && lamp.cone[0] > 1.0f && lamp.cone[0] < 120.0f)
+			Air::AddBeam(lamp.origin, lamp.angles, Vector(1.0f, 0.95f, 0.84f) * 1.0f, lamp.cone[0], min(lamp.radius, 620.0f));
+}
+
 void Picture::BounceLight(const ref_params_t *view)
 {
 	if (IsHandPass())
@@ -411,6 +414,9 @@ void Picture::BounceLight(const ref_params_t *view)
 	StartPolish();
 	Focus(view);
 	ImproveFlashlight(view->time);
+	Air::Frame(view);
+	Flames::Frame(view);
+	AddFlashlights(view->time);
 
 	// The one in the hand, the phone and other things with a light, and the one of the suit
 	constexpr int FLASHLIGHTS[] = { -8, -66, -1 }, OURS = -7717;
@@ -422,8 +428,8 @@ void Picture::BounceLight(const ref_params_t *view)
 		return;
 	}
 
-	const auto lamps = reinterpret_cast<const Lamp_t *>(gClient + 0x4CC550);
-	const Lamp_t *flashlight = nullptr;
+	const auto lamps = reinterpret_cast<const Light_t *>(gClient + 0x4CC550);
+	const Light_t *flashlight = nullptr;
 	for (int key : FLASHLIGHTS)
 		for (int i = 0; i < 32 && !flashlight; i++)
 			if (lamps[i].key == key && lamps[i].die >= view->time && lamps[i].radius > 0.0f)
@@ -451,7 +457,7 @@ void Picture::BounceLight(const ref_params_t *view)
 		return;
 
 	const float die = flashlight->die;
-	const auto lamp = reinterpret_cast<Lamp_t *(__cdecl *)(int)>(gClient + 0x5C0F0)(OURS);
+	const auto lamp = reinterpret_cast<Light_t *(__cdecl *)(int)>(gClient + 0x5C0F0)(OURS);
 	lamp->origin = from + ahead * max(0.0f, hit.fraction * flashlight->radius - 28.0f);
 	lamp->radius = 150.0f + 120.0f * hit.fraction;
 	lamp->color = Vector(0.1f, 0.095f, 0.085f) * strength;
@@ -472,5 +478,7 @@ bool Picture::Install()
 		ok = false;
 
 	Fixes::Check("soft smoke", InstallSoft());
+	Fixes::Check("light in the air", Air::Install(Fixes::Module(M::GetEngine())));
+	Fixes::Check("light of fire", Flames::Install(client));
 	return InstallGrain() && ok;
 }

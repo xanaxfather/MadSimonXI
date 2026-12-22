@@ -1,5 +1,8 @@
 #include "steps.hpp"
 
+#include "acoustics.hpp"
+#include "room.hpp"
+
 #include "common/comfort.hpp"
 
 #include <algorithm>
@@ -10,7 +13,6 @@
 #include <string>
 #include <vector>
 
-constexpr int RATE = 22050; // What the engine mixes at with "hisound 1", its default
 constexpr float UNIT = 0.0254f; // Meters
 constexpr float TOES = 0.045f * RATE; // The recordings have the heel first
 constexpr float SOUND_SPEED = 343.0f;
@@ -48,110 +50,6 @@ struct Voice_t
 	float rise = 0.0f; // Samples until it is at its full volume
 	float kept = 1.0f; // Of the second half, where the toes come down
 	float position = 0.0f, low1 = 0.0f, low2 = 0.0f;
-};
-
-// How much of the old value a filter with this limit takes over from the new one
-static float Dull(float hertz)
-{
-	return 1.0f - expf(-6.2832f * hertz / RATE);
-}
-
-// The sound that stays in a room after the first echoes: eight delays that feed each
-// other, and get quieter and duller each time.
-class Room
-{
-public:
-	void Set(float seconds, float brightness)
-	{
-		mSeconds += (seconds - mSeconds) * 0.35f;
-		mDull = Dull(brightness);
-
-		float kept = 0.0f;
-		for (size_t i = 0; i < LINES; i++)
-		{
-			mKeep[i] = powf(0.001f, LENGTHS[i] / (max(0.05f, mSeconds) * RATE));
-			kept += mKeep[i] * mKeep[i] / LINES;
-		}
-
-		// Equally loud for each length. How loud it should be is up to the sender.
-		mLevel = sqrtf(1.0f - kept);
-	}
-
-	void Mix(const float *in, float *left, float *right, int count)
-	{
-		float loudest = 0.0f;
-
-		for (int n = 0; n < count; n++)
-		{
-			float input = Smear(mSmear1, mAt1, in[n]);
-			input = Smear(mSmear2, mAt2, input);
-			loudest = max(loudest, fabsf(in[n]));
-
-			float out[LINES], sum = 0.0f;
-			for (size_t i = 0; i < LINES; i++)
-			{
-				mLow[i] += (mLines[i][mAt[i]] - mLow[i]) * mDull;
-				out[i] = mLow[i] * mKeep[i];
-				sum += out[i];
-			}
-
-			sum *= 2.0f / LINES;
-			for (size_t i = 0; i < LINES; i++)
-			{
-				mLines[i][mAt[i]] = out[i] - sum + (i & 1 ? -input : input);
-				if (++mAt[i] >= LENGTHS[i])
-					mAt[i] = 0;
-			}
-
-			const float l = (out[0] + out[1] + out[2] - out[3] + out[4] - out[5] - out[6] + out[7]) * 0.5f * mLevel;
-			const float r = (out[0] - out[1] + out[2] + out[3] - out[4] - out[5] + out[6] + out[7]) * 0.5f * mLevel;
-			loudest = max(loudest, max(fabsf(l), fabsf(r)));
-			left[n] += l;
-			right[n] += r;
-		}
-
-		// Costs nothing while nobody walks.
-		mQuiet = loudest < 0.5f ? mQuiet + count : 0;
-		if (mQuiet > RATE / 4)
-			Clear();
-	}
-
-	bool IsRinging() const { return mIsRinging; }
-	void Wake() { mIsRinging = true; mQuiet = 0; }
-
-	void Clear()
-	{
-		for (auto &line : mLines)
-			line.fill(0.0f);
-		mLow.fill(0.0f);
-		mSmear1.fill(0.0f);
-		mSmear2.fill(0.0f);
-		mIsRinging = false;
-	}
-
-private:
-	static constexpr size_t LINES = 8;
-	static constexpr int LENGTHS[LINES] = { 601, 683, 787, 877, 971, 1087, 1187, 1307 };
-
-	template <size_t N>
-	static float Smear(std::array<float, N> &line, size_t &at, float value)
-	{
-		const float old = line[at];
-		line[at] = value + old * 0.6f;
-		const float out = old - line[at] * 0.6f;
-		at = at + 1 < N ? at + 1 : 0;
-		return out;
-	}
-
-	std::array<std::array<float, 1307>, LINES> mLines = {};
-	std::array<float, LINES> mLow = {}, mKeep = {};
-	std::array<int, LINES> mAt = {};
-	std::array<float, 113> mSmear1 = {};
-	std::array<float, 337> mSmear2 = {};
-	size_t mAt1 = 0, mAt2 = 0;
-	float mSeconds = 0.4f, mDull = 0.5f, mLevel = 0.0f;
-	int mQuiet = 0;
-	bool mIsRinging = false;
 };
 
 struct Pair_t
@@ -241,7 +139,7 @@ static void hkRoomFX(int count, int filter, int time)
 {
 	const bool is_paused = *reinterpret_cast<int *>(gEngine + 0x11119E4) || *reinterpret_cast<int *>(gEngine + 0x791D38);
 
-	if (is_paused || count <= 0 || count > CHUNK || (gVoices.empty() && !gRoom.IsRinging()))
+	if (is_paused || count <= 0 || count > CHUNK || (gVoices.empty() && !gRoom.IsRinging() && !Acoustics::IsRinging() && !Acoustics::ReplacesRoom()))
 	{
 		orgRoomFX(count, filter, time);
 		return;
@@ -251,13 +149,16 @@ static void hkRoomFX(int count, int filter, int time)
 	Mix(gVoices, false, left, right, send, count);
 	AddTo(gPaint, left, right, count);
 
-	orgRoomFX(count, filter, time);
+	if (!Acoustics::ReplacesRoom())
+		orgRoomFX(count, filter, time);
 
 	std::fill_n(left, count, 0.0f);
 	std::fill_n(right, count, 0.0f);
 	Mix(gVoices, true, left, right, send, count);
 	if (gRoom.IsRinging())
 		gRoom.Mix(send, left, right, count);
+	if (Acoustics::IsRinging())
+		Acoustics::Mix(left, right, count);
 	AddTo(gPaint, left, right, count);
 }
 
@@ -366,6 +267,20 @@ static void LookAround(Vector eyes)
 
 	scene.meters = meters / weights;
 	scene.openness = open / weights;
+}
+
+static Steps::Space_t space;
+
+// For all the other sounds
+static void Describe()
+{
+	space.meters = scene.meters;
+	space.openness = scene.openness;
+	space.count = 0;
+	for (const auto &ray : scene.rays)
+		if (!ray.is_open)
+			space.walls[space.count++] = { ray.meters, DotProduct(ray.direction, scene.right) };
+	std::sort(space.walls, space.walls + space.count, [](const auto &a, const auto &b) { return a.meters < b.meters; });
 }
 
 //
@@ -655,8 +570,12 @@ void Steps::Frame(const ref_params_s *view)
 	scene.is_under_water = view->waterlevel > 2;
 	scene.right = Vector(view->right[0], view->right[1], view->right[2]);
 
-	if (Comfort::IsOn(Comfort::STEP_REFLECTIONS))
+	if (Comfort::IsOn(Comfort::STEP_REFLECTIONS) || Acoustics::HasEcho())
+	{
 		LookAround(Vector(view->vieworg[0], view->vieworg[1], view->vieworg[2]));
+		Describe();
+	}
+	space.is_under_water = scene.is_under_water;
 
 	// Who stops puts the other foot down, too.
 	const float now = view->time;
@@ -682,12 +601,20 @@ void Steps::Reset()
 	gRoom.Clear();
 	scene = {};
 	last = {};
+	space = {};
+	Acoustics::Reset();
+}
+
+const Steps::Space_t &Steps::Space()
+{
+	return space;
 }
 
 void Steps::Print()
 {
 	G::Engine.Con_Printf("Steps: %u, last on %s, volume %.2f, speed %.0f, stops: %u\n", last.count, last.base.c_str(), last.volume, scene.speed, last.settled);
 	G::Engine.Con_Printf("Room: %.1f m, %.0f%% open, echoes: %u, rings for %.2f s at %.0f%%\n", scene.meters, scene.openness * 100.0f, last.echoes, last.seconds, last.wet * 100.0f);
+	Acoustics::Print();
 }
 
 bool Steps::Install(const Fixes::Module &engine)

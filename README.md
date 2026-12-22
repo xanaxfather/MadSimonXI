@@ -34,6 +34,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[True god mode](docs/commands.md)** | `god` now also stops the attacks that kill at once, like the grab of the Taller and the Sawer's chainsaw, and stays on while climbing ladders. |
 | **[Outfit screen](docs/outfits.md)** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |
 | **[Skins and sounds](docs/skins-and-sounds.md)** | Monsters, music and weapon sounds of another mod next to the original ones. Switch at any time, or mix them: every monster looks and sounds like one or the other. |
+| **[Sound of the room](docs/skins-and-sounds.md#movement-and-reloads)** | Shots, screams and doors echo from the walls around you, and what is behind a wall or a closed door sounds dull. |
 | **[Inventory](docs/inventory.md)** | [More pages, larger stacks](docs/inventory.md), map keys, infinite cassette tapes, clearing with undo and Simon's backpack. |
 | **[Your own items](docs/custom-items.md)** | Add weapons and items [with a text file](docs/custom-items.md). The Medkit is one. |
 | **[Half-Life movement](docs/movement.md)** | Walk, duck and climb [like in Half-Life 1](docs/movement.md), and skip the fades of doors. |
@@ -45,9 +46,11 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Camera](docs/world-camera.md#camera)** | Third person, free camera, photo mode, field of view, your own crosshair, and outlines around enemies, items and keys. |
 | **[Presets](docs/menu.md#presets)** | Save all of your cheats and options at once, and load them again. |
 | **[Bug fixes](docs/fixes.md)** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
-| **[Better picture](docs/world-camera.md#picture-options)** | Softer lamps, a better flashlight, water with real reflections, ambient occlusion, smooth edges, bloom and contrast, soft smoke and fog, smoother monsters, more blood and bullet holes, and motion blur and depth of field if you want them. All of it under **Options → Gameplay**. |
+| **[Better picture](docs/world-camera.md#picture-options)** | Softer lamps, a better flashlight, water with real reflections, ambient occlusion, smooth edges, bloom and contrast, light shafts, soft smoke, better fog, muzzle flashes and fire, no stripes in dark gradients, smoother monsters, more blood and bullet holes, and motion blur and depth of field if you want them. All of it under **Options → Gameplay**. |
 | **[Faster drawing](docs/menu.md#speed)** | Walls, lamps, monsters and weapons need a fraction of the processor time, with the same picture. The game can use 4 GB of memory. |
 | **[Quick start](docs/menu.md#speed)** | Skip the intro with any key, and reach the menu in about half the time. |
+| **[Raised limits](docs/fixes.md#limits-of-the-engine)** | Room for many more monsters, effects and sounds at the same time. |
+| **[Crash reports](docs/menu.md#when-the-game-crashes)** | A window that says what went wrong and what may help, and a report to send along. |
 | **[Smooth frame rates](docs/commands.md#other)** | No more limit of 100 frames per second, and vertical sync against tearing. |
 | **[Max quality launcher](docs/max-quality.md)** | Real antialiasing, 16x filtering, full-size textures and all lighting effects at their best. |
 
@@ -58,6 +61,8 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 <p align="center"><img src="docs/images/better-water.jpg" alt="A pond in the park, without and with a mirror of the van, the trees and the lamps" width="820"><br><sub>Better water and reflections</sub></p>
 
 <p align="center"><img src="docs/images/motion-blur.gif" alt="Turning around in the street without and with motion blur" width="820"><br><sub>Motion blur, if you want it</sub></p>
+
+<p align="center"><img src="docs/images/light-shafts.jpg" alt="Street lamps in the park and lamps in a subway tunnel, without and with visible light in the air" width="820"><br><sub>Light shafts and fog</sub></p>
 
 More comparisons are under [picture options](docs/world-camera.md#comparison).
 

@@ -60,6 +60,21 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\core\crash_window.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\air.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\flames.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\core\crash.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\limits.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\inventory\clear.cpp">
       <Filter>src\inventory</Filter>
     </ClCompile>
@@ -151,6 +166,9 @@
       <Filter>src\skins</Filter>
     </ClCompile>
     <ClCompile Include="..\src\skins\sounds.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\acoustics.cpp">
       <Filter>src\skins</Filter>
     </ClCompile>
     <ClCompile Include="..\src\skins\steps.cpp">
@@ -446,6 +464,21 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\skins\acoustics.hpp">
+      <Filter>src\skins</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\skins\room.hpp">
+      <Filter>src\skins</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\picture\air.hpp">
+      <Filter>src\picture</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\picture\flames.hpp">
+      <Filter>src\picture</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\crash.hpp">
+      <Filter>src\core</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\blood\blood_paint.hpp">
       <Filter>src\blood</Filter>
     </ClInclude>

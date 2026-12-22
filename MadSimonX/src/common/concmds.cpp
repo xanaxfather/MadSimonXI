@@ -4,6 +4,7 @@
 #include "inventory/inventory.hpp"
 
 #include "chaos/chaos.hpp"
+#include "core/crash.hpp"
 
 #include "common/god.hpp"
 #include "common/savehint.hpp"
@@ -285,6 +286,7 @@ void InitConCmds()
 	G::Engine.pfnAddCommand("find", Cmd_Find_f);
 
 	EntCmds::Register();
+	Crash::Register();
 
 	G::Engine.pfnAddCommand("give", Cmd_Give_f);
 	G::Engine.pfnAddCommand("hurtme", Cmd_HurtMe_f);

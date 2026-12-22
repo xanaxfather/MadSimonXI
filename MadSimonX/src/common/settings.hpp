@@ -16,6 +16,9 @@ namespace Settings
 	// What it is without a change of the player. Others are as they were registered.
 	extern float NormalOf(const cvar_t *cvar);
 
+	// Uses no memory of its own, so a crash report can ask, too.
+	extern void Each(void(*func)(const char *name, float value, float normal, void *param), void *param);
+
 	// Every frame. Saves when something has changed.
 	extern void Update();
 }

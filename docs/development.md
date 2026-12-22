@@ -16,16 +16,16 @@ Everything is in `MadSimonX/src`:
 
 | Folder | Contents |
 |---|---|
-| `core` | Start, hooks, addresses of the game, frame rate and vertical sync, max quality |
+| `core` | Start, hooks, addresses of the game, frame rate and vertical sync, max quality. `crash.cpp` writes the [crash reports](menu.md#when-the-game-crashes), `crash_window.cpp` shows them: Windows starts this DLL once more for it, as the game itself is gone then |
 | `common` | Weapon controls (`weapons.cpp`), menu (`menu*.cpp`), outfit screen, what both share (`ui.cpp`), console commands, positions, saved settings, viewer, entity tools, event log, movement and ladders, doors, the tab in the options of the game (`game_options.cpp`) |
-| `fixes` | [Bug fixes](fixes.md) of the game. Each one checks the code first and stays off if it is not what it expects |
+| `fixes` | [Bug fixes](fixes.md) of the game. Each one checks the code first and stays off if it is not what it expects. `limits.cpp` has more room for objects, effects and sounds |
 | `items` | [Custom items](custom-items.md): reading their files, and the hooks that make them work |
 | `inventory` | [Inventory](inventory.md). `pages.cpp` keeps the pages around the six places of the game and the variants of a weapon, `stacks.cpp` the limits, `saves.cpp` adds both to saved games, `clear.cpp` clears and undoes, `panel.cpp` draws into the inventory screen. |
 | `world` | [World and Camera tabs](world-camera.md). `world.cpp` has time, light, fog and weather, `level.cpp` doors, walls and cutscenes, `maps.cpp` chapters and the map browser, `camera.cpp` views, the weapon and the crosshair, `highlight.cpp` the outlines, `smooth_monsters.cpp` the movement of monsters |
 | `npc` | [Enemy control](menu.md#npc-and-enemy-control). `npc.cpp` has the options, freezing, speed, bodies and respawning, `sides.cpp` who fights whom and the multipliers of health and damage, `possess.cpp` playing as a monster, `scares.cpp` hides jumpscares. |
 | `speed` | [Speed](menu.md#speed). `walls.cpp` collects walls and draws them in groups, `gpu_models.cpp` has the models, `memory.cpp` the 4 GB of memory, `startup.cpp` the intro and the loading picture, `loading.cpp` faster textures and checksums, `speed.cpp` the effect files and the measurement `smn_frame_times` |
-| `skins` | [Skins and sounds](skins-and-sounds.md). `skins.cpp` finds the custom files, chooses what each monster wears and puts it on, `sounds.cpp` exchanges sounds and music, `steps.cpp` mixes Simon's footsteps and their echoes into the sound of the engine. The name of the model stays the original one, only its number changes, so saved games work without it |
-| `picture` | How the world looks. `water.cpp` draws the water, `occlusion.cpp` darkens corners, `lens.cpp` has motion blur and depth of field, `polish.cpp` smooth edges, bloom and contrast, `soft.cpp` the soft smoke, `grain.cpp` draws the film grain, `picture.cpp` has the texture filter, the light that comes back from walls and what the others share. The light of lamps itself is in `speed/walls.cpp`. |
+| `skins` | [Skins and sounds](skins-and-sounds.md). `skins.cpp` finds the custom files, chooses what each monster wears and puts it on, `sounds.cpp` exchanges sounds and music, `steps.cpp` mixes Simon's footsteps and their echoes into the sound of the engine, `acoustics.cpp` has the echo and the walls for all other sounds, `room.hpp` the echo itself. The name of the model stays the original one, only its number changes, so saved games work without it |
+| `picture` | How the world looks. `water.cpp` draws the water, `occlusion.cpp` darkens corners, `lens.cpp` has motion blur and depth of field, `polish.cpp` smooth edges, bloom and contrast, `soft.cpp` the soft smoke, `air.cpp` light shafts and fog, `flames.cpp` the light of shots and fire, `grain.cpp` draws the film grain, `picture.cpp` has the texture filter, the light that comes back from walls and what the others share. The light of lamps itself is in `speed/walls.cpp`. |
 | `chaos` | Chaos mode. `chaos.cpp` runs it, each `events_*.cpp` holds one or more categories, `toolbox*.cpp` is what the events may use. |
 | `blood` | [Weapon blood](weapon-blood.md) uses `blood.cpp` to count hits, `blood_paint.cpp` to paint textures, `blood_pictures.cpp` to display them and `clean_button.cpp` for the inventory button. `decals.cpp` adds blood and marks of bullets to walls, with pictures from `gfx/decals`: gray 128 leaves the wall as it is. |
 | `utils` | Drawing (`gfx*.cpp`), memory, entities and the list for the spawn menu (`catalog.cpp`) |
@@ -34,7 +34,7 @@ Files named `*_internal.hpp` are only for the files of the same part.
 
 `MadSimonX/vendor` has the third-party code.
 
-`tools/test` builds the DLL, starts a copy of the game with it and checks things in it. [CLAUDE.md](../CLAUDE.md) explains how, and how to use DeCoF and ReCoF. `tools/skins` makes the files for [skins and sounds](skins-and-sounds.md#from-a-mod-that-replaces-files) out of other mods.
+`tools/test` builds the DLL, starts a copy of the game with it and checks things in it. [CLAUDE.md](../CLAUDE.md) explains how, and how to use DeCoF and ReCoF. `python tools/crash/names.py <report.txt>` puts the names of functions into a crash report, out of DeCoF and the map file of the same build. `tools/skins` makes the files for [skins and sounds](skins-and-sounds.md#from-a-mod-that-replaces-files) out of other mods.
 
 ### Weapon blood textures
 

@@ -14,6 +14,10 @@ namespace Fixes
 	// As early as possible, before the game has drawn any text.
 	void InstallEngine();
 
+	// More room in the tables of the engine
+	void InstallLimits();
+	void InstallRainLimit();
+
 	// With the deferred fixes, when the engine has its commands and GameUI is loaded.
 	void InstallOptions();
 	bool InstallScreen();

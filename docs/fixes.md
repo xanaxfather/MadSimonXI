@@ -157,6 +157,22 @@ How much processor time one frame took for walls and models, measured with `smn_
 
 You only see more frames per second where the processor was the limit, and not more than your screen shows with vertical sync.
 
+## Limits of the engine
+
+What came after these limits was left out without a word: monsters were not drawn, smoke and blood stayed away, a new sound cut off another one. This happens most in chaos mode.
+
+| | Game | Now |
+|---|---|---|
+| Things that are drawn at once | 512 | 4096 |
+| Smoke, blood, shells and other short effects | 500 | 2048 |
+| Beams | 128 | 1024 |
+| Beams that belong to entities | 64 | 127 |
+| Particles | 2048 | 8192 |
+| Sounds that are not part of the map | 8 | 24 |
+| Splashes of rain. With more, the game wrote hundreds of errors per second into the console | 4000 | 16000 |
+
+256 things near the player, 32 lamps, and 768 models and sounds per map can't be raised: other parts of the game have exactly that much room for their numbers.
+
 ## Left out
 
 - **Changes to the look or the rules, and new features.** ReCoF has many of them, such as its menus and fonts. They are not bugs. Two of its options are here as well: [Half-Life movement and skipping door fades](movement.md).

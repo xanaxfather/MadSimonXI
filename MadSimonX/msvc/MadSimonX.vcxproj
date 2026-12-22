@@ -91,11 +91,13 @@
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>$(ProjectDir)..\src;$(ProjectDir)..\vendor;$(ProjectDir)..\vendor\hlsdk\public;$(ProjectDir)..\vendor\hlsdk\common;$(ProjectDir)..\vendor\hlsdk\dlls;$(ProjectDir)..\vendor\hlsdk\extended;$(ProjectDir)..\vendor\hlsdk\engine;$(ProjectDir)..\vendor\hlsdk\pm_shared;$(ProjectDir)..\vendor\hde\public;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <OmitFramePointers>false</OmitFramePointers>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
+      <GenerateMapFile>true</GenerateMapFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
@@ -104,6 +106,11 @@
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\core\crash_window.cpp" />
+    <ClCompile Include="..\src\picture\air.cpp" />
+    <ClCompile Include="..\src\picture\flames.cpp" />
+    <ClCompile Include="..\src\core\crash.cpp" />
+    <ClCompile Include="..\src\fixes\limits.cpp" />
     <ClCompile Include="..\src\blood\clean_button.cpp" />
     <ClCompile Include="..\src\inventory\clear.cpp" />
     <ClCompile Include="..\src\inventory\game.cpp" />
@@ -136,6 +143,7 @@
     <ClCompile Include="..\src\npc\sides.cpp" />
     <ClCompile Include="..\src\skins\skins.cpp" />
     <ClCompile Include="..\src\skins\sounds.cpp" />
+    <ClCompile Include="..\src\skins\acoustics.cpp" />
     <ClCompile Include="..\src\skins\steps.cpp" />
     <ClCompile Include="..\src\inventory\inventory.cpp" />
     <ClCompile Include="..\src\inventory\pages.cpp" />
@@ -183,6 +191,11 @@
     <ClCompile Include="..\src\common\ui.cpp" />
     <ClCompile Include="..\src\utils\gfx_texture.cpp" />
     <ClCompile Include="..\src\utils\pickup.cpp" />
+    <ClInclude Include="..\src\skins\acoustics.hpp" />
+    <ClInclude Include="..\src\skins\room.hpp" />
+    <ClInclude Include="..\src\picture\air.hpp" />
+    <ClInclude Include="..\src\picture\flames.hpp" />
+    <ClInclude Include="..\src\core\crash.hpp" />
     <ClInclude Include="..\src\utils\pickup.hpp" />
     <ClCompile Include="..\src\utils\gfx_text.cpp" />
     <ClCompile Include="..\src\items\item_files.cpp" />

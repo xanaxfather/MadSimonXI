@@ -28,6 +28,7 @@ namespace Picture
 	extern bool DrawWater();
 
 	// Everything but the weapon is there: motion blur and depth of field.
+	extern void DrawAir();
 	extern void DrawLens();
 
 	// The picture is complete, and the grain and the HUD come next.

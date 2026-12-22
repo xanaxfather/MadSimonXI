@@ -1,4 +1,5 @@
 #include "skins_internal.hpp"
+#include "acoustics.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -911,6 +912,7 @@ static void Skins_f()
 
 void Skins::Register()
 {
+	Acoustics::Register();
 	gEnemies = Settings::Register("smn_monster_skins", "0");
 	gMusic = Settings::Register("smn_custom_music", "0");
 	gWeapons = Settings::Register("smn_custom_weapon_sounds", "0");

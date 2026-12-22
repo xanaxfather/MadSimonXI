@@ -30,10 +30,12 @@ Play with the monsters, music and weapon sounds of another mod, without replacin
 
 ## Movement and reloads
 
-The game's **Gameplay** tab has four independent switches, all on by default.
+The game's **Gameplay** tab has six independent switches, all on by default.
 
 - **Enhanced footsteps** builds each step from the game's own recordings instead of playing one of them in the middle of your head. Left and right foot come from their side, and no recording repeats within three steps. Sneaking rolls the foot down softly, running has weight, sprinting hits short and hard, and a landing brings down both feet. When you stop, the other foot follows with a last quiet step.
 - **Footstep reflections** lets the place around you answer. The nearest walls send each step back from their direction, later the further away they are. Rooms, tunnels and halls ring on, longer the bigger they are. Under the open sky you only hear the walls. Carpet and snow swallow most of it. `smn_step_reflections 2` makes it twice as loud, `0.5` half as loud. It works with and without Enhanced footsteps.
+- **Room echo** does the same for all other sounds: shots, monsters, doors and things that fall. The nearest walls answer first, then the whole room. Where a map asks for an echo of its own, there is at least as much as before. Under water and in the strange places of nightmares the effect of the game stays.
+- **Muffled sounds behind walls** takes the high part away from what is behind a wall or a closed door, more the thicker the wall is. Open the door, and it is clear again. Something that is just around a corner stays almost as it is.
 - **Lower weapon near walls** moves the first-person model down and back as you face a wall. Your aim stays the same.
 - **Physical magazine drops** uses the magazine removal sound cue in first-person animations. The magazine bounces and fades after 14 seconds. It holds no usable ammo. The Glock, VP70, P345, TMP, G43 and M16 use their own models. The MP5, FAMAS and Browning cues use similar magazines. Custom animations without a supported cue skip the effect.
 

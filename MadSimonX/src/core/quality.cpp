@@ -583,7 +583,7 @@ static void SetVars()
 
 	// Our own effects. Motion blur and depth of field are a matter of taste.
 	Settings::Lend("smn_ambient_occlusion", 300.0f);
-	for (auto name : { "smn_better_light", "smn_better_flashlight", "smn_better_water", "smn_soft_smoke", "smn_smooth_monsters", "smn_antialiasing", "smn_bloom", "smn_contrast" })
+	for (auto name : { "smn_better_light", "smn_better_flashlight", "smn_better_water", "smn_soft_smoke", "smn_smooth_monsters", "smn_antialiasing", "smn_bloom", "smn_contrast", "smn_light_shafts", "smn_better_fog", "smn_better_fire", "smn_smooth_gradients" })
 		Settings::Lend(name, 1.0f);
 }
 

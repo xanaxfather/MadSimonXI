@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "common/eventlog.hpp"
+#include "core/crash.hpp"
 
 #include "world/world.hpp"
 #include "utils/ent_utils.hpp"
@@ -434,6 +435,8 @@ static void Start(int index, int variant)
 		while (gRuns.size() >= limit)
 			EndOldest(0);
 	}
+
+	Crash::Note("Chaos: %s", e.id);
 
 	auto run = std::make_unique<Run_t>();
 	run->event = &e;

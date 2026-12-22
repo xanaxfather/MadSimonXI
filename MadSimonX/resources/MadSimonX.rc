@@ -28,3 +28,4 @@ BEGIN
 END
 BLOOD_MASK RCDATA "blood.gray"
 SHOVEL_DETAIL RCDATA "shovel.gray"
+3 RT_MANIFEST "themes.manifest"

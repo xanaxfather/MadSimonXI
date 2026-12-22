@@ -9,6 +9,9 @@
 
 #include "utils/mem_utils.hpp"
 
+// The crash report shows its window in another program, which only needs that.
+static bool gIsGame;
+
 static void EntryMain(HINSTANCE hinstDLL, LPVOID lpReserved)
 {
 	//
@@ -26,6 +29,7 @@ static void EntryMain(HINSTANCE hinstDLL, LPVOID lpReserved)
 		return;
 	}
 
+	gIsGame = true;
 	Quality::Init();
 	ApplyCoreHooks();
 }
@@ -39,7 +43,8 @@ BOOL APIENTRY DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpReserved)
 		break;
 
 	case DLL_PROCESS_DETACH:
-		RestoreHooks();
+		if (gIsGame)
+			RestoreHooks();
 		break;
 	}
 

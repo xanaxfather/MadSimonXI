@@ -1,6 +1,7 @@
 #include "skins_internal.hpp"
 #include "common/comfort.hpp"
 #include "steps.hpp"
+#include "acoustics.hpp"
 #include "fixes/fixes.hpp"
 
 #include <algorithm>
@@ -191,6 +192,7 @@ void Skins::SceneEffects(ref_params_t *view)
 	const float now = view->time;
 	Vector eyes(view->vieworg), forward(view->forward), right(view->right);
 	Steps::Frame(view);
+	Acoustics::Frame(view);
 
 	auto weapon = G::Engine.GetViewModel();
 	if (!weapon || !weapon->model || (weapon->curstate.effects & EF_NODRAW))
@@ -229,11 +231,13 @@ static void __cdecl hkDynamicSound(int entity, int channel, Sfx_t *sound, float 
 	}
 
 	orgDynamicSound(entity, channel, Choose(entity, sound), origin, volume, attenuation, flags, pitch);
+	Acoustics::OnStart();
 }
 
 static void __cdecl hkStaticSound(int entity, int channel, Sfx_t *sound, float *origin, float volume, float attenuation, int flags, int pitch)
 {
 	orgStaticSound(entity, channel, Choose(entity, sound), origin, volume, attenuation, flags, pitch);
+	Acoustics::OnStart();
 }
 
 static void __cdecl hkStudioEvent(const void *event, const cl_entity_t *entity)
@@ -478,7 +482,10 @@ static void(__fastcall *orgPlayShot)(void *, int, const char *, int, bool, float
 static void __fastcall hkPlayShot(void *player, int, const char *file, int type, bool flag, float x, float y, float z)
 {
 	const std::lock_guard lock(gSoundLock);
+	gHeardWeapon.clear();
 	orgPlayShot(player, 0, file, type, flag, x, y, z);
+	if (!gHeardWeapon.empty() && type != 1) // That is a saw, which goes on and on.
+		Acoustics::Shot(gHeardWeapon.c_str());
 }
 
 static void(__cdecl *orgEndSound)();
@@ -546,6 +553,7 @@ bool Skins::InstallSounds()
 		&& client.Hook(0x80710, hkPauseMusic, &orgPauseMusic) && client.Hook(0x80780, hkStopMusic, &orgStopMusic));
 
 	Fixes::Check("footsteps", Steps::Install(engine));
+	Fixes::Check("echo and walls", Acoustics::Install(engine));
 
 	return engine.Hook(0xC8FE1, hkDynamicSound, &orgDynamicSound)
 		&& engine.Hook(0xC9469, hkStaticSound, &orgStaticSound)

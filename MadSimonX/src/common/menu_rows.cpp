@@ -1133,8 +1133,7 @@ static void AddSetup()
 	AddToggle("Quick start", "smn_quick_start", "Any key or click skips the intro, and the loading picture shows at once. Works from the next start on.");
 	AddAction("4 GB of memory", "smn_more_memory", Speed::HasMoreMemory() ? "On" : "Off", "Stops crashes and black textures from full memory. Changes one flag in cof.exe, after a restart. Press again for the normal 2 GB.");
 
-	AddSection("Mouse and screen", "Options that the game does not have.");
-	AddToggle("Raw mouse input", "m_rawinput", "Mouse movement without Windows acceleration.");
+	AddSection("Screen", "Options that the game does not have.");
 	AddToggle("Vertical sync", "smn_vsync", "Stops the picture from tearing. Off reacts a little faster.");
 }
 

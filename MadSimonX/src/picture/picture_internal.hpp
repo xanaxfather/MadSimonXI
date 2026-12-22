@@ -62,6 +62,7 @@ namespace Picture
 
 		// Not copies, but smaller pictures to draw into
 		COPY_HALF,
+		COPY_AIR,
 		COPY_GLOW,
 		COPY_GLOW_2,
 		COPY_WIDE,
@@ -99,6 +100,23 @@ namespace Picture
 
 	extern void RegisterPolish();
 	extern void StartPolish(); // Before a frame is drawn
+
+	// A light of the game, of which there are 32
+	struct Light_t
+	{
+		Vector origin;
+		float radius;
+		Vector color;
+		float die, decay;
+		int key;
+		Vector angles;
+		float cone[2];
+		char picture[64];
+	};
+
+	static_assert(sizeof(Light_t) == 0x7C);
+
+	extern void RegisterAir();
 
 	extern void RegisterSoft();
 	extern void StartSoft(); // A new frame
