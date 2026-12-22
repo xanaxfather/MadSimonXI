@@ -11,9 +11,14 @@ static const char c_options[] =
 	"\"smn_hud_size\" { \"HUD size\" { LIST \"Original\" \"1\" \"Automatic\" \"0\" \"125%\" \"1.25\" \"150%\" \"1.5\" \"175%\" \"1.75\" \"200%\" \"2\" \"250%\" \"2.5\" \"300%\" \"3\" } { \"1\" } }"
 	"\"smn_ambient_occlusion\" { \"Ambient occlusion\" { LIST \"Off\" \"0\" \"Weak\" \"50\" \"Normal\" \"100\" \"Strong\" \"200\" \"Very strong\" \"300\" } { \"100\" } }"
 	"\"smn_better_light\" { \"Better lighting\" { BOOL } { \"1\" } }"
+	"\"smn_better_flashlight\" { \"Better flashlight\" { BOOL } { \"1\" } }"
 	"\"smn_better_water\" { \"Better water and reflections\" { BOOL } { \"1\" } }"
 	"\"smn_soft_smoke\" { \"Soft smoke and fog\" { BOOL } { \"1\" } }"
 	"\"smn_smooth_monsters\" { \"Smooth monster animation\" { BOOL } { \"1\" } }"
+	"\"smn_antialiasing\" { \"Smooth edges (antialiasing)\" { BOOL } { \"1\" } }"
+	"\"smn_bloom\" { \"Bloom\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"2\" } { \"1\" } }"
+	"\"smn_contrast\" { \"Better contrast\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"2\" } { \"1\" } }"
+	"\"smn_more_decals\" { \"Blood and bullet holes\" { LIST \"Original\" \"0\" \"More\" \"1\" \"A lot\" \"2\" } { \"1\" } }"
 	"\"smn_motion_blur\" { \"Motion blur\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"2\" } { \"0\" } }"
 	"\"smn_depth_of_field\" { \"Depth of field\" { LIST \"Off\" \"0\" \"Weak\" \"1\" \"Normal\" \"1.5\" \"Strong\" \"2.5\" } { \"0\" } }"
 	"\"smn_hl_movement\" { \"Half-Life movement\" { BOOL } { \"0\" } }"
@@ -50,7 +55,7 @@ static void *(__fastcall *pfnGetSheet)(void *dialog);
 static void(__fastcall *pfnSetTabWidth)(void *sheet, int, int width);
 static bool(__fastcall *pfnReadFromBuffer)(void *description, int, char **buffer);
 static void(__fastcall *pfnGatherValues)(void *options);
-static void(__fastcall *pfnWriteToConfig)(void *description);
+static void(__fastcall *pfnEnableApply)(void *dialog, int, bool is_enabled);
 static void *(__fastcall *pfnFindChild)(void *panel, int, const char *name, bool is_recursive);
 static void(__fastcall *pfnSetVisible)(void *panel, int, bool is_visible);
 static void(__fastcall *pfnSetBounds)(void *panel, int, int x, int y, int w, int h);
@@ -61,6 +66,7 @@ static void(__fastcall *orgSaveValues)(void **);
 
 static bool gIsOurPage; // While our page is being made
 static void *gDescription; // The list of options of our page
+static void *gDialog;
 
 static void *__fastcall hkDialog(void *dialog, int, void *parent)
 {
@@ -79,6 +85,7 @@ static void *__fastcall hkDialog(void *dialog, int, void *parent)
 			pfnSetBounds(list, 0, 10, 10, 485, 302);
 
 		pfnAddPage(dialog, 0, page, "Gameplay");
+		gDialog = dialog;
 		pfnSetTabWidth(pfnGetSheet(dialog), 0, TabWidth);
 	}
 
@@ -111,7 +118,31 @@ static void __fastcall hkSaveValues(void **options)
 		return orgSaveValues(options);
 
 	pfnGatherValues(options);
-	pfnWriteToConfig(gDescription);
+
+	// The function of the game takes the value of a list for the number of a row, and saved
+	// another one or nothing.
+	using Fixes::Member;
+	for (auto option = Member<BYTE *>(gDescription, 4); option; option = Member<BYTE *>(option, 0x2CC))
+		G::Engine.Cvar_SetValue(&Member<char>(option, 0x74), Member<float>(option, 0x2C4));
+}
+
+// A page has to say that something was changed, and this kind never does: "Apply" stayed
+// gray. It can always be clicked now.
+static void(__fastcall *orgActivate)(void *);
+static void(__fastcall *orgOnCommand)(void *, int, const char *);
+
+static void __fastcall hkActivate(void *dialog)
+{
+	orgActivate(dialog);
+	if (dialog == gDialog)
+		pfnEnableApply(dialog, 0, true);
+}
+
+static void __fastcall hkOnCommand(void *dialog, int, const char *command)
+{
+	orgOnCommand(dialog, 0, command);
+	if (dialog == gDialog && !_stricmp(command, "Apply"))
+		pfnEnableApply(dialog, 0, true);
 }
 
 // The game shows the row whose number is the value of the option. That fits its own lists,
@@ -127,7 +158,7 @@ static void(__fastcall *orgReadValues)(void *, int, const char *);
 static void __fastcall hkReadValues(void *description, int, const char *file)
 {
 	using Fixes::Member;
-	constexpr int LIST = 3, NOTHING = 1000;
+	constexpr int LIST = 3;
 
 	orgReadValues(description, 0, file);
 	if (description != gDescription || !gDescription)
@@ -138,13 +169,24 @@ static void __fastcall hkReadValues(void *description, int, const char *file)
 		if (Member<int>(option, 0x70) != LIST)
 			continue;
 
-		// A value that is not in the list stays as it is.
 		int row = 0;
 		const float value = Member<float>(option, 0x2C4);
-		auto choice = Member<Choice_t *>(option, 0x1B4);
+		auto last = &Member<Choice_t *>(option, 0x1B4);
+		auto choice = *last;
 		for (; choice && fabsf(static_cast<float>(atof(choice->value)) - value) > 0.001f; choice = choice->next)
+		{
+			last = &choice->next;
 			row++;
-		Member<float>(option, 0x240) = static_cast<float>(choice ? row : NOTHING);
+		}
+
+		// One from the console gets a row of its own, or the game would save the first row.
+		if (!choice && (*last = static_cast<Choice_t *>(pfnNew(sizeof(Choice_t)))))
+		{
+			**last = {};
+			sprintf_s((*last)->text, "%g", value);
+			strcpy_s((*last)->value, (*last)->text);
+		}
+		Member<float>(option, 0x240) = static_cast<float>(row);
 	}
 }
 
@@ -191,7 +233,7 @@ bool GameOptions::Install()
 	pfnSetTabWidth = gameui.At<std::remove_pointer_t<decltype(pfnSetTabWidth)>>(0xA952B);
 	pfnReadFromBuffer = gameui.At<std::remove_pointer_t<decltype(pfnReadFromBuffer)>>(0x3AAC2);
 	pfnGatherValues = gameui.At<std::remove_pointer_t<decltype(pfnGatherValues)>>(0x4CA0A);
-	pfnWriteToConfig = gameui.At<std::remove_pointer_t<decltype(pfnWriteToConfig)>>(0x3AF5F);
+	pfnEnableApply = gameui.At<std::remove_pointer_t<decltype(pfnEnableApply)>>(0x8CE6B);
 	pfnFindChild = gameui.At<std::remove_pointer_t<decltype(pfnFindChild)>>(0x5ED82);
 	pfnSetVisible = gameui.At<std::remove_pointer_t<decltype(pfnSetVisible)>>(0x5E262);
 	pfnSetBounds = gameui.At<std::remove_pointer_t<decltype(pfnSetBounds)>>(0x5E17F);
@@ -200,6 +242,12 @@ bool GameOptions::Install()
 		gameui.Hook(0x47452, hkOnWheel, &orgOnWheel);
 	if (!memcmp(gameui.At(0x3AFF8), "\x55\x8B\xEC\x81\xEC\x0C\x04\x00\x00", 9))
 		gameui.Hook(0x3AFF8, hkReadValues, &orgReadValues);
+
+	if (!memcmp(gameui.At(0x4FD49), "\x55\x8B\xEC\x51\x89\x4D\xFC", 7) && !memcmp(gameui.At(0x8CB68), "\x55\x8B\xEC\x51\x89\x4D\xFC", 7))
+	{
+		gameui.Hook(0x4FD49, hkActivate, &orgActivate);
+		gameui.Hook(0x8CB68, hkOnCommand, &orgOnCommand);
+	}
 
 	return gameui.Hook(0x4D3E4, hkInitFromFile, &orgInitFromFile)
 		&& gameui.Hook(0x4D126, hkSaveValues, &orgSaveValues)

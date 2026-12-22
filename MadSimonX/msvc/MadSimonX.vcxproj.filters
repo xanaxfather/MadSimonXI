@@ -96,6 +96,9 @@
     <ClCompile Include="..\src\picture\lens.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\picture\polish.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\soft.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
@@ -181,6 +184,9 @@
       <Filter>src\blood</Filter>
     </ClCompile>
     <ClCompile Include="..\src\blood\blood_paint.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\blood\decals.cpp">
       <Filter>src\blood</Filter>
     </ClCompile>
     <ClCompile Include="..\src\blood\blood.cpp">

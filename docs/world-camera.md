@@ -93,8 +93,13 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | **HUD size** | Larger health, stamina and messages for high resolutions |
 | **Ambient occlusion** | Darkens corners and the ground below things |
 | **Better lighting** | The flashlight and lamps fade out softly, and weak light comes back from the walls |
+| **Better flashlight** | The beam reaches further and has a bright, soft middle instead of a dark spot with hard rings |
 | **Better water and reflections** | Small waves, and a mirror of what stands around the water |
 | **Soft smoke and fog** | Smoke, steam and fog fade out where they touch a wall or the floor, without a hard line |
 | **Smooth monster animation** | Monsters move evenly, and one animation flows into the next. Hits work as before |
+| **Smooth edges (antialiasing)** | No more stairs along edges, with hardly any cost |
+| **Bloom** | Lamps and other bright things shine over their borders |
+| **Better contrast** | Things stand out from what is around them, and dark places keep their details |
+| **Blood and bullet holes** | Hits leave more blood on walls and on the floor, which runs down, and bullets leave cracks around the hole. "A lot" is for a mess |
 | **Motion blur** | The picture smears while the camera moves. The weapon stays sharp. Off at first |
-| **Depth of field** | What Simon does not look at gets soft. Off at first |
+| **Depth of field** | What is far behind the thing that Simon looks at gets soft, and what is right in front of his eyes. Off at first |

@@ -332,6 +332,7 @@ void InitConCmds()
 	Movement::Register();
 	Doors::Register();
 	Blood::Register();
+	Blood::RegisterDecals();
 	Weapons::Register();
 	Npc::Register();
 	Skins::Register();

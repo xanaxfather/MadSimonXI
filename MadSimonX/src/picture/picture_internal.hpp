@@ -59,7 +59,14 @@ namespace Picture
 	{
 		COPY_COLOR,
 		COPY_DEPTH,
-		COPY_HALF, // Not a copy: half the size, to draw into
+
+		// Not copies, but smaller pictures to draw into
+		COPY_HALF,
+		COPY_GLOW,
+		COPY_GLOW_2,
+		COPY_WIDE,
+		COPY_WIDE_2,
+
 		COPY_COUNT,
 	};
 
@@ -68,11 +75,20 @@ namespace Picture
 		int box[4];
 		float projection[4]; // Width, height, and the two numbers for the depth
 		float range[2];
+		int screen; // What the game draws into
 	};
 
 	extern View_t GetView();
 	extern void Prepare(Copy_t copy, const View_t &view);
 	extern void Bind(int unit, Copy_t copy);
+
+	// Between these two, everything goes into one of the smaller pictures.
+	extern bool DrawInto(Copy_t copy, const View_t &view);
+	extern void DrawBack(const View_t &view);
+
+	// The whole picture, for shaders with a vertex shader that wants no matrix
+	extern const char *c_whole;
+	extern void DrawQuad();
 
 	// The functions that every shader here starts with
 	extern const char *c_common;
@@ -80,6 +96,8 @@ namespace Picture
 
 	extern void RegisterLens();
 	extern void Focus(const ref_params_s *view);
+
+	extern void RegisterPolish();
 
 	extern void RegisterSoft();
 	extern void StartSoft(); // A new frame

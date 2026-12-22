@@ -45,7 +45,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Camera](docs/world-camera.md#camera)** | Third person, free camera, photo mode, field of view, your own crosshair, and outlines around enemies, items and keys. |
 | **[Presets](docs/menu.md#presets)** | Save all of your cheats and options at once, and load them again. |
 | **[Bug fixes](docs/fixes.md)** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
-| **[Better picture](docs/world-camera.md#picture-options)** | Softer lamps and flashlight, water with real reflections, ambient occlusion, soft smoke and fog, smoother monsters, and motion blur and depth of field if you want them. All of it under **Options → Gameplay**. |
+| **[Better picture](docs/world-camera.md#picture-options)** | Softer lamps, a better flashlight, water with real reflections, ambient occlusion, smooth edges, bloom and contrast, soft smoke and fog, smoother monsters, more blood and bullet holes, and motion blur and depth of field if you want them. All of it under **Options → Gameplay**. |
 | **[Faster drawing](docs/menu.md#speed)** | Walls, lamps, monsters and weapons need a fraction of the processor time, with the same picture. The game can use 4 GB of memory. |
 | **[Quick start](docs/menu.md#speed)** | Skip the intro with any key, and reach the menu in about half the time. |
 | **[Smooth frame rates](docs/commands.md#other)** | No more limit of 100 frames per second, and vertical sync against tearing. |
@@ -70,7 +70,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 
 1. [Build the DLL](docs/development.md#building). It comes out as `CrashRpt.dll`.
 2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Merge [assets/cryoffear](assets/cryoffear) into `Cry of Fear\cryoffear` for the Medkit, the Striped hoodie and the pictures and arms of the Pickaxe.
+3. Merge [assets/cryoffear](assets/cryoffear) into `Cry of Fear\cryoffear` for the Medkit, the Striped hoodie, the pictures and arms of the Pickaxe, the beam of the better flashlight, and the additional blood and bullet marks.
 4. Start the game and press **Insert**. Find **Medkit** under **Spawn → Items**.
 
 > [!IMPORTANT]

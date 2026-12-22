@@ -193,6 +193,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 	// The effects are for the world only, so they go before the HUD.
 	if (is_playing)
 	{
+		Picture::DrawPolish();
 		Chaos::DrawPost();
 		World::TakePicture();
 	}
@@ -238,6 +239,11 @@ static int hkHUD_Redraw(float Time, int Intermission)
 
 static void hkDrawTransparentTriangles()
 {
+	// Only the left hand is drawn. The water went over the walls here, and the picture was
+	// blurred as a whole, as nothing seemed to be in front of it.
+	if (Picture::IsHandPass())
+		return G::Client.pDrawTransparentTriangles();
+
 	Picture::DrawOcclusion();
 	Picture::DrawWaterFirst();
 	G::Client.pDrawTransparentTriangles();
@@ -652,6 +658,7 @@ void ApplyHooks()
 	Fixes::Check("god mode against kill moves", God::Install());
 	Fixes::Check("locked doors", LockedDoors::Install());
 	Fixes::Check("blood", Blood::Install());
+	Fixes::Check("more blood", Blood::InstallDecals());
 	Fixes::Check("inventory", Inventory::Install());
 	Fixes::Check("weapon controls", Weapons::Install());
 	Fixes::Check("enemy control", Npc::Install());

@@ -12,7 +12,7 @@ using namespace Picture;
 
 Gl_t Picture::gl;
 
-static cvar_t *gLight;
+static cvar_t *gLight, *gFlashlight;
 static BYTE *gClient;
 
 // Far above of the names that the engine and the rest of the mod use
@@ -23,13 +23,29 @@ void Picture::Register()
 	gLight = Settings::Register("smn_better_light", "1");
 	gWater = Settings::Register("smn_better_water", "1");
 	gOcclusion = Settings::Register("smn_ambient_occlusion", "100");
+	gFlashlight = Settings::Register("smn_better_flashlight", "1");
 	RegisterLens();
+	RegisterPolish();
 	RegisterSoft();
 }
 
 bool Picture::HasBetterLight()
 {
 	return gLight && gLight->value > 0.0f;
+}
+
+// The driver finishes everything else before it answers this one, so it is asked once. All
+// names here are written in the code and stay where they are.
+static GLint(APIENTRY *orgGetUniformLocation)(GLuint, const char *);
+
+static GLint APIENTRY FindUniform(GLuint program, const char *name)
+{
+	static std::map<std::pair<GLuint, const char *>, GLint> s_places;
+
+	const auto [it, is_new] = s_places.try_emplace({ program, name }, -1);
+	if (is_new)
+		it->second = orgGetUniformLocation(program, name);
+	return it->second;
 }
 
 bool Picture::HasGl()
@@ -59,6 +75,9 @@ bool Picture::HasGl()
 	LOAD(GetUniformLocation); LOAD(Uniform1i); LOAD(Uniform1f); LOAD(Uniform2f); LOAD(Uniform4fv); LOAD(GenFramebuffers);
 	LOAD(BindFramebuffer); LOAD(FramebufferTexture2D); LOAD(CheckFramebufferStatus); LOAD(GenerateMipmap);
 #undef LOAD
+
+	orgGetUniformLocation = gl.GetUniformLocation;
+	gl.GetUniformLocation = FindUniform;
 
 	state = ok ? 1 : -1;
 	return ok;
@@ -117,6 +136,7 @@ View_t Picture::GetView()
 	gl.GetIntegerv(GL_VIEWPORT, view.box);
 	gl.GetFloatv(GL_PROJECTION_MATRIX, matrix);
 	gl.GetFloatv(GL_DEPTH_RANGE, view.range);
+	gl.GetIntegerv(0x8CA6, &view.screen); // FRAMEBUFFER_BINDING
 
 	view.projection[0] = matrix[0];
 	view.projection[1] = matrix[5];
@@ -144,13 +164,18 @@ void Picture::Bind(int unit, Copy_t copy)
 	U::Gfx::gl.BindTexture(GL_TEXTURE_2D, FIRST_COPY + copy);
 }
 
+static int Divide(Copy_t copy)
+{
+	return copy < COPY_HALF ? 1 : copy == COPY_HALF ? 2 : copy < COPY_WIDE ? 4 : 16;
+}
+
 void Picture::Prepare(Copy_t copy, const View_t &view)
 {
 	static int sizes[COPY_COUNT][2];
 	constexpr GLenum CLAMP = 0x812F;
 
 	const auto &draw = U::Gfx::gl;
-	const int divide = copy == COPY_HALF ? 2 : 1;
+	const int divide = Divide(copy);
 	const int w = (view.box[2] + divide - 1) / divide, h = (view.box[3] + divide - 1) / divide;
 
 	Bind(0, copy);
@@ -164,15 +189,91 @@ void Picture::Prepare(Copy_t copy, const View_t &view)
 		sizes[copy][0] = w;
 		sizes[copy][1] = h;
 
-		if (copy == COPY_HALF)
-			draw.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		if (divide > 1) // Glow fades out in finer steps than the screen has.
+			draw.TexImage2D(GL_TEXTURE_2D, 0, copy == COPY_HALF ? GL_RGBA8 : GL_RGBA16, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 		else
 			gl.CopyTexImage2D(GL_TEXTURE_2D, 0, copy == COPY_DEPTH ? 0x81A6 : GL_RGB8, view.box[0], view.box[1], w, h, 0);
 		return;
 	}
 
-	if (copy != COPY_HALF)
+	if (divide == 1)
 		gl.CopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, view.box[0], view.box[1], w, h);
+}
+
+const char *Picture::c_whole = R"(
+varying vec2 uv;
+void main() { uv = gl_Vertex.xy; gl_Position = vec4(gl_Vertex.xy * 2.0 - 1.0, 0.0, 1.0); }
+)";
+
+void Picture::DrawQuad()
+{
+	const auto &draw = U::Gfx::gl;
+	draw.Begin(GL_QUADS);
+	draw.Vertex2f(0, 0);
+	draw.Vertex2f(1, 0);
+	draw.Vertex2f(1, 1);
+	draw.Vertex2f(0, 1);
+	draw.End();
+}
+
+constexpr GLenum FRAMEBUFFER = 0x8D40;
+
+bool Picture::DrawInto(Copy_t copy, const View_t &view)
+{
+	static GLuint targets[COPY_COUNT];
+	static int width, height;
+	static float scale = 1.0f;
+
+	Prepare(copy, view);
+
+	// Each question to the driver makes it finish what it has to do first. So these are
+	// asked only once, or when the size changes.
+	bool ok = true;
+	if (!targets[copy])
+	{
+		GLint id = 0;
+		gl.GetIntegerv(GL_TEXTURE_BINDING_2D, &id);
+		gl.GenFramebuffers(1, &targets[copy]);
+		gl.BindFramebuffer(FRAMEBUFFER, targets[copy]);
+		gl.FramebufferTexture2D(FRAMEBUFFER, 0x8CE0, GL_TEXTURE_2D, id, 0);
+		ok = gl.CheckFramebufferStatus(FRAMEBUFFER) == 0x8CD5;
+	}
+	else
+	{
+		gl.BindFramebuffer(FRAMEBUFFER, targets[copy]);
+	}
+
+	if (!ok)
+	{
+		DrawBack(view);
+		return false;
+	}
+
+	if (width != view.box[2] || height != view.box[3])
+	{
+		// Max quality scales the size of the window, so it gets the true one here.
+		GLfloat real[4] = {};
+		gl.Viewport(0, 0, 100, 100);
+		gl.GetFloatv(GL_VIEWPORT, real);
+		scale = max(1.0f, real[2] / 100.0f);
+		width = view.box[2];
+		height = view.box[3];
+	}
+
+	const int divide = Divide(copy);
+	gl.Viewport(0, 0, static_cast<GLsizei>((width + divide - 1) / divide / scale + 0.5f), static_cast<GLsizei>((height + divide - 1) / divide / scale + 0.5f));
+	return true;
+}
+
+void Picture::DrawBack(const View_t &view)
+{
+	gl.BindFramebuffer(FRAMEBUFFER, view.screen);
+	gl.Viewport(view.box[0], view.box[1], view.box[2], view.box[3]);
+}
+
+bool Picture::IsHandPass()
+{
+	return gClient && *reinterpret_cast<const int *>(gClient + 0x556B48);
 }
 
 //
@@ -260,8 +361,49 @@ void Picture::StartWorld()
 	gIsNewFrame = false;
 }
 
+//
+// The beam of the flashlight. The picture of the game has a dark spot in the middle and
+// hard rings, and the light ends after 18 meters. The game sets its lamp anew in every
+// frame, so a lamp that has the picture of the game is one that was not changed yet.
+//
+
+static void ImproveFlashlight(float time)
+{
+	static constexpr char c_picture[] = "gfx/madsimon/flashlight.tga";
+	static int has_picture = -1;
+
+	if (!gFlashlight || gFlashlight->value <= 0.0f || !gClient)
+		return;
+
+	if (has_picture < 0)
+	{
+		const auto file = G::Engine.COM_LoadFile(const_cast<char *>(c_picture), 5, nullptr);
+		has_picture = file != nullptr;
+		if (file)
+			G::Engine.COM_FreeFile(file);
+	}
+
+	const auto lamps = reinterpret_cast<Lamp_t *>(gClient + 0x4CC550);
+	for (int i = 0; i < 32; i++)
+	{
+		auto &lamp = lamps[i];
+		if (lamp.key >= 0 || lamp.die < time || (strcmp(lamp.picture, "gfx/flashlight2.tga") && strcmp(lamp.picture, "gfx/low/flashlight2.tga")))
+			continue;
+
+		if (has_picture)
+			strcpy_s(lamp.picture, c_picture);
+		lamp.radius *= 1.5f;
+		lamp.cone[0] += 6.0f;
+		lamp.cone[1] += 6.0f;
+		lamp.color = lamp.color * 1.15f;
+	}
+}
+
 void Picture::BounceLight(const ref_params_t *view)
 {
+	if (IsHandPass())
+		return;
+
 	gIsNewFrame = true;
 	StartSoft();
 	Focus(view);

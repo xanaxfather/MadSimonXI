@@ -116,6 +116,7 @@
     <ClCompile Include="..\src\picture\picture.cpp" />
     <ClCompile Include="..\src\picture\water.cpp" />
     <ClCompile Include="..\src\picture\lens.cpp" />
+    <ClCompile Include="..\src\picture\polish.cpp" />
     <ClCompile Include="..\src\picture\soft.cpp" />
     <ClCompile Include="..\src\speed\walls.cpp" />
     <ClCompile Include="..\src\speed\warm.cpp" />
@@ -146,6 +147,7 @@
     <ClCompile Include="..\src\blood\blood_pictures.cpp" />
     <ClCompile Include="..\src\blood\blood_paint.cpp" />
     <ClCompile Include="..\src\blood\blood.cpp" />
+    <ClCompile Include="..\src\blood\decals.cpp" />
     <ClCompile Include="..\src\common\comfort.cpp" />
     <ClCompile Include="..\src\common\hud_size.cpp" />
     <ClCompile Include="..\src\common\savehint.cpp" />

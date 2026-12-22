@@ -30,6 +30,13 @@ namespace Picture
 	// Everything but the weapon is there: motion blur and depth of field.
 	extern void DrawLens();
 
+	// The picture is complete, and the grain and the HUD come next.
+	extern void DrawPolish();
+
+	// While Simon holds something in both hands, the game draws everything a second time,
+	// but with the left hand only. There is no world then, and no depth of it.
+	extern bool IsHandPass();
+
 	// Film grain
 	extern bool InstallGrain();
 }

@@ -94,17 +94,6 @@ void main()
 }
 )";
 
-static void DrawQuad()
-{
-	const auto &draw = U::Gfx::gl;
-	draw.Begin(GL_QUADS);
-	draw.Vertex2f(0, 0);
-	draw.Vertex2f(1, 0);
-	draw.Vertex2f(1, 1);
-	draw.Vertex2f(0, 1);
-	draw.End();
-}
-
 void Picture::DrawOcclusion()
 {
 	constexpr GLenum FRAMEBUFFER = 0x8D40, BINDING = 0x8CA6;
@@ -141,7 +130,6 @@ void Picture::DrawOcclusion()
 	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
 
 	const auto view = GetView();
-	Prepare(COPY_HALF, view);
 	Prepare(COPY_DEPTH, view);
 
 	draw.Disable(GL_DEPTH_TEST);
@@ -151,36 +139,19 @@ void Picture::DrawOcclusion()
 	draw.Disable(GL_SCISSOR_TEST);
 	draw.DepthMask(GL_FALSE);
 
-	GLint before = 0;
-	gl.GetIntegerv(BINDING, &before);
-	gl.BindFramebuffer(FRAMEBUFFER, target);
-	Bind(0, COPY_HALF);
-	GLint id = 0;
-	gl.GetIntegerv(GL_TEXTURE_BINDING_2D, &id);
-	gl.FramebufferTexture2D(FRAMEBUFFER, 0x8CE0, GL_TEXTURE_2D, id, 0);
-
-	if (gl.CheckFramebufferStatus(FRAMEBUFFER) == 0x8CD5)
+	if (DrawInto(COPY_HALF, view))
 	{
-		// Max quality scales the size of the window, so it gets the true one here.
-		GLfloat real[4] = {};
-		gl.Viewport(0, 0, 100, 100);
-		gl.GetFloatv(GL_VIEWPORT, real);
-		const float scale = max(1.0f, real[2] / 100.0f);
-		gl.Viewport(0, 0, static_cast<GLsizei>((view.box[2] + 1) / 2 / scale + 0.5f), static_cast<GLsizei>((view.box[3] + 1) / 2 / scale + 0.5f));
-
-		Bind(0, COPY_COLOR);
 		Bind(1, COPY_DEPTH);
+		Bind(0, COPY_COLOR);
 		gl.UseProgram(find);
 		SetView(find, view);
 		DrawQuad();
+		DrawBack(view);
 	}
 	else
 	{
 		has_failed = true;
 	}
-
-	gl.BindFramebuffer(FRAMEBUFFER, before);
-	gl.Viewport(view.box[0], view.box[1], view.box[2], view.box[3]);
 
 	if (!has_failed)
 	{

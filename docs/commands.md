@@ -166,10 +166,15 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_showinfo` | The info text on the right: health, speed, weapon, map. **Home** does the same, or the key you have [chosen](menu.md#other-keys). |
 | `fps_max` | The game's own frame limit. The tool lets it go above 100 and keeps the walking speed right. With vertical sync on, set it well above the refresh rate of your screen. |
 | `smn_better_light` | 1 by default. The flashlight and lamps fade out softly, smooth walls shine a little, and weak light comes back from what the flashlight hits. |
+| `smn_better_flashlight` | 1 by default. The beam of the flashlight reaches further and has a soft, bright middle. |
 | `smn_better_water` | 1 by default. Water has small waves and mirrors what stands around it. 0 is the water of the game. |
 | `smn_ambient_occlusion` | Darkens corners and the ground below things, in percent from 0 to 300. 100 by default, 0 turns it off. |
 | `smn_soft_smoke` | 1 by default. Smoke, steam and fog fade out where they touch something. |
 | `smn_smooth_monsters` | 1 by default. Monsters move evenly between two thoughts, and their animations flow into each other. Only the picture changes, not what a shot hits. |
+| `smn_antialiasing` | 1 by default. Smooths the edges of the picture. |
+| `smn_bloom` | 1 by default. Strength of the glow around bright things, up to 3. |
+| `smn_contrast` | 1 by default. Strength of the better contrast, up to 3. |
+| `smn_more_decals` | Blood and marks around bullet holes. 0: as in the game, 1: more, the default, 2: a lot. |
 | `smn_motion_blur` | 0 by default. Strength of the motion blur, up to 3. |
 | `smn_depth_of_field` | 0 by default. Strength of the depth of field, up to 3. |
 | `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
