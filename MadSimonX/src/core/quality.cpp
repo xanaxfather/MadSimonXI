@@ -674,6 +674,11 @@ void Quality::Init()
 	gIsOn = true;
 }
 
+bool Quality::IsOn()
+{
+	return gIsOn;
+}
+
 void Quality::OnGameLoaded()
 {
 	if (!gIsOn)

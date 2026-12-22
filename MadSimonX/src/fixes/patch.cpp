@@ -31,8 +31,6 @@ static std::vector<void *> gHooks;
 
 void Fixes::Remove()
 {
-	RemoveOptions();
-
 	for (auto hook = gHooks.rbegin(); hook != gHooks.rend(); ++hook)
 		U::Memory::Unsplice(*hook);
 

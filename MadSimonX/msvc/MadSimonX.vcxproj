@@ -155,6 +155,7 @@
     <ClCompile Include="..\src\common\doors.cpp" />
     <ClCompile Include="..\src\fixes\client.cpp" />
     <ClCompile Include="..\src\fixes\server.cpp" />
+    <ClCompile Include="..\src\fixes\screen.cpp" />
     <ClCompile Include="..\src\fixes\engine.cpp" />
     <ClCompile Include="..\src\fixes\fixes.cpp" />
     <ClCompile Include="..\src\fixes\patch.cpp" />

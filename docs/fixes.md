@@ -9,7 +9,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | | |
 |---|---|
 | Letters with accents in menus and notes, as in translations, have their right width and no longer can crash the game | B579 |
-| Brightness and Gamma in the video options work at once, without restarting the whole game. A new screen size or window mode no longer crashes the game: it is saved and used from the next start | own |
+| Brightness and Gamma in the video options work at once, without restarting the whole game. A new screen size or window mode is used at once as well: the game used to close and start again for it, and could crash. In a game it is saved and loaded as before (`quick`); if Simon is dead or it is a co-op game, only the picture changes. Max Quality keeps the size of the screen | B307, own |
 | Confirmation dialogs, Options footers and keyboard binding buttons fit their translated labels | own |
 | Film grain has the same strength and softness on the whole screen, in the menu too. The game drew it in tiles that were sharp at the edges and blurred in the middle, which showed as patches on dark screens | own |
 | Bumpy floors and walls blend softly from near to far. Their textures jumped from one size to the next, which could show as a faint ring that moved along with Simon, most of all at low resolutions | own |

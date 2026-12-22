@@ -17,17 +17,22 @@ void U::Draw::SimpleBox(int x, int y, int w, int h, int linewidth, BYTE r, BYTE 
 	Area(x, y, w, linewidth, r, g, b, a); // fix bad drawing
 }
 
+static SCREENINFO gScreen;
+
 static const SCREENINFO &GetScreen()
 {
-	static SCREENINFO screen{};
-
-	if (!screen.iSize)
+	if (!gScreen.iSize)
 	{
-		screen.iSize = sizeof(screen);
-		G::Engine.pfnGetScreenInfo(&screen);
+		gScreen.iSize = sizeof(gScreen);
+		G::Engine.pfnGetScreenInfo(&gScreen);
 	}
 
-	return screen;
+	return gScreen;
+}
+
+void U::Draw::OnNewSize()
+{
+	gScreen.iSize = 0;
 }
 
 int U::Draw::ScreenWidth()

@@ -6,6 +6,7 @@ namespace Quality
 {
 	// When the DLL loads: the hooks, and room for big textures.
 	extern void Init();
+	extern bool IsOn();
 
 	// When the game has loaded: the settings and the window.
 	extern void OnGameLoaded();

@@ -16,7 +16,7 @@ namespace Fixes
 
 	// With the deferred fixes, when the engine has its commands and GameUI is loaded.
 	void InstallOptions();
-	void RemoveOptions();
+	bool InstallScreen();
 
 	// When hl.dll and client.dll are loaded.
 	void Install();
