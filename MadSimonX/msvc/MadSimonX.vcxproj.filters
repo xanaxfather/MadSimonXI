@@ -72,6 +72,9 @@
     <ClCompile Include="..\src\picture\eyes.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\picture\shine.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\flames.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
@@ -82,6 +85,9 @@
       <Filter>src\fixes</Filter>
     </ClCompile>
     <ClCompile Include="..\src\inventory\clear.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\gear.cpp">
       <Filter>src\inventory</Filter>
     </ClCompile>
     <ClCompile Include="..\src\inventory\game.cpp">
@@ -135,6 +141,9 @@
     <ClCompile Include="..\src\speed\warm.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\speed\ready.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\speed\gpu_models.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
@@ -154,6 +163,12 @@
       <Filter>src\npc</Filter>
     </ClCompile>
     <ClCompile Include="..\src\world\camera.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\ghost.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\newgameplus.cpp">
       <Filter>src\npc</Filter>
     </ClCompile>
     <ClCompile Include="..\src\world\smooth_monsters.cpp">

@@ -1,3 +1,5 @@
+#include "world/ghost.hpp"
+#include "world/newgameplus.hpp"
 #include "concmds.hpp"
 
 #include "blood/blood.hpp"
@@ -344,6 +346,8 @@ void InitConCmds()
 	EventLog::Register();
 	Chaos::Register();
 	World::Register();
+	NewGamePlus::Register();
+	Ghost::Register();
 	SmoothMonsters::Register();
 	Speed::Register();
 	Picture::Register();

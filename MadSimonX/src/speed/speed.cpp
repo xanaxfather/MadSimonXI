@@ -1,5 +1,6 @@
 #include "speed_internal.hpp"
 
+#include <algorithm>
 #include <map>
 #include <string>
 #include <vector>
@@ -160,6 +161,11 @@ static BYTE *__cdecl hkLoadEffect(char *path, int hunk, int *length)
 	return file->second.text;
 }
 
+BYTE *Speed::ReadEffect(const char *path, int *length)
+{
+	return hkLoadEffect(const_cast<char *>(path), 5, length);
+}
+
 bool Speed::InstallEffects(const Fixes::Module &client)
 {
 	return client.Call(0x8115F, 0x1B2744, hkLoadEffect);
@@ -172,7 +178,8 @@ bool Speed::InstallEffects(const Fixes::Module &client)
 Counts_t Speed::gCounts;
 
 static int gFramesLeft, gFrames;
-static LONGLONG gStart, gParts[PART_COUNT];
+static LONGLONG gStart, gLast, gParts[PART_COUNT];
+static std::vector<float> gLong; // Of each frame, in ms
 static Counts_t gTotal;
 
 static LONGLONG Now()
@@ -197,12 +204,24 @@ void Speed::CountFrame()
 	{
 		if (!gStart)
 		{
-			gStart = Now();
+			gStart = gLast = Now();
+			gLong.clear();
+			gLong.reserve(gFrames);
 			std::fill_n(gParts, static_cast<int>(PART_COUNT), 0);
 			gTotal = {};
 		}
 		else
 		{
+			static const double s_ms = []
+			{
+				LARGE_INTEGER frequency;
+				QueryPerformanceFrequency(&frequency);
+				return 1000.0 / frequency.QuadPart;
+			}();
+			const LONGLONG now = Now();
+			gLong.push_back(static_cast<float>((now - gLast) * s_ms));
+			gLast = now;
+
 			gTotal.polygons += gCounts.polygons;
 			gTotal.wall_calls += gCounts.wall_calls;
 			gTotal.gpu_meshes += gCounts.gpu_meshes;
@@ -222,6 +241,12 @@ void Speed::CountFrame()
 					frame, 1000.0f / frame, ms(gParts[PART_WALLS]), ms(gParts[PART_LIGHTS]), ms(gParts[PART_MODELS]));
 				G::Engine.Con_Printf("Each frame: %.0f wall polygons in %.0f calls, %.1f model parts on the graphics card, %.1f on the processor. %i effects in all.\n",
 					gTotal.polygons / count, gTotal.wall_calls / count, gTotal.gpu_meshes / count, gTotal.cpu_meshes / count, gTotal.effects);
+
+				// Stutters: what the average hides
+				std::ranges::sort(gLong);
+				const float middle = gLong[gLong.size() / 2];
+				G::Engine.Con_Printf("Longest frames: %.1f, %.1f and %.1f ms, the middle one %.1f. %d took more than twice as long as that.\n", gLong.back(), gLong[gLong.size() - min(gLong.size(), size_t(2))],
+					gLong[gLong.size() - min(gLong.size(), size_t(3))], middle, int(std::ranges::count_if(gLong, [&](float ms) { return ms > middle * 2.0f; })));
 			}
 		}
 	}
@@ -244,6 +269,7 @@ void Speed::OnNewMap()
 	ResetWalls();
 	ResetModels();
 	ReadNextMaps();
+	ForgetReady();
 }
 
 void Speed::Register()

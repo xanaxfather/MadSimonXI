@@ -69,23 +69,26 @@ static GLint gBefore;
 
 // The unit of the textures has to be the first one afterwards, and the engine remembers what it
 // has bound there. So nothing but the second unit is touched.
-static bool Begin(int mode, bool is_fire = false)
+bool Picture::ReadySoft()
 {
 	static bool has_failed;
-
-	if (gSoft->value <= 0.0f || has_failed || !U::Gfx::IsReady() || !HasGl())
-		return false;
-
-	if (!gProgram)
+	if (!gProgram && !has_failed && gSoft->value > 0.0f && U::Gfx::IsReady() && HasGl())
 	{
 		gProgram = MakeProgram("smoke", nullptr, c_fragment);
-		if (!gProgram)
-		{
-			has_failed = true;
-			return false;
-		}
-		gWhole = gl.GetUniformLocation(gProgram, "kind");
+		has_failed = !gProgram;
+		if (gProgram)
+			gWhole = gl.GetUniformLocation(gProgram, "kind");
 	}
+	return gProgram != 0;
+}
+
+static bool Begin(int mode, bool is_fire = false)
+{
+	if (gSoft->value <= 0.0f || !U::Gfx::IsReady() || !HasGl())
+		return false;
+
+	if (!ReadySoft())
+		return false;
 
 	const auto &draw = U::Gfx::gl;
 	draw.ActiveTexture(0x84C1);

@@ -24,6 +24,10 @@ namespace Speed
 	// The models and walls of the last map are gone.
 	extern void OnNewMap();
 
+	// Loads what the first shot and the first hit need, once for each map.
+	extern void GetReady();
+	extern void ForgetReady();
+
 	// Once per frame, for smn_frame_times.
 	extern void CountFrame();
 

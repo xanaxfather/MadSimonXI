@@ -22,7 +22,9 @@ CBasePlayer *Chaos::Player()
 
 Vector Chaos::Eyes()
 {
-	return Me()->v.origin + Me()->v.view_ofs;
+	// Frames are still drawn when a game breaks off and Simon is gone
+	const auto me = Me();
+	return me ? me->v.origin + me->v.view_ofs : Vector(0.0f, 0.0f, 0.0f);
 }
 
 static Vector ViewAngles()

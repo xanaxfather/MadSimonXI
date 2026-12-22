@@ -1,3 +1,4 @@
+#include "world/ghost.hpp"
 #include "positions.hpp"
 
 #include <array>
@@ -162,6 +163,7 @@ static void LoadPos_f()
 	}
 
 	Position_t pos = *gMaps[GetMapName()][slot - 1];
+	Ghost::Spoil();
 	const Vector origin = pos.feet - Vector(0.0f, 0.0f, ent->v.mins.z);
 
 	if (ent->v.movetype != MOVETYPE_NOCLIP)

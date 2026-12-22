@@ -112,11 +112,13 @@
     <ClCompile Include="..\src\feel\pad.cpp" />
     <ClCompile Include="..\src\picture\air.cpp" />
     <ClCompile Include="..\src\picture\eyes.cpp" />
+    <ClCompile Include="..\src\picture\shine.cpp" />
     <ClCompile Include="..\src\picture\flames.cpp" />
     <ClCompile Include="..\src\core\crash.cpp" />
     <ClCompile Include="..\src\fixes\limits.cpp" />
     <ClCompile Include="..\src\blood\clean_button.cpp" />
     <ClCompile Include="..\src\inventory\clear.cpp" />
+    <ClCompile Include="..\src\inventory\gear.cpp" />
     <ClCompile Include="..\src\inventory\game.cpp" />
     <ClCompile Include="..\src\npc\npc.cpp" />
     <ClCompile Include="..\src\common\favorites.cpp" />
@@ -133,6 +135,7 @@
     <ClCompile Include="..\src\speed\walls.cpp" />
     <ClCompile Include="..\src\speed\next_maps.cpp" />
     <ClCompile Include="..\src\speed\warm.cpp" />
+    <ClCompile Include="..\src\speed\ready.cpp" />
     <ClCompile Include="..\src\speed\gpu_models.cpp" />
     <ClCompile Include="..\src\speed\memory.cpp" />
     <ClCompile Include="..\src\speed\startup.cpp" />
@@ -140,6 +143,8 @@
     <ClCompile Include="..\src\world\world.cpp" />
     <ClCompile Include="..\src\world\level.cpp" />
     <ClCompile Include="..\src\world\camera.cpp" />
+    <ClCompile Include="..\src\world\ghost.cpp" />
+    <ClCompile Include="..\src\world\newgameplus.cpp" />
     <ClCompile Include="..\src\world\smooth_monsters.cpp" />
     <ClCompile Include="..\src\world\highlight.cpp" />
     <ClCompile Include="..\src\world\maps.cpp" />

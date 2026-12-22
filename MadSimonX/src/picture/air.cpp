@@ -472,22 +472,44 @@ void main()
 }
 )";
 
-	const char *c_over = R"(
+	// In the size of the air. The grid repeats after four points, so their mean has no
+	// pattern. Points of another distance would let the light shine over edges.
+	const char *c_calm = R"(
 varying vec2 uv;
+uniform vec2 texel;
 void main()
 {
-	// The grid repeats after four points, so their mean has no pattern. Points of another
-	// distance would let the light shine over edges.
 	float z = far_at(uv), weights = 0.0001;
 	vec4 sum = vec4(0.0);
 	for (int y = 0; y < 4; y++)
 		for (int x = 0; x < 4; x++)
 		{
-			vec2 p = uv + (vec2(float(x), float(y)) - 1.5) * 2.0 * frame.xy;
+			vec2 p = uv + (vec2(float(x), float(y)) - 1.5) * texel;
 			float weight = 0.002 + max(1.0 - abs(far_at(p) - z) / (6.0 + z * 0.06), 0.0);
 			sum += texture2D(scene, p) * weight;
 			weights += weight;
 		}
+	gl_FragColor = sum / weights;
+}
+)";
+
+	// Four times the points in the full size was the most expensive part of the picture. Now
+	// each pixel only takes the four around it, and of these the ones as far away as itself.
+	const char *c_over = R"(
+varying vec2 uv;
+uniform vec2 texel;
+void main()
+{
+	float z = far_at(uv), weights = 0.0001;
+	vec2 at = uv / texel - 0.5, part = fract(at), first = (floor(at) + 0.5) * texel;
+	vec4 sum = vec4(0.0);
+	for (int i = 0; i < 4; i++)
+	{
+		vec2 side = vec2(i == 1 || i == 3 ? 1.0 : 0.0, i > 1 ? 1.0 : 0.0), p = first + side * texel, share = mix(1.0 - part, part, side);
+		float weight = (share.x * share.y + 0.01) * (0.002 + max(1.0 - abs(far_at(p) - z) / (6.0 + z * 0.06), 0.0));
+		sum += texture2D(scene, p) * weight;
+		weights += weight;
+	}
 	sum /= weights;
 	sum.rgb = sum.rgb / (1.0 + max(sum.r, max(sum.g, sum.b)) * 1.1);
 	gl_FragColor = vec4(sum.rgb + (grid(gl_FragCoord.xy + 17.0) - 0.5) / 255.0, sum.a);
@@ -552,7 +574,7 @@ void main()
 
 void Picture::DrawAir()
 {
-	static GLuint beams, mist, over;
+	static GLuint beams, mist, calm, over;
 	static bool has_failed;
 
 	if (has_failed || !gShafts || !U::Gfx::IsReady() || !HasGl())
@@ -589,8 +611,9 @@ void Picture::DrawAir()
 	{
 		beams = MakeProgram("beam", c_place, c_beam);
 		mist = MakeProgram("mist", c_whole, c_mist);
+		calm = MakeProgram("calm air", c_whole, c_calm);
 		over = MakeProgram("air", c_whole, c_over);
-		if (!beams || !mist || !over)
+		if (!beams || !mist || !calm || !over)
 		{
 			has_failed = true;
 			return;
@@ -681,10 +704,26 @@ void Picture::DrawAir()
 		}
 		DrawBack(view);
 
+		const int divide = Divide(COPY_AIR, view);
+		const float texel[] = { 1.0f / ((view.box[2] + divide - 1) / divide), 1.0f / ((view.box[3] + divide - 1) / divide) };
+
+		draw.Disable(GL_BLEND);
+		if (!DrawInto(COPY_AIR_2, view))
+			has_failed = true;
 		Bind(0, COPY_AIR);
+		gl.UseProgram(calm);
+		SetView(calm, view);
+		gl.Uniform2f(gl.GetUniformLocation(calm, "texel"), texel[0], texel[1]);
+		if (!has_failed)
+			DrawQuad();
+		DrawBack(view);
+
+		Bind(0, COPY_AIR_2);
+		draw.Enable(GL_BLEND);
 		draw.BlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 		gl.UseProgram(over);
 		SetView(over, view);
+		gl.Uniform2f(gl.GetUniformLocation(over, "texel"), texel[0], texel[1]);
 		DrawQuad();
 	}
 	else

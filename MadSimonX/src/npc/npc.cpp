@@ -1,5 +1,7 @@
 #include "npc_internal.hpp"
 
+#include "world/newgameplus.hpp"
+
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -112,7 +114,7 @@ static void PutRateBack(edict_t *ent, State_t &state)
 //
 static void ScaleRate(edict_t *ent, State_t &state)
 {
-	const float speed = std::clamp(gSpeed->value, 0.1f, 4.0f);
+	const float speed = std::clamp(gSpeed->value * NewGamePlus::Speed(), 0.1f, 4.0f);
 	if (speed == 1.0f || !IsAlive(ent) || Member<int>(ent->pvPrivateData, MonsterState) == StateScript)
 	{
 		PutRateBack(ent, state);

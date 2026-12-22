@@ -135,4 +135,7 @@ namespace Speed
 	extern void RegisterStart();
 
 	extern cvar_t *gBatchWalls, *gGpuModels, *gSoftHighlights;
+
+	// The text of an effect, read once. Null if there is none.
+	extern BYTE *ReadEffect(const char *path, int *length);
 }

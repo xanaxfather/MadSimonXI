@@ -1,8 +1,10 @@
 #include "speed_internal.hpp"
 #include "picture/picture.hpp"
+#include "picture/shine.hpp"
 
 #include <algorithm>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 using namespace Speed;
@@ -30,14 +32,16 @@ struct LitWall_t
 	GLuint bumps;
 	GLint first;
 	GLsizei count;
+	const Shine::Gloss_t *gloss;
 };
 
 static std::vector<LitWall_t> gLit;
+static std::unordered_map<const void *, const Shine::Gloss_t *> gGlosses; // Of the textures of this map
 static Vector gLamp;
 
 // The first one for lamps, the second one for spotlights
 static GLuint gLightProgram, gTangents, gBetter[2];
-static GLint gLampAt, gBetterLampAt[2], gBetterFogAt[2];
+static GLint gLampAt, gBetterLampAt[2], gBetterFogAt[2], gBetterGlossAt[2];
 static int gLightState;		// 0 not tried on this map, 1 works, -1 does not
 
 constexpr GLuint ATTRIBUTE_S = 5, ATTRIBUTE_T = 6, ATTRIBUTE_N = 7;
@@ -135,6 +139,7 @@ void main()
 static const char *c_better_pixel = R"(#version 110
 uniform sampler2D bumps, cookie;
 uniform vec4 fog; // Kind, density, start, end
+uniform vec4 gloss; // Strength, sharpness, a wide part, more at the edge
 varying vec3 way, look;
 
 void main()
@@ -147,8 +152,10 @@ void main()
 
 	vec3 n = normalize(texture2D(bumps, gl_TexCoord[1].xy).xyz * 2.0 - 1.0);
 	vec3 l = normalize(way);
-	float shine = pow(max(dot(n, normalize(l + normalize(look))), 0.0), 26.0) * 0.4 * smoothstep(0.0, 0.2, l.z);
-	color *= max(dot(n, l), 0.0) + shine;
+	vec3 e = normalize(look);
+	float h = max(dot(n, normalize(l + e)), 0.0), edge = 1.0 - max(dot(n, e), 0.0);
+	float shine = (pow(h, gloss.y) * gloss.x + pow(h, 6.0) * gloss.z) * (1.0 + gloss.w * edge * edge * edge) * smoothstep(0.0, 0.2, l.z);
+	color *= max(dot(n, l), 0.0) * (1.0 - gloss.z) + shine;
 
 	float clear = fog.x < 0.5 ? 1.0 : fog.x < 1.5 ? clamp((fog.w - gl_FogFragCoord) / max(fog.w - fog.z, 1.0), 0.0, 1.0) : exp(-pow(fog.y * gl_FogFragCoord, fog.x - 1.0));
 	color *= clear;
@@ -247,6 +254,7 @@ static bool HasLightShader()
 
 				gBetterLampAt[i] = gl.GetUniformLocation(gBetter[i], "lamp");
 				gBetterFogAt[i] = gl.GetUniformLocation(gBetter[i], "fog");
+				gBetterGlossAt[i] = gl.GetUniformLocation(gBetter[i], "gloss");
 				gl.UseProgram(gBetter[i]);
 				gl.Uniform1i(gl.GetUniformLocation(gBetter[i], "bumps"), 1);
 				gl.Uniform1i(gl.GetUniformLocation(gBetter[i], "cookie"), 2);
@@ -263,12 +271,13 @@ static bool HasLightShader()
 
 static void DrawLit()
 {
-	std::sort(gLit.begin(), gLit.end(), [](const LitWall_t &a, const LitWall_t &b) { return a.bumps < b.bumps; });
+	std::sort(gLit.begin(), gLit.end(), [](const LitWall_t &a, const LitWall_t &b) { return a.gloss != b.gloss ? a.gloss < b.gloss : a.bumps < b.bumps; });
 
 	const auto lamp = *ClientAt<BYTE *>(0x4CD4D0);
-	const bool is_spot = lamp[0x3C] != 0;
+	const bool is_spot = lamp[0x3C] != 0, is_better = Picture::HasBetterLight() && gBetter[is_spot];
+	const Shine::Gloss_t *gloss = nullptr;
 
-	if (Picture::HasBetterLight() && gBetter[is_spot])
+	if (is_better)
 	{
 		float fog[4] = {};
 		GLint kind = 0;
@@ -308,11 +317,17 @@ static void DrawLit()
 	for (size_t i = 0; i < gLit.size();)
 	{
 		const GLuint bumps = gLit[i].bumps;
+		if (gloss != gLit[i].gloss)
+		{
+			gloss = gLit[i].gloss;
+			if (is_better)
+				gl.Uniform4f(gBetterGlossAt[is_spot], gloss->strength, gloss->power, gloss->wide, gloss->edge);
+		}
 
 		gFirst.clear();
 		gCount.clear();
 
-		for (; i < gLit.size() && gLit[i].bumps == bumps; i++)
+		for (; i < gLit.size() && gLit[i].bumps == bumps && gLit[i].gloss == gloss; i++)
 		{
 			gFirst.push_back(gLit[i].first);
 			gCount.push_back(gLit[i].count);
@@ -562,7 +577,16 @@ static void __cdecl hkLightDrawPoly(Wall_t *wall)
 
 	const auto &face = (*ClientAt<Face_t *>(0x4CDF90))[static_cast<unsigned>(wall->polygon->flags) >> 16];
 
-	gLit.push_back({ bumps, face.first, wall->polygon->count });
+	const Shine::Gloss_t *gloss = &Shine::Plain;
+	if (Shine::IsOn())
+	{
+		auto &known = gGlosses[texture];
+		if (!known)
+			known = &Shine::GlossOf(wall->texture->texture->name);
+		gloss = known;
+	}
+
+	gLit.push_back({ bumps, face.first, wall->polygon->count, gloss });
 	gIsWaiting = 1;
 	gCounts.polygons++;
 }
@@ -799,6 +823,7 @@ static void __cdecl hkDrawDynamicLights()
 void Speed::ResetWalls()
 {
 	gLightState = 0;
+	gGlosses.clear();
 	gChecked.clear();
 	gGlossSource = 0;
 	gGlossReady = false;

@@ -1,5 +1,7 @@
 #include "npc_internal.hpp"
 
+#include "world/newgameplus.hpp"
+
 #include <algorithm>
 #include <cstring>
 
@@ -151,14 +153,14 @@ static float Share(const edict_t *victim, const entvars_t *attacker)
 		if (!IsPossessed(from) && (side == SIDE_PASSIVE || (side == SIDE_ALLY && is_player) || (side != SIDE_NORMAL && side == SideOf(victim))))
 			return 0.0f;
 
-		share = std::clamp(gDamage->value, 0.0f, 100.0f);
+		share = std::clamp(gDamage->value * NewGamePlus::Damage(), 0.0f, 100.0f);
 	}
 	else if (!by_player)
 		return 1.0f; // The map
 
 	// Takes away less instead of giving them more, so the saved game stays as it is.
 	if (!is_player && !(by_player && G::Engine.pfnGetCvarFloat(const_cast<char *>("smn_one_hit_kills")) > 0.0f))
-		share /= std::clamp(gHealth->value, 0.1f, 100.0f);
+		share /= std::clamp(gHealth->value * NewGamePlus::Health(), 0.1f, 100.0f);
 
 	return share;
 }

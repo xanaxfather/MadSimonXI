@@ -144,6 +144,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | The loading picture appears at once. The game painted it one pixel at a time, which took over 3 seconds at 2560x1440. See [Quick start](menu.md#speed) | B257 |
 | The main menu and maps load faster: textures and the checksums of files are read in a fraction of the time, with the same result | own |
 | Picking up an item or reading a hint stutters less: the files of items, hints and weapons are read once in the background when the game starts | B363, B365 |
+| The first shot at a wall, the first hit and the first effects of a map no longer stop the picture for a moment: their marks, effects and programs are loaded with the map. The first shot took 18 ms, now 7 | own |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
 
 How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:

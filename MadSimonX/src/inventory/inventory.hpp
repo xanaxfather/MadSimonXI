@@ -1,5 +1,9 @@
 #pragma once
 
+#include <string>
+#include <utility>
+#include <vector>
+
 #include "core/global.hpp"
 
 #include <string>
@@ -29,6 +33,15 @@ namespace Inventory
 
 	// Loaded rounds of a gun that the player has, or -1.
 	extern int LoadedRounds(const std::string &script);
+
+	// Weapons, syringes and rounds without the things of the story, for New Game+
+	struct Gear_t
+	{
+		std::vector<std::pair<std::string, int>> items, rounds;
+	};
+	extern Gear_t GetGear();
+	extern void GiveRounds(const Gear_t &gear);
+	extern void Tell(const char *text); // As the game writes messages
 
 	// The screen of the documents, every frame and for keys and clicks.
 	extern bool DocumentsInput(UINT msg, WPARAM wParam);

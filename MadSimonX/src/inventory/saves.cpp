@@ -1,6 +1,8 @@
 #include "inventory_internal.hpp"
 
 #include "utils/ent_utils.hpp"
+#include "world/ghost.hpp"
+#include "world/newgameplus.hpp"
 
 #include <algorithm>
 #include <sstream>
@@ -46,10 +48,12 @@ static bool IsOwnGame(void *player)
 static std::string Write(void *player)
 {
 	const bool is_needed = gState.pages.size() > 1 || gState.tapes > 1 || HasVariants(player);
+	const std::string run = NewGamePlus::Lines() + Ghost::Lines();
 	if (!is_needed)
-		return {};
+		return run;
 
 	std::ostringstream out;
+	out << run;
 
 	out << "pages " << gState.pages.size() << ' ' << gState.open << ' ' << gState.page_size << '\n';
 
@@ -101,6 +105,9 @@ static void Read(const std::string &text)
 			continue;
 		words >> std::ws;
 		std::getline(words, script);
+
+		if (NewGamePlus::ReadLine(key, first, second) || Ghost::ReadLine(key, first, second, script))
+			continue;
 
 		if (key == "pages")
 		{
@@ -167,6 +174,8 @@ static int __fastcall hkRestore(void *player, int, void *restore)
 	gState = {};
 	gState.page_size = PageSizeOf(player);
 	ForgetUndo();
+	NewGamePlus::OnRestore();
+	Ghost::OnRestore();
 
 	if (!result)
 		return result;

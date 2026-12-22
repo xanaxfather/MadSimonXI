@@ -36,8 +36,14 @@ namespace Picture
 		void(APIENTRY *UseProgram)(GLuint);
 		GLint(APIENTRY *GetUniformLocation)(GLuint, const char *);
 		void(APIENTRY *Uniform1i)(GLint, GLint);
+		void(APIENTRY *BlendEquation)(GLenum);
+		void(APIENTRY *GenQueries)(GLsizei, GLuint *);
+		void(APIENTRY *BeginQuery)(GLenum, GLuint);
+		void(APIENTRY *EndQuery)(GLenum);
+		void(APIENTRY *GetQueryObjectuiv)(GLuint, GLenum, GLuint *);
 		void(APIENTRY *Uniform1f)(GLint, GLfloat);
 		void(APIENTRY *Uniform2f)(GLint, GLfloat, GLfloat);
+		void(APIENTRY *Uniform3f)(GLint, GLfloat, GLfloat, GLfloat);
 		void(APIENTRY *Uniform4fv)(GLint, GLsizei, const GLfloat *);
 		void(APIENTRY *GenFramebuffers)(GLsizei, GLuint *);
 		void(APIENTRY *BindFramebuffer)(GLenum, GLuint);
@@ -52,19 +58,28 @@ namespace Picture
 	// False on a graphics card without shaders.
 	extern bool HasGl();
 
+	// How many pixels of the picture are one of a smaller one, on each side
+	struct View_t;
+	enum Copy_t : int;
+	extern int Divide(Copy_t copy, const View_t &view);
+
 	extern GLuint MakeProgram(const char *name, const char *vertex, const char *fragment);
 
 	// A copy of what is drawn so far, in the size of the picture
-	enum Copy_t
+	enum Copy_t : int
 	{
 		COPY_COLOR,
 		COPY_DEPTH,
 
 		// Not copies, but smaller pictures to draw into
 		COPY_HALF,
+		COPY_SHADE,
 		COPY_AIR,
+		COPY_AIR_2,
 		COPY_GLOW,
 		COPY_GLOW_2,
+		COPY_SMALL,
+		COPY_STEPS,
 		COPY_WIDE,
 		COPY_WIDE_2,
 
@@ -119,6 +134,7 @@ namespace Picture
 	extern void RegisterAir();
 
 	extern void RegisterSoft();
+	extern bool ReadySoft(); // Makes its shader
 	extern void StartSoft(); // A new frame
 	extern bool InstallSoft();
 }

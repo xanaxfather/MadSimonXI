@@ -510,23 +510,27 @@ void Wet::Draw()
 	draw.PopAttrib();
 }
 
+static GLuint gDropProgram;
+
+bool Wet::Ready()
+{
+	static bool has_failed;
+	if (!gDropProgram && !has_failed && gDrops->value > 0.0f && U::Gfx::IsReady() && HasGl())
+	{
+		gDropProgram = MakeProgram("rain drop", c_drop_corner, c_drop);
+		has_failed = !gDropProgram;
+	}
+	return gDropProgram != 0;
+}
+
 void Wet::DrawDrops()
 {
-	static GLuint program;
-	static bool has_failed;
-
-	if (gOnScreen.empty() || has_failed || !U::Gfx::IsReady() || !HasGl())
+	if (gOnScreen.empty() || !U::Gfx::IsReady() || !HasGl())
 		return;
 
-	if (!program)
-	{
-		program = MakeProgram("rain drop", c_drop_corner, c_drop);
-		if (!program)
-		{
-			has_failed = true;
-			return;
-		}
-	}
+	if (!Ready())
+		return;
+	const GLuint program = gDropProgram;
 
 	const auto &draw = U::Gfx::gl;
 	draw.PushAttrib(GL_ALL_ATTRIB_BITS);

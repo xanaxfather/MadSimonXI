@@ -2,6 +2,7 @@
 
 #include "air.hpp"
 #include "eyes.hpp"
+#include "shine.hpp"
 #include "flames.hpp"
 #include "wet.hpp"
 
@@ -12,6 +13,8 @@
 #include <algorithm>
 #include <map>
 #include <string>
+
+static void PictureTimes_f();
 
 using namespace Picture;
 
@@ -36,6 +39,67 @@ void Picture::Register()
 	Flames::Register();
 	Eyes::Register();
 	Wet::Register();
+	Shine::Register();
+	G::Engine.pfnAddCommand("smn_picture_times", PictureTimes_f);
+}
+
+//
+// smn_picture_times: what each effect costs the graphics card
+//
+
+static int gTimedFrames, gTimes;
+static GLuint gQuery;
+static std::map<std::string, double> gCosts;
+
+Picture::Cost::Cost(const char *name)
+	: mName(gTimedFrames && HasGl() ? name : nullptr)
+{
+	static GLuint query;
+	if (!mName)
+		return;
+	if (!query)
+		gl.GenQueries(1, &query);
+	gl.BeginQuery(0x88BF, query); // GL_TIME_ELAPSED
+	gQuery = query;
+}
+
+Picture::Cost::~Cost()
+{
+	if (!mName)
+		return;
+	GLuint time = 0;
+	gl.EndQuery(0x88BF);
+	gl.GetQueryObjectuiv(gQuery, 0x8866, &time); // Waits for it, so only while it is asked for
+	gCosts[mName] += time / 1000000.0;
+}
+
+static void CountTimes()
+{
+	if (!gTimedFrames || --gTimedFrames)
+		return;
+	double sum = 0.0;
+	std::string text;
+	for (const auto &[name, time] : gCosts)
+	{
+		char part[96];
+		snprintf(part, sizeof(part), "%s %.2f, ", name.c_str(), time / gTimes);
+		text += part;
+		sum += time / gTimes;
+	}
+	G::Engine.Con_Printf("Picture: %s%.2f ms in all.\n", text.c_str(), sum);
+}
+
+static void PictureTimes_f()
+{
+	gTimes = gTimedFrames = std::clamp(G::Engine.Cmd_Argc() > 1 ? atoi(G::Engine.Cmd_Argv(1)) : 100, 1, 1000);
+	gCosts.clear();
+}
+
+void Picture::ReadyPrograms()
+{
+	ReadySoft();
+	Shine::Ready();
+	Wet::Ready();
 }
 
 bool Picture::HasBetterLight()
@@ -81,7 +145,7 @@ bool Picture::HasGl()
 	LOAD(GetTexLevelParameteriv); LOAD(GetTexParameteriv); LOAD(IsEnabled); LOAD(Viewport); LOAD(PushMatrix); LOAD(PopMatrix);
 	LOAD(TexParameterf); LOAD(CreateShader); LOAD(ShaderSource); LOAD(CompileShader); LOAD(GetShaderiv); LOAD(GetShaderInfoLog);
 	LOAD(DeleteShader); LOAD(CreateProgram); LOAD(AttachShader); LOAD(LinkProgram); LOAD(GetProgramiv); LOAD(UseProgram);
-	LOAD(GetUniformLocation); LOAD(Uniform1i); LOAD(Uniform1f); LOAD(Uniform2f); LOAD(Uniform4fv); LOAD(GenFramebuffers);
+	LOAD(GetUniformLocation); LOAD(Uniform1i); LOAD(Uniform1f); LOAD(Uniform2f); LOAD(Uniform3f); LOAD(BlendEquation); LOAD(GenQueries); LOAD(BeginQuery); LOAD(EndQuery); LOAD(GetQueryObjectuiv); LOAD(Uniform4fv); LOAD(GenFramebuffers);
 	LOAD(BindFramebuffer); LOAD(FramebufferTexture2D); LOAD(CheckFramebufferStatus); LOAD(GenerateMipmap);
 #undef LOAD
 
@@ -173,9 +237,10 @@ void Picture::Bind(int unit, Copy_t copy)
 	U::Gfx::gl.BindTexture(GL_TEXTURE_2D, FIRST_COPY + copy);
 }
 
-static int Divide(Copy_t copy)
+int Picture::Divide(Copy_t copy, const View_t &view)
 {
-	return copy < COPY_HALF ? 1 : copy <= COPY_AIR ? 2 : copy < COPY_WIDE ? 4 : 16;
+	// Shadows in corners and light in the air are soft, so on a big screen a third is enough
+	return copy < COPY_HALF ? 1 : copy <= COPY_AIR_2 ? copy != COPY_HALF && view.box[3] > 1200 ? 3 : 2 : copy < COPY_WIDE ? 4 : 16;
 }
 
 void Picture::Prepare(Copy_t copy, const View_t &view)
@@ -184,7 +249,7 @@ void Picture::Prepare(Copy_t copy, const View_t &view)
 	constexpr GLenum CLAMP = 0x812F;
 
 	const auto &draw = U::Gfx::gl;
-	const int divide = Divide(copy);
+	const int divide = Divide(copy, view);
 	const int w = (view.box[2] + divide - 1) / divide, h = (view.box[3] + divide - 1) / divide;
 
 	Bind(0, copy);
@@ -199,7 +264,7 @@ void Picture::Prepare(Copy_t copy, const View_t &view)
 		sizes[copy][1] = h;
 
 		if (divide > 1) // Glow fades out in finer steps than the screen has.
-			draw.TexImage2D(GL_TEXTURE_2D, 0, copy == COPY_HALF ? GL_RGBA8 : GL_RGBA16, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+			draw.TexImage2D(GL_TEXTURE_2D, 0, copy == COPY_HALF || copy == COPY_SHADE ? GL_RGBA8 : GL_RGBA16, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 		else
 			gl.CopyTexImage2D(GL_TEXTURE_2D, 0, copy == COPY_DEPTH ? 0x81A6 : GL_RGB8, view.box[0], view.box[1], w, h, 0);
 		return;
@@ -269,7 +334,7 @@ bool Picture::DrawInto(Copy_t copy, const View_t &view)
 		height = view.box[3];
 	}
 
-	const int divide = Divide(copy);
+	const int divide = Divide(copy, view);
 	gl.Viewport(0, 0, static_cast<GLsizei>((width + divide - 1) / divide / scale + 0.5f), static_cast<GLsizei>((height + divide - 1) / divide / scale + 0.5f));
 	return true;
 }
@@ -401,7 +466,8 @@ static void AddFlashlights(const ref_params_t *view)
 {
 	const float time = view->time;
 	Eyes::StartFrame(view);
-	if (!gClient || (!Air::HasBeams() && !Eyes::IsUsed()))
+	Shine::StartFrame(view);
+	if (!gClient || (!Air::HasBeams() && !Eyes::IsUsed() && !Shine::NeedsLamps()))
 		return;
 
 	const auto lamps = reinterpret_cast<const Light_t *>(gClient + 0x4CC550);
@@ -411,11 +477,13 @@ static void AddFlashlights(const ref_params_t *view)
 			if (Air::HasBeams())
 				Air::AddBeam(lamp.origin, lamp.angles, Vector(1.0f, 0.95f, 0.84f) * 1.0f, lamp.cone[0], min(lamp.radius, 620.0f));
 			Eyes::AddLamp(lamp.origin, lamp.angles, lamp.cone[0], lamp.radius);
+			Shine::AddLamp(lamp.origin, lamp.angles, lamp.cone[0], lamp.radius);
 		}
 }
 
 void Picture::BounceLight(const ref_params_t *view)
 {
+	CountTimes();
 	if (IsHandPass())
 		return;
 

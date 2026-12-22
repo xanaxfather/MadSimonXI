@@ -59,7 +59,7 @@ void main()
 
 static const char *c_darken = R"(
 varying vec2 uv;
-uniform float strength;
+uniform float strength, apart;
 uniform vec4 fog; // Kind, density, start, end
 void main()
 {
@@ -79,7 +79,7 @@ void main()
 			// Every second one, like on a chess board. The other half would not add much.
 			if (mod(float(x + y), 2.0) > 0.5) continue;
 
-			vec2 way = (vec2(float(x), float(y)) - 1.5) * 2.0;
+			vec2 way = (vec2(float(x), float(y)) - 1.5) * apart;
 			vec2 p = uv + way * frame.xy;
 			float weight = max(1.0 - abs(far_at(p) - range(clamp(d + dot(slope, way), 0.0, 1.0))) / (0.5 + z * 0.006), 0.0);
 			sum += texture2D(scene, p).r * weight;
@@ -139,7 +139,7 @@ void Picture::DrawOcclusion()
 	draw.Disable(GL_SCISSOR_TEST);
 	draw.DepthMask(GL_FALSE);
 
-	if (DrawInto(COPY_HALF, view))
+	if (DrawInto(COPY_SHADE, view))
 	{
 		Bind(1, COPY_DEPTH);
 		Bind(0, COPY_COLOR);
@@ -155,7 +155,7 @@ void Picture::DrawOcclusion()
 
 	if (!has_failed)
 	{
-		Bind(0, COPY_HALF);
+		Bind(0, COPY_SHADE);
 		Bind(1, COPY_DEPTH);
 		draw.Enable(GL_BLEND);
 		draw.BlendFunc(GL_ZERO, GL_SRC_COLOR);
@@ -163,6 +163,7 @@ void Picture::DrawOcclusion()
 		SetView(darken, view);
 		gl.Uniform1f(gl.GetUniformLocation(darken, "strength"), std::clamp(gOcclusion->value, 0.0f, 300.0f) / 100.0f);
 		gl.Uniform4fv(gl.GetUniformLocation(darken, "fog"), 1, fog);
+		gl.Uniform1f(gl.GetUniformLocation(darken, "apart"), static_cast<float>(Divide(COPY_SHADE, view)));
 		DrawQuad();
 	}
 

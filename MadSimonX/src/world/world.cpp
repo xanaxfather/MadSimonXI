@@ -1,4 +1,5 @@
 #include "world_internal.hpp"
+#include "newgameplus.hpp"
 
 #include <algorithm>
 #include <map>
@@ -384,7 +385,7 @@ void World::Place(edict_t *base, int count, int clients)
 	if (clients == 1 && !gRestored)
 	{
 		if (gItems.On()) Shuffle(false, base, count);
-		if (gEnemies.On()) Shuffle(true, base, count);
+		if (gEnemies.On() || NewGamePlus::MovesEnemies()) Shuffle(true, base, count);
 	}
 	gRestored = false;
 }

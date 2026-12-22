@@ -67,7 +67,7 @@ void Chaos::Glow(int slot, const char *sprite, const Vector &origin, float scale
 
 // The game lights a model with what there is in the middle of its box. Things
 // that stand on the floor would get the darkness inside of it.
-static void LightFrom(cl_entity_t &ent)
+void Chaos::LightFrom(cl_entity_t &ent)
 {
 	static constexpr float c_heights[] = { 24.0f, 48.0f, 0.0f, -24.0f, -48.0f };
 

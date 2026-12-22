@@ -11,6 +11,17 @@ namespace Picture
 	extern bool Install();
 
 	extern bool HasBetterLight();
+	// What the graphics card needs for an effect, for smn_picture_times. Not one within another.
+	class Cost
+	{
+	public:
+		explicit Cost(const char *name);
+		~Cost();
+	private:
+		const char *mName;
+	};
+
+	extern void ReadyPrograms(); // The shaders that a map does not need at once
 
 	// After the camera is set. The flashlight has its place then.
 	extern void BounceLight(const ref_params_s *view);

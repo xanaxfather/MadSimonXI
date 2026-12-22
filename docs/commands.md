@@ -185,6 +185,11 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_better_fire` | 1 by default. Light for shots and fire. |
 | `smn_smooth_gradients` | 1 by default. No stripes and rings in dark gradients. |
 | `smn_wet_surfaces` | 1 by default. How much wet ground shines, up to 2. 0 leaves it dry. |
+| `smn_shiny_materials` | 1 by default. Tiles, metal and wet blood catch the flashlight in their own way. |
+| `smn_shine_state` | Shows how many walls shine and how much blood is still wet. |
+| `smn_new_game_plus [level] [map]` | Shows the level of [New Game+](new-game-plus.md), or starts one from 1 to 5. |
+| `smn_ghost` | 0 by default. [Race against your ghost](new-game-plus.md#ghost-races). |
+| `smn_ghost_state` | Shows the run and the best time on this map. |
 | `smn_rain_drops` | 1 by default. Drops on the screen while you look up in the rain. |
 | `smn_wet_state` | Shows how wet the ground is, and whether you stand in the open. |
 | `smn_eyes` | 1 by default. How bright the eyes of monsters shine in the flashlight, up to 2. |
@@ -199,7 +204,8 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_depth_of_field` | 0 by default. Strength of the depth of field, up to 3. |
 | `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also lights props for each pixel, so the flashlight moves evenly over newspapers and magazines. |
-| `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give. |
+| `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give, and the longest of these frames. |
+| `smn_picture_times` | Measures how long the graphics card takes for each picture effect. The game is slower while it measures. |
 | `smn_quick_start` | 1 by default. Any key skips the intro, and the loading picture shows at once. 0 puts the two files of the game back. |
 | `smn_fast_map_changes` | 1 by default. Reads the next maps in the background, see [Speed](menu.md#speed). |
 | `smn_next_maps` | Shows which maps were read, and how much. |

@@ -22,7 +22,10 @@
 
 #include "utils/gfx.hpp"
 #include "picture/eyes.hpp"
+#include "picture/shine.hpp"
 #include "picture/wet.hpp"
+#include "world/ghost.hpp"
+#include "world/newgameplus.hpp"
 #include "speed/speed.hpp"
 #include "world/world.hpp"
 #include "utils/ent_utils.hpp"
@@ -201,8 +204,8 @@ static int hkHUD_Redraw(float Time, int Intermission)
 	// The effects are for the world only, so they go before the HUD.
 	if (is_playing)
 	{
-		Picture::DrawPolish();
-		Wet::DrawDrops();
+		{ Picture::Cost cost("polish"); Picture::DrawPolish(); }
+		{ Picture::Cost cost("drops"); Wet::DrawDrops(); }
 		Chaos::DrawPost();
 		World::TakePicture();
 	}
@@ -237,6 +240,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Fixes::DrawChat();
 		Comfort::Draw();
 		SaveHint::Draw();
+		Ghost::DrawHud();
 		Outfits::Draw();
 		Menu::Draw();
 
@@ -253,11 +257,12 @@ static void hkDrawTransparentTriangles()
 	if (Picture::IsHandPass())
 		return G::Client.pDrawTransparentTriangles();
 
-	Picture::DrawOcclusion();
-	Wet::Draw();
-	Picture::DrawWaterFirst();
+	{ Picture::Cost cost("ambient occlusion"); Picture::DrawOcclusion(); }
+	{ Picture::Cost cost("wet ground"); Wet::Draw(); }
+	{ Picture::Cost cost("wet blood"); Shine::DrawBlood(); }
+	{ Picture::Cost cost("water"); Picture::DrawWaterFirst(); }
 	G::Client.pDrawTransparentTriangles();
-	Picture::DrawAir();
+	{ Picture::Cost cost("air"); Picture::DrawAir(); }
 
 	if (*P::cstate == ca_active && !IsInMainMenu())
 	{
@@ -269,7 +274,7 @@ static void hkDrawTransparentTriangles()
 		Eyes::DrawWorld();
 	}
 
-	Picture::DrawLens();
+	{ Picture::Cost cost("lens"); Picture::DrawLens(); }
 }
 
 static void MoveCamera(ref_params_t *params)
@@ -317,6 +322,13 @@ static void hkCalcRefdef(ref_params_t *params)
 	if (*P::cstate == ca_active && !params->nextView && !Camera::IsFree() && !Npc::IsPossessing() && !Chaos::IsThirdPerson())
 		Skins::SceneEffects(params);
 
+	if (*P::cstate == ca_active && !params->nextView && !IsInMainMenu())
+	{
+		Speed::GetReady();
+		NewGamePlus::Frame(params);
+		Ghost::Frame(params);
+	}
+
 	Picture::BounceLight(params);
 }
 
@@ -346,13 +358,19 @@ static void hkCreateEntities()
 	G::Client.pCreateEntities();
 
 	if (*P::cstate == ca_active)
+	{
 		Chaos::CreateEntities();
+		Ghost::CreateEntities();
+	}
 	Flames::CreateEntities();
 }
 
 static int hkRestoreEntity(edict_t *ent, SAVERESTOREDATA *data, int global)
 {
-	if (!global) World::MarkRestored();
+	// Simon and what comes along with him are restored on each map. The map itself, which has
+	// the number 0, only if he was there before.
+	if (!global && G::Server.pfnIndexOfEdict(ent) == 0)
+		World::MarkRestored();
 	return G::EntityInterface.pfnRestore(ent, data, global);
 }
 
@@ -361,6 +379,8 @@ static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 	Crash::Note("Map loaded, %d objects", count);
 	G::EntityInterface.pfnServerActivate(edicts, count, max_clients);
 
+	NewGamePlus::OnMapStart();
+	Ghost::OnMapStart();
 	World::Place(edicts, count, max_clients);
 	Chaos::OnServerActivate();
 	Movement::OnMapStart();
@@ -425,6 +445,9 @@ static void __cdecl hkFireTargets(const char *targetName, CBaseEntity *pActivato
 
 static void hkServerDeactivate()
 {
+	NewGamePlus::OnMapEnd();
+	Ghost::OnMapEnd();
+
 	Items::ResetHud();
 	Outfits::Reset();
 	CSimon::Instance().Reset();
@@ -442,6 +465,7 @@ static void hkServerDeactivate()
 	Speed::StopNextMaps();
 	Eyes::Reset();
 	Wet::Reset();
+	Shine::Reset();
 
 	G::EntityInterface.pfnServerDeactivate();
 }
@@ -699,6 +723,7 @@ void ApplyHooks()
 	Fixes::Check("enemy control", Npc::Install());
 	Fixes::Check("monster skins", Skins::Install());
 	Fixes::Check("world", World::Install());
+	Fixes::Check("New Game+", NewGamePlus::Install(Fixes::Module(M::GetClient())));
 	Fixes::Check("smooth monsters", SmoothMonsters::Install());
 	Fixes::Check("hit feedback", Feel::Install());
 	Pad::Install();

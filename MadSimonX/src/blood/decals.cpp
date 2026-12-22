@@ -2,6 +2,7 @@
 
 #include "common/settings.hpp"
 #include "fixes/patch.hpp"
+#include "picture/shine.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -91,10 +92,19 @@ static bool HasGroups()
 
 static void(__cdecl *orgCreateDecal)(Vector at, Vector normal, const char *name, int persistent);
 
+void Blood::ReadyDecals()
+{
+	if (orgCreateDecal && More() && G::Engine.GetEntityByIndex(0))
+		HasGroups();
+}
+
+
 static void __cdecl hkCreateDecal(Vector at, Vector normal, const char *name, int persistent)
 {
 	const int more = More();
 	const bool is_shot = more && name && !strcmp(name, "shot"), is_blood = more && name && !strcmp(name, "redblood");
+	if (name && strstr(name, "redblood"))
+		Shine::OnBlood(at, normal);
 	const auto world = G::Engine.GetEntityByIndex(0);
 
 	if (persistent || (!is_shot && !is_blood) || !world || !world->model || !HasGroups())

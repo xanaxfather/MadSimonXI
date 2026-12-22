@@ -21,6 +21,7 @@ namespace Blood
 	// More blood around a hit, and marks around bullet holes
 	extern void RegisterDecals();
 	extern bool InstallDecals();
+	extern void ReadyDecals(); // The game reads its list at the first hole otherwise
 
 	extern void OnMapStart();
 	extern void Reset(); // The map ends

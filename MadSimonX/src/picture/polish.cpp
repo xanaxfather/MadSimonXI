@@ -58,6 +58,42 @@ void main()
 }
 )";
 
+static const char *c_small = R"(
+varying vec2 uv;
+void main()
+{
+	gl_FragColor = (texture2D(scene, uv + frame.xy) + texture2D(scene, uv - frame.xy) + texture2D(scene, uv + frame.xy * vec2(1.0, -1.0)) + texture2D(scene, uv + frame.xy * vec2(-1.0, 1.0))) * 0.25;
+}
+)";
+
+// Dark gradients have only a few steps, which show as rings and stripes. Where the picture
+// goes up or down evenly, the mean of points around has the steps in between. They are far
+// from each other and slow to read, so this is done in a small picture with finer steps.
+static const char *c_steps = R"(
+varying vec2 uv;
+void main()
+{
+	vec3 color = texture2D(scene, uv).rgb;
+	float turn = grid(gl_FragCoord.xy + 5.0) * 6.2832, size = 1.0 / (720.0 * frame.y), even = 0.0;
+	for (int i = 0; i < 3; i++)
+	{
+		float reach = (i == 0 ? 6.0 : i == 1 ? 15.0 : 34.0) * size * (0.6 + 0.4 * grid(gl_FragCoord.yx + float(i) * 11.0));
+		vec2 way = vec2(cos(turn), sin(turn)) * reach * frame.xy, side = vec2(-way.y * frame.x / frame.y, way.x * frame.y / frame.x);
+		vec3 a = texture2D(scene, uv + way).rgb, b = texture2D(scene, uv - way).rgb, c = texture2D(scene, uv + side).rgb, d = texture2D(scene, uv - side).rgb;
+
+		vec3 most = max(max(abs(a - color), abs(b - color)), max(abs(c - color), abs(d - color)));
+		vec3 bend = max(abs((a + b) * 0.5 - color), abs((c + d) * 0.5 - color));
+		if (max(most.r, max(most.g, most.b)) < 3.2 / 255.0 && max(bend.r, max(bend.g, bend.b)) < 1.6 / 255.0)
+		{
+			color = (a + b + c + d) * 0.2 + color * 0.2;
+			even = 1.0;
+		}
+		turn += 2.39996;
+	}
+	gl_FragColor = vec4(color, even);
+}
+)";
+
 static const char *c_shrink = R"(
 varying vec2 uv;
 void main()
@@ -80,7 +116,7 @@ void main()
 
 static const char *c_finish = R"(
 varying vec2 uv;
-uniform sampler2D glow, wide;
+uniform sampler2D glow, wide, small;
 uniform vec4 parts; // Edges, bloom, contrast, gradients
 
 const vec3 EYE = vec3(0.299, 0.587, 0.114);
@@ -104,24 +140,12 @@ vec3 smooth_edges(vec3 middle)
 	return l < low || l > high ? inner : outer;
 }
 
-// Dark gradients have only a few steps, which show as rings and stripes. Where the picture
-// goes up or down evenly, the mean of points around has the steps in between.
+// See c_steps. Whatever stands out from the even picture stays as it is.
 vec3 smooth_steps(vec3 color)
 {
-	float turn = grid(gl_FragCoord.xy + 5.0) * 6.2832, size = 1.0 / (720.0 * frame.y);
-	for (int i = 0; i < 3; i++)
-	{
-		float reach = (i == 0 ? 6.0 : i == 1 ? 15.0 : 34.0) * size * (0.6 + 0.4 * grid(gl_FragCoord.yx + float(i) * 11.0));
-		vec2 way = vec2(cos(turn), sin(turn)) * reach * frame.xy, side = vec2(-way.y * frame.x / frame.y, way.x * frame.y / frame.x);
-		vec3 a = texture2D(scene, uv + way).rgb, b = texture2D(scene, uv - way).rgb, c = texture2D(scene, uv + side).rgb, d = texture2D(scene, uv - side).rgb;
-
-		vec3 most = max(max(abs(a - color), abs(b - color)), max(abs(c - color), abs(d - color)));
-		vec3 bend = max(abs((a + b) * 0.5 - color), abs((c + d) * 0.5 - color));
-		if (max(most.r, max(most.g, most.b)) < 3.2 / 255.0 && max(bend.r, max(bend.g, bend.b)) < 1.6 / 255.0)
-			color = (a + b + c + d) * 0.2 + color * 0.2;
-		turn += 2.39996;
-	}
-	return color;
+	vec4 even = texture2D(small, uv);
+	vec3 apart = abs(even.rgb - color);
+	return mix(color, even.rgb, even.a * smoothstep(3.4 / 255.0, 2.2 / 255.0, max(apart.r, max(apart.g, apart.b))));
 }
 
 void main()
@@ -171,7 +195,7 @@ static bool Pass(GLuint program, Copy_t from, Copy_t to, const View_t &view, flo
 
 void Picture::DrawPolish()
 {
-	static GLuint pick, shrink, spread, finish;
+	static GLuint pick, lessen, steps, shrink, spread, finish;
 	static bool has_failed;
 
 	const float parts[] = { gEdges->value > 0.0f ? 1.0f : 0.0f, std::clamp(gBloom->value, 0.0f, 3.0f), std::clamp(gContrast->value, 0.0f, 3.0f), gGradients->value > 0.0f ? 1.0f : 0.0f };
@@ -181,10 +205,12 @@ void Picture::DrawPolish()
 	if (!finish)
 	{
 		pick = MakeProgram("glow", c_whole, c_pick);
+		lessen = MakeProgram("small picture", c_whole, c_small);
+		steps = MakeProgram("even picture", c_whole, c_steps);
 		shrink = MakeProgram("smaller glow", c_whole, c_shrink);
 		spread = MakeProgram("wider glow", c_whole, c_spread);
 		finish = MakeProgram("finish", c_whole, c_finish);
-		if (!pick || !shrink || !spread || !finish)
+		if (!pick || !lessen || !steps || !shrink || !spread || !finish)
 		{
 			has_failed = true;
 			return;
@@ -213,8 +239,12 @@ void Picture::DrawPolish()
 		has_failed = !ok;
 	}
 
+	if (parts[3] > 0.0f && !has_failed)
+		has_failed = !Pass(lessen, COPY_COLOR, COPY_SMALL, view) || !Pass(steps, COPY_SMALL, COPY_STEPS, view);
+
 	if (!has_failed)
 	{
+		Bind(1, COPY_STEPS);
 		Bind(3, COPY_WIDE);
 		Bind(2, COPY_GLOW);
 		Bind(0, COPY_COLOR);
@@ -222,6 +252,7 @@ void Picture::DrawPolish()
 		SetView(finish, view);
 		gl.Uniform1i(gl.GetUniformLocation(finish, "glow"), 2);
 		gl.Uniform1i(gl.GetUniformLocation(finish, "wide"), 3);
+		gl.Uniform1i(gl.GetUniformLocation(finish, "small"), 1);
 		gl.Uniform4fv(gl.GetUniformLocation(finish, "parts"), 1, parts);
 		DrawQuad();
 	}

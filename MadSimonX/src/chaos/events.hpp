@@ -367,6 +367,7 @@ namespace Chaos
 	extern float PhantomDrop(const cl_entity_t *ent); // How much lower it is drawn
 	extern void Phantom(int slot, const char *model, const Vector &origin, const Vector &angles, const char *sequence = "idle", int alpha = 255, float speed = 1.0f);
 	extern void Glow(int slot, const char *sprite, const Vector &origin, float scale, const Color &color, int alpha = 255);
+	extern void LightFrom(cl_entity_t &ent); // Where its light is taken from
 	extern int FindSequence(const char *model, const char *part);
 	extern Vector Lift(const char *model); // Up to where it stands on the floor with its lower edge
 
