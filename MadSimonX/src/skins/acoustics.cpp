@@ -261,6 +261,14 @@ namespace
 		return !_strnicmp(name, "weapons", 7) || !_strnicmp(name, "player/", 7) || !_strnicmp(name, "items/", 6);
 	}
 
+	// The main menu plays sounds too. Without a map the engine has no entities, and what it
+	// returns for any but the first one is not null, but can't be read either.
+	bool HasMap()
+	{
+		const auto world = G::Engine.GetEntityByIndex(0);
+		return world && world->model;
+	}
+
 	void Look(int index, Vector eyes, int player)
 	{
 		const auto &channel = gChannels[index];
@@ -611,6 +619,8 @@ void Acoustics::Frame(const ref_params_s *view)
 void Acoustics::OnStart()
 {
 	if (!gIsInstalled || (gEcho->value <= 0.0f && gMuffle->value <= 0.0f))
+		return;
+	if (!HasMap())
 		return;
 
 	for (int i = FIRST; i < min(Count(), CHANNELS); i++)
