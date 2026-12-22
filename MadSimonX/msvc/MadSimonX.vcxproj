@@ -107,7 +107,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\src\core\crash_window.cpp" />
+    <ClCompile Include="..\src\feel\hits.cpp" />
+    <ClCompile Include="..\src\feel\buffer.cpp" />
+    <ClCompile Include="..\src\feel\pad.cpp" />
     <ClCompile Include="..\src\picture\air.cpp" />
+    <ClCompile Include="..\src\picture\eyes.cpp" />
     <ClCompile Include="..\src\picture\flames.cpp" />
     <ClCompile Include="..\src\core\crash.cpp" />
     <ClCompile Include="..\src\fixes\limits.cpp" />
@@ -122,10 +126,12 @@
     <ClCompile Include="..\src\picture\occlusion.cpp" />
     <ClCompile Include="..\src\picture\picture.cpp" />
     <ClCompile Include="..\src\picture\water.cpp" />
+    <ClCompile Include="..\src\picture\wet.cpp" />
     <ClCompile Include="..\src\picture\lens.cpp" />
     <ClCompile Include="..\src\picture\polish.cpp" />
     <ClCompile Include="..\src\picture\soft.cpp" />
     <ClCompile Include="..\src\speed\walls.cpp" />
+    <ClCompile Include="..\src\speed\next_maps.cpp" />
     <ClCompile Include="..\src\speed\warm.cpp" />
     <ClCompile Include="..\src\speed\gpu_models.cpp" />
     <ClCompile Include="..\src\speed\memory.cpp" />
@@ -193,6 +199,8 @@
     <ClCompile Include="..\src\utils\pickup.cpp" />
     <ClInclude Include="..\src\skins\acoustics.hpp" />
     <ClInclude Include="..\src\skins\room.hpp" />
+    <ClInclude Include="..\src\feel\feel.hpp" />
+    <ClInclude Include="..\src\feel\pad.hpp" />
     <ClInclude Include="..\src\picture\air.hpp" />
     <ClInclude Include="..\src\picture\flames.hpp" />
     <ClInclude Include="..\src\core\crash.hpp" />

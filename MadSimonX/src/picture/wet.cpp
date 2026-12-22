@@ -1,0 +1,565 @@
+#include "wet.hpp"
+#include "picture_internal.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+#include "common/settings.hpp"
+#include "utils/gfx.hpp"
+
+using namespace Picture;
+
+//
+// Rain only fell down in the game, and nothing got wet by it. Here floors and all else that
+// looks up become darker and shine as far as the rain really reaches them, puddles stand in
+// between and get rings from the drops, and drops run over the picture while Simon looks up.
+// Where it snows, the ground is only damp.
+//
+// How far the rain reaches is asked from above: for every square of a grid around Simon, a
+// line goes down from the height where the game lets its drops start. What lies on the first
+// thing that it meets is wet, and all below it is dry. A few squares are asked per frame, and
+// only when he walks. Maps without rain cost nothing.
+//
+
+namespace
+{
+	constexpr int GRID = 96;
+	constexpr float CELL = 32.0f;
+	constexpr int LINES = 80; // Per frame
+	constexpr GLuint HEIGHTS = 0x4D572000, NOISE = 0x4D573000;
+	constexpr float NEVER = 8191.0f;
+
+	cvar_t *gOn, *gDrops;
+
+	// The rain of the game
+	struct Rain_t
+	{
+		int drips;
+		float distance, wind[2], random[2];
+		int is_snow;
+		float height;
+	};
+	const Rain_t *gRain;
+
+	float gWet, gTime, gMapTime;
+	bool gIsSnow;
+	Vector gEyes;
+
+	struct Square_t
+	{
+		int x, y;
+		bool is_known;
+	};
+	std::vector<Square_t> gSquares;
+	std::vector<unsigned short> gHeights;
+	std::vector<std::pair<short, short>> gOrder; // From the middle outwards
+	size_t gNext;
+	int gMiddle[2];
+	float gGridHeight;
+	bool gIsNew;
+
+	struct Drop_t
+	{
+		float x, y, size, speed, born, life, turn;
+	};
+	std::vector<Drop_t> gOnScreen;
+	float gNextDrop;
+
+	bool IsOn() { return gOn && gOn->value > 0.0f; }
+
+	int Wrap(int value) { return ((value % GRID) + GRID) % GRID; }
+
+	const char *c_wet = R"(
+varying vec2 uv;
+uniform sampler2D heights, noise;
+uniform vec4 right, up, back; // The camera, its place in the last numbers
+uniform vec4 fog; // Kind, density, start, end
+uniform vec4 state; // Wet, rain, time, strength
+
+const float GRID = 96.0, CELL = 32.0;
+
+float open(vec3 world)
+{
+	vec2 t = world.xy / CELL - 0.5, part = fract(t);
+	t = (floor(t) + 0.5) / GRID;
+	const float STEP = 1.0 / GRID;
+	vec4 h = vec4(texture2D(heights, t).r, texture2D(heights, t + vec2(STEP, 0.0)).r, texture2D(heights, t + vec2(0.0, STEP)).r, texture2D(heights, t + vec2(STEP)).r) * 16384.0 - 8192.0;
+	vec4 is_open = step(h - 20.0, vec4(world.z));
+	return mix(mix(is_open.x, is_open.y, part.x), mix(is_open.z, is_open.w, part.x), part.y);
+}
+
+vec2 chance(vec2 p) { return fract(sin(vec2(dot(p, vec2(12.9898, 78.233)), dot(p, vec2(39.346, 11.135)))) * vec2(4375.85, 2843.17)); }
+
+// The slope of the rings that the drops make
+vec2 rings(vec2 p, float size, float time)
+{
+	vec2 square = floor(p / size), c = chance(square);
+	float age = time * 1.3 + c.x * 7.0;
+	c = chance(square + floor(age) * 0.37);
+	age = fract(age);
+	vec2 way = p - (square + 0.32 + 0.36 * c) * size;
+	float d = length(way), from = d - age * size * 0.34;
+	return way / max(d, 0.1) * sin(from * 2.6) * exp(-abs(from) * 1.1) * (1.0 - age) * (1.0 - age);
+}
+
+void main()
+{
+	float d = raw(uv);
+	if (d >= 0.99999) discard;
+	float z = range(d);
+	if (z > 1450.0) discard;
+
+	vec3 here = place(uv, z);
+	vec3 eye = vec3(right.w, up.w, back.w);
+	vec3 world = eye + right.xyz * here.x + up.xyz * here.y + back.xyz * here.z;
+	if (world.z > eye.z - 4.0) discard;
+
+	float wet = state.x * (1.0 - smoothstep(1000.0, 1450.0, z));
+	wet *= open(world);
+	if (wet < 0.01) discard;
+
+	// The shorter way on both sides, so that edges keep the direction of their floor
+	vec2 px = vec2(frame.x, 0.0), py = vec2(0.0, frame.y);
+	vec3 r = place(uv + px, far_at(uv + px)) - here, l = here - place(uv - px, far_at(uv - px));
+	vec3 u = place(uv + py, far_at(uv + py)) - here, b = here - place(uv - py, far_at(uv - py));
+	vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(b.z) ? u : b));
+	vec3 sky = vec3(right.z, up.z, back.z);
+	float flat_ = dot(n, sky);
+	wet *= smoothstep(0.7, 0.92, flat_);
+	if (wet < 0.01) discard;
+
+	vec4 wide = texture2D(noise, world.xy / 620.0), fine = texture2D(noise, world.yx / 97.0);
+	float puddle = smoothstep(0.51, 0.6, wide.r * 0.8 + fine.r * 0.2) * smoothstep(0.985, 0.998, flat_) * state.y;
+
+	vec3 color = texture2D(scene, uv).rgb;
+	float grey = dot(color, vec3(0.3, 0.59, 0.11));
+	color = max(mix(vec3(grey), color, 1.0 + 0.18 * wet), 0.0) * (1.0 - wet * mix(0.26, 0.4, puddle));
+
+	vec2 slope = (fine.gb - 0.5) * mix(0.16, 0.012, puddle);
+	float drops = puddle * (1.0 - smoothstep(260.0, 520.0, z));
+	if (drops > 0.0)
+		slope += (rings(world.xy, 17.0, state.z) + rings(world.xy + 7.3, 23.0, state.z * 0.9)) * 0.16 * drops;
+	slope /= 1.0 + z / 500.0;
+
+	vec3 bent = normalize(vec3(slope, 1.0));
+	vec3 normal = vec3(dot(bent, right.xyz), dot(bent, up.xyz), dot(bent, back.xyz));
+	vec3 look = normalize(here);
+	float mirror = 0.02 + 0.98 * pow(1.0 - clamp(-dot(look, normal), 0.0, 1.0), 5.0);
+	float clear = fog.x < 0.5 ? 1.0 : fog.x < 1.5 ? clamp((fog.w - z) / max(fog.w - fog.z, 1.0), 0.0, 1.0) : exp(-pow(fog.y * z, fog.x - 1.0));
+	float strength = min(mirror * wet * mix(0.58, 1.0, puddle) * state.w, 0.6) * clear;
+
+	if (strength > 0.012)
+	{
+		vec3 way = reflect(look, normal);
+		way = normalize(way + sky * max(0.02 - dot(way, sky), 0.0));
+
+		float seen = 0.0, last = 0.0, step_size = 4.0 + z * 0.016, reach = step_size * (0.4 + 0.8 * grid(gl_FragCoord.xy));
+		vec2 found = uv;
+		for (int i = 0; i < 13; i++)
+		{
+			vec3 p = here + way * reach;
+			if (p.z > -4.0) break;
+			vec2 q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
+			if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) break;
+
+			float e = raw(q);
+			if (e >= 0.99999) { seen = 1.0; found = q; }
+			else
+			{
+				float behind = -p.z - range(e);
+				seen = 0.0;
+				if (behind > 0.0 && behind < (reach - last) * 1.6 + 14.0)
+				{
+					float low = last, high = reach;
+					found = q;
+					for (int k = 0; k < 4; k++)
+					{
+						float middle = (low + high) * 0.5;
+						p = here + way * middle;
+						q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
+						if (-p.z > far_at(q)) { high = middle; found = q; } else low = middle;
+					}
+					seen = 1.0;
+					break;
+				}
+			}
+			last = reach;
+			reach += step_size;
+			step_size *= 1.5;
+		}
+
+		if (seen > 0.0)
+		{
+			// A wet stone is no mirror: what shines in it is drawn long from top to bottom
+			vec2 rough = vec2(0.0, 0.014 * (1.0 - puddle));
+			vec3 shine = texture2D(scene, found).rgb * 0.4 + texture2D(scene, clamp(found + rough, frame.xy, 1.0 - frame.xy)).rgb * 0.3 + texture2D(scene, clamp(found - rough, frame.xy, 1.0 - frame.xy)).rgb * 0.3;
+			vec2 side = smoothstep(vec2(0.0), vec2(0.08), min(found, 1.0 - found));
+			color = mix(color, shine, strength * side.x * side.y);
+		}
+	}
+
+	gl_FragColor = vec4(color, 1.0);
+}
+)";
+
+	const char *c_drop_corner = R"(
+varying vec2 uv;
+varying vec3 at;
+void main() { uv = gl_Vertex.xy; at = vec3(gl_MultiTexCoord0.xy, gl_Color.a); gl_Position = vec4(gl_Vertex.xy * 2.0 - 1.0, 0.0, 1.0); }
+)";
+
+	// Water on glass turns what is behind it upside down
+	const char *c_drop = R"(
+varying vec2 uv;
+varying vec3 at;
+void main()
+{
+	vec2 p = at.xy;
+	p.y *= 1.0 - 0.22 * p.y;
+	float d = length(p) + 0.07 * sin(atan(p.y, p.x) * 3.0);
+	float shape = 1.0 - smoothstep(0.62, 0.95, d);
+	if (shape <= 0.0) discard;
+	vec2 bend = -p * (0.35 + d * d) * vec2(lens.x / lens.y, 1.0) * 0.11;
+	vec3 color = texture2D(scene, clamp(uv + bend, frame.xy, 1.0 - frame.xy)).rgb;
+	color *= 1.0 - 0.35 * smoothstep(0.45, 0.95, d) * step(p.y, 0.3);
+	color += (color * 0.8 + 0.035) * (1.0 - smoothstep(0.0, 0.32, length(p - vec2(-0.25, 0.4)))) + 0.012 * smoothstep(0.4, 0.9, d);
+	gl_FragColor = vec4(color, shape * at.z);
+}
+)";
+
+	void MakeNoise()
+	{
+		constexpr int SIZE = 128;
+		std::vector<float> height(SIZE * SIZE);
+
+		// Waves in all directions that go on at the border
+		unsigned seed = 4211;
+		const auto random = [&] { seed = seed * 1664525u + 1013904223u; return (seed >> 8) / 16777216.0f; };
+		for (int i = 0; i < 46; i++)
+		{
+			const int x = int(random() * 19.0f) - 9, y = int(random() * 19.0f) - 9;
+			if (!x && !y)
+				continue;
+			const float phase = random() * 6.2832f, high = 1.0f / powf(float(x * x + y * y), 0.62f);
+			for (int v = 0; v < SIZE; v++)
+				for (int u = 0; u < SIZE; u++)
+					height[v * SIZE + u] += high * cosf((x * u + y * v) * 6.2832f / SIZE + phase);
+		}
+
+		const auto [low, high] = std::ranges::minmax(height);
+		std::vector<BYTE> pixels(SIZE * SIZE * 4);
+		const auto at = [&](int u, int v) { return height[(v & (SIZE - 1)) * SIZE + (u & (SIZE - 1))]; };
+		for (int v = 0; v < SIZE; v++)
+			for (int u = 0; u < SIZE; u++)
+			{
+				BYTE *const out = &pixels[(v * SIZE + u) * 4];
+				const float scale = 6.0f / (high - low);
+				out[0] = BYTE((at(u, v) - low) / (high - low) * 255.0f);
+				out[1] = BYTE(std::clamp(0.5f + (at(u - 1, v) - at(u + 1, v)) * scale, 0.0f, 1.0f) * 255.0f);
+				out[2] = BYTE(std::clamp(0.5f + (at(u, v - 1) - at(u, v + 1)) * scale, 0.0f, 1.0f) * 255.0f);
+				out[3] = 255;
+			}
+
+		const auto &draw = U::Gfx::gl;
+		draw.BindTexture(GL_TEXTURE_2D, NOISE);
+		draw.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SIZE, SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		gl.TexParameterf(GL_TEXTURE_2D, 0x84FE, 4.0f);
+		gl.GenerateMipmap(GL_TEXTURE_2D);
+	}
+
+	void MakeOrder()
+	{
+		gOrder.clear();
+		for (int y = -GRID / 2; y < GRID / 2; y++)
+			for (int x = -GRID / 2; x < GRID / 2; x++)
+				gOrder.emplace_back(short(x), short(y));
+		std::ranges::sort(gOrder, {}, [](const auto &p) { return p.first * p.first + p.second * p.second; });
+	}
+
+	// Where the first thing below the clouds is
+	float HeightAt(float x, float y)
+	{
+		pmtrace_t hit = {};
+		Vector from(x, y, gRain->height), to(x, y, gRain->height - 4096.0f);
+		G::Engine.pEventAPI->EV_SetTraceHull(2);
+		G::Engine.pEventAPI->EV_PlayerTrace(from, to, PM_WORLD_ONLY, -1, &hit);
+		return hit.startsolid || hit.allsolid ? NEVER : hit.endpos[2];
+	}
+
+	void UpdateGrid()
+	{
+		if (gOrder.empty())
+			MakeOrder();
+		if (gSquares.empty() || gGridHeight != gRain->height)
+		{
+			gSquares.assign(GRID * GRID, {});
+			gHeights.assign(GRID * GRID, 0xFFFF);
+			gGridHeight = gRain->height;
+			gNext = 0;
+			gIsNew = true;
+		}
+
+		const int x = int(floorf(gEyes.x / CELL)), y = int(floorf(gEyes.y / CELL));
+		if (x != gMiddle[0] || y != gMiddle[1])
+		{
+			gMiddle[0] = x;
+			gMiddle[1] = y;
+			gNext = 0;
+		}
+
+		// Most of them are known already, so looking at them takes no time
+		for (int lines = 0, looks = 0; gNext < gOrder.size() && lines < LINES && looks < 3000; gNext++, looks++)
+		{
+			const int cx = x + gOrder[gNext].first, cy = y + gOrder[gNext].second, slot = Wrap(cy) * GRID + Wrap(cx);
+			auto &square = gSquares[slot];
+			if (square.is_known && square.x == cx && square.y == cy)
+				continue;
+
+			square = { cx, cy, true };
+			gHeights[slot] = static_cast<unsigned short>(std::clamp((HeightAt((cx + 0.5f) * CELL, (cy + 0.5f) * CELL) + 8192.0f) / 16384.0f, 0.0f, 1.0f) * 65535.0f);
+			gIsNew = true;
+			lines++;
+		}
+	}
+
+	bool IsInRain()
+	{
+		if (gSquares.empty())
+			return false;
+		const int x = int(floorf(gEyes.x / CELL)), y = int(floorf(gEyes.y / CELL)), slot = Wrap(y) * GRID + Wrap(x);
+		const auto &square = gSquares[slot];
+		return square.is_known && square.x == x && square.y == y && gHeights[slot] / 65535.0f * 16384.0f - 8192.0f < gEyes.z;
+	}
+
+	void UpdateDrops(const ref_params_t *view, float passed)
+	{
+		std::erase_if(gOnScreen, [](const Drop_t &drop) { return gTime - drop.born > drop.life || gTime < drop.born || drop.y < -0.1f; });
+		for (auto &drop : gOnScreen)
+			// They stop and go
+			drop.y -= drop.speed * passed * max(0.0f, sinf(gTime * 1.7f + drop.turn) + 0.35f);
+
+		const float above = -view->viewangles[0]; // Degrees
+		if (!gDrops || gDrops->value <= 0.0f || gIsSnow || !gRain->drips || above < 12.0f || !IsInRain())
+			return;
+
+		if (gTime < gNextDrop && gNextDrop - gTime < 1.0f)
+			return;
+		const float much = std::clamp((above - 12.0f) / 50.0f, 0.0f, 1.0f) * std::clamp(gRain->drips / 6000.0f, 0.35f, 1.0f);
+		gNextDrop = gTime + G::Engine.pfnRandomFloat(0.5f, 1.4f) * (0.4f - 0.31f * much);
+		if (gOnScreen.size() < 40)
+			gOnScreen.push_back({ G::Engine.pfnRandomFloat(0.02f, 0.98f), G::Engine.pfnRandomFloat(0.1f, 1.0f), powf(G::Engine.pfnRandomFloat(0.12f, 1.0f), 2.0f) * 0.024f + 0.007f,
+				G::Engine.pfnRandomFloat(0.0f, 0.09f), gTime, G::Engine.pfnRandomFloat(1.8f, 4.5f), G::Engine.pfnRandomFloat(0.0f, 6.28f) });
+	}
+}
+
+void Wet::Register()
+{
+	gOn = Settings::Register("smn_wet_surfaces", "1");
+	gDrops = Settings::Register("smn_rain_drops", "1");
+	G::Engine.pfnAddCommand("smn_wet_state", []
+		{
+			const int known = int(std::ranges::count_if(gSquares, [](const Square_t &square) { return square.is_known; }));
+			G::Engine.Con_Printf("Wet: %.2f, %s with %d drops from %.0f, squares asked %d, %s, %d drops on the screen\n", gWet, gIsSnow ? "snow" : "rain", gRain ? gRain->drips : -1, gRain ? gRain->height : 0.0f, known, IsInRain() ? "in the open" : "below a roof", int(gOnScreen.size()));
+		});
+}
+
+bool Wet::Install(const Fixes::Module &client)
+{
+	// mov edx, [Rain.dripsPerSecond]; cmp [Rain.weatherMode], 0
+	const auto drips = client.At<BYTE>(0x859E9), mode = client.At<BYTE>(0x85AA0);
+	if (drips[0] != 0x8B || drips[1] != 0x15 || mode[0] != 0x83 || mode[1] != 0x3D)
+		return false;
+
+	const auto rain = *reinterpret_cast<const Rain_t *const *>(drips + 2);
+	if (&rain->is_snow != *reinterpret_cast<const int *const *>(mode + 2))
+		return false;
+	gRain = rain;
+	return true;
+}
+
+void Wet::Reset()
+{
+	gWet = 0.0f;
+	gMapTime = 0.0f;
+	gSquares.clear();
+	gOnScreen.clear();
+	gNextDrop = 0.0f;
+}
+
+void Wet::Frame(const ref_params_t *view)
+{
+	const float passed = std::clamp(view->time - gTime, 0.0f, 0.2f);
+	gTime = view->time;
+	gEyes = Vector(view->vieworg[0], view->vieworg[1], view->vieworg[2]);
+
+	if (!gRain || !IsOn())
+	{
+		gWet = gMapTime = 0.0f;
+		gOnScreen.clear();
+		return;
+	}
+
+	// The ground is wet at once when a map begins with rain, but later it takes a while
+	gMapTime += passed;
+	float wanted = 0.0f;
+	if (gRain->drips > 0)
+	{
+		gIsSnow = gRain->is_snow != 0;
+		wanted = gIsSnow ? 0.45f : std::clamp(0.6f + gRain->drips / 5000.0f, 0.6f, 1.0f);
+	}
+	if (gMapTime < 3.0f)
+		gWet = wanted;
+	else if (wanted > gWet)
+		gWet = min(wanted, gWet + passed / 15.0f);
+	else
+		gWet = max(wanted, gWet - passed / 90.0f);
+
+	if (gWet > 0.01f)
+	{
+		UpdateGrid();
+		UpdateDrops(view, passed);
+	}
+}
+
+void Wet::Draw()
+{
+	static GLuint program;
+	static bool has_failed;
+
+	if (gWet <= 0.01f || !IsOn() || gSquares.empty() || has_failed || !U::Gfx::IsReady() || !HasGl())
+		return;
+
+	const auto &draw = U::Gfx::gl;
+	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
+	draw.ActiveTexture(0x84C0);
+
+	if (!program)
+	{
+		program = MakeProgram("wet", c_whole, c_wet);
+		if (!program)
+		{
+			has_failed = true;
+			draw.PopAttrib();
+			return;
+		}
+		MakeNoise();
+	}
+
+	if (gIsNew)
+	{
+		gIsNew = false;
+		draw.BindTexture(GL_TEXTURE_2D, HEIGHTS);
+		draw.TexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE16, GRID, GRID, 0, GL_LUMINANCE, GL_UNSIGNED_SHORT, gHeights.data());
+		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	}
+
+	float m[16], fog[4] = {};
+	gl.GetFloatv(GL_MODELVIEW_MATRIX, m);
+	if (gl.IsEnabled(GL_FOG))
+	{
+		GLint kind = 0;
+		gl.GetIntegerv(GL_FOG_MODE, &kind);
+		fog[0] = kind == GL_LINEAR ? 1.0f : kind == GL_EXP ? 2.0f : 3.0f;
+		gl.GetFloatv(GL_FOG_DENSITY, &fog[1]);
+		gl.GetFloatv(GL_FOG_START, &fog[2]);
+		gl.GetFloatv(GL_FOG_END, &fog[3]);
+	}
+
+	const auto view = GetView();
+	Prepare(COPY_COLOR, view);
+	Prepare(COPY_DEPTH, view);
+
+	draw.Disable(GL_DEPTH_TEST);
+	draw.Disable(GL_CULL_FACE);
+	draw.Disable(GL_ALPHA_TEST);
+	draw.Disable(GL_BLEND);
+	draw.Disable(GL_SCISSOR_TEST);
+	draw.DepthMask(GL_FALSE);
+
+	draw.ActiveTexture(0x84C3);
+	draw.BindTexture(GL_TEXTURE_2D, NOISE);
+	draw.ActiveTexture(0x84C2);
+	draw.BindTexture(GL_TEXTURE_2D, HEIGHTS);
+	Bind(1, COPY_DEPTH);
+	Bind(0, COPY_COLOR);
+
+	gl.UseProgram(program);
+	SetView(program, view);
+	gl.Uniform1i(gl.GetUniformLocation(program, "heights"), 2);
+	gl.Uniform1i(gl.GetUniformLocation(program, "noise"), 3);
+	const char *const names[] = { "right", "up", "back" };
+	for (int i = 0; i < 3; i++)
+	{
+		const float row[] = { m[i], m[i + 4], m[i + 8], -(m[i * 4] * m[12] + m[i * 4 + 1] * m[13] + m[i * 4 + 2] * m[14]) };
+		gl.Uniform4fv(gl.GetUniformLocation(program, names[i]), 1, row);
+	}
+	gl.Uniform4fv(gl.GetUniformLocation(program, "fog"), 1, fog);
+	const float state[] = { min(gWet, 1.0f), gIsSnow ? 0.0f : 1.0f, fmodf(gTime, 512.0f), std::clamp(gOn->value, 0.0f, 2.0f) * 1.2f };
+	gl.Uniform4fv(gl.GetUniformLocation(program, "state"), 1, state);
+	DrawQuad();
+
+	gl.UseProgram(0);
+	draw.PopAttrib();
+}
+
+void Wet::DrawDrops()
+{
+	static GLuint program;
+	static bool has_failed;
+
+	if (gOnScreen.empty() || has_failed || !U::Gfx::IsReady() || !HasGl())
+		return;
+
+	if (!program)
+	{
+		program = MakeProgram("rain drop", c_drop_corner, c_drop);
+		if (!program)
+		{
+			has_failed = true;
+			return;
+		}
+	}
+
+	const auto &draw = U::Gfx::gl;
+	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
+	draw.ActiveTexture(0x84C0);
+	draw.Disable(GL_DEPTH_TEST);
+	draw.Disable(GL_CULL_FACE);
+	draw.Disable(GL_ALPHA_TEST);
+	draw.Disable(GL_SCISSOR_TEST);
+	draw.Enable(GL_BLEND);
+	draw.BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	draw.DepthMask(GL_FALSE);
+
+	const auto view = GetView();
+	Prepare(COPY_COLOR, view);
+	Bind(0, COPY_COLOR);
+	gl.UseProgram(program);
+	SetView(program, view);
+
+	const float wide = float(view.box[3]) / max(view.box[2], 1);
+	draw.Begin(GL_QUADS);
+	for (const auto &drop : gOnScreen)
+	{
+		const float age = gTime - drop.born, alpha = min(age / 0.08f, 1.0f) * std::clamp((drop.life - age) / 0.9f, 0.0f, 1.0f);
+		draw.Color4ub(255, 255, 255, BYTE(alpha * 235.0f));
+		const float w = drop.size * wide, h = drop.size * 1.15f;
+		for (const auto [x, y] : { std::pair(-1, -1), std::pair(1, -1), std::pair(1, 1), std::pair(-1, 1) })
+		{
+			draw.TexCoord2f(float(x), float(y));
+			draw.Vertex2f(drop.x + x * w, drop.y + y * h);
+		}
+	}
+	draw.End();
+
+	gl.UseProgram(0);
+	draw.PopAttrib();
+}

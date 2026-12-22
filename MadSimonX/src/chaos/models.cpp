@@ -9,6 +9,7 @@
 #include "common/movement.hpp"
 #include "common/viewer.hpp"
 #include "common/weapons.hpp"
+#include "feel/feel.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
@@ -367,12 +368,18 @@ static int hkDrawModel(int flags)
 	const float originalRate = is_held ? held->curstate.framerate : 1.f;
 	if (is_held)
 		held->curstate.framerate *= Weapons::SwingRate(held->curstate.sequence);
+	const float began = is_held ? held->curstate.animtime : 0.0f;
+	if (is_held)
+		held->curstate.animtime += Feel::HandDelay(began);
 	const bool wiping = is_held && Blood::BeginWipe(false);
 	const int result = DrawHeld(flags, is_held);
 	if (wiping)
 		Blood::EndWipe();
 	if (is_held)
+	{
 		held->curstate.framerate = originalRate;
+		held->curstate.animtime = began;
+	}
 
 	if (paint)
 		Blood::EndModel();

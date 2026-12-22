@@ -46,9 +46,12 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Camera](docs/world-camera.md#camera)** | Third person, free camera, photo mode, field of view, your own crosshair, and outlines around enemies, items and keys. |
 | **[Presets](docs/menu.md#presets)** | Save all of your cheats and options at once, and load them again. |
 | **[Bug fixes](docs/fixes.md)** | More than 70 [bugs of the game](docs/fixes.md) fixed, also in co-op, from cut-off letters to the 18-second freeze at the start. |
-| **[Better picture](docs/world-camera.md#picture-options)** | Softer lamps, a better flashlight, water with real reflections, ambient occlusion, smooth edges, bloom and contrast, light shafts, soft smoke, better fog, muzzle flashes and fire, no stripes in dark gradients, smoother monsters, more blood and bullet holes, and motion blur and depth of field if you want them. All of it under **Options → Gameplay**. |
+| **[Better picture](docs/world-camera.md#picture-options)** | Softer lamps, a better flashlight, water with real reflections, ambient occlusion, smooth edges, bloom and contrast, light shafts, soft smoke, better fog, muzzle flashes and fire, no stripes in dark gradients, wet ground in the rain, eyes in the dark, smoother monsters, more blood and bullet holes, and motion blur and depth of field if you want them. All of it under **Options → Gameplay**. |
+| **[Better feel](docs/world-camera.md#picture-options)** | Hits that you can feel, and buttons that still count when you press them a moment too early. |
+| **[Controller](docs/controller.md)** | Play with an Xbox controller: walk and look with the sticks, vibration, and every menu. |
 | **[Faster drawing](docs/menu.md#speed)** | Walls, lamps, monsters and weapons need a fraction of the processor time, with the same picture. The game can use 4 GB of memory. |
 | **[Quick start](docs/menu.md#speed)** | Skip the intro with any key, and reach the menu in about half the time. |
+| **[Faster map changes](docs/menu.md#speed)** | The next maps are read while you play. |
 | **[Raised limits](docs/fixes.md#limits-of-the-engine)** | Room for many more monsters, effects and sounds at the same time. |
 | **[Crash reports](docs/menu.md#when-the-game-crashes)** | A window that says what went wrong and what may help, and a report to send along. |
 | **[Smooth frame rates](docs/commands.md#other)** | No more limit of 100 frames per second, and vertical sync against tearing. |
@@ -63,6 +66,8 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 <p align="center"><img src="docs/images/motion-blur.gif" alt="Turning around in the street without and with motion blur" width="820"><br><sub>Motion blur, if you want it</sub></p>
 
 <p align="center"><img src="docs/images/light-shafts.jpg" alt="Street lamps in the park and lamps in a subway tunnel, without and with visible light in the air" width="820"><br><sub>Light shafts and fog</sub></p>
+
+<p align="center"><img src="docs/images/wet-ground.jpg" alt="A path in the rain, dry without the option, with puddles that mirror the street lamps with it" width="820"><br><sub>Wet ground in the rain</sub></p>
 
 More comparisons are under [picture options](docs/world-camera.md#comparison).
 
@@ -97,6 +102,7 @@ More comparisons are under [picture options](docs/world-camera.md#comparison).
 | [Practice tools](docs/practice-tools.md) | Positions, triggers, hitboxes, entities, event log |
 | [Max quality](docs/max-quality.md) | The launcher and its settings |
 | [Movement and doors](docs/movement.md) | Half-Life movement, the bunny hop cap, doors without fades |
+| [Controller](docs/controller.md) | Buttons, options, other controllers |
 | [Weapon blood](docs/weapon-blood.md) | The seven stages and the CLEAN button |
 | [Bug fixes](docs/fixes.md) | What is fixed, and what is not |
 | [Commands](docs/commands.md) | General console commands |

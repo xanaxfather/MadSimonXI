@@ -1,7 +1,9 @@
 #include "picture_internal.hpp"
 
 #include "air.hpp"
+#include "eyes.hpp"
 #include "flames.hpp"
+#include "wet.hpp"
 
 #include "common/settings.hpp"
 #include "fixes/fixes.hpp"
@@ -32,6 +34,8 @@ void Picture::Register()
 	RegisterSoft();
 	RegisterAir();
 	Flames::Register();
+	Eyes::Register();
+	Wet::Register();
 }
 
 bool Picture::HasBetterLight()
@@ -393,15 +397,21 @@ static void ImproveFlashlight(float time)
 }
 
 // What a flashlight does to the air. Also those of others.
-static void AddFlashlights(float time)
+static void AddFlashlights(const ref_params_t *view)
 {
-	if (!Air::HasBeams() || !gClient)
+	const float time = view->time;
+	Eyes::StartFrame(view);
+	if (!gClient || (!Air::HasBeams() && !Eyes::IsUsed()))
 		return;
 
 	const auto lamps = reinterpret_cast<const Light_t *>(gClient + 0x4CC550);
 	for (int i = 0; i < 32; i++)
 		if (const auto &lamp = lamps[i]; lamp.die >= time && lamp.radius > 0.0f && lamp.cone[0] > 1.0f && lamp.cone[0] < 120.0f)
-			Air::AddBeam(lamp.origin, lamp.angles, Vector(1.0f, 0.95f, 0.84f) * 1.0f, lamp.cone[0], min(lamp.radius, 620.0f));
+		{
+			if (Air::HasBeams())
+				Air::AddBeam(lamp.origin, lamp.angles, Vector(1.0f, 0.95f, 0.84f) * 1.0f, lamp.cone[0], min(lamp.radius, 620.0f));
+			Eyes::AddLamp(lamp.origin, lamp.angles, lamp.cone[0], lamp.radius);
+		}
 }
 
 void Picture::BounceLight(const ref_params_t *view)
@@ -416,7 +426,8 @@ void Picture::BounceLight(const ref_params_t *view)
 	ImproveFlashlight(view->time);
 	Air::Frame(view);
 	Flames::Frame(view);
-	AddFlashlights(view->time);
+	Wet::Frame(view);
+	AddFlashlights(view);
 
 	// The one in the hand, the phone and other things with a light, and the one of the suit
 	constexpr int FLASHLIGHTS[] = { -8, -66, -1 }, OURS = -7717;
@@ -480,5 +491,6 @@ bool Picture::Install()
 	Fixes::Check("soft smoke", InstallSoft());
 	Fixes::Check("light in the air", Air::Install(Fixes::Module(M::GetEngine())));
 	Fixes::Check("light of fire", Flames::Install(client));
+	Fixes::Check("wet surfaces", Wet::Install(client));
 	return InstallGrain() && ok;
 }

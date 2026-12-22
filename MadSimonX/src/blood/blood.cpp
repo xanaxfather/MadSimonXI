@@ -5,6 +5,7 @@
 #include "inventory/inventory.hpp"
 #include "inventory/inventory_internal.hpp"
 
+#include "feel/feel.hpp"
 #include "fixes/patch.hpp"
 
 #include "utils/ent_utils.hpp"
@@ -278,7 +279,16 @@ static void hkApplyMultiDamage(entvars_t *inflictor, entvars_t *attacker)
 				: amount * std::clamp(gMultiplier->value, 0.0f, 100.0f);
 	}
 
+	const auto hurt = target ? Member<entvars_t *>(target, 4) : nullptr;
+	const auto victim = hurt ? hurt->pContainingEntity : nullptr;
+	const float health = hurt ? hurt->health : 0.0f, amount = *reinterpret_cast<float *>(gServer + 0x231F38);
+	const bool is_red = victim && attacker && attacker->pContainingEntity == Me() && (hurt->flags & FL_MONSTER)
+		&& (*static_cast<int(__thiscall ***)(void *)>(target))[BloodColorSlot](target) == RedBlood;
+
 	orgApplyMultiDamage(inflictor, attacker);
+
+	if (victim && attacker && attacker->pContainingEntity == Me() && !victim->free)
+		Feel::OnDamage(victim, amount, health, is_red);
 
 	auto player = bleeds && attacker ? PlayerOf(attacker->pContainingEntity) : nullptr;
 	void *weapon = player ? U::Ent::HeldItem(attacker->pContainingEntity) : nullptr;

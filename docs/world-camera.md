@@ -108,6 +108,12 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | **Blood and bullet holes** | Hits leave more blood on walls and on the floor, which runs down, and bullets leave cracks around the hole. "A lot" is for a mess |
 | **Motion blur** | The picture smears while the camera moves. The weapon stays sharp. Off at first |
 | **Depth of field** | What is far behind the thing that Simon looks at gets soft, and what is right in front of his eyes. Off at first |
+| **Wet ground in rain and snow** | Rain makes the ground dark and shiny, only where it really falls: below a roof it stays dry. Puddles mirror the lamps and get rings from the drops. In the snow the ground is a little damp |
+| **Rain drops on the screen** | Drops land on the picture while Simon looks up into the rain |
+| **Eyes in the dark** | The eyes of monsters catch the flashlight before you see the rest of them. In bright light they hardly show |
+| **Hit feedback** | A melee hit stops the weapon for a moment and kicks the view, enemies jerk back, and blood, sparks, splinters or dust fly off, as it fits what you hit. Damage stays the same |
+| **Keep buttons that were pressed too early** | A reload, a jump, an attack or a dodge that you press a moment too early still happens |
+| **Controller** and the four below | See [Controller](controller.md) |
 
 ### Comparison
 
@@ -124,6 +130,10 @@ The same place without and with each option.
 **Light shafts and better fog**
 
 <img src="images/light-shafts.jpg" alt="Street lamps in the park and lamps in a subway tunnel, without and with visible light in the air" width="820">
+
+**Wet ground**
+
+<img src="images/wet-ground.jpg" alt="A path in the rain, dry without the option, with puddles that mirror the street lamps with it" width="820">
 
 **Better muzzle flashes**
 

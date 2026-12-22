@@ -6,6 +6,8 @@
 #include <unordered_map>
 
 #include "common/settings.hpp"
+#include "picture/eyes.hpp"
+#include "feel/feel.hpp"
 #include "fixes/patch.hpp"
 
 using Fixes::Member;
@@ -86,11 +88,8 @@ static void Straighten(Matrix_t &m)
 
 static void(__fastcall *orgSetUpTransform)(void *, int, int);
 
-static void __fastcall hkSetUpTransform(void *that, int, int trivial_accept)
+static void Smoothen(void *that, const cl_entity_t *entity)
 {
-	orgSetUpTransform(that, 0, trivial_accept);
-
-	const auto entity = EntityOf(that);
 	const auto monster = Find(entity);
 	if (!monster)
 		return;
@@ -179,9 +178,19 @@ static void Mix(const Matrix_t &from, Matrix_t &to, float part)
 	memcpy(to, mixed, sizeof(mixed));
 }
 
+static void __fastcall hkSetUpTransform(void *that, int, int trivial_accept)
+{
+	orgSetUpTransform(that, 0, trivial_accept);
+
+	const auto entity = EntityOf(that);
+	Smoothen(that, entity);
+	if (entity && entity->index > 0)
+		Feel::MoveMonster(entity->index, *Member<Matrix_t *>(that, 0x40A0));
+}
+
 static void(__fastcall *orgSetupBones)(void *);
 
-static void __fastcall hkSetupBones(void *that)
+static void SmoothBones(void *that)
 {
 	constexpr float LONG = 0.25f;
 
@@ -257,6 +266,12 @@ static void __fastcall hkSetupBones(void *that)
 		memcpy(monster->last[i], own, sizeof(own));
 	}
 	monster->posed = now;
+}
+
+static void __fastcall hkSetupBones(void *that)
+{
+	SmoothBones(that);
+	Eyes::Seen(EntityOf(that), Member<const model_t *>(that, 0x34), Member<const studiohdr_t *>(that, 0x44), Member<const Matrix_t *>(that, 0x40A8));
 }
 
 bool SmoothMonsters::Install()

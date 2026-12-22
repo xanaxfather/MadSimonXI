@@ -1,0 +1,1633 @@
+// The models, sprites and sounds that each map of the game loads, so that they can be read before it is entered.
+// Files that nearly every map needs are left out. First the files, then the maps with the numbers of theirs, from 0.
+models/biden_box.mdl
+models/bidentv.mdl
+models/boat.mdl
+models/booksimon_m.mdl
+models/carcassboss.mdl
+models/chainsawguy.mdl
+models/chainsawguy2.mdl
+models/chronicles/baslampa_small.mdl
+models/chronicles/hanging_lamp.mdl
+models/chronicles/pallet.mdl
+models/chronicles/payphone.mdl
+models/chronicles/pissoir.mdl
+models/citalopram.mdl
+models/collab/draperin_custom.mdl
+models/collab/draperin_custom2.mdl
+models/collab/intro_customphone.mdl
+models/collab/pallet.mdl
+models/collab/receptiong_key.mdl
+models/collab/receptionh_key.mdl
+models/collab/v_handdryer2.mdl
+models/costumes/folded_aom.mdl
+models/costumes/folded_hlc.mdl
+models/costumes/folded_moddb.mdl
+models/crazyrumpel.mdl
+models/cutscene/armlole1.mdl
+models/cutscene/aud_cut.mdl
+models/cutscene/badkarne1.mdl
+models/cutscene/badkarne3.mdl
+models/cutscene/badkarscene.mdl
+models/cutscene/badkarscene3.mdl
+models/cutscene/badkarscenesim.mdl
+models/cutscene/bdoor.mdl
+models/cutscene/blacker.mdl
+models/cutscene/booksimon.mdl
+models/cutscene/both.mdl
+models/cutscene/bothdrew.mdl
+models/cutscene/chainsawguy3.mdl
+models/cutscene/chainsawguy4.mdl
+models/cutscene/chainsawguy5.mdl
+models/cutscene/chainsawguy6.mdl
+models/cutscene/childrenscare.mdl
+models/cutscene/coopendsim.mdl
+models/cutscene/coopsopsi.mdl
+models/cutscene/copolis1.mdl
+models/cutscene/copolis2.mdl
+models/cutscene/copolis3.mdl
+models/cutscene/copolis4.mdl
+models/cutscene/david.mdl
+models/cutscene/david2.mdl
+models/cutscene/doctor.mdl
+models/cutscene/doctor_chair.mdl
+models/cutscene/doctor_death.mdl
+models/cutscene/doctor_gate.mdl
+models/cutscene/doctor_irl.mdl
+models/cutscene/doctor_irl2.mdl
+models/cutscene/doctor_irl3.mdl
+models/cutscene/doctor_talk.mdl
+models/cutscene/doctor_talk2.mdl
+models/cutscene/docvic.mdl
+models/cutscene/drew1.mdl
+models/cutscene/e5polis1.mdl
+models/cutscene/edoor.mdl
+models/cutscene/end5car.mdl
+models/cutscene/epolis1.mdl
+models/cutscene/epolis2.mdl
+models/cutscene/esicksimon.mdl
+models/cutscene/flowerscene.mdl
+models/cutscene/flowerscene2.mdl
+models/cutscene/flowertarm2.mdl
+models/cutscene/followme.mdl
+models/cutscene/gubbansikte.mdl
+models/cutscene/hammer_floor.mdl
+models/cutscene/hiss.mdl
+models/cutscene/hiss2.mdl
+models/cutscene/hissidle.mdl
+models/cutscene/hissidle2.mdl
+models/cutscene/irlsophie.mdl
+models/cutscene/kattscene.mdl
+models/cutscene/keydrop.mdl
+models/cutscene/lolledghost.mdl
+models/cutscene/mandoor.mdl
+models/cutscene/mobileprop.mdl
+models/cutscene/player3.mdl
+models/cutscene/polis1.mdl
+models/cutscene/sawrunend.mdl
+models/cutscene/sawrunend2.mdl
+models/cutscene/sicksimon.mdl
+models/cutscene/sicksimond.mdl
+models/cutscene/simon_clothes.mdl
+models/cutscene/simon_clothesm.mdl
+models/cutscene/simon_door.mdl
+models/cutscene/simon_talk.mdl
+models/cutscene/simon_talk2.mdl
+models/cutscene/simon_talk2die.mdl
+models/cutscene/simon_talkp.mdl
+models/cutscene/simon_talks.mdl
+models/cutscene/simonrumpel1.mdl
+models/cutscene/simonrumpel2.mdl
+models/cutscene/simonrumpel3.mdl
+models/cutscene/simonskratt.mdl
+models/cutscene/slower_arm_door.mdl
+models/cutscene/slowerdead.mdl
+models/cutscene/sophie.mdl
+models/cutscene/strangle_simon.mdl
+models/cutscene/tauruss.mdl
+models/cutscene/togvagn2.mdl
+models/cutscene/togvagn3.mdl
+models/cutscene/tortyrscen.mdl
+models/cutscene/tortyrscen2.mdl
+models/cutscene/tv_frame.mdl
+models/cutscene/vari_cut.mdl
+models/cutscene/windowghost.mdl
+models/cutscene/woundedfag.mdl
+models/darkydude/corpse.mdl
+models/darkydude/pedoslow.mdl
+models/david_monster.mdl
+models/debris/c3_door2.mdl
+models/debris/door1.mdl
+models/debris/door2.mdl
+models/debris/door3.mdl
+models/debris/sewer_bar_gib.mdl
+models/developer_commentary.mdl
+models/doctor_boss.mdl
+models/dreamer.mdl
+models/duorunner.mdl
+models/e3collab3/dead_de_soldier.mdl
+models/e3collab3/dead_de_soldier2.mdl
+models/e3collab3/robert.mdl
+models/ec/blob.mdl
+models/ec/boss.mdl
+models/ec/cleaver.mdl
+models/ec/eye.mdl
+models/ec/hands.mdl
+models/ec/hook.mdl
+models/ec/kitchensign.mdl
+models/ec/lhands.mdl
+models/ec/mouth1.mdl
+models/ec/mouth2.mdl
+models/ec/righteye.mdl
+models/ec/securitysign.mdl
+models/ec/sophie2.mdl
+models/ec/tendrils.mdl
+models/ec/tendrils_destroyed.mdl
+models/ec/tentacleboss.mdl
+models/ec/toalett_dirty.mdl
+models/ec/udown.mdl
+models/ec/udownc.mdl
+models/ec/underscare.mdl
+models/ec/v_suicide.mdl
+models/ec/v_suicide2.mdl
+models/faceless2.mdl
+models/faceless3.mdl
+models/faster3.mdl
+models/faster_clown.mdl
+models/glassgibs.mdl
+models/hanger.mdl
+models/invmodel.mdl
+models/items/electrical_tape.mdl
+models/items/exitkey.mdl
+models/items/generic_note.mdl
+models/items/rope1.mdl
+models/items/rope2.mdl
+models/krypandenej.mdl
+models/ladder_climb.mdl
+models/ladder_climb_doctor.mdl
+models/lockdown/sophie.mdl
+models/lostecho/craig.mdl
+models/lostecho/deadvictim.mdl
+models/lostecho/dreamercrazy.mdl
+models/lostecho/patrick.mdl
+models/lostecho/sicksuicider.mdl
+models/manhunt/bollard.mdl
+models/manhunt/polisbil_custom1.mdl
+models/manhunt/polisbil_custom2.mdl
+models/manhunt/sicksimon_suicider.mdl
+models/mdl_camera.mdl
+models/mdl_camera2.mdl
+models/monster_cutter.mdl
+models/nightmare/1.mdl
+models/nightmare/2.mdl
+models/nightmare/3.mdl
+models/nightmare/4.mdl
+models/nightmare/4c.mdl
+models/outofit/aud_cut.mdl
+models/outofit/child_swimmer1.mdl
+models/outofit/child_swimmer2.mdl
+models/outofit/coach_swimmer.mdl
+models/outofit/cutscene/cut_char1.mdl
+models/outofit/cutscene/getup.mdl
+models/outofit/dreamer.mdl
+models/outofit/faster.mdl
+models/outofit/meatman.mdl
+models/outofit/ooi_facehead.mdl
+models/outofit/props/2x4.mdl
+models/outofit/props/basement_lightbulb.mdl
+models/outofit/props/basement_rail.mdl
+models/outofit/props/cafechair.mdl
+models/outofit/props/cafelamp.mdl
+models/outofit/props/cam.mdl
+models/outofit/props/can.mdl
+models/outofit/props/ceiling_fan.mdl
+models/outofit/props/clock.mdl
+models/outofit/props/coffee_machine.mdl
+models/outofit/props/computer_chair1.mdl
+models/outofit/props/fireex.mdl
+models/outofit/props/key.mdl
+models/outofit/props/key2.mdl
+models/outofit/props/key3.mdl
+models/outofit/props/key4.mdl
+models/outofit/props/kitchen_burner.mdl
+models/outofit/props/kitchen_stove.mdl
+models/outofit/props/kitchen_table.mdl
+models/outofit/props/napkin_dispenser.mdl
+models/outofit/props/outdoor_bench.mdl
+models/outofit/props/plant1.mdl
+models/outofit/props/plate.mdl
+models/outofit/props/pool_flags.mdl
+models/outofit/props/pool_ladder.mdl
+models/outofit/props/pool_lamp.mdl
+models/outofit/props/redpole.mdl
+models/outofit/props/roundstlight.mdl
+models/outofit/props/street_light.mdl
+models/outofit/props/trashcan1.mdl
+models/outofit/props/yellowpole.mdl
+models/outofit/signs/stressadsign.mdl
+models/player/police1/police1.mdl
+models/player/police2/police2.mdl
+models/player/police3/police3.mdl
+models/player/police4/police4.mdl
+models/props/blandat/bookofdeath.mdl
+models/props/blandat/bossprop1.mdl
+models/props/blandat/bossprop2.mdl
+models/props/blandat/bossprop3.mdl
+models/props/blandat/bossprop4.mdl
+models/props/blandat/bowling_pin.mdl
+models/props/blandat/bowling_shoes.mdl
+models/props/blandat/brevlada.mdl
+models/props/blandat/briefcase.mdl
+models/props/blandat/byggnader.mdl
+models/props/blandat/chain_big.mdl
+models/props/blandat/chain_low.mdl
+models/props/blandat/chessboard.mdl
+models/props/blandat/crows.mdl
+models/props/blandat/cutters.mdl
+models/props/blandat/d_2msoffa.mdl
+models/props/blandat/d_glass_cup.mdl
+models/props/blandat/d_skitpobord1.mdl
+models/props/blandat/d_skitpobord2.mdl
+models/props/blandat/deadvictim.mdl
+models/props/blandat/docvic2.mdl
+models/props/blandat/doorknob.mdl
+models/props/blandat/drips.mdl
+models/props/blandat/dropbox.mdl
+models/props/blandat/e1bookbig.mdl
+models/props/blandat/e1pages1.mdl
+models/props/blandat/e1pages2.mdl
+models/props/blandat/e1pages3.mdl
+models/props/blandat/e1tidning.mdl
+models/props/blandat/e2tidning.mdl
+models/props/blandat/easteregg.mdl
+models/props/blandat/escalator_step.mdl
+models/props/blandat/escalator_step3.mdl
+models/props/blandat/eye.mdl
+models/props/blandat/fire_door_key.mdl
+models/props/blandat/flashlit.mdl
+models/props/blandat/flowertarm.mdl
+models/props/blandat/gettingshotgun.mdl
+models/props/blandat/handprops.mdl
+models/props/blandat/hands.mdl
+models/props/blandat/hangednerd.mdl
+models/props/blandat/headcrab.mdl
+models/props/blandat/headdy.mdl
+models/props/blandat/humanflower.mdl
+models/props/blandat/humanflower2.mdl
+models/props/blandat/ladder_120.mdl
+models/props/blandat/lakeadd1.mdl
+models/props/blandat/lakemdl.mdl
+models/props/blandat/lejon1.mdl
+models/props/blandat/linne.mdl
+models/props/blandat/o18lampor.mdl
+models/props/blandat/o18stolar.mdl
+models/props/blandat/obbsror2.mdl
+models/props/blandat/obbsror3.mdl
+models/props/blandat/omattb.mdl
+models/props/blandat/orundst.mdl
+models/props/blandat/penofdeath.mdl
+models/props/blandat/pumpa.mdl
+models/props/blandat/roofprop.mdl
+models/props/blandat/roofprop2.mdl
+models/props/blandat/rope4.mdl
+models/props/blandat/rumpelcorridor.mdl
+models/props/blandat/sewer_bossdead.mdl
+models/props/blandat/sickhold.mdl
+models/props/blandat/soap.mdl
+models/props/blandat/sophie_dead.mdl
+models/props/blandat/start2streetadd.mdl
+models/props/blandat/sublampa.mdl
+models/props/blandat/telephone.mdl
+models/props/blandat/telescope.mdl
+models/props/blandat/woodcorridor1.mdl
+models/props/blandat/woodcorridor2.mdl
+models/props/fordon/aud.mdl
+models/props/fordon/aud_2.mdl
+models/props/fordon/aud_3.mdl
+models/props/fordon/fire_engine.mdl
+models/props/fordon/foretag.mdl
+models/props/fordon/foretag_2.mdl
+models/props/fordon/foretag_push.mdl
+models/props/fordon/polisbil.mdl
+models/props/fordon/polisbil_blood.mdl
+models/props/fordon/vari.mdl
+models/props/fordon/vari_2.mdl
+models/props/fordon/vari_3.mdl
+models/props/forest3d.mdl
+models/props/fpsc/5litreempty.mdl
+models/props/fpsc/5litreoil.mdl
+models/props/fpsc/bagofcement.mdl
+models/props/fpsc/bagofsand.mdl
+models/props/fpsc/cement_heap.mdl
+models/props/fpsc/compressor.mdl
+models/props/fpsc/conduits.mdl
+models/props/fpsc/construction_pipe.mdl
+models/props/fpsc/dirty_bucket.mdl
+models/props/fpsc/drainpipes.mdl
+models/props/fpsc/fire_bucket.mdl
+models/props/fpsc/helmet_yellow.mdl
+models/props/fpsc/milkcrate_blue.mdl
+models/props/fpsc/operating_light_soiled.mdl
+models/props/fpsc/operating_table_soiled.mdl
+models/props/fpsc/plasterboard_stack.mdl
+models/props/fpsc/rusty_bike.mdl
+models/props/fpsc/sand_heap.mdl
+models/props/fpsc/sawhorse.mdl
+models/props/fpsc/skip.mdl
+models/props/fpsc/steelpipes.mdl
+models/props/fpsc/toolbox_blue.mdl
+models/props/fpsc/toolbox_red.mdl
+models/props/fpsc/wood_stack.mdl
+models/props/inomhusd/baslampa.mdl
+models/props/inomhusd/baslampa2.mdl
+models/props/inomhusd/blomma1.mdl
+models/props/inomhusd/blomma2.mdl
+models/props/inomhusd/bm_handfat.mdl
+models/props/inomhusd/bm_handho.mdl
+models/props/inomhusd/bordslampa.mdl
+models/props/inomhusd/brandlol.mdl
+models/props/inomhusd/cafe_chair1.mdl
+models/props/inomhusd/cafe_chair2.mdl
+models/props/inomhusd/cafe_monitor.mdl
+models/props/inomhusd/cafe_painting.mdl
+models/props/inomhusd/cigaretter.mdl
+models/props/inomhusd/cup.mdl
+models/props/inomhusd/datorpryl.mdl
+models/props/inomhusd/dave_benson_phillips.mdl
+models/props/inomhusd/dvd_player.mdl
+models/props/inomhusd/flash_corpse.mdl
+models/props/inomhusd/glass.mdl
+models/props/inomhusd/glass_cup.mdl
+models/props/inomhusd/glass_drink.mdl
+models/props/inomhusd/glass_rose.mdl
+models/props/inomhusd/hogberglampa2.mdl
+models/props/inomhusd/hogbergslampa.mdl
+models/props/inomhusd/hogbergsop.mdl
+models/props/inomhusd/kanallampa.mdl
+models/props/inomhusd/kanallampal.mdl
+models/props/inomhusd/kanallampal2.mdl
+models/props/inomhusd/kartong1.mdl
+models/props/inomhusd/kartong3.mdl
+models/props/inomhusd/kudde1.mdl
+models/props/inomhusd/lysrorlampa.mdl
+models/props/inomhusd/lysrorreal.mdl
+models/props/inomhusd/magazine_prop.mdl
+models/props/inomhusd/monitor.mdl
+models/props/inomhusd/olampa1.mdl
+models/props/inomhusd/olampa2.mdl
+models/props/inomhusd/olampa3.mdl
+models/props/inomhusd/osoptunna1.mdl
+models/props/inomhusd/pet_bottle.mdl
+models/props/inomhusd/puzzle_bar.mdl
+models/props/inomhusd/rundtaklampa.mdl
+models/props/inomhusd/saucepan.mdl
+models/props/inomhusd/shampoo_bottle.mdl
+models/props/inomhusd/shrub_pot.mdl
+models/props/inomhusd/skitpobord1.mdl
+models/props/inomhusd/skitpobord2.mdl
+models/props/inomhusd/skitpobord3.mdl
+models/props/inomhusd/soptidning1.mdl
+models/props/inomhusd/soptidning2.mdl
+models/props/inomhusd/soptunnasov.mdl
+models/props/inomhusd/stereo.mdl
+models/props/inomhusd/subtrljus.mdl
+models/props/inomhusd/subway_wall_smash.mdl
+models/props/inomhusd/valveprop.mdl
+models/props/inomhusd/vhsplayer.mdl
+models/props/inomhusd/wine_bottle.mdl
+models/props/mobler/2msoffa.mdl
+models/props/mobler/2msoffa2.mdl
+models/props/mobler/2msoffa3.mdl
+models/props/mobler/badkar.mdl
+models/props/mobler/badkarn.mdl
+models/props/mobler/draperi.mdl
+models/props/mobler/draperin.mdl
+models/props/mobler/handdukho.mdl
+models/props/mobler/handfat.mdl
+models/props/mobler/obord2.mdl
+models/props/mobler/obord3.mdl
+models/props/mobler/old_2msoffa.mdl
+models/props/mobler/oskarm1.mdl
+models/props/mobler/ostol1.mdl
+models/props/mobler/ostol2.mdl
+models/props/mobler/ostol3.mdl
+models/props/mobler/ostol4.mdl
+models/props/mobler/pc_chair.mdl
+models/props/mobler/shelf_thing.mdl
+models/props/mobler/stormyslampaoff.mdl
+models/props/mobler/stormyslampaon1.mdl
+models/props/mobler/stormyslampaon2.mdl
+models/props/mobler/toalett.mdl
+models/props/psycho/boatmodel.mdl
+models/props/psycho/metal_door.mdl
+models/props/psycho/mother.mdl
+models/props/psycho/realmother.mdl
+models/props/sky_blixt.mdl
+models/props/sky_sphere.mdl
+models/props/sky_sphere3.mdl
+models/props/sky_sphere4.mdl
+models/props/sky_sphere_day.mdl
+models/props/sky_sphere_dimma.mdl
+models/props/sky_sphere_dimma2.mdl
+models/props/sky_sphere_rise.mdl
+models/props/sky_sphere_rise2.mdl
+models/props/sky_stars.mdl
+models/props/tos/corpse_female1.mdl
+models/props/tos/corpse_female2.mdl
+models/props/tos/corpse_male1.mdl
+models/props/tos/corpse_male2.mdl
+models/props/tos/corpse_male3.mdl
+models/props/tos/shaimoon.mdl
+models/props/tos/shaimoon_custom.mdl
+models/props/tos/simon_gold.mdl
+models/props/tos/slowermummy.mdl
+models/props/tos/themummy.mdl
+models/props/trainride.mdl
+models/props/utomhusd/antenn.mdl
+models/props/utomhusd/bag1.mdl
+models/props/utomhusd/bag2.mdl
+models/props/utomhusd/bag3.mdl
+models/props/utomhusd/bag4.mdl
+models/props/utomhusd/barrel_new.mdl
+models/props/utomhusd/bicycle_prop.mdl
+models/props/utomhusd/cykel.mdl
+models/props/utomhusd/cykel2.mdl
+models/props/utomhusd/cykel3.mdl
+models/props/utomhusd/eagle.mdl
+models/props/utomhusd/epelepsivent.mdl
+models/props/utomhusd/flesh_bag.mdl
+models/props/utomhusd/gamlastan_light1.mdl
+models/props/utomhusd/gamlastan_light2.mdl
+models/props/utomhusd/gamlastan_light3.mdl
+models/props/utomhusd/hattlykta.mdl
+models/props/utomhusd/horse.mdl
+models/props/utomhusd/light_flood.mdl
+models/props/utomhusd/lion.mdl
+models/props/utomhusd/lyktstolpe22.mdl
+models/props/utomhusd/obbsror.mdl
+models/props/utomhusd/owl.mdl
+models/props/utomhusd/padlock_lo.mdl
+models/props/utomhusd/sandlada.mdl
+models/props/utomhusd/sdsoptunna.mdl
+models/props/utomhusd/selbox.mdl
+models/props/utomhusd/skrap.mdl
+models/props/utomhusd/soptunna.mdl
+models/props/utomhusd/ssten1.mdl
+models/props/utomhusd/ssten2.mdl
+models/props/utomhusd/sstenar.mdl
+models/props/utomhusd/stadlyktrund.mdl
+models/props/utomhusd/stadlyktrund2.mdl
+models/props/utomhusd/stadlyktrund3.mdl
+models/props/utomhusd/stadlyktrund4.mdl
+models/props/utomhusd/stadlyktstolpe.mdl
+models/props/utomhusd/stadsbank.mdl
+models/props/utomhusd/stadsmallli.mdl
+models/props/utomhusd/staket.mdl
+models/props/utomhusd/sten1.mdl
+models/props/utomhusd/sten2.mdl
+models/props/utomhusd/sten3.mdl
+models/props/utomhusd/trafikljus.mdl
+models/props/utomhusd/tunnellampa.mdl
+models/props/utomhusd/tunnellampaon1.mdl
+models/props/utomhusd/tunnellampaon2.mdl
+models/props/utomhusd/victorian_streetlamp.mdl
+models/props/utomhusd/vlykto.mdl
+models/props/vaxter/aspar.mdl
+models/props/vaxter/aspdunge.mdl
+models/props/vaxter/bigtree1.mdl
+models/props/vaxter/bigtree2.mdl
+models/props/vaxter/bjork.mdl
+models/props/vaxter/buske.mdl
+models/props/vaxter/buske2.mdl
+models/props/vaxter/buske3.mdl
+models/props/vaxter/buske4.mdl
+models/props/vaxter/buske5.mdl
+models/props/vaxter/granmodel.mdl
+models/props/vaxter/granmodel2.mdl
+models/props/vaxter/granmodel3.mdl
+models/props/vaxter/granorigin.mdl
+models/props/vaxter/granorigin2.mdl
+models/props/vaxter/grenaradd_large.mdl
+models/props/vaxter/grenaradd_small.mdl
+models/props/vaxter/grenaradd_whole.mdl
+models/props/vaxter/litengran1.mdl
+models/props/vaxter/lowpolygran.mdl
+models/props/vaxter/lowpolygranl.mdl
+models/props/vaxter/nakettrad.mdl
+models/props/vaxter/nakettrad2.mdl
+models/props/vaxter/nakettrad3.mdl
+models/props/vaxter/nakettrad4.mdl
+models/props/vaxter/nakettrad5.mdl
+models/props/vaxter/parktrad.mdl
+models/props/vaxter/parktrad2.mdl
+models/props/vaxter/skogskrap.mdl
+models/props/vaxter/skogsris.mdl
+models/props/vaxter/smoaspar.mdl
+models/props/vaxter/stammar.mdl
+models/props/vaxter/stortrad1.mdl
+models/props/vaxter/stortrad2.mdl
+models/props/vaxter/tall.mdl
+models/props/vaxter/talltrad.mdl
+models/psychopumpkin.mdl
+models/sewer_boss.mdl
+models/slowerno.mdl
+models/slowerno_boss.mdl
+models/tenslower.mdl
+models/tenslower2.mdl
+models/twister.mdl
+models/upper.mdl
+models/vr_missions/generic_genole.mdl
+models/vr_missions/genome_soldier1.mdl
+models/weapons/axe/v_axe_doctor.mdl
+models/weapons/browning/w_browning.mdl
+models/weapons/flashlight/v_oldflashlight.mdl
+models/weapons/flashlight/w_oldflashlight.mdl
+models/weapons/glock/v_glock_doctor.mdl
+models/weapons/lantern/v_lantern_doctor.mdl
+models/weapons/lantern/v_lantern_simon.mdl
+models/weapons/ooi_ak47/v_ooi_ak47.mdl
+models/weapons/ooi_ak47/w_ooi_ak47.mdl
+models/weapons/revolver/v_revolver_doctor.mdl
+models/weapons/shotgun/v_shotgun_doctor.mdl
+models/weapons/sledgehammer/v_e3cc3_pickaxe.mdl
+models/weapons/sledgehammer/w_e3cc3_pickaxe.mdl
+models/weapons/sledgeshovel/v_sledgeshovel.mdl
+models/weapons/sledgeshovel/w_sledgeshovel.mdl
+models/weapons/switchblade/v_switchblade_doctor.mdl
+models/weapons/tmp/v_tmp_doctor.mdl
+models/weapons/v_actions_doctor.mdl
+models/woodgibs.mdl
+sound/ambience/apartmentholecrash1.wav
+sound/ambience/asy_crying.wav
+sound/ambience/asy_door_creak.wav
+sound/ambience/asy_door_pound.wav
+sound/ambience/asy_door_slam.wav
+sound/ambience/asy_puzzlebar_slide.wav
+sound/ambience/asy_sobbing.wav
+sound/ambience/asy_startle.wav
+sound/ambience/asylum_courtyard.wav
+sound/ambience/asylum_wind_interior.wav
+sound/ambience/b_screamclose1.wav
+sound/ambience/b_screamdistance4.wav
+sound/ambience/babycryinroom.wav
+sound/ambience/babyscream.wav
+sound/ambience/barnskrik2.wav
+sound/ambience/basementwind.wav
+sound/ambience/basementwind2.wav
+sound/ambience/big_fan.wav
+sound/ambience/bil1.wav
+sound/ambience/bil2.wav
+sound/ambience/bilar.wav
+sound/ambience/birdsmorning.wav
+sound/ambience/blixt1.wav
+sound/ambience/blixt2.wav
+sound/ambience/boiler_room_tone.wav
+sound/ambience/boiler_run.wav
+sound/ambience/boiler_start.wav
+sound/ambience/burning_barrel.wav
+sound/ambience/ch1.wav
+sound/ambience/ch2.wav
+sound/ambience/chainsawbaby.wav
+sound/ambience/city_ambientscape1.wav
+sound/ambience/city_cold_wind.wav
+sound/ambience/cng_fan1.wav
+sound/ambience/coffontappear.wav
+sound/ambience/concblock.wav
+sound/ambience/crazy_guy_laugh.wav
+sound/ambience/cricketsnight.wav
+sound/ambience/crow1.wav
+sound/ambience/crow2.wav
+sound/ambience/ctwist1.wav
+sound/ambience/ctwist2.wav
+sound/ambience/ctwist3.wav
+sound/ambience/ctwist4.wav
+sound/ambience/ctwist5.wav
+sound/ambience/ctwist6.wav
+sound/ambience/ctwist7.wav
+sound/ambience/ctwist8loop.wav
+sound/ambience/d_crickets.wav
+sound/ambience/d_spooky_wind.wav
+sound/ambience/darkydude_chapter.wav
+sound/ambience/dead_cat_flies.wav
+sound/ambience/denfaller.wav
+sound/ambience/dengnider.wav
+sound/ambience/docks.wav
+sound/ambience/dreamer_scream.wav
+sound/ambience/drip.wav
+sound/ambience/dropplank1.wav
+sound/ambience/dropplank2.wav
+sound/ambience/dropplanks.wav
+sound/ambience/elec1.wav
+sound/ambience/elec2.wav
+sound/ambience/facehead.wav
+sound/ambience/fan_loop1.wav
+sound/ambience/flameup.wav
+sound/ambience/flickering_light.wav
+sound/ambience/gay_do_break.wav
+sound/ambience/gay_start_to.wav
+sound/ambience/gay_start_to_break.wav
+sound/ambience/gwarek2pipe1.wav
+sound/ambience/gwarek2pipe2.wav
+sound/ambience/hangingrail.wav
+sound/ambience/hat.wav
+sound/ambience/headdy.wav
+sound/ambience/hit1.wav
+sound/ambience/humanflowers.wav
+sound/ambience/kakelup.wav
+sound/ambience/klocka.wav
+sound/ambience/knack_door.wav
+sound/ambience/knack_door2.wav
+sound/ambience/knack_window2.wav
+sound/ambience/kyrkklockor.wav
+sound/ambience/leaves1.wav
+sound/ambience/leaves3.wav
+sound/ambience/longfactory.wav
+sound/ambience/loud_thunder.wav
+sound/ambience/machineroom.wav
+sound/ambience/menu_ambience.wav
+sound/ambience/metallicdrop.wav
+sound/ambience/metallicrustle.wav
+sound/ambience/new_chapter.wav
+sound/ambience/openlid.wav
+sound/ambience/page_wind.wav
+sound/ambience/pain.wav
+sound/ambience/placefoot.wav
+sound/ambience/planes.wav
+sound/ambience/police_radio_city.wav
+sound/ambience/proprise1.wav
+sound/ambience/proprise2.wav
+sound/ambience/psyksjuk.wav
+sound/ambience/radioscare.wav
+sound/ambience/rain45.wav
+sound/ambience/rain_in_streets.wav
+sound/ambience/rain_urban.wav
+sound/ambience/raingarage.wav
+sound/ambience/ramlarskrapitag.wav
+sound/ambience/rulltrappa.wav
+sound/ambience/rulltrappa2.wav
+sound/ambience/screaminbase.wav
+sound/ambience/screamloud.wav
+sound/ambience/sew3alt_1.wav
+sound/ambience/sew3alt_2.wav
+sound/ambience/sew3alt_3.wav
+sound/ambience/sew3alt_4.wav
+sound/ambience/sewerdrips.wav
+sound/ambience/shower_room_drips.wav
+sound/ambience/sickscream.wav
+sound/ambience/sicksubscreams.wav
+sound/ambience/sickwriting.wav
+sound/ambience/skogs.wav
+sound/ambience/slariralsen.wav
+sound/ambience/slowfan.wav
+sound/ambience/small_fan2.wav
+sound/ambience/stepsinhall.wav
+sound/ambience/subtunnel_noise/1.wav
+sound/ambience/subtunnel_noise/10.wav
+sound/ambience/subtunnel_noise/11.wav
+sound/ambience/subtunnel_noise/12.wav
+sound/ambience/subtunnel_noise/2.wav
+sound/ambience/subtunnel_noise/3.wav
+sound/ambience/subtunnel_noise/4.wav
+sound/ambience/subtunnel_noise/5.wav
+sound/ambience/subtunnel_noise/6.wav
+sound/ambience/subtunnel_noise/7.wav
+sound/ambience/subtunnel_noise/8.wav
+sound/ambience/subtunnel_noise/9.wav
+sound/ambience/subtunnelnoise.wav
+sound/ambience/subtunnelnoise2.wav
+sound/ambience/subtunnelwind.wav
+sound/ambience/subway_wall_break.wav
+sound/ambience/subway_wall_hit.wav
+sound/ambience/tagljud1.wav
+sound/ambience/thunder1.wav
+sound/ambience/thunder2.wav
+sound/ambience/thunder3.wav
+sound/ambience/thunder4.wav
+sound/ambience/tiresqueak.wav
+sound/ambience/train_by.wav
+sound/ambience/train_by_dc.wav
+sound/ambience/train_dc.wav
+sound/ambience/train_long_pass1.wav
+sound/ambience/train_long_pass2.wav
+sound/ambience/train_signal.wav
+sound/ambience/train_start.wav
+sound/ambience/train_stop.wav
+sound/ambience/train_stop2.wav
+sound/ambience/trainac.wav
+sound/ambience/trainac2.wav
+sound/ambience/trainby.wav
+sound/ambience/trainhorn1.wav
+sound/ambience/trainhorn2.wav
+sound/ambience/trainmalfunction.wav
+sound/ambience/trainsmash.wav
+sound/ambience/trainstart.wav
+sound/ambience/treefall2.wav
+sound/ambience/truckhorn.wav
+sound/ambience/truckride_loop.wav
+sound/ambience/truckwind.wav
+sound/ambience/tunnelnoise.wav
+sound/ambience/tv_noise.wav
+sound/ambience/vind1.wav
+sound/ambience/vind2.wav
+sound/ambience/vind3.wav
+sound/ambience/waterdrain.wav
+sound/ambience/waterstream.wav
+sound/ambience/white_noise_flash.wav
+sound/ambience/wind1.wav
+sound/ambience/wind2.wav
+sound/ambience/wind_medium.wav
+sound/aompa/alienhive.wav
+sound/aompa/bigshadowsounds.wav
+sound/aompa/brutalskrik.wav
+sound/aompa/cagesound.wav
+sound/aompa/carclose.wav
+sound/aompa/caropen.wav
+sound/aompa/child_cryin.wav
+sound/aompa/cover_here.wav
+sound/aompa/ki5.wav
+sound/aompa/ki6.wav
+sound/aompa/ki9.wav
+sound/aompa/over_here.wav
+sound/aompa/pl_step1.wav
+sound/aompa/pl_step2.wav
+sound/aompa/pl_step3.wav
+sound/aompa/pl_step4.wav
+sound/aompa/prisonhall.wav
+sound/aompa/scream22.wav
+sound/aompa/skuggfa.wav
+sound/aompa/vaggover.wav
+sound/aompa/whitedot.wav
+sound/aresaka/attack3.wav
+sound/aresaka/goingback.wav
+sound/aresaka/party.wav
+sound/boat/boat_idle.wav
+sound/boat/row_boat1.wav
+sound/boat/row_boat2.wav
+sound/boat/row_boat3.wav
+sound/boss/sawer/chainsaw_attack.wav
+sound/boss/sawer/chainsaw_start.wav
+sound/boss/sawer/chainsawed_player.wav
+sound/boss/sawer/eye_open.wav
+sound/boss/sawer/sawer_alert10.wav
+sound/boss/sawer/sawer_alert20.wav
+sound/boss/sawer/sawer_alert30.wav
+sound/boss/sawer/sawer_attack1.wav
+sound/boss/sawer/sawer_attack2.wav
+sound/boss/sawer/sawer_pain1.wav
+sound/boss/sawer/sawer_pain2.wav
+sound/boss/sewer/mace_hitflesh.wav
+sound/boss/sewer/mace_hitwall.wav
+sound/boss/sewer/mace_swing.wav
+sound/buttons/button1.wav
+sound/buttons/button3.wav
+sound/buttons/button4.wav
+sound/buttons/button5.wav
+sound/buttons/button6.wav
+sound/buttons/button7.wav
+sound/buttons/button9.wav
+sound/buttons/computer_deny.wav
+sound/buttons/computer_logon.wav
+sound/buttons/drop_package.wav
+sound/buttons/keyboard_type.wav
+sound/buttons/latchlocked1.wav
+sound/buttons/latchlocked2.wav
+sound/buttons/latchunlocked1.wav
+sound/buttons/latchunlocked2.wav
+sound/buttons/lighter.wav
+sound/buttons/lighterpickup.wav
+sound/buttons/placevalve.wav
+sound/buttons/ropeplace.wav
+sound/buttons/spadeuse.wav
+sound/buttons/spark1.wav
+sound/buttons/spark2.wav
+sound/buttons/spark3.wav
+sound/buttons/spark4.wav
+sound/buttons/tape_insert.wav
+sound/buttons/valve_end.wav
+sound/buttons/valve_start.wav
+sound/buttons/valve_turn.wav
+sound/children/appear.wav
+sound/collab/avem-short.wav
+sound/collab/broken_fan.wav
+sound/collab/broken_fan2.wav
+sound/collab/collab_intro.wav
+sound/collab/doormove1.wav
+sound/collab/horror1.wav
+sound/collab/powerdown.wav
+sound/collab/simon_gasp.wav
+sound/collab/simon_hmm.wav
+sound/collab/steamsick2.wav
+sound/collab/volcomator2.wav
+sound/collab/windz.wav
+sound/common/nothing.wav
+sound/common/survival_timeplus.wav
+sound/cutscene/badscene/impacthehe.wav
+sound/cutscene/badscene/waterkey.wav
+sound/cutscene/bookenter.wav
+sound/cutscene/booksound.wav
+sound/cutscene/booksteps.wav
+sound/cutscene/breathingsick.wav
+sound/cutscene/bushslower.wav
+sound/cutscene/car_land.wav
+sound/cutscene/car_smack1.wav
+sound/cutscene/car_smack2.wav
+sound/cutscene/carcrash.wav
+sound/cutscene/carstart.wav
+sound/cutscene/citalopramscream.wav
+sound/cutscene/coendsound1.wav
+sound/cutscene/coendsound2.wav
+sound/cutscene/cof_irlpolice.wav
+sound/cutscene/david_carm.wav
+sound/cutscene/doc_fire.wav
+sound/cutscene/doctor_headsaw.wav
+sound/cutscene/doctor_reload.wav
+sound/cutscene/doctor_revolver_shot.wav
+sound/cutscene/door_creak.wav
+sound/cutscene/doorscream.wav
+sound/cutscene/droponbox.wav
+sound/cutscene/e1dooropen.wav
+sound/cutscene/fat_fuck_swallow.wav
+sound/cutscene/find_note.wav
+sound/cutscene/flowerstrike.wav
+sound/cutscene/gaycry.wav
+sound/cutscene/hammer_pickup.wav
+sound/cutscene/heartbeatsick.wav
+sound/cutscene/hellothar.wav
+sound/cutscene/hissscene/hissdoorstop.wav
+sound/cutscene/hissscene/hissstartmovestop.wav
+sound/cutscene/hissscene/hissstartmovestop3.wav
+sound/cutscene/hissscene/slideclose.wav
+sound/cutscene/hissscene/slideopen.wav
+sound/cutscene/hole_boss_dialogue.wav
+sound/cutscene/hole_hurt_dialogue.wav
+sound/cutscene/park_call.wav
+sound/cutscene/phonepick.wav
+sound/cutscene/pscenes.wav
+sound/cutscene/rumpelcutscene.wav
+sound/cutscene/rumpeldeath.wav
+sound/cutscene/rumpelecho1.wav
+sound/cutscene/rumpelecho2.wav
+sound/cutscene/rumpelecho3.wav
+sound/cutscene/rumpelscream1.wav
+sound/cutscene/rumpelscream2.wav
+sound/cutscene/scissorscut.wav
+sound/cutscene/shock.wav
+sound/cutscene/simon_walk_past.wav
+sound/cutscene/slower_breathe.wav
+sound/cutscene/slower_walk.wav
+sound/cutscene/slowerappear1.wav
+sound/cutscene/smallmedkit1.wav
+sound/cutscene/spark_valve.wav
+sound/cutscene/stamp1.wav
+sound/cutscene/stamp2.wav
+sound/cutscene/stamp3.wav
+sound/cutscene/start/cought1.wav
+sound/cutscene/start/doorclose.wav
+sound/cutscene/start/keydrop.wav
+sound/cutscene/start/land1.wav
+sound/cutscene/start/lightswitchon.wav
+sound/cutscene/start/lockeddoor.wav
+sound/cutscene/start/pickmobile.wav
+sound/cutscene/start/punch1.wav
+sound/cutscene/start/raise1.wav
+sound/cutscene/start/raise2.wav
+sound/cutscene/start/sawersteps.wav
+sound/cutscene/start/sawpipe.wav
+sound/cutscene/start/simon_crash.wav
+sound/cutscene/start/simon_vomit.wav
+sound/cutscene/start/sms_signal1.wav
+sound/cutscene/start/step1.wav
+sound/cutscene/start/step2.wav
+sound/cutscene/steps1.wav
+sound/cutscene/strangle_strangle1.wav
+sound/cutscene/strangle_strangle2.wav
+sound/cutscene/strangle_strangle3.wav
+sound/cutscene/strangle_strangle4.wav
+sound/cutscene/stranglesounds.wav
+sound/cutscene/sudroppen.wav
+sound/cutscene/supickgun.wav
+sound/cutscene/tarmapp.wav
+sound/cutscene/telefonring.wav
+sound/cutscene/trafikljusoff.wav
+sound/cutscene/trafikljuson.wav
+sound/cutscene/train.wav
+sound/cutscene/train2.wav
+sound/cutscene/train3.wav
+sound/cutscene/tunnelbanaarr.wav
+sound/cutscene/wheelchair_cut1.wav
+sound/cutscene/windowcrack.wav
+sound/cutscene/windowsmash.wav
+sound/davidbad/axe_hit.wav
+sound/davidbad/axe_hitbody.wav
+sound/davidbad/axe_swing.wav
+sound/davidbad/david_attack.wav
+sound/davidbad/david_hurt2.wav
+sound/davidbad/david_hurt3.wav
+sound/davidbad/db_alert10.wav
+sound/davidbad/db_alert20.wav
+sound/davidbad/db_pain1.wav
+sound/davidbad/db_pain2.wav
+sound/debris/bustconcrete1.wav
+sound/debris/bustconcrete2.wav
+sound/debris/bustcrate1.wav
+sound/debris/bustcrate2.wav
+sound/debris/bustflesh2.wav
+sound/debris/bustglass1.wav
+sound/debris/bustglass2.wav
+sound/debris/bustmetal1.wav
+sound/debris/bustmetal2.wav
+sound/debris/concrete1.wav
+sound/debris/concrete2.wav
+sound/debris/concrete3.wav
+sound/debris/flesh1.wav
+sound/debris/flesh2.wav
+sound/debris/flesh3.wav
+sound/debris/flesh5.wav
+sound/debris/flesh6.wav
+sound/debris/flesh7.wav
+sound/debris/metal1.wav
+sound/debris/metal2.wav
+sound/debris/metal3.wav
+sound/debris/pushbox1.wav
+sound/debris/pushbox2.wav
+sound/debris/pushbox3.wav
+sound/debris/wood1.wav
+sound/debris/wood2.wav
+sound/debris/wood3.wav
+sound/doc_ai/bar_ricochet.wav
+sound/doc_ai/be_careful_dont_make_me_angry.wav
+sound/doc_ai/dont_make_me_angry.wav
+sound/doc_ai/ouch1.wav
+sound/doc_ai/ouch2.wav
+sound/doc_ai/ouch3.wav
+sound/doc_ai/ouch4.wav
+sound/doc_ai/ouch5.wav
+sound/doc_ai/ouch6.wav
+sound/doc_ai/ouch7.wav
+sound/doc_ai/p345_reload.wav
+sound/doc_ai/revolver_reload.wav
+sound/doc_ai/simon_stop.wav
+sound/doc_ai/stop.wav
+sound/doc_ai/stop_doing_that.wav
+sound/doc_ai/what_u_doin.wav
+sound/doors/aomdcdoor.wav
+sound/doors/asy_door_close.wav
+sound/doors/asy_door_close2.wav
+sound/doors/asy_door_close3.wav
+sound/doors/asy_door_open.wav
+sound/doors/asy_door_open2.wav
+sound/doors/asy_door_open3.wav
+sound/doors/asy_doors.wav
+sound/doors/asy_fire_door_locked.wav
+sound/doors/asy_shutter_slam.wav
+sound/doors/asylum_gate.wav
+sound/doors/car_door_locked.wav
+sound/doors/climbladder.wav
+sound/doors/doormove1.wav
+sound/doors/doormove10.wav
+sound/doors/doormove11.wav
+sound/doors/doormove2.wav
+sound/doors/doormove3.wav
+sound/doors/doormove4.wav
+sound/doors/doormove5.wav
+sound/doors/doormove6.wav
+sound/doors/doormove7.wav
+sound/doors/doormove8.wav
+sound/doors/doormove9.wav
+sound/doors/doorstop1.wav
+sound/doors/doorstop2.wav
+sound/doors/doorstop3.wav
+sound/doors/doorstop4.wav
+sound/doors/doorstop5.wav
+sound/doors/doorstop6.wav
+sound/doors/doorstop7.wav
+sound/doors/doorstop8.wav
+sound/doors/ropeclimb.wav
+sound/doors/shutter_locked.wav
+sound/doors/slidedoors.wav
+sound/doors/violentopen.wav
+sound/dreamer/dreamer_attack.wav
+sound/dreamer/dreamer_pain.wav
+sound/ec/adams_1.wav
+sound/ec/adams_2.wav
+sound/ec/adams_3.wav
+sound/ec/adams_4.wav
+sound/ec/adams_5.wav
+sound/ec/adams_6.wav
+sound/ec/adams_7.wav
+sound/ec/adams_8.wav
+sound/ec/adams_9.wav
+sound/ec/beeper.wav
+sound/ec/conclusionbad.wav
+sound/ec/conclusiongood.wav
+sound/ec/ear_ringing.wav
+sound/ec/hospitalroom_1.wav
+sound/ec/hospitalroom_2.wav
+sound/ec/hospitalroom_3.wav
+sound/ec/hospitalroom_4.wav
+sound/ec/hospitalroom_5.wav
+sound/ec/hospitalroom_6.wav
+sound/ec/hospitalroom_7.wav
+sound/ec/hospitalroom_8.wav
+sound/ec/introsad.wav
+sound/ec/machineroom_stop.wav
+sound/ec/ring2.wav
+sound/fear/breathing_scared.wav
+sound/fear/breathing_slow.wav
+sound/fear/heartbeat_slow.wav
+sound/hanger/hangerscream1.wav
+sound/hanger/hangerscream2.wav
+sound/hanger/hangerscream3.wav
+sound/headcrab/hc_alert1.wav
+sound/headcrab/hc_attack1.wav
+sound/headcrab/hc_attack2.wav
+sound/headcrab/hc_attack3.wav
+sound/headcrab/hc_die1.wav
+sound/headcrab/hc_die2.wav
+sound/headcrab/hc_headbite.wav
+sound/headcrab/hc_idle1.wav
+sound/headcrab/hc_idle2.wav
+sound/headcrab/hc_idle3.wav
+sound/headcrab/hc_pain1.wav
+sound/headcrab/hc_pain2.wav
+sound/headcrab/hc_pain3.wav
+sound/items/padl_turn.wav
+sound/items/padl_unlock.wav
+sound/items/smallmedkit1.wav
+sound/keypad/keypad_activate.wav
+sound/keypad/keypad_deny.wav
+sound/keypad/keypad_press.wav
+sound/lost_echo/alladream.wav
+sound/lost_echo/craig/alert1.wav
+sound/lost_echo/craig/alert2.wav
+sound/lost_echo/craig/attack1.wav
+sound/lost_echo/craig/attack2.wav
+sound/lost_echo/craig/chainsawed.wav
+sound/lost_echo/craig/death.wav
+sound/lost_echo/craig/pain1.wav
+sound/manhunt/car_engine_loop.wav
+sound/manhunt/manhunt_introduction.wav
+sound/manhunt/steam_loop1.wav
+sound/mother/mothertalk.wav
+sound/musics/find_note.wav
+sound/notes/note_turn1.wav
+sound/outofit/custom/ambience2.wav
+sound/outofit/custom/ceiling_fan.wav
+sound/outofit/custom/fence_climb.wav
+sound/outofit/custom/refrigerator.wav
+sound/outofit/custom/sqeakyopen.wav
+sound/outofit/custom/sqeakyshut.wav
+sound/phone/telephone_button_press.wav
+sound/phone/telephone_dial_tone.wav
+sound/phone/telephone_dialing.wav
+sound/phone/telephone_receiver_down.wav
+sound/phone/telephone_receiver_up.wav
+sound/phone/telephone_wrong_number.wav
+sound/plats/rackstop1.wav
+sound/plats/talkmove2.wav
+sound/player/breathe1.wav
+sound/player/doctor/death/death1.wav
+sound/player/doctor/death/death2.wav
+sound/player/doctor/death/death3.wav
+sound/player/doctor/death/death4.wav
+sound/player/doctor/death/death5.wav
+sound/player/doctor/death/death6.wav
+sound/player/doctor/death/death7.wav
+sound/player/doctor/lowhealth/lhealth1.wav
+sound/player/doctor/lowhealth/lhealth2.wav
+sound/player/doctor/lowhealth/lhealth3.wav
+sound/player/doctor/lowhealth/lhealth4.wav
+sound/player/doctor/lowhealth/lhealth5.wav
+sound/player/doctor/pain/pain1.wav
+sound/player/doctor/pain/pain2.wav
+sound/player/doctor/pain/pain3.wav
+sound/player/doctor/pain/pain4.wav
+sound/player/doctor/pain/pain5.wav
+sound/player/doctor/pain/pain6.wav
+sound/player/doctor/pain/pain7.wav
+sound/player/doctor/pain/pain8.wav
+sound/player/doctor/player_out_of_breath.wav
+sound/player/doctor/sprint_breathe1.wav
+sound/player/doctor/sprint_breathe2.wav
+sound/player/doctor/sprint_breathe3.wav
+sound/player/doctor/sprint_breathe4.wav
+sound/player/doctor/sprint_breathe5.wav
+sound/player/doctor/swing/swing1.wav
+sound/player/doctor/swing/swing10.wav
+sound/player/doctor/swing/swing2.wav
+sound/player/doctor/swing/swing3.wav
+sound/player/doctor/swing/swing4.wav
+sound/player/doctor/swing/swing5.wav
+sound/player/doctor/swing/swing6.wav
+sound/player/doctor/swing/swing7.wav
+sound/player/doctor/swing/swing8.wav
+sound/player/doctor/swing/swing9.wav
+sound/player/find_note.wav
+sound/player/heartbeat1aom.wav
+sound/player/heartbeat_death.wav
+sound/player/pl_concrete1.wav
+sound/player/pl_concrete10.wav
+sound/player/pl_concrete11.wav
+sound/player/pl_concrete12.wav
+sound/player/pl_concrete2.wav
+sound/player/pl_concrete3.wav
+sound/player/pl_concrete4.wav
+sound/player/pl_concrete5.wav
+sound/player/pl_concrete6.wav
+sound/player/pl_concrete7.wav
+sound/player/pl_concrete8.wav
+sound/player/pl_concrete9.wav
+sound/player/pl_slosh1.wav
+sound/player/pl_slosh2.wav
+sound/player/pl_slosh3.wav
+sound/player/pl_slosh4.wav
+sound/player/pl_step2.wav
+sound/player/pl_step3.wav
+sound/player/pl_tile1.wav
+sound/player/pl_tile2.wav
+sound/player/pl_tile3.wav
+sound/player/pl_tile4.wav
+sound/player/pl_tile5.wav
+sound/player/pl_wood5.wav
+sound/player/player_impaled.wav
+sound/player/player_stab_head.wav
+sound/player/vocal/breathing/breathing_1.wav
+sound/player/vocal/breathing/breathing_2.wav
+sound/player/vocal/breathing/breathing_3.wav
+sound/player/vocal/breathing/breathing_4.wav
+sound/player/vocal/breathing/breathing_5.wav
+sound/player/vocal/breathing/breathing_6.wav
+sound/player/wheelchair/wheelchair_move1.wav
+sound/player/wheelchair/wheelchair_move2.wav
+sound/player/wheelchair/wheelchair_move3.wav
+sound/psycho/carescape.wav
+sound/psycho/carrunaway.wav
+sound/psycho/previouslyonpsycho.wav
+sound/roofboss/rb_appear.wav
+sound/roofboss/rb_attack1.wav
+sound/roofboss/rb_attack2.wav
+sound/roofboss/rb_death.wav
+sound/roofboss/rb_headdeath.wav
+sound/roofboss/rb_headhit.wav
+sound/roofboss/rb_headshoot.wav
+sound/roofboss/rb_hurt1.wav
+sound/roofboss/rb_hurt2.wav
+sound/roofboss/rb_hurt3.wav
+sound/roofboss/rb_mouthidle1.wav
+sound/roofboss/rb_mouthidle2.wav
+sound/roofboss/rb_stomclose.wav
+sound/roofboss/rb_stomopen.wav
+sound/saker/cars2.wav
+sound/saker/cars3.wav
+sound/saker/karringskrik2.wav
+sound/saker/police_sir1.wav
+sound/saker/poliscio.wav
+sound/save/save_no.wav
+sound/save/save_sequence.wav
+sound/save/save_yes.wav
+sound/sawrunner/sawrunnerhello.wav
+sound/sewer/tunnel_drips.wav
+sound/sewer/wind_tunnels.wav
+sound/slower/head_gore.wav
+sound/slower/scream1.wav
+sound/statue_puzzle/statue_move.wav
+sound/statue_puzzle/statue_switch.wav
+sound/subtitles/apartment5/sub1.wav
+sound/subtitles/apartment5/sub2.wav
+sound/subtitles/apartment5/sub3.wav
+sound/subtitles/basement/docsub1.wav
+sound/subtitles/basement/docsub2.wav
+sound/subtitles/basement/docsub3.wav
+sound/subtitles/basement/docsub4.wav
+sound/subtitles/basement/docsub5.wav
+sound/subtitles/basement/simsub1.wav
+sound/subtitles/basement/simsub2.wav
+sound/subtitles/basement/simsub3.wav
+sound/subtitles/basement/simsub4.wav
+sound/subtitles/basement/simsub5.wav
+sound/subtitles/basement/simsub6.wav
+sound/subtitles/basement/simsub7.wav
+sound/subtitles/coop_conclusion.wav
+sound/subtitles/coop_introduction.wav
+sound/subtitles/doc_conc_2.wav
+sound/subtitles/doc_intro_2.wav
+sound/subtitles/doctorno.wav
+sound/subtitles/ending1sketch.wav
+sound/subtitles/ending2sketch.wav
+sound/subtitles/ending3sketch.wav
+sound/subtitles/ending4sketch.wav
+sound/subtitles/finallyhome.wav
+sound/subtitles/halloweencollab.wav
+sound/subtitles/hellokitty.wav
+sound/subtitles/hole_canthide.wav
+sound/subtitles/hole_ending1.wav
+sound/subtitles/hole_ending2.wav
+sound/subtitles/hole_gethere.wav
+sound/subtitles/hole_headache.wav
+sound/subtitles/hole_run.wav
+sound/subtitles/intro/mansub1.wav
+sound/subtitles/intro/sub0.wav
+sound/subtitles/intro/sub1.wav
+sound/subtitles/intro/sub2.wav
+sound/subtitles/irlbookscene.wav
+sound/subtitles/irldoctor.wav
+sound/subtitles/irlsophie.wav
+sound/subtitles/jk_end1.wav
+sound/subtitles/jk_end2.wav
+sound/subtitles/jk_end3.wav
+sound/subtitles/jk_end4.wav
+sound/subtitles/magphone.wav
+sound/subtitles/manhunt/conclusion.wav
+sound/subtitles/mom.wav
+sound/subtitles/nonono.wav
+sound/subtitles/ough.wav
+sound/subtitles/paining.wav
+sound/subtitles/rumpelvoice/rumpelvoice1.wav
+sound/subtitles/rumpelvoice/rumpelvoice10.wav
+sound/subtitles/rumpelvoice/rumpelvoice11.wav
+sound/subtitles/rumpelvoice/rumpelvoice12.wav
+sound/subtitles/rumpelvoice/rumpelvoice2.wav
+sound/subtitles/rumpelvoice/rumpelvoice3.wav
+sound/subtitles/rumpelvoice/rumpelvoice4.wav
+sound/subtitles/rumpelvoice/rumpelvoice5.wav
+sound/subtitles/rumpelvoice/rumpelvoice6.wav
+sound/subtitles/rumpelvoice/rumpelvoice7.wav
+sound/subtitles/rumpelvoice/rumpelvoice8.wav
+sound/subtitles/rumpelvoice/rumpelvoice9.wav
+sound/subtitles/sdk_conclusion.wav
+sound/subtitles/sdk_introduction.wav
+sound/subtitles/sewer2/docsub1.wav
+sound/subtitles/sewer2/docsub2.wav
+sound/subtitles/sewer2/sub1.wav
+sound/subtitles/sewer2/sub2.wav
+sound/subtitles/sewer2/sub3.wav
+sound/subtitles/shitmahbag.wav
+sound/subtitles/sickapartments/docsubspeak.wav
+sound/subtitles/simonbossangry.wav
+sound/subtitles/simonstomp.wav
+sound/subtitles/sophiescene/simon1.wav
+sound/subtitles/sophiescene/simon10.wav
+sound/subtitles/sophiescene/simon11.wav
+sound/subtitles/sophiescene/simon12.wav
+sound/subtitles/sophiescene/simon13.wav
+sound/subtitles/sophiescene/simon14.wav
+sound/subtitles/sophiescene/simon15.wav
+sound/subtitles/sophiescene/simon16.wav
+sound/subtitles/sophiescene/simon17.wav
+sound/subtitles/sophiescene/simon18.wav
+sound/subtitles/sophiescene/simon19.wav
+sound/subtitles/sophiescene/simon2.wav
+sound/subtitles/sophiescene/simon20.wav
+sound/subtitles/sophiescene/simon21.wav
+sound/subtitles/sophiescene/simon22.wav
+sound/subtitles/sophiescene/simon23.wav
+sound/subtitles/sophiescene/simon24.wav
+sound/subtitles/sophiescene/simon25.wav
+sound/subtitles/sophiescene/simon26.wav
+sound/subtitles/sophiescene/simon27.wav
+sound/subtitles/sophiescene/simon28.wav
+sound/subtitles/sophiescene/simon29.wav
+sound/subtitles/sophiescene/simon3.wav
+sound/subtitles/sophiescene/simon30.wav
+sound/subtitles/sophiescene/simon31.wav
+sound/subtitles/sophiescene/simon32.wav
+sound/subtitles/sophiescene/simon4.wav
+sound/subtitles/sophiescene/simon5.wav
+sound/subtitles/sophiescene/simon6.wav
+sound/subtitles/sophiescene/simon7.wav
+sound/subtitles/sophiescene/simon8.wav
+sound/subtitles/sophiescene/simon9.wav
+sound/subtitles/sophiescene/sophie1.wav
+sound/subtitles/sophiescene/sophie10.wav
+sound/subtitles/sophiescene/sophie11.wav
+sound/subtitles/sophiescene/sophie12.wav
+sound/subtitles/sophiescene/sophie13.wav
+sound/subtitles/sophiescene/sophie14.wav
+sound/subtitles/sophiescene/sophie15.wav
+sound/subtitles/sophiescene/sophie16.wav
+sound/subtitles/sophiescene/sophie17.wav
+sound/subtitles/sophiescene/sophie18.wav
+sound/subtitles/sophiescene/sophie19.wav
+sound/subtitles/sophiescene/sophie2.wav
+sound/subtitles/sophiescene/sophie20.wav
+sound/subtitles/sophiescene/sophie21.wav
+sound/subtitles/sophiescene/sophie22.wav
+sound/subtitles/sophiescene/sophie3.wav
+sound/subtitles/sophiescene/sophie4.wav
+sound/subtitles/sophiescene/sophie5.wav
+sound/subtitles/sophiescene/sophie6.wav
+sound/subtitles/sophiescene/sophie7.wav
+sound/subtitles/sophiescene/sophie8.wav
+sound/subtitles/sophiescene/sophie9.wav
+sound/subtitles/start/sub1.wav
+sound/subtitles/start/sub2.wav
+sound/subtitles/start/sub4.wav
+sound/subtitles/start/sub5.wav
+sound/subtitles/start/sub6.wav
+sound/subtitles/stillthere.wav
+sound/subtitles/sub1.wav
+sound/subtitles/sub2.wav
+sound/subtitles/sub3.wav
+sound/subtitles/subway/docsubtban1.wav
+sound/subtitles/thatwasclose.wav
+sound/subtitles/thepills.wav
+sound/subtitles/tradescene/1kam1.wav
+sound/subtitles/tradescene/1kam10_1.wav
+sound/subtitles/tradescene/1kam10_2.wav
+sound/subtitles/tradescene/1kam11.wav
+sound/subtitles/tradescene/1kam2.wav
+sound/subtitles/tradescene/1kam3.wav
+sound/subtitles/tradescene/1kam4.wav
+sound/subtitles/tradescene/1kam5_1.wav
+sound/subtitles/tradescene/1kam5_2.wav
+sound/subtitles/tradescene/1kam6.wav
+sound/subtitles/tradescene/1kam7.wav
+sound/subtitles/tradescene/1kam8.wav
+sound/subtitles/tradescene/1kam9.wav
+sound/subtitles/tradescene/2kam12_1.wav
+sound/subtitles/tradescene/2kam12_2.wav
+sound/subtitles/tradescene/2kam13.wav
+sound/subtitles/tradescene/3kam14_1.wav
+sound/subtitles/tradescene/3kam14_2.wav
+sound/subtitles/tradescene/45kam2027.wav
+sound/subtitles/tradescene/4kam16.wav
+sound/subtitles/tradescene/4kam17_1.wav
+sound/subtitles/tradescene/4kam17_2.wav
+sound/subtitles/tradescene/5kam23.wav
+sound/subtitles/tradescene/5kam24.wav
+sound/subtitles/trainscene/onthetrain.wav
+sound/subtitles/whatthe.wav
+sound/subtitles/whatwasthat.wav
+sound/tos/burninhell.wav
+sound/tos/egyptiantalk.wav
+sound/tos/fire.wav
+sound/tos/gar_stomp1.wav
+sound/tos/mothernotloop.wav
+sound/tos/theshootingscream.wav
+sound/weapons/explode5.wav
+sound/weapons/glock/glock_click.wav
+sprites/blueflare1.spr
+sprites/cof_reflection.spr
+sprites/cof_shine1.spr
+sprites/custom_fog.spr
+sprites/custom_glow.spr
+sprites/fire_oil.spr
+sprites/flashing01.spr
+sprites/fog2.spr
+sprites/glow02.spr
+sprites/glow03.spr
+sprites/glow04.spr
+sprites/glow_cof.spr
+sprites/glowfog1.spr
+sprites/lightfog1.spr
+sprites/lsd_blue.spr
+sprites/lsd_green.spr
+sprites/lsd_red.spr
+sprites/lsd_yellow.spr
+sprites/mist1.spr
+sprites/mist2.spr
+sprites/mist3.spr
+sprites/mist4.spr
+sprites/mist5.spr
+sprites/moths.spr
+sprites/rumpel/c2_grankvist.spr
+sprites/rumpel/c2_ris.spr
+sprites/tres2.spr
+sprites/tres3.spr
+sprites/xsmoke1.spr
+sprites/yelflare1.spr
+@c_apartment1 21 24 40 72-73 75 79 82 104 121 154 159 340-341 345 351 356-358 360-362 367 372 380-381 383-385 388-389 393-399 401-403 412-417 444-447 470 557 569-570 617-618 622 643 657 734 778 781 783 789-792 798-801 826 849 851 853-854 856-857 875 883 890 915-916 932-933 983 986 990 995-996 999 1054-1056 1070 1122 1182-1184 1376 1395
+@c_apartment2 305 308 310 340-341 351-352 354 356-358 372 377 380 383-385 388-389 394-395 397 399 401-403 412-414 417 444-447 449 459 467 469-471 476-478 483-484 497 515-516 525 725 734 778 789-790 806 898 983 990 999 1182-1184 1366 1372 1375-1376 1379 1395
+@c_apartment3 72-74 107-109 111 118-119 121 159 289 340-341 344-345 351 356-358 360-362 367 372 380-381 383-385 388-389 393-399 401-403 412-417 444-447 469-470 622 633 671 726 730 734 778 789-791 798-802 843 851 853 855 929-930 951-953 983 986 990 995-996 999 1054-1056 1070 1375-1376 1395
+@c_apartment3sick 74 111 159 274 340-341 344-345 351 356-358 360-362 367 372 380-381 383-385 388-389 393-398 400 402-403 412-417 444-447 470 571 622 635-636 671 726 734 789-791 794 851-853 982-983 986 990 995-996 999 1055 1070 1375-1376 1395
+@c_apartment4 119 121 289 310 338 340-341 351-352 354 356-358 370 372 377 380 383-385 388-389 394-395 397 399 401-403 412-414 417 444-447 469-471 477-478 483-484 488-489 497 516 525 573 671-672 725 734 778 789-791 929-930 951-953 983 990 992 995 998-999 1182-1184 1376 1395
+@c_apartment4sick 310 340-341 351-352 354 356-358 372 377 380 383-385 388-389 394-395 397-398 400 402-403 412-414 417 444-447 469-471 477-478 483-484 488-489 497 516 525 636 671 725 731 734 778 789 983 990 995 999 1182-1184 1376 1395
+@c_apartment5 28-30 82 119 121 160-161 305 308 340-341 344 351 354 356 358 377 380 383-385 394-395 402-403 413-414 417 449 459 467 469-470 476 515-516 525 734 778 789 796 821-822 887 929-930 951-953 983 1002 1182-1184 1192-1194 1366 1372 1375-1376 1379
+@c_apartmentsick 5-6 36-39 72-73 75 121 345 361-362 370 764-774 798-801 851 853-854 856-857 885 891-892 894 992 999 1054-1056 1182-1184 1376 1395
+@c_aresaka 647 1182-1184
+@c_arvooti 62 101 154 236 251 301 304-306 309-311 364 444-449 451 459 467 470 478 480-481 486 502 556 584 613 647 658 927-930 932-938 945-947 951-953 983 986 988 995 997 1182-1184 1375 1379
+@c_arvuti 0 62 101 246-247 251 315 338 345 363 365 369-370 413 448 463 472 474 494-495 497-499 502-503 514-515 517 567-568 572 585 594 606 613 636 647 650 810 927-928 934-938 945-947 971 974-975 1182-1184 1377
+@c_asylum1 56-57 78 92 94 119 121 251 292 297-298 313 342-344 417 422 459 470 510-511 519 521-522 558-561 563 565 579-580 613 650 658-659 661 789-792 840 861 883 889 907 929-930 951-956 966-969 971 974 985 989 992 998 1001 1054-1056 1077-1082 1182-1184 1331-1354 1375-1376 1378-1379
+@c_asylum1dark 121 251 313 342-343 422 459 470 510-511 519 521-522 565 579-580 613 650 658-659 661 680 790 792 971 974 985 989 992 998 1001 1182-1184 1378-1379
+@c_asylum1day 251 297-298 313 342-344 417 427 429 459 470 472-473 492-493 497 505 510 519 521-522 527 578 613 790-791 971 974 985-986 989 992 998 1001 1182-1184 1375 1378-1379 1390-1391
+@c_asylum2 121 234-235 293 582 672 972 975 978 988 992 998-999 1070 1376
+@c_asylum2dark 988 992 998-999
+@c_asylumb 121 264 370 378 446 562 564 582-583 988 992 999 1056 1375-1376
+@c_attic 51 54 57 86 92-93 121-122 175 341 366-367 373 384 414 647 841 878-880 954 957-965 992 998 1150 1188 1211 1229 1263-1264 1364 1379
+@c_avlopp 121 163 274 305 308 338 344 363 369-370 444-447 449 459 467 469-470 476 515-516 525 671 727 789-791 794 934-935 945-947 981-983 1001 1182-1184 1375-1376 1379
+@c_base 129 141-142 243 268 369 379 469 558 563 569 574 665 789 934-935 945-947 983 994 1182-1184 1376
+@c_basement 49 72 75 91 121 163 229 285 308 338 350-351 354 357-358 362 366-368 370-371 377 380 383-385 394-396 399 402-403 412-417 459 467 469-471 497-498 516 525 573 577 605-606 641 647 658 661 678 725 764-765 789-792 827 881 896-897 983 992 998-999 1054-1056 1070 1182-1184 1195-1206 1236 1365-1366 1375-1376 1379 1395
+@c_bridge 88-89 121 154 159 237 301 469-470 472-474 492-494 497 502 504 507-508 510 520-522 526 589 594 617-618 623-625 647 728-729 798-801 927-928 932-938 945-947 983 988 997-998 1122 1182-1184 1261 1375-1376
+@c_broscene 82 105-106 154 237 301 344 385 470 483-484 494 497 502 510 526 609-610 625 662 677 705-706 719 798-801 927-928 932-938 945-947 1376
+@c_buscity 154 260-261 301-303 305-306 308 310 312 341 344-345 363 366-367 373 375 377 384-387 412 446-448 467 469-470 476 478 490 494 497 499 517 525 572 577 584 664 727-729 783 789-791 932-933 971 976 981 983-984 988-989 997-998 1000-1001 1182-1184 1375-1376 1379
+@c_buscity2 302-303 305-306 308 310-312 366 369 468 470 478 480 486 494 497 516 519 525 556 573 594 727 729 735 779 789 791 797 908-909 929-930 934-935 945-947 951-953 981 983 1001 1375-1376 1379
+@c_carnie1 647
+@c_carnie2 
+@c_city 66 68 82 121 154 163 265 272 301-303 305-306 308-312 338 363 384 394 449-451 459 467-471 475-476 478-479 486 498 515-516 524-525 532-533 556 605 632 641 671 725 734 779 789-791 798-801 828-830 848 906 908-909 927-930 932-933 936-938 951-953 981 983 995 1001 1143-1147 1149 1182-1184 1189 1375-1376 1379
+@c_city2 84 117-118 121 123 251 259 265 338 340-341 345 352 356-357 362-363 366 368 370 372 377 379 383-385 388-389 393-398 412-414 449 459 467 469-471 476 481 495 499 515-517 532-533 594 612-613 620 622 634 643 671 725 734 765 789 798-801 851 881 893 896 929-930 934-935 945-947 951-953 983 986 990 992 997-999 1001 1182-1184 1372 1375-1376 1379
+@c_cof_alley 9 158 171 301-303 305 314-316 322 326 335 338 340-341 350 357 363 366 379 384 386 393-394 396 413 444 446 448 451 459 467 469-470 475 480 495 566 572 584 605 634 734 789-792 934-935 945-947 978 983 987 995 999 1067 1375-1376 1379
+@c_cof_asylum1 251 313 342-344 417 422 459 470 510-511 519 521-522 535 556 565 579-580 613 658-659 661 673 790 927-930 936-938 951-953 973 980 989 992 998 1375 1378-1379
+@c_cof_asylum1day 297-298 313 342-344 417 422 459 470 472-473 492-493 497 505 510 519 521-522 527 579-580 658 665 789-791 971 974 985-986 989 992 998 1001 1375 1378-1379 1390-1391
+@c_cof_asylum2 234-235 293 363 672 789 978 992 999 1070 1376 1379
+@c_cof_bridge 301 344 470 472-474 492-494 497 502 504 507-508 510 520-522 526 594 714 728-729 983 988 997-998 1375
+@c_cof_buscity 260-261 301-303 305-306 308 310 312 341 345 363 366-367 373 375 377 384-387 412 446-448 467 469-470 476 478 490 494 497 499 517 525 572 577 584 664 727-729 789-790 971 976 981 983-984 989 998 1000 1379
+@c_cof_cabin 3 55 63-64 80 242 310 340-341 344 347 349 351-352 356 364 368 371-372 377 379-380 382 384 388-389 396 402 404 410-411 415-416 425 459 469-471 488-489 493 495 497 499-500 504 515 517 519 521-523 565 845 1005 1237 1366 1372 1375 1379
+@c_cof_city 0 265 301-303 305-306 308-312 338 363 449-451 459 467-471 475-476 478 486 498 515-516 524-525 556 605 641 671 734 779 789-791 908-909 929-930 951-953 981 983 995 1001 1375-1376 1379
+@c_cof_city2 117-118 251 265 338 340-341 345 352 356-357 362-363 366 368 370 372 377 379 383-385 388 393-398 412-414 449 459 467 469-471 476 481 495 499 515-517 594 613 620 622 629 634 643 671 725 734 789 851 929-930 934-935 945-947 951-953 983 992 998 1372 1375-1376 1379
+@c_cof_coopend 41-46 91 175 239-240 242 301-303 305-306 308 310-312 385-387 425 468-471 476 478 481 486 488-489 494-495 515-516 525 779 834-835 908-909 981 1207 1366 1372 1375-1376 1379
+@c_cof_forest1 472-474 492-493 497 504 507-508 510 520-523 594 729 983 988 997
+@c_cof_forest2 483-484 493 497 504 509-510 521-523 735 983
+@c_cof_forest3 470 474 492-493 497 504 510 520-523 585-586 983 992 998
+@c_cof_forest4 152 342 474 492-493 497 504 509-510 521-523 666 676 721 735 789 983 992 998
+@c_cof_forest5 117 155 493 504 509-510 521-522 934-935 945-947 983 1035-1037 1376
+@c_cof_forest6 493 504 509-510 521-522 535 673 735 791 983 991 1001
+@c_cof_forest7 302 305 312-313 422 459 463 472-474 492-493 504 510 519-523 565 579-580 658 791 981 983 989 1001 1378-1379 1390-1391
+@c_cof_forestday 251 313 342-343 422 472-473 492-494 496-497 505 510 519 521-522 527 579-580 613 658 661 983 986 1391
+@c_cof_foresttrail1 168 248 340 350 357 368 385 393 443 459 474 478 492-493 496-499 504 509 520-523 647 727 733 789 977 983 1003 1006-1007 1375 1379
+@c_cof_foresttrail2 167-168 448 474 478 480 492-495 497-498 518-522 527 584 605 728 789 792 978 1375-1376 1391
+@c_cof_foresttrail3 117 200 251 334 366-367 370 385 444 446 459 470 493 504 521 523 556 572 581 594 613 620 725 727 929-930 951-953 989 1375 1379
+@c_cof_fsewer1 12 251 313 363 422 470 497 505 510 527 556 579-580 613 661 671 695 791 929-930 951-953 983 986 1375
+@c_cof_gasstation 60 225-226 305-306 308 315 338 345 366 377 431 444-447 467 470 474 522 573 594 622 643 653 704 728-729 735 790 798-801 981 1177-1178 1376 1378-1379 1389
+@c_cof_hospital 50 116 152 154 159 193 266 328 344-347 349-350 366-367 382-385 404 412-414 433 435 447 468 470 478 493 504 509-510 521-522 556 565 596 783-784 789 929-930 932-935 945-947 951-953 983 995 1375-1376 1379
+@c_cof_lake 313 422 492 494 496-497 505 510-511 521-522 527 579-580 611 658 983 986 1391
+@c_cof_park 303 305 308 312 363 367 384 397 412 414 453 459-460 462 464-465 468 470-471 476 478 480-481 483-485 497-498 515-517 519 525 594 605 652 678 731 734 981 983 989 1190-1191 1375 1379
+@c_cof_park2 281-282 305 322 326 330 334 338 362-363 366 369-370 384-385 444-447 459 469-471 476 480 493-494 497-498 515-516 522 525 594 639-640 727-729 789-791 983-986 989 995 998 1000 1375 1379
+@c_cof_stad 260-261 301-303 305-306 308 310-311 363 385 445 451 467-470 475-476 478 480 486 490 494 498 516 525 643 664 671 727-729 779 789 908-909 981 983 1375-1376 1379
+@c_cof_street 62 236 251 265 301 304 306 311 314 322 326 336 339-341 363 366-367 382-387 424 444 446-447 452 459 467 469-471 481 499 515-517 530 532 575-576 594-596 613 671 680 694 734-735 789-790 981 992 1375 1379
+@c_cof_subway1 152 301-312 363 384 386 444 446 467-468 470-471 475-476 478 480-481 486 488-489 491 494 496 518 532 647 789 792 978 981 983 1004 1375 1379
+@c_cof_subway1st1 12 260-261 265 273 385-387 390 412 470 572 663-664 678 725 789 791 972 975-976 983 988 994 1376
+@c_cof_subway2 0 12 19 116 174 260-261 293 296-297 350 356 363 371 377 379-380 382 384 386-387 403 410 469-470 478 487-489 634 650 663 674 680 693 695 704 717-718 789-790 792 833 934-935 945-947 954-956 966-969 983 992 998 1056 1375
+@c_cof_subway2st1 260-261 363 386-387 390 412 446 470 663-664 789 791 976 983 1001 1376
+@c_cof_subway2st2 260-261 385-387 470 663-664 693 789 791 983 1001
+@c_cof_subway2st3 156 260-261 385-387 390 470 663-664 712 789 791 983 1001 1375
+@c_cof_subway3 7 9 12 116 158 162 166 251 296 314-317 322 324-326 335-337 363 370 384 394 446 469-470 520 613 643 694-695 764 790-791 795 803-805 934-935 945-947 978 983-984 995 1058-1064 1067 1375-1376 1394
+@c_cof_trainride 154 296 384-385 789 791 911 932-935 945-947 983 1001
+@c_cof_trainride2 154 385 423 442 658 789 791 911 932-935 945-947 983 1001
+@c_cof_truckride 251 288 303 310 442 459 470 493 497 509 520-522 525 566 575 577 589 594 613 703 722-724 728-729 831 983 1366 1372 1378 1391
+@c_cof_village1 301-303 305 310-313 363 422 482 491 494 496-501 516-517 579-580 658 671 789 791 981 983 985 1000 1379
+@c_cof_village2 302-306 310 312-313 340-341 351 354 356-358 367 380 383-384 394 397 422 451 463 482 491 495-497 500-501 505 517 519 527 573 579-580 658 661 789 791 981 983 985 1000 1379
+@c_collab_credits 0
+@c_college1 20 121 263 279-280 283-284 341 345 359 373 375-377 382-385 404-405 407-412 572-573 789-790 986 990 994 999 1122
+@c_college1dark 154 263 279-280 283-284 341 345 359 373 375-377 382-385 404-405 407-412 556 789-791 929-930 932-933 951-953 986 990 994 999 1376
+@c_college2 373 556 648 656 789 794 929-930 951-953 986 994 1376
+@c_difficulty_settings 
+@c_doc_apartment3sick 74 152 340-341 344-345 351 356-358 360-362 367 372 380 383-385 388-389 394 396-398 400 402-403 412-417 547 555 571 622 635-636 671 789-791 851 853 983 986 990 995-996 999 1086-1121 1375 1395
+@c_doc_apartment4sick 310 340-341 351-352 354 356-358 372 377 380 383-384 388-389 394-395 397-398 400 402-403 412-413 417 444-447 470-471 477-478 483-484 497 516 525 547 555 636 671 725 731 734 778 789 983 990 995 998-999 1086-1121 1376 1395
+@c_doc_appark 305-306 310 338 340 354 366 372 397 412-413 459 467 470-471 478 483-484 497 516 525 547 555 606 641 729 734 789 990 992 998 1086-1121 1375 1379 1395
+@c_doc_basement 72 75 164 308 338 362 366-367 370 377 384-385 394-396 412-414 459 467 469-471 497-498 516 525 547 555 573 577 605-606 641 658 661 678 725 764-765 790-791 827 983 992 998 1086-1121 1366 1375 1379 1395
+@c_doc_city 67 85 164 265 272 301-303 305-306 308-312 338 363 384 394 449-451 459 467-471 475-476 478-479 486 498 515-516 524-525 532-533 547 555-556 605 632 641 671 725 734 779 789-791 828 848 881 884 896 908-909 929-930 951-953 981 983 995 1001 1086-1121 1149 1210 1375-1376 1379
+@c_doc_ending 229 242 350-351 357 380 384-385 425 469-471 488-489 495 515 547 555 838 1086-1121 1209 1366 1372 1375
+@c_doc_hallo_aom_1 60 286 442 459 467 476 480 494 504 519 547 555 660 789 876 974 985 989 998 1001 1086-1121 1182-1184 1375 1379
+@c_doc_hallo_aom_2 48-49 115 286 342 469-471 488 495 515 538 547 553 555 590 876 917-926 934-935 945-947 974 1001 1086-1121 1262 1330 1366 1372 1375
+@c_doc_hallo_e3 32 68 121 125-126 164 251 265 286 308-309 313 322 324-326 329 336 338-339 345 366 370 384-385 388 394 423 444-447 467-474 476 481 488 495 497 502-506 510 515 522 527-528 532 542-543 547-550 554-555 565 572-573 579 613 650 653 658 725 727 735 766 789-790 798-801 840-841 927-928 934-938 945-947 971 974 981 983 992 994 998 1086-1121 1124 1151-1156 1180-1184 1211 1366 1372 1375-1376 1378-1379 1384-1389
+@c_doc_sewer 120 164 305 309 327-328 363 370 455 471 475 478 480 515 517 519 547 555 589 653 789 791 934-935 945-947 981 983-984 1000 1086-1121 1186-1187 1375 1384-1388
+@c_doc_sewer2 164 251 266 277 314-317 319-326 329 331-333 335-338 350-351 363 367 370 372 384-385 394 412 448 461 467 470 478 497-498 516-517 526-527 547 555 584 589 613 671 725 789-791 983-984 1000 1086-1121 1375 1379
+@c_doc_sewer3 249 338-339 363 367 370 372 384-385 397 402 412 470 547 555 725 789-791 795 803-805 983-984 992 996 1000 1086-1121 1375
+@c_doc_swift 0 68 154 251 297 324 336 338 345 350-351 362 366-367 370-371 379 384-385 394 402 406 408 412-413 416 444-446 450-451 467 469-470 476 480 497-499 524 532-533 547 555-556 572-573 613 637 647 725 727 729 790-791 794 927-930 932-938 945-947 951-953 971 982 988 1086-1121 1375-1376
+@c_down 121 150-151 163 244-247 350 369 619 789 791-792 934-935 945-947 983 986 989 996 1001 1182-1184 1262 1372 1376
+@c_drean 1 88 154 284 313 366 385 395 407 412-414 422 459 513 556 558 647 929-930 932-933 951-953 970-972 974 976 1003 1182-1184 1376
+@c_ec10 448 475 502 505-506 523 983 986 994-995 1371
+@c_ec11 128 131 136-138 143 301 303 305-306 310 312 395 397 408 457 499 502 505-506 647 929-931 939-944 951-953 983 986 994-995 1018-1019 1182-1184 1376
+@c_ec9bc 102 135 422 448 492-495 502 505-506 513-515 517 520 523 986 995 1182-1184 1371
+@c_egypt1 101-102 123 245 294 368 437 439-440 532 556 630 650 670 753 843 927-930 936-938 951-953 973 977-980 1070 1182-1184 1360 1363 1371 1376
+@c_egypt2 101 229 432 434 436-440 568 674 783 927-928 931 936-944 973 978-979 991 996 1182-1184 1359-1360 1371 1376
+@c_egypt3 432-437 439 441 647 738 755 783 927-928 936-938 948-950 973 978-979 994 996 1070 1182-1184 1358 1361-1362 1371 1376
+@c_ending1 87 92 175 229 301 313 340-341 344 350-351 354 356-358 368 377 380 383-385 394-395 399-400 402-403 413-417 428 430 470 482 491 495-497 500-501 505 517 527 634 790-791 824 904-905 986 1001 1182-1184 1238 1376
+@c_ending1b 256 269 299-300 340 368 377 384-385 415-416 597-604 647 983 991 1182-1184 1376 1379
+@c_ending1c 26 61 63-65 72-73 86 92 103 121 175 229-233 239-240 242 253-257 345 350-351 354 357-358 362-363 368 372 380 384-385 389 392 395 402-403 415-417 425 449-450 459 467 469-471 476 488-489 495 498 515-516 524-525 534 592 614-616 649 654-655 795 803-805 845 853-854 856-857 899-903 951-953 983 989 1182-1184 1212 1366 1372 1375 1377-1379 1384-1388 1395
+@c_ending2 87 92 175 229 301 313 340-341 344 350-351 354 356-358 368 377 380 383-385 394-395 399-400 402-403 413-417 428 430 470 482 491 495-497 500-501 505 517 527 634 790-791 824 904-905 986 1001 1182-1184 1238 1376
+@c_ending2b 256 269 299-300 340 368 377 384-385 415-416 597-604 647 983 991 1182-1184 1376 1379
+@c_ending2c 26 61 63-65 72-73 86 92 103 121 175 229-233 239-240 242 253-256 258 301 345 350-351 354 357-358 362-363 368 372 380 384-385 389 392 395 402-403 415-417 425 444 468-471 478 480 488-490 495 515 534 592 614-616 649 654-655 795 803-805 845 853-854 856-857 899-903 951-953 983 989 1182-1184 1213 1366 1372 1375 1377-1379 1384-1388 1395
+@c_ending3 87 92 175 229 301 313 340-341 344 350-351 354 356-358 368 377 380 383-385 394-395 399-400 402-403 413-417 428 430 470 482 491 495-497 500-501 505 517 527 634 790-791 824 904-905 986 1001 1182-1184 1238 1376
+@c_ending3b 256 269 299-300 340 368 377 384-385 415-416 597-604 647 983 991 1182-1184 1376 1379
+@c_ending3c 27 61 63-65 72-73 86 92 103 121 175 229-233 239-240 242 253-257 287 305 308 310 345 350-351 354 357-358 362-363 368 372 380 384-385 389 392 395 402-403 415-417 425 469-471 478 486 488-489 495 515-516 524 534 592 614-616 649 654-655 795 803-805 845 853-854 856-857 899-903 951-953 983 989 1182-1184 1214 1366 1372 1375 1377-1379 1384-1388 1395
+@c_ending4 31 33 87 92 121 175 229 301 313 340-341 344-345 350-351 354 356-358 362 368 372 377 380 383-385 389 394-395 399-400 402-403 413-417 428 430 470 482 491 495-497 500-501 505 517 527 634 790-791 823-825 904-905 914 986 1001 1182-1184 1238 1376
+@c_ending4b 33 60 87 175 229 239-240 242 262 267 305 308 345 350-351 354 357-358 362 368 370 372 380 383-385 389 395 399 402-403 415-417 425 449 459 467 469-471 476 488-489 495 515 525 1157-1159 1215 1366 1372 1375 1379 1395
+@c_ending5 92 180 301 313 341 399 402-403 413 417 428 430 482 491 496-497 500-501 517 527 739 742 747 752 790-791 847 862 876 986 991 994 1001 1123 1179 1182-1184 1380-1383
+@c_ending5b 163 733 736-737 739 744-746 753 782 876 970 989 998 1069 1083-1085 1123 1376
+@c_ending5c 47 62 91 163 242 305 308 310 425 469-471 476 478 481 488-489 495 515-516 556 590 592 733 737 740-741 748-752 756 782 831 837 876 927-930 934-938 945-947 951-953 970 989 998 1182-1184 1232-1235 1366 1372 1375-1379 1382
+@c_esewer 363 557 647 983 994 1182-1184
+@c_forest1 121 472-474 492-493 497 504 507-508 510 520-523 594 729 988 997 1392-1393
+@c_forest2 483-484 493 497 504 509-510 521-523 735 983
+@c_forest3 159 250 470 474 492-493 497 504 510 520-523 585-586 794 983 986 992 994 998 1122 1151-1156 1182-1184 1376
+@c_forest4 121 252 342 474 492-493 497 504 509-510 521-523 666 676 721 735 789 844 870 983 992 998 1182-1184 1376
+@c_forest5 117 121 155 493 504 509-510 521-522 934-935 945-947 983 1035-1037 1151-1156 1182-1184 1376
+@c_forest6 121 493 504 509-510 521-522 535 665 673 735 789 791 983 991 1001
+@c_forest7 52 57 121 302 305 312-313 422 459 463 472-474 492-493 504 510 519-523 565 579-580 658 789 791 981 983 989 1001 1378-1379 1390-1391
+@c_forestday 251 313 342-343 427 429 472-473 492-494 496-497 505 510 519 521-522 527 578 613 983 986 1391
+@c_fsewer1 121 163 251 313 363 427 429 470 497 505 510 527 556 578 613 671 789-791 929-930 934-935 945-947 951-953 983 986 1182-1184 1375-1376
+@c_game_menu1 238 242 425 644 707-708 1368 1372
+@c_garden 102 140 251 278 296 306 313 369 422 469 475 480 490 497-500 511-513 515 517 519 521 605-606 613 643 780 789 791 986-987 989-990 995-996 999 1030 1182-1184 1376
+@c_gards 32 163 251 278 296 306 313 422 469 475 480 490 497-500 511-513 515 517 519 521 605-606 613 789 986-987 995
+@c_genpat 144 147 251 296 342 344 346-347 368-369 376 379 383-385 388 394 413 444-448 613 647 670 734 789-790 792 983 985 994 1001 1031
+@c_hallo_carnc 127 251 286 338 366 470 572-573 586 613 647 790-791 841 927-928 934-938 945-947 983 990 994 999 1182-1184
+@c_hallo_cofbrony 5-6 26 39 91 121 159 248 254-255 269-270 286 338 341 348 350-351 358 367-368 371 377 379 385 388-389 395 412-414 556 558 567 647 743 764 766-774 785-786 788-791 847 876 929-930 951-953 970-971 983 994 1038-1052 1182-1184 1376
+@c_hallo_darkydude 88 113-114 154 163 251 286 312 314 322 330 332 336 338 350 364-365 367 370 376 379 384-385 394 406 425 444-447 459 469-470 540-541 560 566 572 607 613 620 626-627 631 645-646 656 672 695 781 789 791 932-933 970-972 975 978 983 985 988 990 994 997 999 1001 1003 1070 1182-1184 1327 1366 1375-1376 1378-1379
+@c_hallo_iambulletproof 62 154 157 177 286 314-315 326 335 338 348 352 359 363 369-370 376 383 385 412 467 469-470 475 480 495 540-541 556 643 647 656 733 789-792 927-930 932-933 936-938 951-953 978 983 988 994 997 1003 1054-1055 1182-1184 1217 1241 1372 1375-1376
+@c_hallo_nalopex 91 169 286 297 340 347 350-352 357 368 372 383-385 412 424 444-446 470 551-552 559 566 575-576 631 637 647 721 789-790 825 835 842 904 907 929 952 984 986 994 1003-1004 1057 1182-1184
+@c_hallo_theevina 123 163 286 556 612 647 670 729 732 789-791 929-930 951-953 988 995 1182-1184 1376
+@c_hallo_zikshadow 285-286 301 346 369 385 388 419-420 493 513 517 520 522 556 702 789 927-930 934-938 945-947 951-953 978 984 1001 1068 1162 1182-1184 1376
+@c_hamn 251 301 330 363 365 370 445-446 448 459 467 469-470 476 481 490 494 556 584 613 658 671 725 784 789 791 929-930 934-935 945-947 951-953 981 983-984 989 995 998 1000-1001 1182-1185 1375-1376 1379
+@c_hamn2 121 251 301 340-341 356-357 384 394 396 444 459 467-468 470 478 480-481 488-490 494 611 613 658 725 735 789 981 983 989 998 1375 1379
+@c_hamn3 121 236 301-303 305-306 308 311-312 341 384-385 412 451 459 467 470 478 517 525 572-573 658 735 787 789 981 989-990 999 1004 1182-1184 1375-1376 1379
+@c_her1 159 165 338 340 344 350 354 357 359 376 379 383-385 389 397 411 414 492-493 497-499 647 658 971 973-974 978 1034 1148 1376-1377
+@c_her2 386 459 469 471 480 523 971 974 1379
+@c_her3 159 364 403 417 533 798-801 971 974 1070 1182-1184 1376 1379
+@c_her4 159 251 613 931 934-935 939-947 971 974 991 1032-1033 1070 1182-1184 1376
+@c_her5 159 251 613 1070 1376
+@c_hole1 12 88 163 315 322 324-325 335 364 366-367 384-385 394 444 446 467 647 704 707 717 789-790 792 987 990 999 1221 1375-1376
+@c_hole2 32 159 301 303-306 308 310-312 338 341 346 349 356 359 364 366 385-386 395 397 404 451 459 467 469-470 475 477 486 492 497-499 514 517 524-525 643 734 779 789-790 792 908-909 987 999 1182-1184 1375-1376 1379
+@c_hole3 159 162 294 533 556 586 630 680 876 929-930 951-953 987 999 1182-1184 1376
+@c_hole4 86 163 364 392 531-533 535 567-568 631 696-697 795 803-805 858 876 927-928 936-938 987 989 993 995 1182-1184 1220 1222-1223 1375
+@c_hole5 531-532 696-697 859 927-928 936-938 1219 1224
+@c_hole_ending 
+@c_iambulletproof 120 124 163 251 270 321 338 363 383-384 392 394 461 467 529 533 613 647 671 684 775-777 784 795 803-805 927-928 934-938 945-947 983 988-989 997 1038-1050 1182-1184 1375-1376 1379
+@c_intro 25 77 82 110 238 301 303 305-306 308 311-312 318-320 422-423 451-452 467 470-471 477-478 494 497 502-503 511 516 519 525-526 575-577 591 642 660 698 704 728 734 910-911 913 1226 1367-1368 1372 1374
+@c_is_farm1 35 59 368-369 490 493 499 502 521 523 640 647 757-759 789 980 983 994 1003 1182-1184
+@c_is_nm1 5-6 262 267 764 766-774 1182-1184
+@c_is_park1 251 459 463 468 470 472-474 480 502 515-516 613 934-935 945-947 985 1182-1184
+@c_ks 130 133 145-146 251 284 314 326 351 357 360 366 369 373-374 380 394 403-404 409 431 444-446 470 613 650 669-670 789 791 972 983 991 994
+@c_lake 2 121 275-276 427 429 492 494 496-497 502 505 510-511 521-522 525 527 578 611 760-763 983 986 1391
+@c_loadgame 
+@c_lobby 134 139 163 251 284 314 326 341 351 357 360 366 369-370 373-374 379-380 394 403-404 409 411-412 431 444-446 469-470 494 518 556 613 789 791 929-930 951-953 978 983 987 990 994 996 999 1182-1184
+@c_lobbys 139 370 379 412 431 469 494 518 789 983 987 994 996 1182-1184
+@c_ls2 32 139 152 370 379 412 431 469 494 518 789 983 987 991 996 1182-1184
+@c_nalopex 533 556 647 671 679 695 734 876 927-930 936-938 951-953 983 987 990 992 994 996 998-999 1001 1182-1184
+@c_nightmare 70 91 99 112 121 154 178-181 271 305 308 310 340 368 377 384-385 415-416 470 476 478 481 515-516 567-568 631 734 831-832 881 889-890 932-933 987 989 1125-1136 1225 1227-1228 1375-1376 1379
+@c_nightmare1 92 302-303 310 313 425 450 459 471 491-493 495 497-500 505-506 510 520-522 527 658 699-702 972 989 1379
+@c_nightmare2 313 338 340-341 425 444-446 468 470 473-474 480 483-485 490 493 497-499 505-506 510 518-521 596 658 699-702 733 986 989
+@c_nightmare3 92 159 338 340-341 344-347 357 359 361 368 377 379-382 384 388 394-395 397-398 402-403 407-408 412 415-417 556 560-561 571 660 789-792 929-930 951-953 983 985 987 994-995 1000 1182-1184 1319 1376
+@c_nightmare4 92 154 313 338 340-341 344-347 356-357 359 361 368 375 377 388 394-395 415-416 425 444-446 468 473-474 480 483-485 490 493 497-499 505-506 510 518-519 556 658 733 929-930 932-935 945-947 951-953
+@c_nmare 132 144 148-149 296 342 368 376 384-385 413 475 502 505 523 656 983 986 994 1008-1017 1020-1029 1141-1142
+@c_outofit0 183 187 201 221 235 297 313 340-341 344 376 397-398 401-403 414 417 425 1074 1076 1182-1184 1370
+@c_outofit00 
+@c_outofit1 95 203-204 213 219 221-222 224 236 301 303 305 316 323 325 330 333 350 363 367 376 384-386 406 425 445 447 449 470 525 572 642 647 660 978 1071 1075-1076 1368 1370 1376
+@c_outofit10 16 194-195 200 207 251 270 297 313 323 344-345 350-352 363 370-372 376-377 382 389 412 425 446 470 545-546 582-583 613 789-791 978 983 986-987 990 996-999 1038-1050 1072 1074 1182-1184 1368 1370 1376
+@c_outofit11 183 223 305 310 313 426 443 480-481 520-521 981 996 1376
+@c_outofit12 88 201 235 297 313 340-341 344 376 397-398 402-403 414 417 426 1074 1182-1184 1370 1376
+@c_outofit2 101 205 213 222 333 336 363 367 425 470 642 660 789 791 798-801 978 1075-1076 1376
+@c_outofit3 214 235 251 268 297 340-341 376 397 401 406 414 470 533 560 613 680 754 934-935 945-947 978 1074-1076 1182-1184 1376
+@c_outofit4 188-190 192 533 612 630 931 939-944 1075-1076
+@c_outofit5 191 196-197 199-200 202-203 209-212 214-215 241 297 322 329 333 335-337 341 350-352 359 363 367 371-372 376-377 380 388-389 394 403 410 425 470 620 642 660 792 972 975 978 987 997 1072 1074-1076 1182-1184 1369-1370 1376
+@c_outofit6 213 218 220-221 251 301-302 304-305 308-309 311-312 386-387 425 498 613 660 790-791 972 975 978 993 999 1075-1076 1370 1376
+@c_outofit7 178 182 184-186 197-198 200 206 208 213-214 216-218 297 341 352 372 376 395-397 409 411-412 560 775-777 789-792 934-935 945-947 971 973-974 976 978 993 999 1072 1074 1182-1184 1370 1376
+@c_outofit8 193 220-221 366-367 425 470 642 660 928 934 973 976 1073 1370
+@c_outofit9 1085 1370
+@c_park 121 303 305 308 312 363 367 384 397 412 414 453 459-460 462 464-465 468 470-471 476 478 480-481 483-485 497-498 515-517 519 525 594 605 652 678 731 734 790-791 981 983 989 992 994 998 1182-1184 1190-1191 1375 1379
+@c_park2 121 182 281-282 305 322 326 330 334 338 362-363 366 369-370 384-385 444-447 459 469-471 476 480 493-494 497-498 515-516 522 525 530 594 630 639-640 727-729 789-791 983-986 989 995 998 1000 1054-1055 1375 1379
+@c_park3 76 121 251 278 294 301 305-306 308 310 319 333 363 446-447 470-471 476 478 480 486 492 494 497 516-517 519 524-525 594 613 647 671 727-729 779 790-791 797 860 908-909 981 983 985 989-990 995 1182-1184 1231 1376 1379
+@c_roofs 4 22 91 102 121 163 241 287 294 305 308 310 340-341 344 351 356-357 361-362 368 377 379-380 383-385 431 443 445-446 451 454 459 467 469-470 478-479 481 486 494 497 516 524-525 589 620 622 634 734 789 849 898 984 986 990 996 1000 1122 1163 1182-1184 1265-1318 1366 1375-1376 1379
+@c_roofs2 4 91 121 163 287 294 305 308 310 340-341 344 351 356-357 361-362 368 377 379-380 383-385 431 443 445-446 451 454 459 467 469-470 477 479 481 486 494 497 516 524-525 589 620 622 634 734 789 984 986 990 996 1000 1164-1176 1182-1184 1366 1375-1376 1379
+@c_rumpel1 34 51 54 86 92 96-98 303 305-306 308 310 312 341 366 373 384 394 414 459 467-470 476 478 486 494 525 779 789 819 863 865-867 889 908-909 983 991 1242 1255 1375-1376 1379
+@c_rumpel2 23 290 366 470 864 868-869 983 994 1182-1184 1243-1253 1375 1379
+@c_sdkmap1 88-89 121 163 363 370 469 647 789-791 983 994 998 1182-1184 1241 1255 1375-1376 1379
+@c_sdkmap2 242 251 360 370 425 449-450 459 467 469-471 476 478 488-489 495 498 515-516 524-525 613 658 790 983 994 1182-1184 1254 1366 1372 1375 1379
+@c_sebcollab_1 26 31-32 49 88 179 182 251 294 297 314-317 320 324-326 335 341 344 346 351 361 370 376 399 402-403 410 417 444-445 452 478 556 567 587 613 647 656 658 662 789 791 843 929-930 951-953 983 987 990 994 996 998 1182-1184 1231 1375-1376
+@c_sewer 120-121 305 309 327-328 363 370 455 471 475 478 480 515 517 519 589 653 789 791 934-935 945-947 981 983-984 1000 1182-1184 1186-1187 1375 1384-1388
+@c_sewer2 95 121 159 163 266 277 314-317 319-326 329 331-333 335-338 350-351 363 367 370 372 384-385 394 412 448 461 467 470 478 497-498 516-517 526-527 584 589 621 671 725 789-791 793 890 983-984 1000 1054-1056 1070 1182-1184 1375-1376 1379
+@c_sewer3 58 62 82-83 91 111 121 123 249 268 291 304-305 308 338-339 344 363 367 370 372 384-385 397 402 412 470 476 478 481 515-516 529 557 647 667-670 725 775-777 780 789-792 795 798-801 803-805 836 839 846 871 877 983-984 986 992 995-996 998 1000-1001 1137-1140 1182-1184 1188 1256-1260 1357 1372 1375-1376 1379 1395
+@c_stad 121 159 260-261 301-303 305-306 308 310-311 363 385 445 451 467-470 475-476 478 480 486 490 494 498 516 525 643 664 671 727-729 779 789 908-909 981 983 1054-1055 1122 1182-1184 1375-1376 1379
+@c_start 32 34 71 81-82 88-89 91 100-101 121 163 242 322 338 353 370 377 384 394 425 446-447 466-467 469-471 488-489 494-495 497 515-516 588 596 620 622 631 647 671 725 734 753 784 842 850 872-874 881-882 886-890 895-897 983 989-991 998-999 1003 1051-1052 1182-1184 1189 1241 1319-1323 1325-1327 1366 1372 1375-1377 1395
+@c_start2 5-6 69 121 159 277-278 286 295 301 305-306 340-341 347-352 356-357 359 363 370 377 382 384-385 394 397 412 414 425 446-447 451-452 456 458 467 469-471 476 478 494 497 516 525 634 638 642 672 727-729 764 766-774 785-786 788-789 791 983 986 993 995 1001 1003 1366 1372 1375-1376 1379
+@c_subtunnel1 12 121 159 163 338 363 446 469 497 574 608 622 672 679 681 685-690 694-695 715-717 789 791 833 983 988 994 1001 1122 1182-1184 1218 1375 1379
+@c_subtunnel2 162-163 338 363 446-447 452 470 574 622 671 682-684 691-692 694-695 704 711 717 784 789 791 934-935 945-947 983 989 1001 1054 1182-1184 1372 1375-1376
+@c_subway1st1 121 260-261 265 272-274 338 344 366-367 370 384-387 390 412 469-470 572-573 632 663-664 672 678 698 704 709-710 720 725 784 789 791 798-801 971-972 975-976 978-979 983 988 994 1003 1054-1055 1150 1182-1184 1188 1375-1376
+@c_subway2st1 56 91 121 248 260-261 363 386-387 390 412 446 470 647 663-664 789-791 841 971 976 983 1001 1054-1055 1182-1184 1328 1376
+@c_subway2st2 260-261 385-387 391 470 663-664 693 696-697 789 791 983 1001 1182-1184 1375
+@c_subway2st3 91 121 156 163 175 237 260-261 344 370 385-387 390 470 651 663-664 713 717-718 789 791 983 989 1001 1004 1054 1182-1184 1375-1376
+@c_subwaysick1 86 121 229 243 260-261 385-387 470 664 674-675 927-928 936-938 983 994 998 1182-1184 1375
+@c_subwaysick2 50 53 83 90-91 121 159 288 341 363 370 373 384 386 414 470 628 663-664 842 881 890 983 994 998 1070 1182-1184 1230 1239-1240 1323-1324 1329 1356 1376
+@c_tazo 492 494-495 497 501 533 556 567 605 647 725 927-930 936-938 951-953 1182-1184
+@c_the_stairway1 12 50 88 92 229 251 270 293 343 345 351 354 356 368 370 373 376-377 380-381 383-384 394 401-403 406 408 414 417 556 613 647 666 927-930 936-938 951-953 971 974 983 986-988 994-995 1038-1050 1376
+@c_the_stairway2 5-6 316-317 323 325 355 364-365 532 647 764 766-774 927-928 934-938 945-947 971 974 983 986-990 992 994 997 999-1000 1182-1184 1376 1379
+@c_the_stairway3 12 51 88 123 154 163 294 370 533 535 556 563 567 612 647 673 790 876 927-930 932-938 945-947 951-953 971-972 974-975 986 989-990 995 997-998 1054 1182-1184 1231 1376
+@c_the_stairway4 50 293 310 341 343 345 351 354 356 368 372 377 380-381 383-384 394 397 401-403 406 408 414 417 491 494 500 517 647 660 876 983 988 992 994 998 1054-1055 1057 1376
+@c_the_stairway5 170 262 268 345 356 370 380 383 394 406 414 539 544 647 972 974
+@c_theevina 12 56 234 315 317 319-321 324-325 334 338 341 345-346 349 385 395 398 403-404 408 413-414 417 470 499 517 533 567 647 735 789 792 992 998 1182-1184
+@c_theevinas 123 153 593 647 983 1182-1184
+@c_trainride 121 154 237 296 344 384-385 423 442 651 658 719 789 791 911 932-935 945-947 983 1001 1182-1184 1376
+@c_trainride2 154 344 385 423 442 658 789 791 911 932-935 945-947 983 1001
+@c_trainscene 91 237 296 344 385 912 915 1355 1375
+@c_tricky 178 301-304 333 369 461 467 470 478 572 647 658 983 987-988 990 994-996 1182-1184 1375 1379
+@c_unlockables 
+@c_village1 121 163 301-303 305 310-313 363 428 430 482 491 494 496-501 511 516-517 578 671 789-791 981 983 985 1000 1182-1184 1373 1375
+@c_village2 302-306 310 312-313 340-341 351 354 356-358 367 380 383-384 394 397 428 430 451 463 482 491 495-497 500-501 505 517 519 527 573 578 727 789-791 981 983 985 1000
+@c_village3 301 303 305 310 313 341 351 394-395 414 428 430 451 482 491 494-497 500-501 505 517 527 578 729 789-791 981 983 986 1000-1001 1216 1376
+@c_volcomator1 11 15 19 47 82 91 178 182 294 341 345-346 403 417 471 568 737 739 814-816 876 927-928 934-938 945-947 970 995 1053 1376 1382
+@c_volcomator2a 13-14 16-17 19 314-317 322 325-326 335-336 340-341 345-346 357 363 366 368 370-371 384-385 393-397 403 417 556 606 783 790 792 807-809 818 876 929-930 951-953 975 978 983-984 995 999 1001 1182-1184 1376
+@c_volcomator2b 16 101 123 154 163 314-315 322 325-326 335-336 340-341 345-346 350-352 357 363-364 366 370-372 377 384-385 389 393-395 403 412-413 467 470 556 634 790 792 809 811-812 816 818 842 876 929-930 932-933 951-953 975 978 983 994-995 999 1182-1184 1375-1376
+@c_volcomator2c 16 18 314-317 322 326 335 337-338 340-341 345-347 350 357 363 366 377 380 384-385 393-395 403-404 408 469 634 643 782 790 792 798-801 807 813 818 970 975 978 983-984 987 995 999 1001 1070 1182-1184 1375-1376
+@c_volcomator3 11 16 19 82 91 314-317 322 326 335 337 340-341 345-347 350 357 363 366 377 380 384-385 393-395 403-404 408 417 469 471 561 634 726 737 790 792 807 816-818 876 934-935 945-947 970 975 978 983-984 987 995 999 1001 1070 1182-1184 1376 1382
+@c_vr_nalopex1 537 647 1182-1184
+@c_vr_nalopex2 537 647
+@c_vr_nalopex3 154 536 932-933 1182-1184
+@c_zikshadow 154 159 242 293 301 303 322 326 330 335-336 338 340-341 347 357 368 371 381 398 401-403 414 417-418 420-422 459 469-471 488-489 495 497-498 500 513-516 522 556 579-580 647 658 726 789-792 929-930 932-933 951-953 978 981 983 986 994 1000 1068 1160-1161 1182-1184 1366 1372 1375-1376 1379
+@cof_campaign_01 175 225-228 301 303 305 308 310 313 340-341 354 368 377 383-385 395 403 414 417 422 451 482 491 494-497 500-501 505 517 527 579-580 647 658 789 791 981 983 986 1000-1001 1208 1376 1379
+@cof_campaign_01_p2 234-235 293 363 647 672 789 978 992 999 1070 1376 1379
+@cof_campaign_01_p3 154 385 423 442 647 658 789 791 911 932-935 945-947 983 1001
+@cof_campaign_01_p4 117-118 251 265 338 340-341 345 352 356-357 362-363 366 368 370 372 377 379 383-385 388 393-398 412-414 449 459 467 469-471 476 481 495 499 515-517 556 594 613 620 622 629 634 643 647 671 725 734 789 851 929-930 934-935 945-947 951-953 983 992 998 1372 1375-1376 1379
+@cof_manhunt_campaign 8-10 158 172-173 225-228 251 297 301 308 312 314-317 322 326 335 345-346 363-364 370 384 394 396 444 451 459 467 469-470 475 480 500 525 566 572 605 613 647 734 789-792 795 803-805 934-935 945-947 981 983-984 989 995 1065-1067 1375-1376 1379 1394
+@cof_suicide1 61 63-64 87 175-176 229 242 302-303 305-306 308 310-312 345 350 357 362 372 380 395 402-403 415-417 425 468-471 478 480 486 488-489 494-495 497 515-516 519 525 573 594 727 729 735 779 789 820 845 904-905 908-909 983 1366 1372 1375-1376 1379 1395
+@cof_suicide2 61 63-64 87 175-176 229 242 301-303 305-306 308 310-311 345 350 357 362-363 372 380 395 402-403 415-417 425 445 467-471 475-476 478 480 486 488-489 494-495 498 515-516 525 643 664 671 727-729 779 820 845 904-905 908-909 981 1366 1372 1375-1376 1379 1395
+@cof_suicide3 61 63-64 87 175 229 242 345 350 357 362 372 380 395 402-403 415-417 425 448 469-471 474 488-489 492-493 495 497 504 510 515 520-523 584 820 845 904-905 986 994 1366 1372 1375 1395
+@cof_suicide4 61 63-64 87 175 229 242 255-256 262 267 269 299-300 345 350 357 362 372 380 395 402-403 415-417 425 469-471 488-489 495 515 530 534 601 604 820 845 904-905 1366 1372 1375 1379 1395

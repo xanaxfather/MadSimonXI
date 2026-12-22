@@ -1,5 +1,7 @@
 #include "weapons.hpp"
 #include "common/settings.hpp"
+#include "feel/feel.hpp"
+#include "feel/pad.hpp"
 #include "fixes/patch.hpp"
 #include "utils/ent_utils.hpp"
 #include <algorithm>
@@ -53,12 +55,16 @@ static void Swing(const Vector &start, const Vector &end, int flags, edict_t *sk
 	const float scale = Reach(skip);
 	gSwings++;
 	gLastReach = (end - start).Length() * scale;
-	G::Server.pfnTraceLine(start, start + (end - start) * scale, flags, skip, tr);
+	const Vector there = start + (end - start) * scale;
+	G::Server.pfnTraceLine(start, there, flags, skip, tr);
+	Feel::OnTrace(start, there, *tr, skip, true);
 }
 
 static void Sweep(const Vector &start, const Vector &end, int flags, int hull, edict_t *skip, TraceResult *tr)
 {
-	G::Server.pfnTraceHull(start, start + (end - start) * Reach(skip), flags, hull, skip, tr);
+	const Vector there = start + (end - start) * Reach(skip);
+	G::Server.pfnTraceHull(start, there, flags, hull, skip, tr);
+	Feel::OnTrace(start, there, *tr, skip, true);
 }
 
 // Test the actual pellet segment against each monster's collision bounds.
@@ -90,6 +96,8 @@ static bool Crosses(const Vector &start, const Vector &delta, const entvars_t &v
 static void BulletTrace(const Vector &start, const Vector &end, int flags, edict_t *skip, TraceResult *tr)
 {
 	G::Server.pfnTraceLine(start, end, flags, skip, tr);
+	Feel::OnTrace(start, end, *tr, skip, false);
+	Pad::OnShot(skip);
 	if (!gShooter || !skip || skip->pvPrivateData != gShooter || gPenetrate->value <= 0 || gDamage <= 0 || tr->flFraction >= 1)
 		return;
 
@@ -224,6 +232,8 @@ static void DualThink(edict_t *ent, CBasePlayerWeapon *gun)
 
 static void Think(edict_t *ent)
 {
+	Feel::BeforeThink(ent);
+
 	if (!ent || !ent->pvPrivateData || (*P::gGlobals)->maxClients != 1 || ent != U::Ent::Get(1)
 		|| !gRate || (gRate->value == 1 && !gAuto->value && !gRecoil->value && !gSpread->value && !gReload->value && !gPenetrate->value && gSpeed->value == 1))
 		return orgThink(ent);

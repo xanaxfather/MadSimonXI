@@ -100,6 +100,7 @@ Options that change how the game itself plays are not in here, but in the game's
 | **Faster walls** | Draws walls, fences and leaves in large groups, and their light on the graphics card. Helps most with lamps, the flashlight and night vision. On by default. |
 | **Faster models** | The graphics card moves and lights monsters and weapons. On scenery such as scattered papers, light falls across the surface and fades briefly when the last lamp disappears. Helps most in a crowd. On by default. |
 | **Quick start** | Any key or click skips the intro, and the loading picture shows at once instead of being painted for seconds. The game reads both before the tool is loaded, so this swaps two small text files, `media/StartupVids.txt` and `resource/BackgroundLoadingLayout.txt`, and keeps the real ones next to them as `.original.txt`. It works from the second start on. Off puts them back. `-novid` still leaves the intro out. On by default. |
+| **Faster map changes** | While you play, the maps behind the exits are read in the background, slowly and only with enough free memory. Going through an exit then takes less than a second in our test instead of up to two. On by default. |
 | **4 GB of memory** | The game normally stops at 2 GB, which can mean crashes and black textures. This changes one flag in `cof.exe` and works from the next start. Press it again to undo it. When Steam checks the files of the game, it goes back to 2 GB. |
 
 If something looks wrong, switch off the first two and tell us. [What they bring](fixes.md#speed-and-memory) has numbers.

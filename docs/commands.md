@@ -59,6 +59,15 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `smn_hl_movement` | When set to `1`, you [move like in Half-Life 1](movement.md). |
 | `smn_door_skip` | When set to `1`, doors have no black screen. |
 | `m_rawinput` | Raw mouse input: the movement comes straight from the mouse, without the speed and acceleration of Windows. Also under **Options → Gameplay**. |
+| `smn_hit_feedback` | 2 by default. What a hit looks and feels like. 0: as in the game, 1: weak, 2: normal, 3: strong. |
+| `smn_input_buffer` | 1 by default. A reload, jump, attack or dodge that is pressed a moment too early still happens. |
+| `smn_pad` | 1 by default. [Controllers](controller.md). |
+| `smn_pad_speed` | 1 by default. How fast the right stick turns. |
+| `smn_pad_invert` | 1: push the right stick up to look down. |
+| `smn_pad_aim_help` | 1 by default. The right stick turns slower while the crosshair is on an enemy. |
+| `smn_pad_rumble` | 1 by default. Strength of the vibration, 0 turns it off. |
+| `smn_crouch`, `smn_sprint`, `smn_quickturn` | Crouch until you press again, sprint until you stop, and turn around. Made for the controller, but you can bind them to keys too. |
+| `smn_feel` | Shows how many hits and early buttons were counted. |
 
 ## Campaign and placement
 
@@ -175,6 +184,11 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_better_fog` | 1 by default. Strength of the fog near the ground, and of the light that it takes on, up to 3. |
 | `smn_better_fire` | 1 by default. Light for shots and fire. |
 | `smn_smooth_gradients` | 1 by default. No stripes and rings in dark gradients. |
+| `smn_wet_surfaces` | 1 by default. How much wet ground shines, up to 2. 0 leaves it dry. |
+| `smn_rain_drops` | 1 by default. Drops on the screen while you look up in the rain. |
+| `smn_wet_state` | Shows how wet the ground is, and whether you stand in the open. |
+| `smn_eyes` | 1 by default. How bright the eyes of monsters shine in the flashlight, up to 2. |
+| `smn_eyes_state` | Shows how many eyes shine right now. |
 | `smn_lights` | Shows how many lamps have a beam right now, the mist and the fires. |
 | `smn_smooth_monsters` | 1 by default. Monsters move evenly between two thoughts, and their animations flow into each other. Only the picture changes, not what a shot hits. |
 | `smn_antialiasing` | 1 by default. Smooths the edges of the picture. |
@@ -187,6 +201,8 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also lights props for each pixel, so the flashlight moves evenly over newspapers and magazines. |
 | `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give. |
 | `smn_quick_start` | 1 by default. Any key skips the intro, and the loading picture shows at once. 0 puts the two files of the game back. |
+| `smn_fast_map_changes` | 1 by default. Reads the next maps in the background, see [Speed](menu.md#speed). |
+| `smn_next_maps` | Shows which maps were read, and how much. |
 | `smn_more_memory` | 1: the game can use 4 GB of memory, 0: the normal 2 GB. Changes one flag in `cof.exe`, after a restart. |
 | `smn_monster_skins` | 0: original monsters, 1: [custom](skins-and-sounds.md), 2: mixed |
 | `smn_custom_music`, `smn_custom_weapon_sounds` | 1: custom music and weapon sounds |

@@ -1131,6 +1131,7 @@ static void AddSetup()
 	AddToggle("Faster walls", "smn_fast_walls", "Draws walls and their light in large groups, not one by one. Helps most with lamps, the flashlight and night vision.");
 	AddToggle("Faster models", "smn_fast_models", "The graphics card moves and lights monsters and weapons, not the processor. Helps most in a crowd.");
 	AddToggle("Quick start", "smn_quick_start", "Any key or click skips the intro, and the loading picture shows at once. Works from the next start on.");
+	AddToggle("Faster map changes", "smn_fast_map_changes", "Reads the maps behind the exits in the background while you play, so that an exit takes a moment and not seconds.");
 	AddAction("4 GB of memory", "smn_more_memory", Speed::HasMoreMemory() ? "On" : "Off", "Stops crashes and black textures from full memory. Changes one flag in cof.exe, after a restart. Press again for the normal 2 GB.");
 
 	AddSection("Screen", "Options that the game does not have.");

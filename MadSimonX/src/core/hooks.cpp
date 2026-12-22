@@ -21,6 +21,8 @@
 #include "items/custom_items.hpp"
 
 #include "utils/gfx.hpp"
+#include "picture/eyes.hpp"
+#include "picture/wet.hpp"
 #include "speed/speed.hpp"
 #include "world/world.hpp"
 #include "utils/ent_utils.hpp"
@@ -29,6 +31,8 @@
 #include "utils/nprintf.hpp"
 #include "utils/mem_utils.hpp"
 #include "fixes/patch.hpp"
+#include "feel/feel.hpp"
+#include "feel/pad.hpp"
 
 #include "utils/file_utils.hpp"
 #include "utils/console_utils.hpp"
@@ -158,6 +162,7 @@ static void hkHUD_Frame(double time)
 	UpdateVSync();
 	Settings::Update();
 	Skins::Frame();
+	Pad::Update();
 
 	Speed::CountFrame();
 	Speed::UpdateStart();
@@ -197,6 +202,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 	if (is_playing)
 	{
 		Picture::DrawPolish();
+		Wet::DrawDrops();
 		Chaos::DrawPost();
 		World::TakePicture();
 	}
@@ -248,6 +254,7 @@ static void hkDrawTransparentTriangles()
 		return G::Client.pDrawTransparentTriangles();
 
 	Picture::DrawOcclusion();
+	Wet::Draw();
 	Picture::DrawWaterFirst();
 	G::Client.pDrawTransparentTriangles();
 	Picture::DrawAir();
@@ -258,6 +265,8 @@ static void hkDrawTransparentTriangles()
 		Highlight::DrawWorld();
 		Chaos::DrawWorld();
 		SaveHint::DrawWorld();
+		Feel::DrawWorld();
+		Eyes::DrawWorld();
 	}
 
 	Picture::DrawLens();
@@ -267,6 +276,7 @@ static void MoveCamera(ref_params_t *params)
 {
 	if (*P::cstate == ca_active && !IsInMainMenu())
 	{
+		Feel::OnCalcRefdef(params);
 		Npc::OnCalcRefdef(params);
 		Chaos::OnCalcRefdef(params);
 		Camera::OnCalcRefdef(params);
@@ -313,6 +323,7 @@ static void hkCalcRefdef(ref_params_t *params)
 static int hkUpdateClientData(client_data_t *data, float time)
 {
 	const int ret = G::Client.pHudUpdateClientDataFunc(data, time);
+	Pad::OnFov(data->fov);
 
 	if (*P::cstate == ca_active)
 	{
@@ -427,6 +438,10 @@ static void hkServerDeactivate()
 	Camera::Reset();
 	World::Reset();
 	SmoothMonsters::Reset();
+	Feel::Reset();
+	Speed::StopNextMaps();
+	Eyes::Reset();
+	Wet::Reset();
 
 	G::EntityInterface.pfnServerDeactivate();
 }
@@ -519,6 +534,7 @@ static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 		return 0;
 
 	RawInput::Process(msg, wParam, lParam);
+	Pad::OnMessage(msg, wParam);
 
 	return CallWindowProc(P::WndProc, hwnd, msg, wParam, lParam);
 }
@@ -584,7 +600,11 @@ static void hkCL_CreateMove(float frametime, usercmd_t *cmd, bool active)
 	Chaos::BeforeCreateMove();
 
 	RawInput::Move();
+	Pad::BeforeCreateMove(frametime);
+	Feel::BeforeCreateMove();
 	G::Client.pCL_CreateMove(frametime, cmd, active);
+	Feel::AfterCreateMove(cmd);
+	Pad::AfterCreateMove(cmd);
 	RawInput::AfterMove();
 	Movement::AfterCreateMove(cmd);
 
@@ -680,6 +700,8 @@ void ApplyHooks()
 	Fixes::Check("monster skins", Skins::Install());
 	Fixes::Check("world", World::Install());
 	Fixes::Check("smooth monsters", SmoothMonsters::Install());
+	Fixes::Check("hit feedback", Feel::Install());
+	Pad::Install();
 	Fixes::Check("speed", Speed::Install());
 	Fixes::Check("picture", Picture::Install());
 	Fixes::Check("screen", Camera::Install());

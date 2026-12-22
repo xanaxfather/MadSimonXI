@@ -243,6 +243,7 @@ void Speed::OnNewMap()
 {
 	ResetWalls();
 	ResetModels();
+	ReadNextMaps();
 }
 
 void Speed::Register()
@@ -253,6 +254,7 @@ void Speed::Register()
 
 	G::Engine.pfnAddCommand("smn_frame_times", FrameTimes_f);
 	RegisterMemory();
+	RegisterNextMaps();
 	RegisterStart();
 }
 

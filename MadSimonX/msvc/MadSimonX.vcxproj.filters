@@ -28,6 +28,9 @@
     <Filter Include="src\picture">
       <UniqueIdentifier>{5d6114a7-f22c-4cbf-8d97-344be13321d2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\feel">
+      <UniqueIdentifier>{0b1e6a52-6b0b-4b52-9d6f-2f6c7f0f9a11}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\skins">
       <UniqueIdentifier>{3c7b1d52-64ef-4a0b-9d21-b8e05f7a6c13}</UniqueIdentifier>
     </Filter>
@@ -64,6 +67,9 @@
       <Filter>src\core</Filter>
     </ClCompile>
     <ClCompile Include="..\src\picture\air.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\eyes.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
     <ClCompile Include="..\src\picture\flames.cpp">
@@ -108,6 +114,9 @@
     <ClCompile Include="..\src\picture\water.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\picture\wet.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\lens.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
@@ -118,6 +127,9 @@
       <Filter>src\picture</Filter>
     </ClCompile>
     <ClCompile Include="..\src\speed\walls.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\next_maps.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
     <ClCompile Include="..\src\speed\warm.cpp">
@@ -170,6 +182,15 @@
     </ClCompile>
     <ClCompile Include="..\src\skins\acoustics.cpp">
       <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\feel\hits.cpp">
+      <Filter>src\feel</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\feel\buffer.cpp">
+      <Filter>src\feel</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\feel\pad.cpp">
+      <Filter>src\feel</Filter>
     </ClCompile>
     <ClCompile Include="..\src\skins\steps.cpp">
       <Filter>src\skins</Filter>
@@ -469,6 +490,12 @@
     </ClInclude>
     <ClInclude Include="..\src\skins\room.hpp">
       <Filter>src\skins</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\feel\feel.hpp">
+      <Filter>src\feel</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\feel\pad.hpp">
+      <Filter>src\feel</Filter>
     </ClInclude>
     <ClInclude Include="..\src\picture\air.hpp">
       <Filter>src\picture</Filter>

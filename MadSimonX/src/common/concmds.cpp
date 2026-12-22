@@ -25,6 +25,8 @@
 #include "core/global.hpp"
 
 #include "common/simon.h"
+#include "feel/feel.hpp"
+#include "feel/pad.hpp"
 #include "common/weapons.hpp"
 #include "npc/npc.hpp"
 #include "skins/skins.hpp"
@@ -351,5 +353,7 @@ void InitConCmds()
 	Comfort::Register();
 	HudSize::Register();
 	SaveHint::Register();
+	Feel::Register();
+	Pad::Register();
 	Presets::Register(); // Last, it looks at all of the others
 }

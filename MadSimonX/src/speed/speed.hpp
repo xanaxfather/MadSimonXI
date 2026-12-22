@@ -16,6 +16,11 @@ namespace Speed
 	// Reads the files of items, hints and weapons once in the background. (B363)
 	extern void WarmFiles();
 
+	// Reads the files of the maps behind the exits, until the map is left.
+	extern void RegisterNextMaps();
+	extern void ReadNextMaps();
+	extern void StopNextMaps();
+
 	// The models and walls of the last map are gone.
 	extern void OnNewMap();
 
