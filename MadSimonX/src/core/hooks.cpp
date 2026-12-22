@@ -161,11 +161,68 @@ static float RefreshRate(bool is_new)
 	return rate;
 }
 
+// If vertical sync really holds the frames back. The driver always says yes, and a full screen
+// with G-Sync or a setting of its own may not. So the limit is lifted for a moment to see
+// whether they stay at the refresh rate, and comes back once they do not.
+static bool HoldsFrames(float rate, bool is_new)
+{
+	enum { WAITING, TRYING, HELD, FREE };
+	static int state, frames, slow;
+	static double start, wait;
+	static LARGE_INTEGER frequency;
+
+	LARGE_INTEGER count;
+	if (!frequency.QuadPart)
+		QueryPerformanceFrequency(&frequency);
+	QueryPerformanceCounter(&count);
+	const double now = double(count.QuadPart) / frequency.QuadPart;
+
+	const auto enter = [&](int next) { state = next; start = now; frames = 0; };
+	if (is_new)
+	{
+		enter(WAITING);
+		wait = 3.0;
+	}
+	if (state == FREE)
+		return false;
+
+	frames++;
+	const double passed = now - start;
+	if (state == WAITING)
+	{
+		if (passed >= wait)
+			enter(TRYING);
+		return false;
+	}
+	if (passed < 1.0)
+		return true;
+
+	const double share = (frames - 1) / passed / rate;
+	if (share > 1.03)
+	{
+		enter(FREE);
+		return false;
+	}
+	slow = share < 0.95 ? slow + 1 : 0;
+	if (state == TRYING ? slow > 0 : slow > 2)
+	{
+		// Too much to draw for the full rate. The limit of the player is steadier then.
+		wait = min(wait * 2.0, 120.0);
+		slow = 0;
+		enter(WAITING);
+		return false;
+	}
+	if (state == HELD && !slow)
+		wait = 3.0;
+	enter(HELD);
+	return true;
+}
+
 static void UpdateVSync()
 {
 	static HGLRC last_context;
 	static int last_interval = -100;
-	static bool can_be_late, was_strict, works;
+	static bool can_be_late, was_strict, works, is_first = true;
 	static cvar_t *limit = G::Engine.pfnGetCvarPointer("fps_max");
 
 	// Looked up once, this runs every frame.
@@ -184,7 +241,8 @@ static void UpdateVSync()
 	if (rate > 0.0f && wanted >= 20.0f && wanted < rate)
 		interval = std::clamp(int(rate / wanted + 0.5f), 1, 4);
 
-	if (interval && works && rate > 0.0f && wanted >= 20.0f)
+	const bool is_same = context == last_context && interval == last_interval;
+	if (interval && works && rate > 0.0f && wanted >= 20.0f && HoldsFrames(rate / interval, !is_same || std::exchange(is_first, false)))
 		gFrameLimit = max(wanted, rate / interval * 1.15f);
 
 	const bool is_strict = C::vsync && C::vsync->value >= 2.0f;
@@ -302,6 +360,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		U::Gfx::End();
 	}
 
+	Picture::EndFrameCost();
 	return ret;
 }
 
@@ -312,6 +371,7 @@ static void hkDrawTransparentTriangles()
 	if (Picture::IsHandPass())
 		return G::Client.pDrawTransparentTriangles();
 
+	Picture::KeepDepth(true);
 	{ Picture::Cost cost("ambient occlusion"); Picture::DrawOcclusion(); }
 	{ Picture::Cost cost("wet ground"); Wet::Draw(); }
 	{ Picture::Cost cost("wet blood"); Shine::DrawBlood(); }
@@ -330,6 +390,7 @@ static void hkDrawTransparentTriangles()
 	}
 
 	{ Picture::Cost cost("lens"); Picture::DrawLens(); }
+	Picture::KeepDepth(false);
 }
 
 static void MoveCamera(ref_params_t *params)

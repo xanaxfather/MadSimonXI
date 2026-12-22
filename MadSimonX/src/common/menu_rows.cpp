@@ -1135,7 +1135,7 @@ static void AddSetup()
 	AddAction("4 GB of memory", "smn_more_memory", Speed::HasMoreMemory() ? "On" : "Off", "Stops crashes and black textures from full memory. Changes one flag in cof.exe, after a restart. Press again for the normal 2 GB.");
 
 	AddSection("Screen", "Options that the game does not have.");
-	AddToggle("Vertical sync", "smn_vsync", "Stops tearing and uneven frames: the screen sets the pace, not fps_max. Off reacts a little faster.");
+	AddToggle("Vertical sync", "smn_vsync", "Stops tearing and uneven frames: the screen sets the pace if it can, not fps_max. Off reacts a little faster.");
 }
 
 static void BuildTab()

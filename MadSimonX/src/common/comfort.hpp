@@ -44,6 +44,7 @@ namespace Comfort
 	extern void Update(); // Every frame of play
 	extern void Draw();
 	extern void Reset();
+	extern bool IsPausedToRead(); // By "Pause while reading", not by the menu
 
 	// From the server, when ammunition was given with a message. The script is that of
 	// a custom item that was picked up, or null.

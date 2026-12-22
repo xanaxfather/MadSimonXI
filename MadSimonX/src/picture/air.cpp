@@ -380,7 +380,12 @@ float dust(vec3 p)
 void main()
 {
 	vec3 way = normalize(place(uv, 1.0));
-	float last = far_at(uv) / -way.z, first = 4.0;
+	float seen = small_far(uv) / -way.z, last = seen, first = 4.0;
+
+	// Little air is in front of a wall close by. With all of the light there, the beams looked
+	// like bright patches and shadows on the wall that slid along while walking.
+	float share = smoothstep(90.0, 480.0, seen);
+	if (share <= 0.0) discard;
 
 	// The part of the way that is inside of the reach
 	vec3 o = -lamp.xyz;
@@ -437,7 +442,7 @@ void main()
 
 	// Dust sends more light on than back.
 	float g = dot(way, normalize(lamp.xyz - way * min(last, max(first, -b))));
-	gl_FragColor = vec4(color.rgb * (sum * size * 0.0062 * (0.85 + 0.6 * max(g, 0.0))), 0.0);
+	gl_FragColor = vec4(color.rgb * (sum * share * size * 0.0062 * (0.85 + 0.6 * max(g, 0.0))), 0.0);
 }
 )";
 
@@ -455,7 +460,7 @@ float billow(vec3 p)
 void main()
 {
 	vec3 seen = normalize(place(uv, 1.0));
-	float d = raw(uv), last = min(d >= 0.99999 ? layer.w : range(d) / -seen.z, layer.w);
+	float last = min(small_far(uv) / -seen.z, layer.w);
 	vec3 way = vec3(dot(seen, across.xyz), dot(seen, upward.xyz), dot(seen, back.xyz));
 
 	// All that is between here and there, thinner with every step up
@@ -479,13 +484,13 @@ varying vec2 uv;
 uniform vec2 texel;
 void main()
 {
-	float z = far_at(uv), weights = 0.0001;
+	float z = small_far(uv), weights = 0.0001;
 	vec4 sum = vec4(0.0);
 	for (int y = 0; y < 4; y++)
 		for (int x = 0; x < 4; x++)
 		{
 			vec2 p = uv + (vec2(float(x), float(y)) - 1.5) * texel;
-			float weight = 0.002 + max(1.0 - abs(far_at(p) - z) / (6.0 + z * 0.06), 0.0);
+			float weight = 0.002 + max(1.0 - abs(small_far(p) - z) / (6.0 + z * 0.06), 0.0);
 			sum += texture2D(scene, p) * weight;
 			weights += weight;
 		}
@@ -506,7 +511,7 @@ void main()
 	for (int i = 0; i < 4; i++)
 	{
 		vec2 side = vec2(i == 1 || i == 3 ? 1.0 : 0.0, i > 1 ? 1.0 : 0.0), p = first + side * texel, share = mix(1.0 - part, part, side);
-		float weight = (share.x * share.y + 0.01) * (0.002 + max(1.0 - abs(far_at(p) - z) / (6.0 + z * 0.06), 0.0));
+		float weight = (share.x * share.y + 0.01) * (0.002 + max(1.0 - abs(small_far(p) - z) / (6.0 + z * 0.06), 0.0));
 		sum += texture2D(scene, p) * weight;
 		weights += weight;
 	}
@@ -636,12 +641,15 @@ void Picture::DrawAir()
 	draw.Enable(GL_BLEND);
 	draw.DepthMask(GL_FALSE);
 
+	draw.Disable(GL_BLEND);
+	has_failed = !ReadyDistances(view);
+
 	// New maps of what lamps see. The texture unit is the first one here.
 	for (auto &lamp : gLamps)
 		if (lamp.strength > 0.0f && !lamp.texture && lamp.sight)
 			Upload(lamp);
 
-	if (DrawInto(COPY_AIR, view))
+	if (!has_failed && DrawInto(COPY_AIR, view))
 	{
 		// What a way in the world is, for the eyes
 		const Vector across(turn.m[0], turn.m[1], turn.m[2]), upward(turn.m[4], turn.m[5], turn.m[6]), back(turn.m[8], turn.m[9], turn.m[10]);

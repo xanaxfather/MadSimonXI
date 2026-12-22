@@ -74,6 +74,8 @@ namespace Picture
 		// Not copies, but smaller pictures to draw into
 		COPY_HALF,
 		COPY_SHADE,
+		COPY_SHADE_2,
+		COPY_FAR, // How far away things are, see ReadyDistances
 		COPY_AIR,
 		COPY_AIR_2,
 		COPY_GLOW,
@@ -97,6 +99,10 @@ namespace Picture
 	extern View_t GetView();
 	extern void Prepare(Copy_t copy, const View_t &view);
 	extern void Bind(int unit, Copy_t copy);
+
+	// Distances in the size of the shadows and the air, once in each frame. Points all over the
+	// full size take long to read. Leaves the first texture unit active.
+	extern bool ReadyDistances(const View_t &view);
 
 	// Between these two, everything goes into one of the smaller pictures.
 	extern bool DrawInto(Copy_t copy, const View_t &view);

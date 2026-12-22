@@ -1,7 +1,10 @@
 #include "fixes.hpp"
 
+#include <algorithm>
 #include <cstring>
+#include <utility>
 
+#include "common/comfort.hpp"
 #include "core/global.hpp"
 
 #include "patch.hpp"
@@ -49,20 +52,70 @@ static T *EngineAt(uintptr_t offset)
 
 static void(*orgPaintChannels)(int);
 
+struct Channel_t
+{
+	const char *Sound; // Starts with its name
+	int Volume[2];
+	int End;
+	BYTE Other[0x38];
+};
+
+static_assert(sizeof(Channel_t) == 0x48);
+
+// A paused game mixes nothing at all, so with "Pause while reading" the pages and buttons of
+// a note were silent. Sounds that started since then are heard, and the last ones of the
+// interface. The world stays quiet and goes on where it was.
+static bool PaintReading(int end, int advance)
+{
+	constexpr int MAX_CHANNELS = 128;
+	static Channel_t before[MAX_CHANNELS];
+	static bool was_reading;
+
+	auto channels = EngineAt<Channel_t>(0xA64A20);
+	auto &paused = *EngineAt<int>(0x11119E4);
+	const int count = *EngineAt<int>(0xA649EC);
+
+	if (!paused || *EngineAt<int>(0x791D38) || !Comfort::IsPausedToRead() || count > MAX_CHANNELS)
+		return was_reading = false;
+
+	if (!std::exchange(was_reading, true))
+	{
+		std::copy_n(channels, count, before);
+		std::for_each(before + count, before + MAX_CHANNELS, [](Channel_t &channel) { channel.Sound = nullptr; });
+	}
+
+	const char *hidden[MAX_CHANNELS] = {};
+	for (int i = 0; i < count; i++)
+	{
+		auto &channel = channels[i];
+		const bool is_old = channel.Sound && channel.Sound == before[i].Sound && channel.End == before[i].End;
+		if (!is_old || !_strnicmp(channel.Sound, "notes/", 6) || !_strnicmp(channel.Sound, "inventory/", 10))
+		{
+			before[i].Sound = nullptr;
+			continue;
+		}
+		hidden[i] = std::exchange(channel.Sound, nullptr);
+		channel.End += advance;
+		before[i].End = channel.End;
+	}
+
+	paused = 0;
+	orgPaintChannels(end);
+	paused = 1;
+
+	for (int i = 0; i < count; i++)
+		if (hidden[i])
+			channels[i].Sound = hidden[i];
+	return true;
+}
+
 static void hkPaintChannels(int end)
 {
-	struct Channel_t
-	{
-		void *Sound;
-		int Volume[2];
-		int End;
-		BYTE Other[0x38];
-	};
-
-	static_assert(sizeof(Channel_t) == 0x48);
-
 	const bool is_paused = *EngineAt<int>(0x11119E4) || *EngineAt<int>(0x791D38);
 	const int advance = end - *EngineAt<int>(0xA63560);
+
+	if (advance > 0 && PaintReading(end, advance))
+		return;
 
 	if (is_paused && advance > 0)
 	{

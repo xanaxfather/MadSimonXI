@@ -18,9 +18,11 @@ namespace Picture
 		explicit Cost(const char *name);
 		~Cost();
 	private:
-		const char *mName;
+		const char *mName, *mOuter;
 	};
 
+	extern void KeepDepth(bool on);
+	extern void EndFrameCost(); // After the last thing that is drawn
 	extern void ReadyPrograms(); // The shaders that a map does not need at once
 
 	// After the camera is set. The flashlight has its place then.

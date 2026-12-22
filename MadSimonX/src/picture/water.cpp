@@ -197,6 +197,39 @@ static float ShoreAt(const Vector &low, const Vector &high, int axis, bool is_hi
 	return walls * 2 > POINTS ? CLOSED : 0.0f;
 }
 
+// Copying the picture for it costs as much as a small effect, so only for water that the
+// server sends now and that is in front of the camera.
+static bool IsSeen(const cl_entity_t *entity)
+{
+	const auto *player = G::Engine.GetLocalPlayer();
+	if (!entity || entity->curstate.skin != CONTENTS_WATER || !player || entity->curstate.messagenum != player->curstate.messagenum)
+		return false;
+
+	float turn[16], lens[16];
+	gl.GetFloatv(GL_MODELVIEW_MATRIX, turn);
+	gl.GetFloatv(GL_PROJECTION_MATRIX, lens);
+
+	const auto &low = entity->curstate.mins, &high = entity->curstate.maxs;
+	int out[5] = {};
+	for (int i = 0; i < 4; i++)
+	{
+		const float at[] = { i & 1 ? high[0] : low[0], i & 2 ? high[1] : low[1], high[2], 1.0f };
+		float eye[4] = {}, c[4] = {};
+		for (int row = 0; row < 4; row++)
+			for (int k = 0; k < 4; k++)
+				eye[row] += turn[k * 4 + row] * at[k];
+		for (int row = 0; row < 4; row++)
+			for (int k = 0; k < 4; k++)
+				c[row] += lens[k * 4 + row] * eye[k];
+		out[0] += c[0] < -c[3];
+		out[1] += c[0] > c[3];
+		out[2] += c[1] < -c[3];
+		out[3] += c[1] > c[3];
+		out[4] += c[3] < 0.0f;
+	}
+	return std::ranges::find(out, 4) == std::end(out);
+}
+
 static bool Draw()
 {
 	static GLuint program, waves;
@@ -204,6 +237,14 @@ static bool Draw()
 
 	if (!gWater || gWater->value <= 0.0f || has_failed || !U::Gfx::IsReady() || !HasGl())
 		return false;
+
+	static std::vector<const cl_entity_t *> seen;
+	seen.clear();
+	for (int i = 0; i < 1024; i++)
+		if (const auto *entity = G::Engine.GetEntityByIndex(i); IsSeen(entity))
+			seen.push_back(entity);
+	if (seen.empty())
+		return true;
 
 	const auto &draw = U::Gfx::gl;
 	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
@@ -245,12 +286,8 @@ static bool Draw()
 	static const auto pfnTexCoord4f = reinterpret_cast<decltype(&::glTexCoord4f)>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "glTexCoord4f"));
 
 	draw.Begin(GL_QUADS);
-	for (int i = 0; i < 1024; i++)
+	for (const auto *entity : seen)
 	{
-		const cl_entity_t *entity = G::Engine.GetEntityByIndex(i);
-		if (!entity || entity->curstate.skin != CONTENTS_WATER)
-			continue;
-
 		const auto &low = entity->curstate.mins, &high = entity->curstate.maxs;
 		const float west = ShoreAt(low, high, 0, false), east = ShoreAt(low, high, 0, true);
 		const float south = ShoreAt(low, high, 1, false), north = ShoreAt(low, high, 1, true);

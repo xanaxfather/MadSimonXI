@@ -8,8 +8,8 @@ using namespace Picture;
 
 //
 // Ambient occlusion: less light reaches corners and the ground below things. The first
-// pass looks around each point at half the size, the second one smooths that without
-// going over edges and darkens the picture.
+// pass looks around each point in a smaller picture, the second one smooths that without
+// going over edges, and the third one darkens the picture in its full size.
 //
 
 cvar_t *Picture::gOcclusion;
@@ -23,81 +23,129 @@ static const char *c_find = R"(
 varying vec2 spot;
 const float RADIUS = 30.0;
 
-// From the middle of a pixel. This pass has half the size, so its own points are on the
-// border of two, and rounding to one of them made whole rows look tilted.
-vec2 middle(vec2 p) { return (floor(p / frame.xy) + 0.5) * frame.xy; }
-vec3 at(vec2 p) { p = middle(p); return place(p, far_at(p)); }
+uniform vec2 dot_size;
+
+// From the middle of the pixel that the distance is from. The points of a picture with half
+// the size are on the border of two, and rounding to one of them made whole rows look tilted.
+vec3 at(vec2 p) { p = (floor(p / dot_size) + 0.5) * dot_size; return place(pixel_middle(p), small_far(p)); }
+
+// Each of 4 x 4 pixels gets another one of 16 numbers, so that the mean of any 4 x 4 is
+// the same. Numbers without order left a net on flat walls.
+float turn_of(vec2 p)
+{
+	p = mod(floor(p), 4.0);
+	vec2 low = mod(p, 2.0), high = floor(p / 2.0);
+	return (4.0 * mod(2.0 * low.x + 3.0 * low.y, 4.0) + mod(2.0 * high.x + 3.0 * high.y, 4.0)) / 16.0;
+}
 
 void main()
 {
-	vec2 uv = middle(spot);
-	float d = raw(uv);
-	float z = range(min(d, 1.0));
-	if (d >= 0.99999 || z > 1800.0) { gl_FragColor = vec4(1.0); return; }
+	vec2 uv = spot;
+	float z = small_far(uv);
+	if (z > 1800.0) { gl_FragColor = vec4(1.0, min(z / 2000.0, 1.0), 1.0, 1.0); return; }
 
 	// The shorter way on both sides, so that edges keep the direction of their wall
-	vec3 here = place(uv, z);
-	vec3 r = at(uv + vec2(frame.x, 0.0)) - here, l = here - at(uv - vec2(frame.x, 0.0));
-	vec3 u = at(uv + vec2(0.0, frame.y)) - here, b = here - at(uv - vec2(0.0, frame.y));
+	vec3 here = place(pixel_middle(uv), z);
+	vec3 r = at(uv + vec2(dot_size.x, 0.0)) - here, l = here - at(uv - vec2(dot_size.x, 0.0));
+	vec3 u = at(uv + vec2(0.0, dot_size.y)) - here, b = here - at(uv - vec2(0.0, dot_size.y));
 	vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(b.z) ? u : b));
 
-	vec2 reach = min(RADIUS * 0.5 * lens.xy / z, vec2(0.14 * lens.x / lens.y, 0.14));
-	float turn = grid(gl_FragCoord.xy) * 6.2832, sum = 0.0;
+	// As far as it goes in the world. A lower limit for walls close by made their shadows
+	// shrink and slide while walking up to them.
+	vec2 reach = RADIUS * 0.5 * lens.xy / max(z, RADIUS * 1.2);
+	float order = turn_of(gl_FragCoord.xy), turn = order * 16.0 * 2.39996, sum = 0.0, seen = 0.0;
+	// All 160 points of 4 x 4 pixels are one spiral
 
-	for (int i = 0; i < 8; i++)
+	for (int i = 0; i < 10; i++)
 	{
-		float part = (float(i) + 0.5) / 8.0, angle = turn + float(i) * 2.39996;
-		vec3 way = at(uv + vec2(cos(angle), sin(angle)) * part * reach) - here;
+		float part = (float(i) + order + 0.03) / 10.0, angle = turn + float(i) * 38.39936;
+		vec2 p = uv + vec2(cos(angle), sin(angle)) * part * reach;
+		if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) continue; // Nobody knows what is there
+		vec3 way = at(p) - here;
+		seen += 1.0;
 		float square = dot(way, way), close = max(1.0 - square / (RADIUS * RADIUS), 0.0);
 		sum += close * close * max(dot(way, n) - 0.4 - z * 0.002, 0.0) / (sqrt(square) + 0.5);
 	}
 
-	float light = 1.0 - min(sum / 8.0 * 2.6, 0.85);
-	gl_FragColor = vec4(mix(light, 1.0, smoothstep(900.0, 1800.0, z)));
+	float light = 1.0 - min(sum / max(seen, 3.0) * 2.6, 0.85);
+	gl_FragColor = vec4(mix(light, 1.0, smoothstep(900.0, 1800.0, z)), z / 2000.0, 1.0, 1.0);
+}
+)";
+
+// In the small picture, which holds the distance too. Half of the outer ones, so 5 x 5 points
+// count the 4 x 4 pattern exactly once and stay in the middle.
+static const char *c_smooth = R"(
+varying vec2 uv;
+uniform vec2 dot_size;
+uniform float apart; // The second time further, as edges left faint lines along themselves
+float over(vec2 p) { return 1.0 / max(texture2D(scene, p).g * 2000.0, 1.0); }
+void main()
+{
+	vec4 here = texture2D(scene, uv);
+	float z = max(here.g * 2000.0, 1.0), o = 1.0 / z;
+	if (here.g > 0.9) { gl_FragColor = here; return; }
+
+	// One divided by the distance is a straight line over a flat wall. What lies on that line
+	// belongs to the same wall, however steep it is, and a gap between two boards does not.
+	float r = over(uv + vec2(dot_size.x, 0.0)) - o, l = o - over(uv - vec2(dot_size.x, 0.0));
+	float u = over(uv + vec2(0.0, dot_size.y)) - o, b = o - over(uv - vec2(0.0, dot_size.y));
+	vec2 slope = vec2(abs(r) < abs(l) ? r : l, abs(u) < abs(b) ? u : b);
+
+	float sum = 0.0, weights = 0.0001;
+	for (int y = -2; y <= 2; y++)
+		for (int x = -2; x <= 2; x++)
+		{
+			vec2 way = vec2(float(x), float(y)) * apart;
+			vec2 there = texture2D(scene, uv + way * dot_size).rg;
+			float plane = 1.0 / max(o + dot(slope, way), 0.0005);
+			float weight = max(1.0 - abs(there.g * 2000.0 - plane) / (0.7 + z * 0.01), 0.0);
+			weight *= (x * x == 4 ? 0.5 : 1.0) * (y * y == 4 ? 0.5 : 1.0);
+			sum += there.r * weight;
+			weights += weight;
+		}
+	gl_FragColor = vec4(sum / weights, here.g, 1.0, 1.0);
 }
 )";
 
 static const char *c_darken = R"(
 varying vec2 uv;
-uniform float strength, apart;
+uniform float strength;
+uniform vec2 dot_size;
 uniform vec4 fog; // Kind, density, start, end
 void main()
 {
 	float d = raw(uv);
 	if (d >= 0.99999) discard;
 
-	// Depth is a straight line over a flat wall. What lies on that line belongs to the
-	// same wall, however steep it is, and a gap between two boards does not.
 	float r = raw(uv + vec2(frame.x, 0.0)) - d, l = d - raw(uv - vec2(frame.x, 0.0));
 	float u = raw(uv + vec2(0.0, frame.y)) - d, b = d - raw(uv - vec2(0.0, frame.y));
 	vec2 slope = vec2(abs(r) < abs(l) ? r : l, abs(u) < abs(b) ? u : b);
 
+	// The four small points around this one, as far as they are on the same wall
 	float z = range(d), sum = 0.0, weights = 0.0001;
-	for (int y = 0; y < 4; y++)
-		for (int x = 0; x < 4; x++)
-		{
-			// Every second one, like on a chess board. The other half would not add much.
-			if (mod(float(x + y), 2.0) > 0.5) continue;
+	vec2 spot = uv / dot_size - 0.5, first = floor(spot), part = spot - first;
+	for (int i = 0; i < 4; i++)
+	{
+		vec2 corner = vec2(mod(float(i), 2.0), floor(float(i) / 2.0));
+		vec2 p = (first + corner + 0.5) * dot_size;
+		vec2 there = texture2D(scene, p).rg, share = mix(1.0 - part, part, corner);
+		float plane = range(clamp(d + dot(slope, (p - uv) / frame.xy), 0.0, 1.0));
+		float weight = share.x * share.y * max(1.0 - abs(there.g * 2000.0 - plane) / (0.7 + z * 0.01), 0.0);
+		sum += there.r * weight;
+		weights += weight;
+	}
 
-			vec2 way = (vec2(float(x), float(y)) - 1.5) * apart;
-			vec2 p = uv + way * frame.xy;
-			float weight = max(1.0 - abs(far_at(p) - range(clamp(d + dot(slope, way), 0.0, 1.0))) / (0.5 + z * 0.006), 0.0);
-			sum += texture2D(scene, p).r * weight;
-			weights += weight;
-		}
-
-	float light = pow(mix(1.0, sum / weights, min(weights, 1.0)), strength);
+	float light = pow(mix(1.0, sum / weights, min(weights * 16.0, 1.0)), strength);
 
 	// What stands in the fog has the color of the fog, not of its corner.
 	float clear = fog.x < 0.5 ? 1.0 : fog.x < 1.5 ? clamp((fog.w - z) / max(fog.w - fog.z, 1.0), 0.0, 1.0) : exp(-pow(fog.y * z, fog.x - 1.0));
-	gl_FragColor = vec4(vec3(mix(1.0, light, clear)), 1.0);
+	gl_FragColor = vec4(vec3(mix(1.0, light, clear) + (light < 0.998 ? (grid(gl_FragCoord.xy) - 0.5) / 255.0 : 0.0)), 1.0); // Without steps in dark corners
 }
 )";
 
 void Picture::DrawOcclusion()
 {
-	constexpr GLenum FRAMEBUFFER = 0x8D40, BINDING = 0x8CA6;
-	static GLuint find, darken, target;
+	static GLuint find, smooth, darken;
 	static bool has_failed;
 
 	if (!gOcclusion || gOcclusion->value <= 0.0f || has_failed || !U::Gfx::IsReady() || !HasGl())
@@ -107,8 +155,8 @@ void Picture::DrawOcclusion()
 	{
 		find = MakeProgram("corner", c_vertex, c_find);
 		darken = MakeProgram("shade", c_vertex, c_darken);
-		gl.GenFramebuffers(1, &target);
-		if (!find || !darken)
+		smooth = MakeProgram("smooth shade", c_vertex, c_smooth);
+		if (!find || !smooth || !darken)
 		{
 			has_failed = true;
 			return;
@@ -139,31 +187,35 @@ void Picture::DrawOcclusion()
 	draw.Disable(GL_SCISSOR_TEST);
 	draw.DepthMask(GL_FALSE);
 
-	if (DrawInto(COPY_SHADE, view))
+	const int divide = Divide(COPY_SHADE, view);
+	const float dot_size[] = { 1.0f / ((view.box[2] + divide - 1) / divide), 1.0f / ((view.box[3] + divide - 1) / divide) };
+	const auto pass = [&](Copy_t to, Copy_t from, GLuint program, float apart = 1.0f)
 	{
+		if (!DrawInto(to, view))
+			return false;
 		Bind(1, COPY_DEPTH);
-		Bind(0, COPY_COLOR);
-		gl.UseProgram(find);
-		SetView(find, view);
+		Bind(0, from);
+		gl.UseProgram(program);
+		SetView(program, view);
+		gl.Uniform2f(gl.GetUniformLocation(program, "dot_size"), dot_size[0], dot_size[1]);
+		gl.Uniform1f(gl.GetUniformLocation(program, "apart"), apart);
 		DrawQuad();
 		DrawBack(view);
-	}
-	else
-	{
-		has_failed = true;
-	}
+		return true;
+	};
 
+	has_failed = !ReadyDistances(view) || !pass(COPY_SHADE, COPY_COLOR, find) || !pass(COPY_SHADE_2, COPY_SHADE, smooth) || !pass(COPY_SHADE, COPY_SHADE_2, smooth, 3.0f);
 	if (!has_failed)
 	{
-		Bind(0, COPY_SHADE);
 		Bind(1, COPY_DEPTH);
+		Bind(0, COPY_SHADE);
 		draw.Enable(GL_BLEND);
 		draw.BlendFunc(GL_ZERO, GL_SRC_COLOR);
 		gl.UseProgram(darken);
 		SetView(darken, view);
 		gl.Uniform1f(gl.GetUniformLocation(darken, "strength"), std::clamp(gOcclusion->value, 0.0f, 300.0f) / 100.0f);
 		gl.Uniform4fv(gl.GetUniformLocation(darken, "fog"), 1, fog);
-		gl.Uniform1f(gl.GetUniformLocation(darken, "apart"), static_cast<float>(Divide(COPY_SHADE, view)));
+		gl.Uniform2f(gl.GetUniformLocation(darken, "dot_size"), dot_size[0], dot_size[1]);
 		DrawQuad();
 	}
 

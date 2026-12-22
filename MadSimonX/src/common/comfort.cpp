@@ -418,6 +418,11 @@ bool Comfort::Install()
 //
 
 
+bool Comfort::IsPausedToRead()
+{
+	return gIsPausedHere;
+}
+
 static void Unpause()
 {
 	if (std::exchange(gIsPausedHere, false))

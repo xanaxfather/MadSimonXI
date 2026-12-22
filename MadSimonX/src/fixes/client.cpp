@@ -322,6 +322,37 @@ static void APIENTRY hkCopyBlur(GLenum target, GLint level, GLenum format, GLint
 }
 
 //
+// Graffiti, posters and blood lie in the same plane as their wall. The offset that keeps them
+// in front of it was one step of the depth, less than what rounding does, so whole pictures
+// went in and out while walking. Now they are a little closer to the eyes, which changes
+// nothing about where they are on the screen.
+//
+
+static void(__cdecl *orgDrawDecals)();
+
+static void __cdecl hkDrawDecals()
+{
+	static const auto lib = GetModuleHandleA("opengl32.dll");
+	static const auto mode = reinterpret_cast<decltype(&::glMatrixMode)>(GetProcAddress(lib, "glMatrixMode"));
+	static const auto push = reinterpret_cast<decltype(&::glPushMatrix)>(GetProcAddress(lib, "glPushMatrix"));
+	static const auto pop = reinterpret_cast<decltype(&::glPopMatrix)>(GetProcAddress(lib, "glPopMatrix"));
+	static const auto scale = reinterpret_cast<decltype(&::glScalef)>(GetProcAddress(lib, "glScalef"));
+	constexpr float CLOSER = 0.999f;
+
+	if (!mode || !push || !pop || !scale)
+		return orgDrawDecals();
+
+	mode(GL_PROJECTION);
+	push();
+	scale(CLOSER, CLOSER, CLOSER);
+	mode(GL_MODELVIEW);
+	orgDrawDecals();
+	mode(GL_PROJECTION);
+	pop();
+	mode(GL_MODELVIEW);
+}
+
+//
 // B291: one lamp anywhere on the map, even far out of sight, made the game draw
 // nearly every wall twice.
 //
@@ -623,6 +654,7 @@ void Fixes::InstallClient()
 		&& client.Call(0x6FF2D, 0x86670, hkShaderStartup)
 		&& client.Call(0x8693F, 0x10D34B, hkCopyExtensions));
 	Check("B194", client.Hook(0x86D10, hkRenderWater, &orgRenderWater));
+	Check("graffiti", client.Hook(0x586C0, hkDrawDecals, &orgDrawDecals));
 	Check("B196", client.Call(0x64D45, 0x1BE670, hkCopyBlur));
 	Check("B291", client.Call(0x6231C, 0x5BFF0, hkHasDynamicLights));
 	Check("B334", client.Call(0x4541C, 0x6EE90, hkHoverItem) && client.Call(0x45422, 0x8640, hkHoverPicture));

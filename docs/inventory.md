@@ -92,7 +92,7 @@ Small additions that look like part of the game. Each one is an option under **O
 | **Remind me to save** | See [the save reminder](#save-reminder). Never, or after 10, 15, 20 or 30 minutes. | 15 minutes |
 | **Way to the tape recorder** | Red smoke trail, Simon's words or compass. | Smoke trail |
 | **Inventory: mark what can be combined** | Two small chain links in the corner of items that go together with something that Simon has, like the two halves of the scissors. While you choose what to combine, only the partners stay marked, and brighter. | On |
-| **Pause while reading** | The game stands still while a note or the documents are open, so nothing can attack while you read. Single player only. | On |
+| **Pause while reading** | The game stands still while a note or the documents are open, so nothing can attack while you read. Pages and buttons can still be heard. Single player only. | On |
 | **Remember locked doors** | See [locked doors](#locked-doors). | On |
 
 A gun that you pick up also tells how many rounds are in it, like **+15 rounds**.

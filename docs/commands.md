@@ -205,7 +205,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also lights props for each pixel, so the flashlight moves evenly over newspapers and magazines. |
 | `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give, and the longest of these frames. |
-| `smn_picture_times` | Measures how long the graphics card takes for each picture effect. The game is slower while it measures. |
+| `smn_picture_times` | Measures how long the graphics card takes for each picture effect, then for the whole frame, together with the processor. The game is slower while it measures. |
 | `smn_quick_start` | 1 by default. Any key skips the intro, and the loading picture shows at once. 0 puts the two files of the game back. |
 | `smn_fast_map_changes` | 1 by default. Reads the next maps in the background, see [Speed](menu.md#speed). |
 | `smn_next_maps` | Shows which maps were read, and how much. |
@@ -219,5 +219,5 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_weapon_obstruction` | Lowers the first-person model near solid map geometry. Aim and hit detection stay the same. |
 | `smn_magazine_drops` | Drops a temporary cosmetic magazine at supported reload animation cues. |
 | `smn_custom_files [reload]` | Lists the monsters of the map that can have a custom skin, and what they wear. `reload` reads the folder again |
-| `smn_vsync` | Vertical sync, 1 by default. Every picture stays for the same number of refreshes, the one closest to `fps_max`: with 111 on a screen with 144 Hz the game runs at 144, with 60 at 72. A picture that comes too late shows at once and may tear; 2 never tears. 0 is off, `fps_max` counts alone. The settings of the graphics card can override it. |
+| `smn_vsync` | Vertical sync, 1 by default. Every picture stays for the same number of refreshes, the one closest to `fps_max`: with 111 on a screen with 144 Hz the game runs at 144, with 60 at 72. The tool tries this for a second first and stays at `fps_max` if the screen does not hold the pace, or if the graphics card can't keep up. A picture that comes too late shows at once and may tear; 2 never tears. 0 is off, `fps_max` counts alone. The settings of the graphics card can override it. |
 | `hud_nprintf_time` | How long debugging information stays on the screen, in seconds. |

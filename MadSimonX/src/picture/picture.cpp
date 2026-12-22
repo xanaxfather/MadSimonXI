@@ -51,32 +51,101 @@ static int gTimedFrames, gTimes;
 static GLuint gQuery;
 static std::map<std::string, double> gCosts;
 
-Picture::Cost::Cost(const char *name)
-	: mName(gTimedFrames && HasGl() ? name : nullptr)
+static const char *gCosting; // One at a time, so a part inside of another one interrupts it
+
+static void StartCost(const char *name)
 {
-	static GLuint query;
+	if (gCosting = name; !name)
+		return;
+	if (!gQuery)
+		gl.GenQueries(1, &gQuery);
+	gl.BeginQuery(0x88BF, gQuery); // GL_TIME_ELAPSED
+}
+
+static void EndCost()
+{
+	if (!gCosting)
+		return;
+	GLuint time = 0;
+	gl.EndQuery(0x88BF);
+	gl.GetQueryObjectuiv(gQuery, 0x8866, &time); // Waits for it, so only while it is asked for
+	gCosts[gCosting] += time / 1000000.0;
+	gCosting = nullptr;
+}
+
+Picture::Cost::Cost(const char *name)
+	: mName(gTimedFrames && HasGl() ? name : nullptr), mOuter(gCosting)
+{
 	if (!mName)
 		return;
-	if (!query)
-		gl.GenQueries(1, &query);
-	gl.BeginQuery(0x88BF, query); // GL_TIME_ELAPSED
-	gQuery = query;
+	EndCost();
+	StartCost(mName);
 }
 
 Picture::Cost::~Cost()
 {
 	if (!mName)
 		return;
+	EndCost();
+	StartCost(mOuter);
+}
+
+// Then as many frames as a whole. Its result is read some frames later, as waiting for it
+// would count as well.
+static int gWholeFrames;
+static double gWhole[2]; // Graphics card, processor
+static LONGLONG gFrameStart;
+static bool gIsInFrame;
+static GLuint gFrameQueries[4];
+
+static double Milliseconds(LONGLONG since)
+{
+	LARGE_INTEGER now, frequency;
+	QueryPerformanceCounter(&now);
+	QueryPerformanceFrequency(&frequency);
+	return since ? (now.QuadPart - since) * 1000.0 / frequency.QuadPart : static_cast<double>(now.QuadPart);
+}
+
+static void StartFrameCost()
+{
+	constexpr int COUNT = 4;
+	if (!gWholeFrames || gIsInFrame || !HasGl())
+		return;
+	if (!gFrameQueries[0])
+		gl.GenQueries(COUNT, gFrameQueries);
+
+	const int number = gTimes + COUNT - gWholeFrames--;
 	GLuint time = 0;
+	if (number >= COUNT)
+	{
+		gl.GetQueryObjectuiv(gFrameQueries[number % COUNT], 0x8866, &time);
+		gWhole[0] += time / 1000000.0;
+	}
+	if (!gWholeFrames)
+	{
+		G::Engine.Con_Printf("Whole frame: %.2f ms on the graphics card, %.2f ms on the processor.\n", gWhole[0] / gTimes, gWhole[1] / (gTimes + COUNT - 1));
+		return;
+	}
+	gl.BeginQuery(0x88BF, gFrameQueries[number % COUNT]);
+	gFrameStart = static_cast<LONGLONG>(Milliseconds(0));
+	gIsInFrame = true;
+}
+
+void Picture::EndFrameCost()
+{
+	if (!std::exchange(gIsInFrame, false))
+		return;
 	gl.EndQuery(0x88BF);
-	gl.GetQueryObjectuiv(gQuery, 0x8866, &time); // Waits for it, so only while it is asked for
-	gCosts[mName] += time / 1000000.0;
+	gWhole[1] += Milliseconds(gFrameStart);
 }
 
 static void CountTimes()
 {
+	StartFrameCost();
 	if (!gTimedFrames || --gTimedFrames)
 		return;
+	gWholeFrames = gTimes + 4;
+	gWhole[0] = gWhole[1] = 0.0;
 	double sum = 0.0;
 	std::string text;
 	for (const auto &[name, time] : gCosts)
@@ -100,6 +169,50 @@ void Picture::ReadyPrograms()
 	ReadySoft();
 	Shine::Ready();
 	Wet::Ready();
+}
+
+// Once the solid world and the things in it are drawn, nothing changes the depth any more. So
+// one copy is enough for all effects that come then.
+static bool gKeepsDepth, gHasDepth, gHasDistances;
+
+bool Picture::ReadyDistances(const View_t &view)
+{
+	static GLuint program;
+	static bool has_failed;
+
+	if (!program && !has_failed)
+	{
+		program = MakeProgram("distances", c_whole, R"(
+varying vec2 uv;
+void main()
+{
+	float d = raw(pixel_middle(uv));
+	gl_FragColor = vec4(d >= 0.99999 ? 100000.0 : range(d));
+}
+)");
+		has_failed = !program;
+	}
+	if (has_failed)
+		return false;
+
+	if (!gKeepsDepth || !gHasDistances)
+	{
+		Prepare(COPY_DEPTH, view);
+		if (!DrawInto(COPY_FAR, view))
+		{
+			has_failed = true;
+			return false;
+		}
+		Bind(1, COPY_DEPTH);
+		gl.UseProgram(program);
+		SetView(program, view);
+		DrawQuad();
+		DrawBack(view);
+		gHasDistances = true;
+	}
+	Bind(2, COPY_FAR);
+	U::Gfx::gl.ActiveTexture(0x84C0);
+	return true;
 }
 
 bool Picture::HasBetterLight()
@@ -192,11 +305,13 @@ GLuint Picture::MakeProgram(const char *name, const char *vertex, const char *fr
 }
 
 const char *Picture::c_common = R"(
-uniform sampler2D scene, depth;
+uniform sampler2D scene, depth, distances;
 uniform vec4 lens, frame; // Projection. Size of a pixel, range of the depth
 float raw(vec2 uv) { return (texture2D(depth, uv).r - frame.z) / frame.w; }
 float range(float d) { return lens.w / (d * 2.0 - 1.0 + lens.z); }
 float far_at(vec2 uv) { return range(min(raw(uv), 1.0)); }
+float small_far(vec2 uv) { return texture2D(distances, uv).r; } // 100000 for the sky
+vec2 pixel_middle(vec2 p) { return (floor(p / frame.xy) + 0.5) * frame.xy; } // Of a pixel
 vec3 place(vec2 uv, float z) { return vec3((uv * 2.0 - 1.0) / lens.xy * z, -z); }
 float grid(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }
 )";
@@ -229,6 +344,7 @@ void Picture::SetView(GLuint program, const View_t &view)
 	gl.Uniform4fv(gl.GetUniformLocation(program, "frame"), 1, frame);
 	gl.Uniform1i(gl.GetUniformLocation(program, "scene"), 0);
 	gl.Uniform1i(gl.GetUniformLocation(program, "depth"), 1);
+	gl.Uniform1i(gl.GetUniformLocation(program, "distances"), 2);
 }
 
 void Picture::Bind(int unit, Copy_t copy)
@@ -243,6 +359,12 @@ int Picture::Divide(Copy_t copy, const View_t &view)
 	return copy < COPY_HALF ? 1 : copy <= COPY_AIR_2 ? copy != COPY_HALF && view.box[3] > 1200 ? 3 : 2 : copy < COPY_WIDE ? 4 : 16;
 }
 
+void Picture::KeepDepth(bool on)
+{
+	gKeepsDepth = on;
+	gHasDepth = gHasDistances = false;
+}
+
 void Picture::Prepare(Copy_t copy, const View_t &view)
 {
 	static int sizes[COPY_COUNT][2];
@@ -253,9 +375,11 @@ void Picture::Prepare(Copy_t copy, const View_t &view)
 	const int w = (view.box[2] + divide - 1) / divide, h = (view.box[3] + divide - 1) / divide;
 
 	Bind(0, copy);
+	if (copy == COPY_DEPTH && gKeepsDepth && gHasDepth && sizes[copy][0] == w && sizes[copy][1] == h)
+		return;
 	if (sizes[copy][0] != w || sizes[copy][1] != h)
 	{
-		const GLenum filter = copy == COPY_DEPTH ? GL_NEAREST : GL_LINEAR;
+		const GLenum filter = copy == COPY_DEPTH || copy == COPY_FAR ? GL_NEAREST : GL_LINEAR;
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, CLAMP);
@@ -264,14 +388,18 @@ void Picture::Prepare(Copy_t copy, const View_t &view)
 		sizes[copy][1] = h;
 
 		if (divide > 1) // Glow fades out in finer steps than the screen has.
-			draw.TexImage2D(GL_TEXTURE_2D, 0, copy == COPY_HALF || copy == COPY_SHADE ? GL_RGBA8 : GL_RGBA16, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+			draw.TexImage2D(GL_TEXTURE_2D, 0, copy == COPY_HALF ? GL_RGBA8 : copy == COPY_FAR ? 0x822E : GL_RGBA16, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 		else
 			gl.CopyTexImage2D(GL_TEXTURE_2D, 0, copy == COPY_DEPTH ? 0x81A6 : GL_RGB8, view.box[0], view.box[1], w, h, 0);
 		return;
 	}
 
 	if (divide == 1)
+	{
+		Cost cost("copies");
 		gl.CopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, view.box[0], view.box[1], w, h);
+	}
+	gHasDepth |= copy == COPY_DEPTH;
 }
 
 const char *Picture::c_whole = R"(
