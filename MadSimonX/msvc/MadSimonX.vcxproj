@@ -125,6 +125,7 @@
     <ClCompile Include="..\src\common\presets.cpp" />
     <ClCompile Include="..\src\speed\speed.cpp" />
     <ClCompile Include="..\src\picture\grain.cpp" />
+    <ClCompile Include="..\src\picture\around.cpp" />
     <ClCompile Include="..\src\picture\occlusion.cpp" />
     <ClCompile Include="..\src\picture\picture.cpp" />
     <ClCompile Include="..\src\picture\water.cpp" />
@@ -136,6 +137,7 @@
     <ClCompile Include="..\src\speed\next_maps.cpp" />
     <ClCompile Include="..\src\speed\warm.cpp" />
     <ClCompile Include="..\src\speed\ready.cpp" />
+    <ClCompile Include="..\src\speed\lamp_shadow.cpp" />
     <ClCompile Include="..\src\speed\gpu_models.cpp" />
     <ClCompile Include="..\src\speed\memory.cpp" />
     <ClCompile Include="..\src\speed\startup.cpp" />

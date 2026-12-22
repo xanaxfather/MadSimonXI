@@ -24,6 +24,7 @@ varying vec2 spot;
 const float RADIUS = 30.0;
 
 uniform vec2 dot_size;
+uniform float number; // Of the frame. The kept shade is the mean of many, not what one pattern hits
 
 // From the middle of the pixel that the distance is from. The points of a picture with half
 // the size are on the border of two, and rounding to one of them made whole rows look tilted.
@@ -53,12 +54,12 @@ void main()
 	// As far as it goes in the world. A lower limit for walls close by made their shadows
 	// shrink and slide while walking up to them.
 	vec2 reach = RADIUS * 0.5 * lens.xy / max(z, RADIUS * 1.2);
-	float order = turn_of(gl_FragCoord.xy), turn = order * 16.0 * 2.39996, sum = 0.0, seen = 0.0;
+	float order = turn_of(gl_FragCoord.xy), turn = order * 16.0 * 2.39996 + number * 2.35619, sum = 0.0, seen = 0.0;
 	// All 160 points of 4 x 4 pixels are one spiral
 
 	for (int i = 0; i < 10; i++)
 	{
-		float part = (float(i) + order + 0.03) / 10.0, angle = turn + float(i) * 38.39936;
+		float part = (float(i) + fract(order + number * 0.625) + 0.03) / 10.0, angle = turn + float(i) * 38.39936;
 		vec2 p = uv + vec2(cos(angle), sin(angle)) * part * reach;
 		if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) continue; // Nobody knows what is there
 		vec3 way = at(p) - here;
@@ -107,6 +108,54 @@ void main()
 }
 )";
 
+// The shade of the last frame, where the camera sees the same place again, with a little of
+// the new one. Each frame looks at other points of small things, so their shade flickered
+// as soon as the view moved.
+static const char *c_keep = R"(
+varying vec2 uv;
+uniform sampler2D last;
+uniform vec2 dot_size;
+uniform vec4 before[3]; // From the eyes now to the eyes of the last frame
+uniform vec4 last_lens;
+uniform float fresh;
+void main()
+{
+	vec4 here = texture2D(scene, uv);
+	gl_FragColor = here;
+	float z = small_far(uv);
+	if (z > 1800.0) return;
+
+	vec4 spot = vec4(place(pixel_middle(uv), z), 1.0);
+	vec3 then = vec3(dot(before[0], spot), dot(before[1], spot), dot(before[2], spot));
+	if (then.z > -1.0) return;
+	vec2 p = then.xy * last_lens.xy / -then.z * 0.5 + 0.5;
+	if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) return;
+
+	vec2 at = p / dot_size - 0.5, first = floor(at), part = at - first;
+	float sum = 0.0, weights = 0.0;
+	for (int i = 0; i < 4; i++)
+	{
+		vec2 corner = vec2(i == 1 || i == 3 ? 1.0 : 0.0, i > 1 ? 1.0 : 0.0), share = mix(1.0 - part, part, corner);
+		vec2 there = texture2D(last, (first + corner + 0.5) * dot_size).rg;
+		float weight = (share.x * share.y + 0.0001) * max(1.0 - abs(there.g * 2000.0 + then.z) / (1.0 + z * 0.02), 0.0);
+		sum += there.r * weight;
+		weights += weight;
+	}
+	if (weights < 0.00005) return;
+
+	// Something that has moved away takes its shade along
+	float low = here.r, high = here.r;
+	for (int i = 0; i < 4; i++)
+	{
+		float beside = texture2D(scene, uv + (i == 0 ? vec2(2.0, 0.0) : i == 1 ? vec2(-2.0, 0.0) : i == 2 ? vec2(0.0, 2.0) : vec2(0.0, -2.0)) * dot_size).r;
+		low = min(low, beside);
+		high = max(high, beside);
+	}
+	float old = clamp(sum / weights, low - 0.08, high + 0.08);
+	gl_FragColor.r = mix(old, here.r, fresh);
+}
+)";
+
 static const char *c_darken = R"(
 varying vec2 uv;
 uniform float strength;
@@ -145,7 +194,7 @@ void main()
 
 void Picture::DrawOcclusion()
 {
-	static GLuint find, smooth, darken;
+	static GLuint find, smooth, darken, keep;
 	static bool has_failed;
 
 	if (!gOcclusion || gOcclusion->value <= 0.0f || has_failed || !U::Gfx::IsReady() || !HasGl())
@@ -156,7 +205,8 @@ void Picture::DrawOcclusion()
 		find = MakeProgram("corner", c_vertex, c_find);
 		darken = MakeProgram("shade", c_vertex, c_darken);
 		smooth = MakeProgram("smooth shade", c_vertex, c_smooth);
-		if (!find || !smooth || !darken)
+		keep = MakeProgram("kept shade", c_vertex, c_keep);
+		if (!find || !smooth || !darken || !keep)
 		{
 			has_failed = true;
 			return;
@@ -189,6 +239,8 @@ void Picture::DrawOcclusion()
 
 	const int divide = Divide(COPY_SHADE, view);
 	const float dot_size[] = { 1.0f / ((view.box[2] + divide - 1) / divide), 1.0f / ((view.box[3] + divide - 1) / divide) };
+	static int frames;
+	const float number = static_cast<float>(++frames % 8);
 	const auto pass = [&](Copy_t to, Copy_t from, GLuint program, float apart = 1.0f)
 	{
 		if (!DrawInto(to, view))
@@ -199,16 +251,69 @@ void Picture::DrawOcclusion()
 		SetView(program, view);
 		gl.Uniform2f(gl.GetUniformLocation(program, "dot_size"), dot_size[0], dot_size[1]);
 		gl.Uniform1f(gl.GetUniformLocation(program, "apart"), apart);
+		gl.Uniform1f(gl.GetUniformLocation(program, "number"), number);
 		DrawQuad();
 		DrawBack(view);
 		return true;
 	};
 
-	has_failed = !ReadyDistances(view) || !pass(COPY_SHADE, COPY_COLOR, find) || !pass(COPY_SHADE_2, COPY_SHADE, smooth) || !pass(COPY_SHADE, COPY_SHADE_2, smooth, 3.0f);
+	// The way back to the last frame: its camera, and the opposite of this one
+	static float last_view[16], last_lens[4], last_time;
+	static Copy_t kept = COPY_SHADE_OLD;
+	static int last_box[2];
+	float now[16], before[12];
+	gl.GetFloatv(GL_MODELVIEW_MATRIX, now);
+	for (int row = 0; row < 3; row++)
+	{
+		float away = last_view[12 + row];
+		for (int i = 0; i < 3; i++)
+		{
+			before[row * 4 + i] = last_view[row] * now[i] + last_view[4 + row] * now[4 + i] + last_view[8 + row] * now[8 + i];
+			away -= before[row * 4 + i] * now[12 + i];
+		}
+		before[row * 4 + 3] = away;
+	}
+	static LARGE_INTEGER frequency, last_count;
+	LARGE_INTEGER count;
+	if (!frequency.QuadPart)
+		QueryPerformanceFrequency(&frequency);
+	QueryPerformanceCounter(&count);
+	last_time = static_cast<float>(count.QuadPart - last_count.QuadPart) / frequency.QuadPart;
+	last_count = count;
+	const bool is_same = last_time < 0.3f && last_box[0] == view.box[2] && last_box[1] == view.box[3];
+
+	const auto keep_shade = [&]
+	{
+		const Copy_t to = kept == COPY_SHADE_OLD ? COPY_SHADE_NEW : COPY_SHADE_OLD;
+		if (!is_same) // Both have to exist
+			Prepare(kept, view);
+		if (!DrawInto(to, view))
+			return false;
+		Bind(5, kept);
+		Bind(1, COPY_DEPTH);
+		Bind(0, COPY_SHADE);
+		gl.UseProgram(keep);
+		SetView(keep, view);
+		gl.Uniform1i(gl.GetUniformLocation(keep, "last"), 5);
+		gl.Uniform2f(gl.GetUniformLocation(keep, "dot_size"), dot_size[0], dot_size[1]);
+		gl.Uniform4fv(gl.GetUniformLocation(keep, "before"), 3, before);
+		gl.Uniform4fv(gl.GetUniformLocation(keep, "last_lens"), 1, last_lens);
+		gl.Uniform1f(gl.GetUniformLocation(keep, "fresh"), is_same ? std::clamp(last_time * 3.5f, 0.02f, 0.5f) : 1.0f);
+		DrawQuad();
+		DrawBack(view);
+		kept = to;
+		std::copy_n(now, 16, last_view);
+		std::copy_n(view.projection, 4, last_lens);
+		last_box[0] = view.box[2];
+		last_box[1] = view.box[3];
+		return true;
+	};
+
+	has_failed = !ReadyDistances(view) || !pass(COPY_SHADE, COPY_COLOR, find) || !pass(COPY_SHADE_2, COPY_SHADE, smooth) || !pass(COPY_SHADE, COPY_SHADE_2, smooth, 3.0f) || !keep_shade();
 	if (!has_failed)
 	{
 		Bind(1, COPY_DEPTH);
-		Bind(0, COPY_SHADE);
+		Bind(0, kept);
 		draw.Enable(GL_BLEND);
 		draw.BlendFunc(GL_ZERO, GL_SRC_COLOR);
 		gl.UseProgram(darken);

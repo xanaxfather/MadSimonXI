@@ -19,6 +19,7 @@ namespace Shine
 	};
 	extern const Gloss_t Plain; // As the game does it
 	extern const Gloss_t &GlossOf(const char *texture);
+	extern bool IsWood(const char *texture);
 
 	extern void OnBlood(const Vector &at, const Vector &normal);
 	extern bool NeedsLamps();

@@ -1,8 +1,10 @@
 #include "wet.hpp"
+#include "shine.hpp"
 #include "picture_internal.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <vector>
 
 #include "common/settings.hpp"
@@ -49,10 +51,10 @@ namespace
 	struct Square_t
 	{
 		int x, y;
-		bool is_known;
+		bool is_known, is_close;
 	};
 	std::vector<Square_t> gSquares;
-	std::vector<unsigned short> gHeights;
+	std::vector<unsigned short> gHeights; // Two for each square: how high it is, and whether that is wood
 	std::vector<std::pair<short, short>> gOrder; // From the middle outwards
 	size_t gNext;
 	int gMiddle[2];
@@ -70,7 +72,9 @@ namespace
 
 	int Wrap(int value) { return ((value % GRID) + GRID) % GRID; }
 
-	const char *c_wet = R"(
+	// What the ground mirrors, in a smaller picture: the search along the line of sight is by
+	// far the most expensive part, and wet stone is no sharp mirror. Then the ground itself.
+	const char *c_ground = R"(
 varying vec2 uv;
 uniform sampler2D heights, noise;
 uniform vec4 right, up, back; // The camera, its place in the last numbers
@@ -79,17 +83,109 @@ uniform vec4 state; // Wet, rain, time, strength
 
 const float GRID = 96.0, CELL = 32.0;
 
+float boards = 0.0; // Water runs off between them, so they have no puddles
+
 float open(vec3 world)
 {
 	vec2 t = world.xy / CELL - 0.5, part = fract(t);
 	t = (floor(t) + 0.5) / GRID;
 	const float STEP = 1.0 / GRID;
-	vec4 h = vec4(texture2D(heights, t).r, texture2D(heights, t + vec2(STEP, 0.0)).r, texture2D(heights, t + vec2(0.0, STEP)).r, texture2D(heights, t + vec2(STEP)).r) * 16384.0 - 8192.0;
+	vec4 one = texture2D(heights, t), two = texture2D(heights, t + vec2(STEP, 0.0)), three = texture2D(heights, t + vec2(0.0, STEP)), four = texture2D(heights, t + vec2(STEP));
+	vec4 h = vec4(one.r, two.r, three.r, four.r) * 16384.0 - 8192.0;
+	boards = max(max(one.a, two.a), max(three.a, four.a));
 	vec4 is_open = step(h - 20.0, vec4(world.z));
 	return mix(mix(is_open.x, is_open.y, part.x), mix(is_open.z, is_open.w, part.x), part.y);
 }
 
 vec2 chance(vec2 p) { return fract(sin(vec2(dot(p, vec2(12.9898, 78.233)), dot(p, vec2(39.346, 11.135)))) * vec2(4375.85, 2843.17)); }
+
+)";
+
+	const char *c_mirror = R"(
+void main()
+{
+	vec2 at = pixel_middle(uv);
+	float z = small_far(uv);
+	gl_FragColor = vec4(0.0);
+	if (z > 1200.0) return;
+
+	vec3 here = place(at, z);
+	vec3 world = vec3(right.w, up.w, back.w) + right.xyz * here.x + up.xyz * here.y + back.xyz * here.z;
+	if (world.z > back.w - 4.0 || open(world) < 0.01) return;
+
+	vec3 sky = vec3(right.z, up.z, back.z), look = normalize(here);
+	vec3 flat_part = place(at + vec2(frame.x * 3.0, 0.0), small_far(uv + vec2(frame.x * 3.0, 0.0))) - here;
+	if (abs(dot(flat_part, sky)) > length(flat_part) * 0.75) return; // A wall
+
+	// Nothing to see from above
+	float mirror = pow(1.0 - clamp(-dot(look, sky), 0.0, 1.0), 5.0);
+	if (mirror < 0.012) return;
+
+	vec2 slope = (texture2D(noise, world.yx / 97.0).gb - 0.5) * 0.05 / (1.0 + z / 500.0);
+	vec3 bent = normalize(vec3(slope, 1.0));
+	vec3 way = reflect(look, vec3(dot(bent, right.xyz), dot(bent, up.xyz), dot(bent, back.xyz)));
+	way = normalize(way + sky * max(0.02 - dot(way, sky), 0.0));
+
+	float seen = 0.0, last = 0.0, step_size = 4.0 + z * 0.016, reach = step_size * (0.4 + 0.8 * grid(gl_FragCoord.xy));
+	vec2 found = uv;
+	float is_sky = 0.0;
+	for (int i = 0; i < 12; i++)
+	{
+		vec3 p = here + way * reach;
+		if (p.z > -4.0) break;
+		vec2 q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
+		if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) break;
+
+		float e = small_far(q);
+		if (e > 20000.0) { seen = 1.0; found = q; is_sky = 1.0; }
+		else
+		{
+			is_sky = 0.0;
+			float behind = -p.z - e;
+			seen = 0.0;
+			if (behind > 0.0 && behind < (reach - last) * 1.6 + 14.0)
+			{
+				float low = last, high = reach;
+				found = q;
+				for (int k = 0; k < 4; k++)
+				{
+					float middle = (low + high) * 0.5;
+					p = here + way * middle;
+					q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
+					if (-p.z > small_far(q)) { high = middle; found = q; } else low = middle;
+				}
+				seen = 1.0;
+				break;
+			}
+		}
+		last = reach;
+		reach += step_size;
+		step_size *= 1.55;
+	}
+
+	vec3 shine = vec3(0.0);
+	if (seen > 0.0)
+	{
+		vec2 side = smoothstep(vec2(0.0), vec2(0.08), min(found, 1.0 - found));
+		seen = side.x * side.y;
+		shine = texture2D(scene, found).rgb;
+	}
+
+	// The rest from the surroundings, so that nothing comes and goes with the camera
+	vec4 beyond = look_around(vec3(dot(way, vec3(right.x, up.x, back.x)), dot(way, vec3(right.y, up.y, back.y)), dot(way, vec3(right.z, up.z, back.z))));
+
+	// Only puddles are a mirror. Damp boards and stones have an even sheen and show lamps: the
+	// railing of a pier crept over its boards as soon as Simon crouched, as a hole in the sky.
+	const vec3 GRAY = vec3(0.3, 0.59, 0.11);
+	float puddle = smoothstep(0.47, 0.58, texture2D(noise, world.xy / 620.0).r * 0.8 + texture2D(noise, world.yx / 97.0).r * 0.2) * state.y * (1.0 - boards);
+	seen *= mix((1.0 - is_sky) * smoothstep(0.2, 0.5, dot(shine, GRAY) - dot(beyond.rgb, GRAY) * beyond.a), 1.0, puddle);
+	float sure = max(seen, beyond.a * 0.6);
+	gl_FragColor = vec4(mix(beyond.rgb, shine, seen) * sure, sure);
+}
+)";
+
+	const char *c_wet = R"(
+uniform vec2 dot_size;
 
 // The slope of the rings that the drops make
 vec2 rings(vec2 p, float size, float time)
@@ -111,13 +207,8 @@ void main()
 	if (z > 1450.0) discard;
 
 	vec3 here = place(uv, z);
-	vec3 eye = vec3(right.w, up.w, back.w);
-	vec3 world = eye + right.xyz * here.x + up.xyz * here.y + back.xyz * here.z;
-	if (world.z > eye.z - 4.0) discard;
-
-	float wet = state.x * (1.0 - smoothstep(1000.0, 1450.0, z));
-	wet *= open(world);
-	if (wet < 0.01) discard;
+	vec3 world = vec3(right.w, up.w, back.w) + right.xyz * here.x + up.xyz * here.y + back.xyz * here.z;
+	if (world.z > back.w - 4.0) discard;
 
 	// The shorter way on both sides, so that edges keep the direction of their floor
 	vec2 px = vec2(frame.x, 0.0), py = vec2(0.0, frame.y);
@@ -125,16 +216,13 @@ void main()
 	vec3 u = place(uv + py, far_at(uv + py)) - here, b = here - place(uv - py, far_at(uv - py));
 	vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(b.z) ? u : b));
 	vec3 sky = vec3(right.z, up.z, back.z);
-	float flat_ = dot(n, sky);
-	wet *= smoothstep(0.7, 0.92, flat_);
+	float flat_ = dot(n, sky), wet = state.x * (1.0 - smoothstep(1000.0, 1450.0, z)) * smoothstep(0.7, 0.92, flat_);
+	if (wet < 0.01) discard;
+	wet *= open(world);
 	if (wet < 0.01) discard;
 
 	vec4 wide = texture2D(noise, world.xy / 620.0), fine = texture2D(noise, world.yx / 97.0);
-	float puddle = smoothstep(0.51, 0.6, wide.r * 0.8 + fine.r * 0.2) * smoothstep(0.985, 0.998, flat_) * state.y;
-
-	vec3 color = texture2D(scene, uv).rgb;
-	float grey = dot(color, vec3(0.3, 0.59, 0.11));
-	color = max(mix(vec3(grey), color, 1.0 + 0.18 * wet), 0.0) * (1.0 - wet * mix(0.26, 0.4, puddle));
+	float puddle = smoothstep(0.51, 0.6, wide.r * 0.8 + fine.r * 0.2) * smoothstep(0.985, 0.998, flat_) * state.y * (1.0 - boards);
 
 	vec2 slope = (fine.gb - 0.5) * mix(0.16, 0.012, puddle);
 	float drops = puddle * (1.0 - smoothstep(260.0, 520.0, z));
@@ -144,62 +232,22 @@ void main()
 
 	vec3 bent = normalize(vec3(slope, 1.0));
 	vec3 normal = vec3(dot(bent, right.xyz), dot(bent, up.xyz), dot(bent, back.xyz));
-	vec3 look = normalize(here);
-	float mirror = 0.02 + 0.98 * pow(1.0 - clamp(-dot(look, normal), 0.0, 1.0), 5.0);
+	float mirror = 0.02 + 0.98 * pow(1.0 - clamp(-dot(normalize(here), normal), 0.0, 1.0), 5.0);
 	float clear = fog.x < 0.5 ? 1.0 : fog.x < 1.5 ? clamp((fog.w - z) / max(fog.w - fog.z, 1.0), 0.0, 1.0) : exp(-pow(fog.y * z, fog.x - 1.0));
 	float strength = min(mirror * wet * mix(0.58, 1.0, puddle) * state.w, 0.6) * clear;
 
-	if (strength > 0.012)
+	vec4 shine = vec4(0.0);
+	if (strength > 0.004)
 	{
-		vec3 way = reflect(look, normal);
-		way = normalize(way + sky * max(0.02 - dot(way, sky), 0.0));
-
-		float seen = 0.0, last = 0.0, step_size = 4.0 + z * 0.016, reach = step_size * (0.4 + 0.8 * grid(gl_FragCoord.xy));
-		vec2 found = uv;
-		for (int i = 0; i < 13; i++)
-		{
-			vec3 p = here + way * reach;
-			if (p.z > -4.0) break;
-			vec2 q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
-			if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) break;
-
-			float e = raw(q);
-			if (e >= 0.99999) { seen = 1.0; found = q; }
-			else
-			{
-				float behind = -p.z - range(e);
-				seen = 0.0;
-				if (behind > 0.0 && behind < (reach - last) * 1.6 + 14.0)
-				{
-					float low = last, high = reach;
-					found = q;
-					for (int k = 0; k < 4; k++)
-					{
-						float middle = (low + high) * 0.5;
-						p = here + way * middle;
-						q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
-						if (-p.z > far_at(q)) { high = middle; found = q; } else low = middle;
-					}
-					seen = 1.0;
-					break;
-				}
-			}
-			last = reach;
-			reach += step_size;
-			step_size *= 1.5;
-		}
-
-		if (seen > 0.0)
-		{
-			// A wet stone is no mirror: what shines in it is drawn long from top to bottom
-			vec2 rough = vec2(0.0, 0.014 * (1.0 - puddle));
-			vec3 shine = texture2D(scene, found).rgb * 0.4 + texture2D(scene, clamp(found + rough, frame.xy, 1.0 - frame.xy)).rgb * 0.3 + texture2D(scene, clamp(found - rough, frame.xy, 1.0 - frame.xy)).rgb * 0.3;
-			vec2 side = smoothstep(vec2(0.0), vec2(0.08), min(found, 1.0 - found));
-			color = mix(color, shine, strength * side.x * side.y);
-		}
+		// Waves move the picture, and a wet stone draws it long from top to bottom
+		vec2 at = uv + vec2(dot(slope, right.xy), dot(slope, up.xy)) * 0.35;
+		vec2 rough = vec2(0.0, max(0.014 * (1.0 - puddle), dot_size.y * 0.75));
+		shine = texture2D(scene, at) * 0.4 + texture2D(scene, at + rough) * 0.3 + texture2D(scene, at - rough) * 0.3;
 	}
 
-	gl_FragColor = vec4(color, 1.0);
+	// Without the color that is there: one copy of the picture less
+	float dark = wet * mix(0.24, 0.38, puddle);
+	gl_FragColor = vec4(shine.rgb * strength, (1.0 - dark) * (1.0 - shine.a * strength));
 }
 )";
 
@@ -282,13 +330,27 @@ void main()
 	}
 
 	// Where the first thing below the clouds is
-	float HeightAt(float x, float y)
+	float HeightAt(float x, float y, bool &is_wood)
 	{
 		pmtrace_t hit = {};
 		Vector from(x, y, gRain->height), to(x, y, gRain->height - 4096.0f);
 		G::Engine.pEventAPI->EV_SetTraceHull(2);
 		G::Engine.pEventAPI->EV_PlayerTrace(from, to, PM_WORLD_ONLY, -1, &hit);
-		return hit.startsolid || hit.allsolid ? NEVER : hit.endpos[2];
+		is_wood = false;
+		if (hit.startsolid || hit.allsolid)
+			return NEVER;
+		const float height = hit.endpos[2];
+
+		// A pier is often a thing of its own and no part of the world. The texture is asked for
+		// from right above it, or the answer is the sky, where the way begins.
+		G::Engine.pEventAPI->EV_PlayerTrace(from, to, PM_STUDIO_IGNORE, -1, &hit);
+		if (!hit.startsolid && hit.fraction < 1.0f)
+		{
+			Vector above = Vector(hit.endpos) + Vector(0, 0, 4), below = above - Vector(0, 0, 12);
+			if (const auto texture = G::Engine.pEventAPI->EV_TraceTexture(hit.ent, above, below))
+				is_wood = Shine::IsWood(texture);
+		}
+		return height;
 	}
 
 	void UpdateGrid()
@@ -298,7 +360,7 @@ void main()
 		if (gSquares.empty() || gGridHeight != gRain->height)
 		{
 			gSquares.assign(GRID * GRID, {});
-			gHeights.assign(GRID * GRID, 0xFFFF);
+			gHeights.assign(GRID * GRID * 2, 0xFFFF);
 			gGridHeight = gRain->height;
 			gNext = 0;
 			gIsNew = true;
@@ -317,11 +379,17 @@ void main()
 		{
 			const int cx = x + gOrder[gNext].first, cy = y + gOrder[gNext].second, slot = Wrap(cy) * GRID + Wrap(cx);
 			auto &square = gSquares[slot];
-			if (square.is_known && square.x == cx && square.y == cy)
+			// Far away things may not have been there yet, so what is close is asked once more
+			const auto &[dx, dy] = gOrder[gNext];
+			const bool is_close = dx * dx + dy * dy < 100;
+			if (square.is_known && square.x == cx && square.y == cy && (square.is_close || !is_close))
 				continue;
 
-			square = { cx, cy, true };
-			gHeights[slot] = static_cast<unsigned short>(std::clamp((HeightAt((cx + 0.5f) * CELL, (cy + 0.5f) * CELL) + 8192.0f) / 16384.0f, 0.0f, 1.0f) * 65535.0f);
+			square = { cx, cy, true, is_close };
+			bool is_wood = false;
+			const float height = HeightAt((cx + 0.5f) * CELL, (cy + 0.5f) * CELL, is_wood);
+			gHeights[slot * 2] = static_cast<unsigned short>(std::clamp((height + 8192.0f) / 16384.0f, 0.0f, 1.0f) * 65535.0f);
+			gHeights[slot * 2 + 1] = is_wood ? 0xFFFF : 0;
 			gIsNew = true;
 			lines++;
 		}
@@ -333,7 +401,7 @@ void main()
 			return false;
 		const int x = int(floorf(gEyes.x / CELL)), y = int(floorf(gEyes.y / CELL)), slot = Wrap(y) * GRID + Wrap(x);
 		const auto &square = gSquares[slot];
-		return square.is_known && square.x == x && square.y == y && gHeights[slot] / 65535.0f * 16384.0f - 8192.0f < gEyes.z;
+		return square.is_known && square.x == x && square.y == y && gHeights[slot * 2] / 65535.0f * 16384.0f - 8192.0f < gEyes.z;
 	}
 
 	void UpdateDrops(const ref_params_t *view, float passed)
@@ -428,7 +496,7 @@ void Wet::Frame(const ref_params_t *view)
 
 void Wet::Draw()
 {
-	static GLuint program;
+	static GLuint program, mirror;
 	static bool has_failed;
 
 	if (gWet <= 0.01f || !IsOn() || gSquares.empty() || has_failed || !U::Gfx::IsReady() || !HasGl())
@@ -440,8 +508,9 @@ void Wet::Draw()
 
 	if (!program)
 	{
-		program = MakeProgram("wet", c_whole, c_wet);
-		if (!program)
+		program = MakeProgram("wet", c_whole, (std::string(c_ground) + c_wet).c_str());
+		mirror = MakeProgram("mirror", c_whole, (std::string(c_ground) + c_look_around + c_mirror).c_str());
+		if (!program || !mirror)
 		{
 			has_failed = true;
 			draw.PopAttrib();
@@ -454,15 +523,14 @@ void Wet::Draw()
 	{
 		gIsNew = false;
 		draw.BindTexture(GL_TEXTURE_2D, HEIGHTS);
-		draw.TexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE16, GRID, GRID, 0, GL_LUMINANCE, GL_UNSIGNED_SHORT, gHeights.data());
+		draw.TexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE16_ALPHA16, GRID, GRID, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_SHORT, gHeights.data());
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	}
 
-	float m[16], fog[4] = {};
-	gl.GetFloatv(GL_MODELVIEW_MATRIX, m);
+	float fog[4] = {};
 	if (gl.IsEnabled(GL_FOG))
 	{
 		GLint kind = 0;
@@ -476,6 +544,7 @@ void Wet::Draw()
 	const auto view = GetView();
 	Prepare(COPY_COLOR, view);
 	Prepare(COPY_DEPTH, view);
+	PaintAround(view);
 
 	draw.Disable(GL_DEPTH_TEST);
 	draw.Disable(GL_CULL_FACE);
@@ -484,27 +553,37 @@ void Wet::Draw()
 	draw.Disable(GL_SCISSOR_TEST);
 	draw.DepthMask(GL_FALSE);
 
-	draw.ActiveTexture(0x84C3);
-	draw.BindTexture(GL_TEXTURE_2D, NOISE);
-	draw.ActiveTexture(0x84C2);
-	draw.BindTexture(GL_TEXTURE_2D, HEIGHTS);
-	Bind(1, COPY_DEPTH);
-	Bind(0, COPY_COLOR);
-
-	gl.UseProgram(program);
-	SetView(program, view);
-	gl.Uniform1i(gl.GetUniformLocation(program, "heights"), 2);
-	gl.Uniform1i(gl.GetUniformLocation(program, "noise"), 3);
-	const char *const names[] = { "right", "up", "back" };
-	for (int i = 0; i < 3; i++)
-	{
-		const float row[] = { m[i], m[i + 4], m[i + 8], -(m[i * 4] * m[12] + m[i * 4 + 1] * m[13] + m[i * 4 + 2] * m[14]) };
-		gl.Uniform4fv(gl.GetUniformLocation(program, names[i]), 1, row);
-	}
-	gl.Uniform4fv(gl.GetUniformLocation(program, "fog"), 1, fog);
+	const int divide = Divide(COPY_WET, view);
 	const float state[] = { min(gWet, 1.0f), gIsSnow ? 0.0f : 1.0f, fmodf(gTime, 512.0f), std::clamp(gOn->value, 0.0f, 2.0f) * 1.2f };
-	gl.Uniform4fv(gl.GetUniformLocation(program, "state"), 1, state);
-	DrawQuad();
+	const auto pass = [&](GLuint what, Copy_t from)
+	{
+		draw.ActiveTexture(0x84C5);
+		draw.BindTexture(GL_TEXTURE_2D, HEIGHTS);
+		draw.ActiveTexture(0x84C3);
+		draw.BindTexture(GL_TEXTURE_2D, NOISE);
+		Bind(1, COPY_DEPTH);
+		Bind(0, from);
+		gl.UseProgram(what);
+		SetView(what, view);
+		SendCamera(what);
+		BindAround(what);
+		gl.Uniform1i(gl.GetUniformLocation(what, "heights"), 5);
+		gl.Uniform1i(gl.GetUniformLocation(what, "noise"), 3);
+		gl.Uniform4fv(gl.GetUniformLocation(what, "fog"), 1, fog);
+		gl.Uniform4fv(gl.GetUniformLocation(what, "state"), 1, state);
+		gl.Uniform2f(gl.GetUniformLocation(what, "dot_size"), static_cast<float>(divide) / view.box[2], static_cast<float>(divide) / view.box[3]);
+		DrawQuad();
+	};
+
+	has_failed = !ReadyDistances(view) || !DrawInto(COPY_WET, view);
+	if (!has_failed)
+	{
+		pass(mirror, COPY_COLOR);
+		DrawBack(view);
+		draw.Enable(GL_BLEND);
+		draw.BlendFunc(GL_ONE, GL_SRC_ALPHA);
+		pass(program, COPY_WET);
+	}
 
 	gl.UseProgram(0);
 	draw.PopAttrib();

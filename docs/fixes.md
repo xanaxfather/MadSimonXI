@@ -150,6 +150,9 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | The first shot at a wall, the first hit and the first effects of a map no longer stop the picture for a moment: their marks, effects and programs are loaded with the map. The first shot took 18 ms, now 7 | own |
 | Even frames with vertical sync: a frame limit below the refresh rate, such as 111 on a screen with 144 Hz, showed some pictures twice as long as others, a steady stutter. The screen sets the pace now, see `smn_vsync` in [commands](commands.md) | own |
 | Graffiti, posters and blood on walls went in and out while walking, as they lay less in front of their wall than the depth of the picture can tell apart | own |
+| Shadows in corners flickered on thin and small things while walking or crouching, as each frame worked them out anew. They now carry over from one frame to the next | own |
+| The lake turned brown, with bright lines around everything in front of it, and patches of sky came and went while crouching. It has no ground, so the fog took it for the sky | own |
+| The boards of a pier in the rain were one large puddle, and the picture of the railing crept over them while crouching. Wood has no puddles now, and damp ground mirrors only lamps | own |
 | The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
 | A shot no longer waits for a song that is being loaded | own |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |

@@ -37,6 +37,10 @@ namespace Picture
 	// Water, before anything transparent
 	extern void DrawWaterFirst();
 
+	// Before what is in the air: it ends at the water, not at the ground below it
+	extern void AddWaterDepth();
+	extern void ResetAround();
+
 	// Where the game draws it. False if the game has to do it by itself.
 	extern bool DrawWater();
 

@@ -577,6 +577,11 @@ void main()
 	}
 }
 
+bool Picture::NeedsDepth()
+{
+	return gShafts && (gShafts->value > 0.0f || gFog->value > 0.0f);
+}
+
 void Picture::DrawAir()
 {
 	static GLuint beams, mist, calm, over;

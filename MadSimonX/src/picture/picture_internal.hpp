@@ -75,6 +75,9 @@ namespace Picture
 		COPY_HALF,
 		COPY_SHADE,
 		COPY_SHADE_2,
+		COPY_SHADE_OLD, // The last frame, and this one
+		COPY_SHADE_NEW,
+		COPY_WET,
 		COPY_FAR, // How far away things are, see ReadyDistances
 		COPY_AIR,
 		COPY_AIR_2,
@@ -116,6 +119,14 @@ namespace Picture
 	extern const char *c_common;
 	extern void SetView(GLuint program, const View_t &view);
 
+	// The far surroundings in all directions, for reflections. See around.cpp
+	extern const char *c_look_around;
+	extern void ResetAround(); // A new map
+	extern void StartAround(); // A new frame
+	extern bool PaintAround(const View_t &view);
+	extern void BindAround(GLuint program); // To the unit 4
+	extern void SendCamera(GLuint program); // right, up, back
+
 	extern void RegisterLens();
 	extern void Focus(const ref_params_s *view);
 
@@ -138,6 +149,7 @@ namespace Picture
 	static_assert(sizeof(Light_t) == 0x7C);
 
 	extern void RegisterAir();
+	extern bool NeedsDepth(); // Whether there can be light or mist in the air
 
 	extern void RegisterSoft();
 	extern bool ReadySoft(); // Makes its shader

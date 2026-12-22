@@ -139,6 +139,9 @@ uniform vec3 lamp_color[4];
 uniform vec4 part;
 uniform vec2 output_kind;	// How much brighter the game makes it, and the fog
 varying vec3 spot, upright, base;
+uniform sampler2D beam;
+uniform int map_lamp; // The one with shadows, or -1
+SHADOW
 
 void main()
 {
@@ -159,7 +162,17 @@ void main()
 					float power = max(1.0 - far / lamp_at[i].w, 0.0);
 					way *= 1.0 / sqrt(far);
 
-					if (lamp_cone[i].w < 1.5)
+					if (i == map_lamp)
+					{
+						// The same beam as on the walls, and only where nothing is in its way
+						vec4 v = vec4(spot + n * 0.7, 1.0);
+						vec4 p = vec4(dot(lamp_rows[0], v), dot(lamp_rows[1], v), dot(lamp_rows[2], v), dot(lamp_rows[3], v));
+						float part = p.w / sqrt(lamp_at[i].w);
+						if (part <= 0.0 || part >= 1.0) continue;
+						power = (1.0 - part * part) * smoothstep(1.0, 0.75, part) * (1.0 + 0.3 * pow(1.0 - part, 4.0));
+						power *= texture2D(beam, p.xy / p.w * 0.5 + 0.5).g * lamp_shadow(p) * 0.95;
+					}
+					else if (lamp_cone[i].w < 1.5)
 						power *= smoothstep(0.0, 1.0, (dot(lamp_cone[i].xyz, way) - lamp_cone[i].w) / max(1.0 - lamp_cone[i].w, 0.00001));
 
 					float angle = -dot(n, way);
@@ -247,6 +260,7 @@ static void ClearPropLights();
 void Speed::ResetModels()
 {
 	ClearPropLights();
+	ForgetCasters();
 	for (auto &&[key, model] : gModels)
 	{
 		if (model->buffer)
@@ -286,7 +300,9 @@ static bool HasShader()
 
 		if (uniforms >= UNIFORMS && make(gPrograms[0], "model", "", nullptr))
 		{
-			make(gPrograms[1], "prop", "#define PER_PIXEL\n", c_pixels);
+			std::string pixels = c_pixels;
+			pixels.replace(pixels.find("SHADOW"), 6, c_lamp_shadow);
+			make(gPrograms[1], "prop", "#define PER_PIXEL\n", pixels.c_str());
 			state = 1;
 		}
 	}
@@ -374,6 +390,7 @@ static Model_t *FindModel(const studiohdr_t *header, const mstudiomodel_t *sub)
 	// The engine can load another model to the same place.
 	if (model && (model->header != header || model->length != header->length || std::memcmp(&model->original, sub, sizeof(*sub)) != 0))
 	{
+		ForgetCasters();
 		if (model->buffer)
 			gl.DeleteBuffers(1, &model->buffer);
 
@@ -396,6 +413,7 @@ struct Lamps_t
 	int count;
 	float at[MAX_LAMPS][4], cone[MAX_LAMPS][4];
 	float power[MAX_LAMPS]; // 1 unless it fades
+	int with_map; // The one with shadows for each pixel, or -1
 };
 
 static Lamps_t gLamps;
@@ -447,6 +465,13 @@ static void ClearPropLights()
 static bool IsScenery(const cl_entity_t *entity)
 {
 	return entity && entity->index > 0 && entity->model && !_strnicmp(entity->model->name, "models/props/", 13);
+}
+
+// With shadows, the light of the lamp is worked out for each pixel of everything but Simon
+static bool TakesShadow(const cl_entity_t *entity)
+{
+	const auto player = G::Engine.GetLocalPlayer();
+	return WantsCasters() && BeamUnit() >= 0 && entity && entity->index > 0 && entity->model && entity != G::Engine.GetViewModel() && (!player || entity->index != player->index);
 }
 
 static bool Sees(const Vector &lamp, Vector prop)
@@ -518,7 +543,7 @@ static int FindPropLamps(const cl_entity_t *entity, const studiohdr_t *header, L
 		const bool is_first = state.checked < 0.0f || now < state.checked;
 		if (is_first || now - state.checked > CHECK)
 		{
-			state.is_seen = Sees(lamp.origin, entity->origin);
+			state.is_seen = IsShadowLamp(&lamp) || Sees(lamp.origin, entity->origin);
 			state.checked = now;
 		}
 
@@ -547,7 +572,8 @@ static int __cdecl hkGetLamps(Vector at, Vector mins, Vector maxs, Lamp_t **lamp
 	const auto header = gLitModel ? HeaderOf(gLitModel) : nullptr;
 
 	std::fill_n(gLamps.power, MAX_LAMPS, 1.0f);
-	const int count = gPrograms[1].program && header && header->numseq > 0 && gGpuModels && gGpuModels->value > 0.0f && IsScenery(entity)
+	gLamps.with_map = -1;
+	const int count = gPrograms[1].program && header && header->numseq > 0 && gGpuModels && gGpuModels->value > 0.0f && !is_view_model && (IsScenery(entity) || TakesShadow(entity))
 		? FindPropLamps(entity, header, lamps) : orgGetLamps(at, mins, maxs, lamps, is_view_model);
 
 	gLamps.count = min(count, MAX_LAMPS);
@@ -555,6 +581,8 @@ static int __cdecl hkGetLamps(Vector at, Vector mins, Vector maxs, Lamp_t **lamp
 	for (int i = 0; i < gLamps.count; i++)
 	{
 		const Lamp_t &lamp = *lamps[i];
+		if (!is_view_model && IsShadowLamp(&lamp))
+			gLamps.with_map = i;
 		Vector origin = lamp.origin, forward(0, 0, 0), right;
 
 		// The flashlight comes from behind the weapon, whatever its angle is.
@@ -593,7 +621,7 @@ static struct
 	Model_t *model;
 	void *that;
 	int part;
-	bool has_begun;
+	bool has_begun, is_caster;
 	float scale[2], color[4];
 } gDraw;
 
@@ -649,7 +677,7 @@ static void BeginModel()
 
 	// Only what a lamp reaches needs the second program.
 	float output[2] = { 1.0f, 0.0f };
-	const bool is_scenery = lamps > 0 && gPrograms[1].program && IsScenery(entity) && CanTakePixels(output);
+	const bool is_scenery = lamps > 0 && gPrograms[1].program && (IsScenery(entity) || (gLamps.with_map >= 0 && TakesShadow(entity))) && CanTakePixels(output);
 	gAt = &gPrograms[is_scenery];
 	gl.UseProgram(gAt->program);
 
@@ -670,7 +698,11 @@ static void BeginModel()
 
 	if (is_scenery)
 	{
-		gl.Uniform1i(gAt->scenery, gProps[entity->index].is_flat ? 2 : 1);
+		gl.Uniform1i(gAt->scenery, IsScenery(entity) && gProps[entity->index].is_flat ? 2 : 1);
+		const int unit = BeamUnit();
+		gl.Uniform1i(gl.GetUniformLocation(gAt->program, "beam"), max(unit, 0));
+		gl.Uniform1i(gl.GetUniformLocation(gAt->program, "map_lamp"), unit >= 0 && gLamps.with_map < lamps ? gLamps.with_map : -1);
+		SendLampShadow(gAt->program, gLamps.with_map >= 0);
 		gl.Uniform2f(gAt->output, output[0], output[1]);
 	}
 
@@ -696,6 +728,12 @@ static void BeginModel()
 	gl.VertexAttribPointer(ATTRIBUTE_PICTURE, 2, GL_FLOAT, GL_FALSE, sizeof(Corner_t), offset(offsetof(Corner_t, picture)));
 	gl.EnableVertexAttribArray(ATTRIBUTE_NORMAL);
 	gl.EnableVertexAttribArray(ATTRIBUTE_PICTURE);
+
+	// What is solid throws a shadow in the next frame
+	const auto player = G::Engine.GetLocalPlayer();
+	gDraw.is_caster = WantsCasters() && entity != G::Engine.GetViewModel() && (!player || entity->index != player->index) && (entity->curstate.rendermode == kRenderNormal || entity->curstate.renderamt > 200);
+	if (gDraw.is_caster)
+		StartCaster(gDraw.model->buffer, sizeof(Corner_t), offsetof(Corner_t, picture), bones, count);
 }
 
 static void EndModel()
@@ -759,6 +797,12 @@ static void APIENTRY partEnd()
 	gl.Uniform4f(gAt->part, !is_lit ? 2.0f : is_flat ? 1.0f : 0.0f, gDraw.color[0], is_lit ? c_lit.x / gDraw.color[0] : 1.0f, gDraw.color[3]);
 	gl.Uniform2f(gAt->picture_scale, gDraw.scale[0], gDraw.scale[1]);
 	gl.DrawArrays(GL_TRIANGLES, part.first, part.count);
+	if (gDraw.is_caster)
+	{
+		const auto &texture = TextureOf(gDraw.that, gDraw.model->meshes[gDraw.part].skinref);
+		if (!(texture.flags & 0x20)) // Additive: light, no thing
+			AddCasterPart(part.first, part.count, (texture.flags & 0x40) ? texture.index : 0, gDraw.scale[0], gDraw.scale[1]);
+	}
 
 	gDraw.part++;
 	gCounts.gpu_meshes++;

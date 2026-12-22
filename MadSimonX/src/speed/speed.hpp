@@ -24,6 +24,9 @@ namespace Speed
 	// The models and walls of the last map are gone.
 	extern void OnNewMap();
 
+	// The flashlight throws shadows, see lamp_shadow.cpp
+	extern bool HasLampShadows();
+
 	// Loads what the first shot and the first hit need, once for each map.
 	extern void GetReady();
 	extern void ForgetReady();

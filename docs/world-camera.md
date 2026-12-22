@@ -95,6 +95,7 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | **Ambient occlusion** | Darkens corners and the ground below things |
 | **Better lighting** | The flashlight and lamps fade out softly, and weak light comes back from the walls |
 | **Better flashlight** | The beam reaches further and has a bright, soft middle instead of a dark spot with hard rings |
+| **Flashlight shadows** | Furniture, monsters, doors and walls throw shadows in the flashlight. The beam lies on things as it does on walls, where the game lit a whole sofa or none of it. It shines from the hand and not from between the eyes. Needs **Better lighting** |
 | **Better water and reflections** | Small waves, and a mirror of what stands around the water |
 | **Soft smoke and fog** | Smoke, steam and fog fade out where they touch a wall or the floor, without a hard line |
 | **Light shafts** | The flashlight, street lamps and other lamps of the map shine through dust in the air. A beam ends where something stands in its way, and flickers along with its lamp |

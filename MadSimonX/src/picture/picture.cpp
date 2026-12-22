@@ -8,6 +8,7 @@
 
 #include "common/settings.hpp"
 #include "fixes/fixes.hpp"
+#include "speed/speed.hpp"
 #include "utils/gfx.hpp"
 
 #include <algorithm>
@@ -362,6 +363,7 @@ int Picture::Divide(Copy_t copy, const View_t &view)
 void Picture::KeepDepth(bool on)
 {
 	gKeepsDepth = on;
+	StartAround();
 	gHasDepth = gHasDistances = false;
 }
 
@@ -555,6 +557,28 @@ void Picture::StartWorld()
 // frame, so a lamp that has the picture of the game is one that was not changed yet.
 //
 
+// To the right and down, and still at what is in the middle of the screen
+static void MoveToHand(Light_t &lamp)
+{
+	constexpr float AIM = 250.0f, ROOM = 1.5f;
+	Vector ahead, right, up, angles = lamp.angles, from = lamp.origin;
+	G::Engine.pfnAngleVectors(angles, ahead, right, up);
+	Vector way = right * 7.0f - up * 7.0f;
+
+	// Some room is left to the wall
+	pmtrace_t hit = {};
+	G::Engine.pEventAPI->EV_SetTraceHull(2);
+	G::Engine.pEventAPI->EV_PlayerTrace(from, from + way * ROOM, PM_STUDIO_IGNORE, -1, &hit);
+	if (hit.startsolid)
+		return;
+	way = way * std::clamp(hit.fraction * ROOM - (ROOM - 1.0f), 0.0f, 1.0f);
+
+	const Vector aim = ahead * AIM - way;
+	lamp.origin = from + way;
+	lamp.angles.x = -atan2f(aim.z, sqrtf(aim.x * aim.x + aim.y * aim.y)) * 180.0f / 3.14159265f;
+	lamp.angles.y = atan2f(aim.y, aim.x) * 180.0f / 3.14159265f;
+}
+
 static void ImproveFlashlight(float time)
 {
 	static constexpr char c_picture[] = "gfx/madsimon/flashlight.tga";
@@ -586,6 +610,10 @@ static void ImproveFlashlight(float time)
 		lamp.cone[0] += 6.0f;
 		lamp.cone[1] += 6.0f;
 		lamp.color = lamp.color * 1.15f;
+
+		// This one is right at the eyes, where each shadow hides behind what throws it
+		if (lamp.key == -8 && Speed::HasLampShadows())
+			MoveToHand(lamp);
 	}
 }
 

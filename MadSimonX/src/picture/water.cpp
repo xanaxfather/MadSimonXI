@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <vector>
 
 using namespace Picture;
@@ -33,6 +34,7 @@ static const char *c_fragment = R"(
 varying vec4 spot, shore; // How far the four sides are
 varying vec3 eye, ground;
 uniform sampler2D waves;
+uniform vec4 right, up, back; // The camera
 uniform float time;
 
 vec2 slope(vec2 p) { return texture2D(waves, p).rg * 2.0 - 1.0; }
@@ -47,7 +49,7 @@ void main()
 		+ slope(ground.xy / 96.0 + vec2(-0.03, 0.036) * time) * 0.16;
 	w /= 1.0 + away / 1800.0;
 
-	vec3 up = normalize(gl_NormalMatrix * vec3(0.0, 0.0, 1.0));
+	vec3 top = normalize(gl_NormalMatrix * vec3(0.0, 0.0, 1.0));
 	vec3 normal = normalize(gl_NormalMatrix * vec3(w * 0.022, 1.0));
 	vec3 look = normalize(eye);
 
@@ -58,11 +60,15 @@ void main()
 	if (far_at(below) < away) below = uv;
 	vec3 color = texture2D(scene, below).rgb;
 
-	float facing = -dot(look, up);
+	// Many lakes have no ground, and the sky shone up from below. Deep water is dark.
+	float through = raw(below) >= 0.99999 ? 5000.0 : max(far_at(below) - away, 0.0);
+	color *= mix(vec3(0.10, 0.13, 0.14), vec3(1.0), exp(-max(through - 60.0, 0.0) / 240.0));
+
+	float facing = -dot(look, top);
 	if (facing > 0.0)
 	{
 		vec3 way = reflect(look, normal);
-		way = normalize(way + up * max(0.03 - dot(way, up), 0.0));
+		way = normalize(way + top * max(0.03 - dot(way, top), 0.0));
 
 		float seen = 0.0, last = 0.0, beside = 0.0;
 		float step_size = 5.0 + away * 0.012, reach = step_size * (0.4 + 0.8 * grid(gl_FragCoord.xy));
@@ -111,7 +117,12 @@ void main()
 
 		float edge = smoothstep(0.0, 0.06, found.y) * smoothstep(0.0, 0.06, 1.0 - found.y) * (1.0 - smoothstep(0.08, 0.25, beside));
 		float mirror = 0.05 + 0.95 * pow(1.0 - clamp(-dot(look, normal), 0.0, 1.0), 4.0);
-		color = mix(color, texture2D(scene, found).rgb, seen * edge * mirror);
+
+		// What is not on the screen comes from the surroundings, or it would come and go
+		// with every move of the camera.
+		vec4 beyond = look_around(vec3(dot(way, vec3(right.x, up.x, back.x)), dot(way, vec3(right.y, up.y, back.y)), dot(way, vec3(right.z, up.z, back.z))));
+		float sure = seen * edge;
+		color = mix(color, mix(beyond.rgb, texture2D(scene, found).rgb, sure), max(sure, beyond.a) * mirror);
 	}
 
 	// A puddle ends somewhere on the floor, but not in a straight line.
@@ -230,6 +241,16 @@ static bool IsSeen(const cl_entity_t *entity)
 	return std::ranges::find(out, 4) == std::end(out);
 }
 
+static const std::vector<const cl_entity_t *> &FindWater()
+{
+	static std::vector<const cl_entity_t *> seen;
+	seen.clear();
+	for (int i = 0; i < 1024; i++)
+		if (const auto *entity = G::Engine.GetEntityByIndex(i); IsSeen(entity))
+			seen.push_back(entity);
+	return seen;
+}
+
 static bool Draw()
 {
 	static GLuint program, waves;
@@ -238,11 +259,7 @@ static bool Draw()
 	if (!gWater || gWater->value <= 0.0f || has_failed || !U::Gfx::IsReady() || !HasGl())
 		return false;
 
-	static std::vector<const cl_entity_t *> seen;
-	seen.clear();
-	for (int i = 0; i < 1024; i++)
-		if (const auto *entity = G::Engine.GetEntityByIndex(i); IsSeen(entity))
-			seen.push_back(entity);
+	const auto &seen = FindWater();
 	if (seen.empty())
 		return true;
 
@@ -251,7 +268,7 @@ static bool Draw()
 
 	if (!program)
 	{
-		program = MakeProgram("water", c_vertex, c_fragment);
+		program = MakeProgram("water", c_vertex, (std::string(c_look_around) + c_fragment).c_str());
 		if (!program)
 		{
 			has_failed = true;
@@ -264,6 +281,7 @@ static bool Draw()
 	const auto view = GetView();
 	Prepare(COPY_COLOR, view);
 	Prepare(COPY_DEPTH, view);
+	PaintAround(view);
 
 	Bind(1, COPY_DEPTH);
 	draw.ActiveTexture(0x84C2);
@@ -280,6 +298,8 @@ static bool Draw()
 
 	gl.UseProgram(program);
 	SetView(program, view);
+	SendCamera(program);
+	BindAround(program);
 	gl.Uniform1i(gl.GetUniformLocation(program, "waves"), 2);
 	gl.Uniform1f(gl.GetUniformLocation(program, "time"), fmodf(G::Engine.GetClientTime(), 3000.0f));
 
@@ -318,6 +338,44 @@ static bool Draw()
 
 static DWORD gWanted;
 static bool gCanDraw = true;
+
+// The depth had the ground of a lake, or the sky if there was none. So the mist was as thick
+// over the water as over the whole sky, with a bright line around everything in front of it.
+void Picture::AddWaterDepth()
+{
+	if (!gWanted || GetTickCount() - gWanted > 300 || !U::Gfx::IsReady() || !HasGl() || !NeedsDepth())
+		return;
+
+	const auto &seen = FindWater();
+	if (seen.empty())
+		return;
+
+	static const auto pfnColorMask = reinterpret_cast<decltype(&::glColorMask)>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "glColorMask"));
+	const auto &draw = U::Gfx::gl;
+	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
+	draw.ActiveTexture(0x84C0);
+	draw.Disable(GL_TEXTURE_2D);
+	draw.Disable(GL_BLEND);
+	draw.Disable(GL_ALPHA_TEST);
+	draw.Disable(GL_CULL_FACE);
+	draw.Enable(GL_DEPTH_TEST);
+	draw.DepthFunc(GL_LEQUAL);
+	draw.DepthMask(GL_TRUE);
+	pfnColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+
+	draw.Begin(GL_QUADS);
+	for (const auto *entity : seen)
+	{
+		const auto &low = entity->curstate.mins, &high = entity->curstate.maxs;
+		draw.Vertex3f(low[0], low[1], high[2]);
+		draw.Vertex3f(low[0], high[1], high[2]);
+		draw.Vertex3f(high[0], high[1], high[2]);
+		draw.Vertex3f(high[0], low[1], high[2]);
+	}
+	draw.End();
+	draw.PopAttrib();
+	KeepDepth(true); // A new copy
+}
 
 void Picture::DrawWaterFirst()
 {

@@ -268,6 +268,7 @@ void Speed::OnNewMap()
 {
 	ResetWalls();
 	ResetModels();
+	ResetLampShadow();
 	ReadNextMaps();
 	ForgetReady();
 }
@@ -279,6 +280,7 @@ void Speed::Register()
 	gGpuModels = Settings::Register("smn_fast_models", "1");
 
 	G::Engine.pfnAddCommand("smn_frame_times", FrameTimes_f);
+	RegisterLampShadow();
 	RegisterMemory();
 	RegisterNextMaps();
 	RegisterStart();

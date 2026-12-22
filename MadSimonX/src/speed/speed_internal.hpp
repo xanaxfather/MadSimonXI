@@ -129,6 +129,21 @@ namespace Speed
 	extern bool InstallModels(const Fixes::Module &client);
 	extern void ResetModels();
 
+	// Shadows of the flashlight, see lamp_shadow.cpp
+	extern void RegisterLampShadow();
+	extern void ResetLampShadow();
+	extern void ForgetCasters(); // Their buffers are about to go
+	extern void DrawLampShadow(); // Before the walls
+	extern bool IsShadowLamp(const void *lamp);
+	extern void AddBuilt(const cl_entity_t *entity); // A door or a crate that was drawn
+	extern bool WantsCasters();
+	extern void StartCaster(GLuint buffer, int stride, int picture_at, const float *bones, int count);
+	extern void AddCasterPart(int first, int count, GLuint texture, float s, float t);
+	extern const char *c_lamp_shadow; // For a shader: lamp_shadow(place in the picture of the lamp)
+	extern void SendLampShadow(GLuint program, bool has_map, const float *view = nullptr);
+	extern void KeepBeam();
+	extern int BeamUnit(); // Where the picture of the beam is, or -1
+
 	extern bool InstallEffects(const Fixes::Module &client);
 
 	extern void RegisterMemory();

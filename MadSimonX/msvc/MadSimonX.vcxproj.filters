@@ -111,6 +111,9 @@
     <ClCompile Include="..\src\picture\grain.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\picture\around.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\occlusion.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
@@ -142,6 +145,9 @@
       <Filter>src\speed</Filter>
     </ClCompile>
     <ClCompile Include="..\src\speed\ready.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\lamp_shadow.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
     <ClCompile Include="..\src\speed\gpu_models.cpp">

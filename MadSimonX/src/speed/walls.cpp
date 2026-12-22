@@ -38,6 +38,7 @@ struct LitWall_t
 static std::vector<LitWall_t> gLit;
 static std::unordered_map<const void *, const Shine::Gloss_t *> gGlosses; // Of the textures of this map
 static Vector gLamp;
+static float gView[16];
 
 // The first one for lamps, the second one for spotlights
 static GLuint gLightProgram, gTangents, gBetter[2];
@@ -117,6 +118,8 @@ attribute vec3 wall_s;
 attribute vec3 wall_t;
 attribute vec3 wall_n;
 varying vec3 way, look;
+varying vec4 in_lamp;
+uniform vec4 lamp_rows[4];
 
 void main()
 {
@@ -125,6 +128,7 @@ void main()
 	gl_ClipVertex = eye;
 	gl_FogFragCoord = abs(eye.z);
 	gl_FrontColor = gl_Color;
+	in_lamp = vec4(dot(lamp_rows[0], eye), dot(lamp_rows[1], eye), dot(lamp_rows[2], eye), dot(lamp_rows[3], eye));
 
 	vec3 to_lamp = lamp - gl_Vertex.xyz, to_eye = (gl_ModelViewMatrixInverse * vec4(0.0, 0.0, 0.0, 1.0)).xyz - gl_Vertex.xyz;
 	way = vec3(dot(wall_s, to_lamp), dot(wall_t, to_lamp), dot(wall_n, to_lamp));
@@ -141,6 +145,8 @@ uniform sampler2D bumps, cookie;
 uniform vec4 fog; // Kind, density, start, end
 uniform vec4 gloss; // Strength, sharpness, a wide part, more at the edge
 varying vec3 way, look;
+varying vec4 in_lamp;
+SHADOW
 
 void main()
 {
@@ -148,6 +154,8 @@ void main()
 	if (part <= 0.0 || part >= 1.0) discard;
 
 	vec3 color = COLOR;
+	if (max(color.r, color.b) < 0.002) discard;
+	color *= lamp_shadow(in_lamp);
 	color *= (1.0 - part * part) * smoothstep(1.0, 0.75, part) * (1.0 + 0.3 * pow(1.0 - part, 4.0));
 
 	vec3 n = normalize(texture2D(bumps, gl_TexCoord[1].xy).xyz * 2.0 - 1.0);
@@ -249,6 +257,8 @@ static bool HasLightShader()
 				pixel.replace(pixel.find("PART"), 4, i ? "gl_TexCoord[3].x" : "length(gl_TexCoord[2].xyz - 0.5) * 2.0");
 				pixel.replace(pixel.find("COLOR"), 5, i ? "texture2DProj(cookie, gl_TexCoord[2]).rgb" : "gl_Color.rgb");
 
+				pixel.replace(pixel.find("SHADOW"), 6, c_lamp_shadow);
+
 				gBetter[i] = MakeProgram("better light", vertex.c_str(), { "wall_s", "wall_t", "wall_n" }, pixel.c_str());
 				if (!gBetter[i])
 					continue;
@@ -296,6 +306,12 @@ static void DrawLit()
 		gl.UseProgram(gBetter[is_spot]);
 		gl.Uniform3fv(gBetterLampAt[is_spot], 1, &gLamp.x);
 		gl.Uniform4fv(gBetterFogAt[is_spot], 1, fog);
+
+		// A door has a space of its own, so the way goes over the eyes
+		const bool has_map = is_spot && IsShadowLamp(lamp);
+		if (has_map)
+			KeepBeam();
+		SendLampShadow(gBetter[is_spot], has_map, gView);
 	}
 	else
 	{
@@ -763,6 +779,8 @@ static void(__cdecl *orgDrawBrushModel)(cl_entity_t *ent, int is_first_pass);
 static void __cdecl hkDrawBrushModel(cl_entity_t *ent, int is_first_pass)
 {
 	const int mode = ent->curstate.rendermode;
+	if (mode == kRenderNormal || mode == kRenderTransAlpha)
+		AddBuilt(ent);
 
 	// Glass needs its order. All others put back their position at the end, which draws them.
 	gCanSort = gIsDrawing && is_first_pass && (mode == kRenderNormal || mode == kRenderTransAlpha);
@@ -802,6 +820,12 @@ static void __cdecl hkDrawBump()
 
 	for (auto &size : gSizes)
 		size.is_known = false;
+
+	if (Picture::HasBetterLight())
+	{
+		gl.GetFloatv(GL_MODELVIEW_MATRIX, gView);
+		DrawLampShadow();
+	}
 
 	TakeTable();
 	gIsDrawing = true;

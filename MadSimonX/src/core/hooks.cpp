@@ -377,6 +377,7 @@ static void hkDrawTransparentTriangles()
 	{ Picture::Cost cost("wet blood"); Shine::DrawBlood(); }
 	{ Picture::Cost cost("water"); Picture::DrawWaterFirst(); }
 	G::Client.pDrawTransparentTriangles();
+	Picture::AddWaterDepth();
 	{ Picture::Cost cost("air"); Picture::DrawAir(); }
 
 	if (*P::cstate == ca_active && !IsInMainMenu())
@@ -581,6 +582,7 @@ static void hkServerDeactivate()
 	Speed::StopNextMaps();
 	Eyes::Reset();
 	Wet::Reset();
+	Picture::ResetAround();
 	Shine::Reset();
 
 	G::EntityInterface.pfnServerDeactivate();

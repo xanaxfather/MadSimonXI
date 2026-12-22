@@ -188,12 +188,14 @@ const Shine::Gloss_t &Shine::GlossOf(const char *texture)
 		return c_metal;
 	if (Has(name, { "glas", "window" }))
 		return c_glass;
-	if (Has(name, { "wood", "plank" }))
+	if (Has(name, { "wood", "plank", "lwo", "bmwo", "bm_wo" })) // The boards of the lake and the harbor
 		return c_wood;
 	if (Has(name, { "brick", "crete", "sten" }))
 		return c_stone;
 	return Plain;
 }
+
+bool Shine::IsWood(const char *texture) { return GlossOf(texture) == c_wood; }
 
 void Shine::OnBlood(const Vector &at, const Vector &normal)
 {
