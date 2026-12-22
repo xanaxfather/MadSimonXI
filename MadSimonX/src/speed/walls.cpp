@@ -1,4 +1,5 @@
 #include "speed_internal.hpp"
+#include "picture/picture.hpp"
 
 #include <algorithm>
 #include <string>
@@ -34,8 +35,9 @@ struct LitWall_t
 static std::vector<LitWall_t> gLit;
 static Vector gLamp;
 
-static GLuint gLightProgram, gTangents;
-static GLint gLampAt;
+// The first one for lamps, the second one for spotlights
+static GLuint gLightProgram, gTangents, gBetter[2];
+static GLint gLampAt, gBetterLampAt[2], gBetterFogAt[2];
 static int gLightState;		// 0 not tried on this map, 1 works, -1 does not
 
 constexpr GLuint ATTRIBUTE_S = 5, ATTRIBUTE_T = 6, ATTRIBUTE_N = 7;
@@ -99,6 +101,61 @@ void main()
 	vec4 cone = vec4(dot(gl_EyePlaneS[2], eye), dot(gl_EyePlaneT[2], eye), dot(gl_EyePlaneR[2], eye), QCOORD);
 	gl_TexCoord[2] = gl_TextureMatrix[2] * cone;
 	gl_TexCoord[3] = gl_TextureMatrix[3] * vec4(SCOORD, gl_MultiTexCoord3.tpq);
+}
+)";
+
+// The same pass, but every pixel has its own light. The pictures of the game for the
+// direction and the distance have 256 steps, which show as rings in the dark. This one
+// calculates, ends softly instead of at an edge, and lets wet and smooth walls shine.
+static const char *c_better_vertex = R"(#version 110
+uniform vec3 lamp;
+attribute vec3 wall_s;
+attribute vec3 wall_t;
+attribute vec3 wall_n;
+varying vec3 way, look;
+
+void main()
+{
+	gl_Position = ftransform();
+	vec4 eye = gl_ModelViewMatrix * gl_Vertex;
+	gl_ClipVertex = eye;
+	gl_FogFragCoord = abs(eye.z);
+	gl_FrontColor = gl_Color;
+
+	vec3 to_lamp = lamp - gl_Vertex.xyz, to_eye = (gl_ModelViewMatrixInverse * vec4(0.0, 0.0, 0.0, 1.0)).xyz - gl_Vertex.xyz;
+	way = vec3(dot(wall_s, to_lamp), dot(wall_t, to_lamp), dot(wall_n, to_lamp));
+	look = vec3(dot(wall_s, to_eye), dot(wall_t, to_eye), dot(wall_n, to_eye));
+
+	gl_TexCoord[1] = gl_TextureMatrix[1] * gl_MultiTexCoord1;
+	gl_TexCoord[2] = gl_TextureMatrix[2] * vec4(dot(gl_EyePlaneS[2], eye), dot(gl_EyePlaneT[2], eye), dot(gl_EyePlaneR[2], eye), QCOORD);
+	gl_TexCoord[3] = gl_TextureMatrix[3] * vec4(SCOORD, 0.0, 0.0, 1.0);
+}
+)";
+
+static const char *c_better_pixel = R"(#version 110
+uniform sampler2D bumps, cookie;
+uniform vec4 fog; // Kind, density, start, end
+varying vec3 way, look;
+
+void main()
+{
+	float part = PART;
+	if (part <= 0.0 || part >= 1.0) discard;
+
+	vec3 color = COLOR;
+	color *= (1.0 - part * part) * smoothstep(1.0, 0.75, part) * (1.0 + 0.3 * pow(1.0 - part, 4.0));
+
+	vec3 n = normalize(texture2D(bumps, gl_TexCoord[1].xy).xyz * 2.0 - 1.0);
+	vec3 l = normalize(way);
+	float shine = pow(max(dot(n, normalize(l + normalize(look))), 0.0), 26.0) * 0.4 * smoothstep(0.0, 0.2, l.z);
+	color *= max(dot(n, l), 0.0) + shine;
+
+	float clear = fog.x < 0.5 ? 1.0 : fog.x < 1.5 ? clamp((fog.w - gl_FogFragCoord) / max(fog.w - fog.z, 1.0), 0.0, 1.0) : exp(-pow(fog.y * gl_FogFragCoord, fog.x - 1.0));
+	color *= clear;
+
+	// Half a step up or down, so that no edge shows between two of them
+	float noise = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+	gl_FragColor = vec4(color + (noise - 0.5) / 255.0 * step(0.0005, max(color.r, color.b)), 1.0);
 }
 )";
 
@@ -174,6 +231,29 @@ static bool HasLightShader()
 			}
 		}
 
+		if (!gBetter[0] && gLightProgram && gSpotProgram)
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				std::string vertex = c_better_vertex, pixel = c_better_pixel;
+				vertex.replace(vertex.find("QCOORD"), 6, i ? "dot(gl_EyePlaneQ[2], eye)" : "1.0");
+				vertex.replace(vertex.find("SCOORD"), 6, i ? "dot(gl_EyePlaneS[3], eye)" : "0.0");
+				pixel.replace(pixel.find("PART"), 4, i ? "gl_TexCoord[3].x" : "length(gl_TexCoord[2].xyz - 0.5) * 2.0");
+				pixel.replace(pixel.find("COLOR"), 5, i ? "texture2DProj(cookie, gl_TexCoord[2]).rgb" : "gl_Color.rgb");
+
+				gBetter[i] = MakeProgram("better light", vertex.c_str(), { "wall_s", "wall_t", "wall_n" }, pixel.c_str());
+				if (!gBetter[i])
+					continue;
+
+				gBetterLampAt[i] = gl.GetUniformLocation(gBetter[i], "lamp");
+				gBetterFogAt[i] = gl.GetUniformLocation(gBetter[i], "fog");
+				gl.UseProgram(gBetter[i]);
+				gl.Uniform1i(gl.GetUniformLocation(gBetter[i], "bumps"), 1);
+				gl.Uniform1i(gl.GetUniformLocation(gBetter[i], "cookie"), 2);
+				gl.UseProgram(0);
+			}
+		}
+
 		if (gLightProgram && gSpotProgram && MakeTangents())
 			gLightState = 1;
 	}
@@ -188,8 +268,30 @@ static void DrawLit()
 	const auto lamp = *ClientAt<BYTE *>(0x4CD4D0);
 	const bool is_spot = lamp[0x3C] != 0;
 
-	gl.UseProgram(is_spot ? gSpotProgram : gLightProgram);
-	gl.Uniform3fv(is_spot ? gSpotAt : gLampAt, 1, &gLamp.x);
+	if (Picture::HasBetterLight() && gBetter[is_spot])
+	{
+		float fog[4] = {};
+		GLint kind = 0;
+
+		// A shader has to do the fog as well.
+		if (gl.IsEnabled(GL_FOG))
+		{
+			gl.GetIntegerv(GL_FOG_MODE, &kind);
+			fog[0] = kind == GL_LINEAR ? 1.0f : kind == GL_EXP ? 2.0f : 3.0f;
+			gl.GetFloatv(GL_FOG_DENSITY, &fog[1]);
+			gl.GetFloatv(GL_FOG_START, &fog[2]);
+			gl.GetFloatv(GL_FOG_END, &fog[3]);
+		}
+
+		gl.UseProgram(gBetter[is_spot]);
+		gl.Uniform3fv(gBetterLampAt[is_spot], 1, &gLamp.x);
+		gl.Uniform4fv(gBetterFogAt[is_spot], 1, fog);
+	}
+	else
+	{
+		gl.UseProgram(is_spot ? gSpotProgram : gLightProgram);
+		gl.Uniform3fv(is_spot ? gSpotAt : gLampAt, 1, &gLamp.x);
+	}
 
 	gl.BindBuffer(ARRAY_BUFFER, gTangents);
 
@@ -659,7 +761,8 @@ static void __cdecl hkDrawBump()
 {
 	const Timer timer(PART_WALLS);
 
-	if (!gBatchWalls || gBatchWalls->value <= 0.0f || gIsDrawing || !gStubs || !HasGl())
+	const bool is_ours = (gBatchWalls && gBatchWalls->value > 0.0f) || Picture::HasBetterLight();
+	if (!is_ours || gIsDrawing || !gStubs || !HasGl())
 	{
 		gOriginal[SLOT_DRAW_ARRAYS] = gTable[SLOT_DRAW_ARRAYS];
 

@@ -25,6 +25,9 @@
     <Filter Include="src\speed">
       <UniqueIdentifier>{5b7e2c91-4d3a-4f68-a1c7-92e0d6b4f835}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\picture">
+      <UniqueIdentifier>{5d6114a7-f22c-4cbf-8d97-344be13321d2}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\skins">
       <UniqueIdentifier>{3c7b1d52-64ef-4a0b-9d21-b8e05f7a6c13}</UniqueIdentifier>
     </Filter>
@@ -77,6 +80,18 @@
     </ClCompile>
     <ClCompile Include="..\src\speed\speed.cpp">
       <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\grain.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\occlusion.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\picture.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\water.cpp">
+      <Filter>src\picture</Filter>
     </ClCompile>
     <ClCompile Include="..\src\speed\walls.cpp">
       <Filter>src\speed</Filter>

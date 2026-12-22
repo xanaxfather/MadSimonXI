@@ -111,6 +111,10 @@
     <ClCompile Include="..\src\common\favorites.cpp" />
     <ClCompile Include="..\src\common\presets.cpp" />
     <ClCompile Include="..\src\speed\speed.cpp" />
+    <ClCompile Include="..\src\picture\grain.cpp" />
+    <ClCompile Include="..\src\picture\occlusion.cpp" />
+    <ClCompile Include="..\src\picture\picture.cpp" />
+    <ClCompile Include="..\src\picture\water.cpp" />
     <ClCompile Include="..\src\speed\walls.cpp" />
     <ClCompile Include="..\src\speed\warm.cpp" />
     <ClCompile Include="..\src\speed\gpu_models.cpp" />

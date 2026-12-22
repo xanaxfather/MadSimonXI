@@ -33,7 +33,7 @@ static cvar_t *gHalfLife;
 static cvar_t *gBhopCap;
 
 static bool gIsInstalled;
-static cvar_t *gWalk, *gSprint, *gHeight, *gScale;
+static cvar_t *gRecovery, *gWalk, *gSprint, *gHeight, *gScale;
 static cvar_t *gNoFall, *gQuiet, *gNoSlow;
 
 bool Movement::QuietBreathing()
@@ -450,19 +450,27 @@ static void(__fastcall *orgStaminaThink)(void *, int);
 
 static void __fastcall hkStaminaThink(void *self, int edx)
 {
-	if (!Movement::IsHalfLife())
-	{
-		orgStaminaThink(self, edx);
-		return;
-	}
-
-	auto vars = Vars(self);
+	const auto vars = Vars(self);
 	const int buttons = vars->button;
+	const bool is_half_life = Movement::IsHalfLife();
 
-	vars->button &= ~IN_RUN;
+	// When the game changes it next. Only the waiting for more of it gets shorter.
+	auto &next = Member<float>(self, 0x21F4);
+	const float before = Stamina(self), last = next, now = (*P::gGlobals)->time;
+
+	if (is_half_life)
+		vars->button &= ~IN_RUN;
 	orgStaminaThink(self, edx);
-	vars->button = buttons;
-	vars->flags &= ~(FL_SPRINTING | FL_EXHAUSTED);
+
+	const float faster = std::clamp(gRecovery->value, 50.0f, 400.0f) / 100.0f;
+	if (faster != 1.0f && next != last && next > now && Stamina(self) > before)
+		next = now + (next - now) / faster;
+
+	if (is_half_life)
+	{
+		vars->button = buttons;
+		vars->flags &= ~(FL_SPRINTING | FL_EXHAUSTED);
+	}
 }
 
 // The game lowers the weapon on a ladder.
@@ -528,6 +536,7 @@ void Movement::OnMapStart()
 void Movement::Register()
 {
 	gWalk = Settings::Register("smn_move_speed", "100");
+	gRecovery = Settings::Register("smn_stamina_recovery", "150");
 	gSprint = Settings::Register("smn_sprint_speed", "100");
 	gHeight = Settings::Register("smn_jump_height", "100");
 	gScale = Settings::Register("smn_player_scale", "100");

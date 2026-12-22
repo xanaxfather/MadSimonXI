@@ -71,6 +71,8 @@ bool Speed::HasGl()
 	load(gl.Color4f, "glColor4f");
 	load(gl.TexCoord2f, "glTexCoord2f");
 	load(gl.GetIntegerv, "glGetIntegerv");
+	load(gl.GetFloatv, "glGetFloatv");
+	load(gl.IsEnabled, "glIsEnabled");
 
 	if (!ok)
 		G::Engine.Con_Printf("MadSimonX: the graphics driver is too old for faster drawing.\n");
@@ -79,27 +81,43 @@ bool Speed::HasGl()
 	return ok;
 }
 
-GLuint Speed::MakeProgram(const char *name, const char *vertex, std::initializer_list<const char *> attributes)
+GLuint Speed::MakeProgram(const char *name, const char *vertex, std::initializer_list<const char *> attributes, const char *fragment)
 {
-	constexpr GLenum VERTEX_SHADER = 0x8B31, COMPILE_STATUS = 0x8B81, LINK_STATUS = 0x8B82;
+	constexpr GLenum FRAGMENT_SHADER = 0x8B30, VERTEX_SHADER = 0x8B31, COMPILE_STATUS = 0x8B81, LINK_STATUS = 0x8B82;
 
 	GLint ok = 0;
-	const GLuint shader = gl.CreateShader(VERTEX_SHADER);
-	gl.ShaderSource(shader, 1, &vertex, nullptr);
-	gl.CompileShader(shader);
-	gl.GetShaderiv(shader, COMPILE_STATUS, &ok);
+	const auto compile = [&](GLenum kind, const char *source) -> GLuint
+		{
+			const GLuint shader = gl.CreateShader(kind);
+			gl.ShaderSource(shader, 1, &source, nullptr);
+			gl.CompileShader(shader);
+			gl.GetShaderiv(shader, COMPILE_STATUS, &ok);
 
-	if (!ok)
+			if (ok)
+				return shader;
+
+			char text[512] = {};
+			gl.GetShaderInfoLog(shader, sizeof(text) - 1, nullptr, text);
+			G::Engine.Con_Printf("MadSimonX: the %s shader does not work: %s\n", name, text);
+			gl.DeleteShader(shader);
+			return 0;
+		};
+
+	const GLuint shader = compile(VERTEX_SHADER, vertex), pixels = shader && fragment ? compile(FRAGMENT_SHADER, fragment) : 0;
+	if (!shader || (fragment && !pixels))
 	{
-		char text[512] = {};
-		gl.GetShaderInfoLog(shader, sizeof(text) - 1, nullptr, text);
-		G::Engine.Con_Printf("MadSimonX: the %s shader does not work: %s\n", name, text);
-		gl.DeleteShader(shader);
+		if (shader)
+			gl.DeleteShader(shader);
 		return 0;
 	}
 
 	const GLuint program = gl.CreateProgram();
 	gl.AttachShader(program, shader);
+	if (pixels)
+	{
+		gl.AttachShader(program, pixels);
+		gl.DeleteShader(pixels);
+	}
 
 	GLuint index = 5;
 	for (auto attribute : attributes)

@@ -699,6 +699,7 @@ static void AddPlayer()
 	AddToggle("Infinite health", "smn_infinite_health", "Your health never goes down.");
 	AddHealth(me);
 	AddToggle("Infinite stamina", "smn_infinite_stamina", "Run and dodge without getting tired.");
+	AddNumber("Stamina recovery", "smn_stamina_recovery", 10, 50, 400, "How fast stamina comes back, also after you used all of it. 100 is the original.", true);
 	AddToggle("No fall damage", "smn_no_fall_damage", "Prevent landing damage without turning on god mode.");
 
 	AddSection("Movement", "How fast, how high, and through walls.");
@@ -1067,6 +1068,11 @@ static void AddCamera()
 	AddToggle("Free camera", "smn_freecam", "Fly around while Simon stands still.");
 	AddToggle("Photo mode", "smn_photo", "A free camera in frozen time, without any text. Fire takes a photo.");
 	AddNumber("Free camera speed", "smn_freecam_speed", 25, 25, 1500, "Hold sprint to go three times as fast.");
+
+	AddSection("Light", "How the world looks.");
+	AddToggle("Better lighting", "smn_better_light", "The flashlight and lamps fade out softly, shine on smooth walls, and light comes back from what the flashlight hits.");
+	AddToggle("Better water", "smn_better_water", "Water has small waves and mirrors what stands around it.");
+	AddNumber("Ambient occlusion", "smn_ambient_occlusion", 10, 0, 300, "Darkens corners and the ground below things. 0 turns it off.", true);
 
 	AddSection("Picture", "What the game puts over the picture.");
 	AddToggle("Hide HUD", "smn_hide_hud", "No ammunition, no hints, no crosshair of the game.");

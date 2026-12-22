@@ -6,6 +6,7 @@
 #include "common/simon.h"
 #include "common/weapons.hpp"
 #include "npc/npc.hpp"
+#include "picture/picture.hpp"
 #include "skins/skins.hpp"
 #include "common/concmds.hpp"
 
@@ -236,6 +237,8 @@ static int hkHUD_Redraw(float Time, int Intermission)
 
 static void hkDrawTransparentTriangles()
 {
+	Picture::DrawOcclusion();
+	Picture::DrawWaterFirst();
 	G::Client.pDrawTransparentTriangles();
 
 	if (*P::cstate == ca_active && !IsInMainMenu())
@@ -290,6 +293,8 @@ static void hkCalcRefdef(ref_params_t *params)
 
 	if (*P::cstate == ca_active && !params->nextView && !Camera::IsFree() && !Npc::IsPossessing() && !Chaos::IsThirdPerson())
 		Skins::SceneEffects(params);
+
+	Picture::BounceLight(params);
 }
 
 static int hkUpdateClientData(client_data_t *data, float time)
@@ -645,6 +650,7 @@ void ApplyHooks()
 	Fixes::Check("monster skins", Skins::Install());
 	Fixes::Check("world", World::Install());
 	Fixes::Check("speed", Speed::Install());
+	Fixes::Check("picture", Picture::Install());
 	Fixes::Check("screen", Camera::Install());
 	Fixes::Check("camera", Fixes::Module(M::GetClient()).Hook(0xAF790, hkCalcNormalRefdef, &orgCalcNormalRefdef));
 

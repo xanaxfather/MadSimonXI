@@ -14,6 +14,7 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | `hurtme` | Deals damage to the player. |
 | `smn_nofear` | Meant to stop Simon's breathing in the forest scene. |
 | `smn_infinite_stamina` | Infinite stamina. |
+| `smn_stamina_recovery` | How fast stamina comes back in percent, 50 to 400. 150 by default, 100 is the original. The pause after you used all of it gets shorter as well. |
 | `smn_infinite_health` | Infinite health. |
 | `smn_health [1-100]` | Read current HP or set it once. Map health caps still apply. |
 | `smn_move_speed` | Walking speed, 25–300 percent. |
@@ -163,6 +164,9 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_kohtep2` | Drops weapons, items and ammunition in front of you. |
 | `smn_showinfo` | The info text on the right: health, speed, weapon, map. **Home** does the same, or the key you have [chosen](menu.md#other-keys). |
 | `fps_max` | The game's own frame limit. The tool lets it go above 100 and keeps the walking speed right. With vertical sync on, set it well above the refresh rate of your screen. |
+| `smn_better_light` | 1 by default. The flashlight and lamps fade out softly, smooth walls shine a little, and weak light comes back from what the flashlight hits. |
+| `smn_better_water` | 1 by default. Water has small waves and mirrors what stands around it. 0 is the water of the game. |
+| `smn_ambient_occlusion` | Darkens corners and the ground below things, in percent from 0 to 300. 100 by default, 0 turns it off. |
 | `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also smooths dynamic lighting on props. |
 | `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give. |

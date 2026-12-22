@@ -1,0 +1,256 @@
+#include "picture_internal.hpp"
+
+#include "utils/gfx.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+using namespace Picture;
+
+//
+// Water. The game copied the whole picture three times and shifted it a little where
+// water is. Here the surface itself is drawn, with small waves, and each point follows
+// the line of sight on: into the water, and back up to what stands behind it.
+//
+
+cvar_t *Picture::gWater;
+
+static const char *c_vertex = R"(
+varying vec4 spot;
+varying vec3 eye, ground;
+void main()
+{
+	gl_Position = ftransform();
+	spot = gl_Position;
+	eye = (gl_ModelViewMatrix * gl_Vertex).xyz;
+	ground = gl_Vertex.xyz;
+}
+)";
+
+static const char *c_fragment = R"(
+varying vec4 spot;
+varying vec3 eye, ground;
+uniform sampler2D waves;
+uniform float time;
+
+vec2 slope(vec2 p) { return texture2D(waves, p).rg * 2.0 - 1.0; }
+
+void main()
+{
+	vec2 uv = spot.xy / spot.w * 0.5 + 0.5;
+	float away = -eye.z;
+
+	vec2 w = slope(ground.xy / 420.0 + vec2(0.013, 0.008) * time)
+		+ slope(ground.yx / 230.0 - vec2(0.017, -0.011) * time) * 0.6
+		+ slope(ground.xy / 96.0 + vec2(-0.03, 0.036) * time) * 0.16;
+	w /= 1.0 + away / 1800.0;
+
+	vec3 up = normalize(gl_NormalMatrix * vec3(0.0, 0.0, 1.0));
+	vec3 normal = normalize(gl_NormalMatrix * vec3(w * 0.022, 1.0));
+	vec3 look = normalize(eye);
+
+	// Into the water. Shallow water bends less, and nothing in front of it bends at all.
+	float deep = max(far_at(uv) - away, 0.0);
+	vec2 bend = (gl_NormalMatrix * vec3(w, 0.0)).xy * vec2(lens.x / lens.y, 1.0) * 0.022 * clamp(deep / 24.0, 0.15, 1.0);
+	vec2 below = clamp(uv + bend, frame.xy, 1.0 - frame.xy);
+	if (far_at(below) < away) below = uv;
+	vec3 color = texture2D(scene, below).rgb;
+
+	float facing = -dot(look, up);
+	if (facing > 0.0)
+	{
+		vec3 way = reflect(look, normal);
+		way = normalize(way + up * max(0.03 - dot(way, up), 0.0));
+
+		float seen = 0.0, last = 0.0, beside = 0.0;
+		float step_size = 5.0 + away * 0.012, reach = step_size * (0.4 + 0.8 * grid(gl_FragCoord.xy));
+		vec2 found = uv;
+
+		for (int i = 0; i < 17; i++)
+		{
+			vec3 p = eye + way * reach;
+			if (p.z > -4.0) break;
+			vec2 q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
+
+			// At the left and right edge the waves lead a little out of the picture. What
+			// stands at the edge goes on there, or the reflection would end before it.
+			beside = max(-q.x, q.x - 1.0);
+			if (beside > 0.25 || q.y < 0.0 || q.y > 1.0) break;
+			q.x = clamp(q.x, frame.x, 1.0 - frame.x);
+
+			float d = raw(q);
+			found = q;
+			if (d >= 0.99999) { seen = 1.0; }
+			else
+			{
+				float behind = -p.z - range(d);
+				seen = 0.0;
+				if (behind > 0.0)
+				{
+					if (behind > (reach - last) * 1.6 + 14.0) { last = reach; reach += step_size; step_size *= 1.36; continue; }
+
+					float low = last, high = reach;
+					for (int k = 0; k < 5; k++)
+					{
+						float middle = (low + high) * 0.5;
+						p = eye + way * middle;
+						q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
+						q.x = clamp(q.x, frame.x, 1.0 - frame.x);
+						if (-p.z > far_at(q)) { high = middle; found = q; } else low = middle;
+					}
+					seen = 1.0;
+					break;
+				}
+			}
+			last = reach;
+			reach += step_size;
+			step_size *= 1.36;
+		}
+
+		float edge = smoothstep(0.0, 0.06, found.y) * smoothstep(0.0, 0.06, 1.0 - found.y) * (1.0 - smoothstep(0.08, 0.25, beside));
+		float mirror = 0.05 + 0.95 * pow(1.0 - clamp(-dot(look, normal), 0.0, 1.0), 4.0);
+		color = mix(color, texture2D(scene, found).rgb, seen * edge * mirror);
+	}
+
+	gl_FragColor = vec4(color, clamp(deep / 2.5, 0.0, 1.0));
+}
+)";
+
+// Slopes of many waves that fit into a square without a border
+static GLuint MakeWaves()
+{
+	constexpr int SIZE = 256, COUNT = 28;
+	constexpr GLuint TEXTURE = 0x4D571000;
+
+	struct { int x, y; float phase, height; } waves[COUNT];
+	unsigned seed = 7919;
+	const auto random = [&] { seed = seed * 1664525u + 1013904223u; return (seed >> 8) / 16777216.0f; };
+
+	for (auto &wave : waves)
+	{
+		do
+		{
+			wave.x = static_cast<int>(random() * 23.0f) - 11;
+			wave.y = static_cast<int>(random() * 23.0f) - 11;
+		} while (wave.x * wave.x + wave.y * wave.y < 3);
+		wave.phase = random() * 6.2832f;
+		wave.height = 1.0f / powf(static_cast<float>(wave.x * wave.x + wave.y * wave.y), 1.1f);
+	}
+
+	std::vector<float> slopes(SIZE * SIZE * 2);
+	float most = 0.0f;
+	for (int y = 0; y < SIZE; y++)
+		for (int x = 0; x < SIZE; x++)
+		{
+			float *out = &slopes[(y * SIZE + x) * 2];
+			for (const auto &wave : waves)
+			{
+				const float height = wave.height * cosf((wave.x * x + wave.y * y) * 6.2832f / SIZE + wave.phase);
+				out[0] += wave.x * height;
+				out[1] += wave.y * height;
+			}
+			most = max(most, max(fabsf(out[0]), fabsf(out[1])));
+		}
+
+	// Fine steps, or a calm mirror shows them.
+	std::vector<unsigned short> pixels(SIZE * SIZE * 4);
+	for (int i = 0; i < SIZE * SIZE; i++)
+		for (int k = 0; k < 2; k++)
+			pixels[i * 4 + k] = static_cast<unsigned short>((slopes[i * 2 + k] / most * 0.5f + 0.5f) * 65535.0f);
+
+	const auto &draw = U::Gfx::gl;
+	draw.BindTexture(GL_TEXTURE_2D, TEXTURE);
+	draw.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16, SIZE, SIZE, 0, GL_RGBA, GL_UNSIGNED_SHORT, pixels.data());
+	draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+	gl.TexParameterf(GL_TEXTURE_2D, 0x84FE, 4.0f);
+	gl.GenerateMipmap(GL_TEXTURE_2D);
+	return TEXTURE;
+}
+
+static bool Draw()
+{
+	static GLuint program, waves;
+	static bool has_failed;
+
+	if (!gWater || gWater->value <= 0.0f || has_failed || !U::Gfx::IsReady() || !HasGl())
+		return false;
+
+	const auto &draw = U::Gfx::gl;
+	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
+
+	if (!program)
+	{
+		program = MakeProgram("water", c_vertex, c_fragment);
+		if (!program)
+		{
+			has_failed = true;
+			draw.PopAttrib();
+			return false;
+		}
+		waves = MakeWaves();
+	}
+
+	const auto view = GetView();
+	Prepare(COPY_COLOR, view);
+	Prepare(COPY_DEPTH, view);
+
+	Bind(1, COPY_DEPTH);
+	draw.ActiveTexture(0x84C2);
+	draw.BindTexture(GL_TEXTURE_2D, waves);
+	Bind(0, COPY_COLOR);
+
+	draw.Enable(GL_DEPTH_TEST);
+	draw.DepthFunc(GL_LEQUAL);
+	draw.DepthMask(GL_FALSE);
+	draw.Disable(GL_CULL_FACE);
+	draw.Disable(GL_ALPHA_TEST);
+	draw.Enable(GL_BLEND);
+	draw.BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+	gl.UseProgram(program);
+	SetView(program, view);
+	gl.Uniform1i(gl.GetUniformLocation(program, "waves"), 2);
+	gl.Uniform1f(gl.GetUniformLocation(program, "time"), fmodf(G::Engine.GetClientTime(), 3000.0f));
+
+	draw.Begin(GL_QUADS);
+	for (int i = 0; i < 1024; i++)
+	{
+		const cl_entity_t *entity = G::Engine.GetEntityByIndex(i);
+		if (!entity || entity->curstate.skin != CONTENTS_WATER)
+			continue;
+
+		const auto &low = entity->curstate.mins, &high = entity->curstate.maxs;
+		draw.Vertex3f(low[0], low[1], high[2]);
+		draw.Vertex3f(low[0], high[1], high[2]);
+		draw.Vertex3f(high[0], high[1], high[2]);
+		draw.Vertex3f(high[0], low[1], high[2]);
+	}
+	draw.End();
+
+	gl.UseProgram(0);
+	draw.PopAttrib();
+	return true;
+}
+
+//
+// The game draws its water last, over messages, rain and smoke. This one comes first,
+// if the game wanted water in the frame before.
+//
+
+static bool gIsWanted, gIsDrawn;
+
+void Picture::DrawWaterFirst()
+{
+	gIsDrawn = gIsWanted && Draw();
+	gIsWanted = false;
+}
+
+bool Picture::DrawWater()
+{
+	gIsWanted = true;
+	return gIsDrawn || Draw();
+}

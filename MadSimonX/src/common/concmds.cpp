@@ -26,6 +26,7 @@
 #include "common/weapons.hpp"
 #include "npc/npc.hpp"
 #include "skins/skins.hpp"
+#include "picture/picture.hpp"
 #include "speed/speed.hpp"
 #include "world/world.hpp"
 
@@ -338,6 +339,7 @@ void InitConCmds()
 	Chaos::Register();
 	World::Register();
 	Speed::Register();
+	Picture::Register();
 	Camera::Register();
 	Highlight::Register();
 	Menu::Register();

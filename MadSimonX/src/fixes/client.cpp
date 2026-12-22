@@ -12,6 +12,7 @@
 
 #include "patch.hpp"
 #include "speed/speed.hpp"
+#include "picture/picture.hpp"
 
 using Fixes::Check;
 using Fixes::Member;
@@ -268,7 +269,8 @@ static void __fastcall hkRenderWater(void *water)
 	const auto &gl = U::Gfx::gl;
 	const bool is_enabled = Member<bool>(water, 0x9);
 
-	if (!is_enabled || !gl.ActiveTexture || !gl.Enable || IsWaterInSight())
+	const bool has_water = IsWaterInSight();
+	if (!is_enabled || !gl.ActiveTexture || !gl.Enable || (has_water && !Picture::DrawWater()))
 	{
 		orgRenderWater(water);
 		return;

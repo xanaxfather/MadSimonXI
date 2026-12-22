@@ -98,9 +98,6 @@ namespace U::Gfx
 	};
 	extern void Puffs(const std::vector<Puff_t> &puffs, const float right[3], const float up[3], bool is_glowing);
 
-	// Film grain over the whole screen, one grain for each pixel. It adds light.
-	extern void Grain(int r, int g, int b);
-
 	bool Turntable(const std::string &path, float x, float y, float size, bool upright, int body = 0);
 	extern float PictureWidth(const std::string &path, float h);
 

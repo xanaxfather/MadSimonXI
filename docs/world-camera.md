@@ -62,6 +62,7 @@ Good to know:
 | Category | What is in it |
 |---|---|
 | **View** | Field of view, third person with distance, side and height, the free camera and the photo mode |
+| **Light** | Better lighting, better water with reflections, and ambient occlusion with adjustable strength. Each one can be turned off, which also makes the game faster on weak graphics cards |
 | **Picture** | Hides the HUD, and removes film grain, blur, head bobbing and the red picture when you are hurt |
 | **Crosshair** | Dot, cross, T or circle with size, gap, thickness, color, opacity and outline |
 | **Highlights** | Outlines for enemies (red), items (blue), and keys, puzzles, notes and doors that need a key (yellow). With names and distances, and through walls if you want |

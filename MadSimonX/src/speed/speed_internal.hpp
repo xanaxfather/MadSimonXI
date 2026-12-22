@@ -55,6 +55,8 @@ namespace Speed
 		decltype(&::glColor4f) Color4f;
 		decltype(&::glTexCoord2f) TexCoord2f;
 		decltype(&::glGetIntegerv) GetIntegerv;
+		decltype(&::glGetFloatv) GetFloatv;
+		decltype(&::glIsEnabled) IsEnabled;
 	};
 
 	extern Gl_t gl;
@@ -63,7 +65,7 @@ namespace Speed
 	extern bool HasGl();
 
 	// A vertex shader, the rest of the drawing stays as it is. The names start at attribute 5. Zero if it fails.
-	extern GLuint MakeProgram(const char *name, const char *vertex, std::initializer_list<const char *> attributes);
+	extern GLuint MakeProgram(const char *name, const char *vertex, std::initializer_list<const char *> attributes, const char *fragment = nullptr);
 
 	//
 	// The game has the OpenGL functions in a table, and draws with them alone. While

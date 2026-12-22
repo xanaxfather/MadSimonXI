@@ -201,7 +201,6 @@ struct Swap_t
 
 static std::vector<Swap_t> gSwaps;
 static bool gHasLooked;
-static int gNoise = -1;
 static int gSyringe = -1, gCross = -1, gNumber = -1;
 static HSPRITE gSyringeSprite, gCrossSprite;
 static HSPRITE *gHudSprites;
@@ -213,7 +212,7 @@ void Items::ResetHud()
 {
 	gSwaps.clear();
 	gHasLooked = false;
-	gNoise = gSyringe = gCross = gNumber = -1;
+	gSyringe = gCross = gNumber = -1;
 	gShown = nullptr;
 }
 
@@ -229,8 +228,6 @@ static void FindIcons(const char *names, int count)
 			gSyringe = i;
 		if (!strncmp(names + i * NameSize, "cof_mag_cross", NameSize))
 			gCross = i;
-		if (!strncmp(names + i * NameSize, "snoise", NameSize))
-			gNoise = i;
 		if (!strncmp(names + i * NameSize, "number_0", NameSize))
 			gNumber = i;
 	}
@@ -372,18 +369,6 @@ static void DrawParts()
 
 static void hkDrawDigit(int frame, int x, int y, const rect_s *rect)
 {
-	// The grain. The game draws a tile of 256 pixels many times, and the first one
-	// is enough for us to cover the whole screen.
-	if (gNoise >= 0 && gNoise < gHudSpriteCount && gCurrent.sprite && gCurrent.sprite == gHudSprites[gNoise] && U::Gfx::IsReady())
-	{
-		if (!x && !y)
-		{
-			DrawParts();
-			U::Gfx::Grain(gCurrent.r, gCurrent.g, gCurrent.b);
-		}
-		return;
-	}
-
 	const bool is_digit = rect && gNumber >= 0 && gNumber < gHudSpriteCount && gCurrent.sprite == gHudSprites[gNumber]
 		&& rect->left % DigitSlot == 0 && rect->left / DigitSlot < static_cast<int>(std::size(DigitEdges));
 
@@ -456,7 +441,7 @@ int Items::DrawHud(float time, int intermission)
 		FindIcons(names, count);
 
 	const Item_t *item = gSwaps.empty() || !sprites ? nullptr : ShownItem();
-	if (!sprites || (!item && gSyringe < 0 && gCross < 0 && gNoise < 0))
+	if (!sprites || (!item && gSyringe < 0 && gCross < 0))
 		return G::Client.pHudRedrawFunc(time, intermission);
 	gHudSprites = sprites;
 	gHudSpriteCount = count;
