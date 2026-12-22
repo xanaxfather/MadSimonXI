@@ -350,7 +350,19 @@ static char *__fastcall hkCheckItem(void *hud, int, const char *key, const char 
 	static char s_answer[128];
 	if (auto own = Inventory::OwnPicture(script, key))
 		return strcpy_s(s_answer, own) ? orgCheckItem(hud, 0, key, script) : s_answer;
-	return orgCheckItem(hud, 0, key, script);
+
+	// The game opened and read the file again for every answer, several times per frame
+	// while the inventory is open.
+	static std::map<std::string, std::string> s_answers;
+	const std::string question = std::string(script) + '\n' + key;
+
+	auto it = s_answers.find(question);
+	if (it == s_answers.end())
+	{
+		const char *answer = orgCheckItem(hud, 0, key, script);
+		it = s_answers.emplace(question, answer ? answer : "").first;
+	}
+	return it->second.data();
 }
 
 static const char *ReadText(const char *key, const char *script)

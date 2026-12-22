@@ -148,6 +148,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_fov`, `smn_weapon_fov` | 90 | Field of view of the game and of the weapon |
 | `smn_weapon_x`, `smn_weapon_y`, `smn_weapon_z` | 0 | Moves the weapon |
 | `smn_hide_weapon`, `smn_hide_hud` | 0 | Hides them |
+| `smn_hud_size` | 1 | Size of health, stamina, ammunition and messages, up to 4. 0 is automatic: larger on every screen above 1080p. The inventory, notes and keypads keep their size |
 | `smn_no_film_grain`, `smn_no_distortion`, `smn_no_head_bob`, `smn_no_damage_overlay` | 0 | Removes these effects |
 | `smn_crosshair` | 0 | 1: dot, 2: cross, 3: both, 4: T, 5: circle. With `_size`, `_gap`, `_width`, `_opacity`, `_edge`, `_red`, `_green`, `_blue` |
 | `smn_outline_enemies`, `smn_outline_items`, `smn_outline_keys` | 0 | Highlights |

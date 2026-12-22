@@ -1075,6 +1075,8 @@ static void AddCamera()
 	AddNumber("Ambient occlusion", "smn_ambient_occlusion", 10, 0, 300, "Darkens corners and the ground below things. 0 turns it off.", true);
 
 	AddSection("Picture", "What the game puts over the picture.");
+	AddChoice("HUD size", "smn_hud_size", { { 1.0f, "Original" }, { 0.0f, "Automatic" }, { 1.25f, "125%" }, { 1.5f, "150%" }, { 1.75f, "175%" }, { 2.0f, "200%" }, { 2.5f, "250%" }, { 3.0f, "300%" } },
+		"Health, stamina, ammunition and messages. Automatic grows with every screen above 1080p.");
 	AddToggle("Hide HUD", "smn_hide_hud", "No ammunition, no hints, no crosshair of the game.");
 	AddToggle("No film grain", "smn_no_film_grain", "Removes the noise over the picture.");
 	AddToggle("No screen distortion", "smn_no_distortion", "Removes blur and washed out colors.");

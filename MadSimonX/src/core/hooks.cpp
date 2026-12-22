@@ -38,6 +38,7 @@
 #include "common/lockeddoors.hpp"
 #include "common/savehint.hpp"
 #include "common/comfort.hpp"
+#include "common/hud_size.hpp"
 #include "common/doors.hpp"
 #include "common/entedit.hpp"
 #include "common/entinfo.hpp"
@@ -305,7 +306,7 @@ static int hkUpdateClientData(client_data_t *data, float time)
 	{
 		const bool is_changed = Chaos::OnUpdateClientData(data);
 		Camera::OnUpdateClientData(data);
-		if (is_changed || Camera::IsFree())
+		if (Camera::WidenView(data) || is_changed || Camera::IsFree())
 			return 1;
 	}
 
@@ -640,6 +641,7 @@ void ApplyHooks()
 	Fixes::Check("doors", Doors::Install());
 	Fixes::Check("game options", GameOptions::Install());
 	Fixes::Check("comfort", Comfort::Install());
+	Fixes::Check("HUD size", HudSize::Install());
 	Fixes::Check("save reminder", SaveHint::Install());
 	Fixes::Check("god mode against kill moves", God::Install());
 	Fixes::Check("locked doors", LockedDoors::Install());

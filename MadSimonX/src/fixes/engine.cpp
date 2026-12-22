@@ -122,6 +122,8 @@ static void hkLoadLightStyle(char *style, const char *saved, int)
 void Fixes::InstallOptions()
 {
 	Check("screen mode", InstallScreen());
+	Check("B397", InstallMenus());
+	InstallStutter();
 
 	// The Video page sets a flag when a slider has moved, and then restarts. Both
 	// sliders change settings that the renderer reads in every frame.

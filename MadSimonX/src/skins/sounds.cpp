@@ -3,6 +3,10 @@
 #include "steps.hpp"
 #include "fixes/fixes.hpp"
 
+#include <algorithm>
+#include <atomic>
+#include <memory>
+#include <mutex>
 #include <unordered_map>
 
 #include "utils/ent_utils.hpp"
@@ -261,8 +265,83 @@ static void **gPlaySlot;
 static void *(__fastcall *orgPlay2D)(void *, int, const char *, bool, bool, bool, int, bool);
 static float gLastMusic;
 
+//
+// irrKlang reads a whole song in small pieces before it plays, which stopped the game for
+// up to a tenth of a second at every new one. A thread does that now, and the song starts
+// when it is ready. Only one thread uses irrKlang at a time. (B364)
+//
+constexpr uintptr_t ClientMusic = 0x5440B0;
+
+static std::recursive_mutex gSoundLock;
+static bool gIsSoundOver;
+
+struct Song_t
+{
+	void *engine;
+	std::string file, other; // The other one if the first cannot be played
+	bool loops;
+	int mode;
+	bool effects;
+
+	std::string name; // What the game calls it
+	HMODULE self;
+	std::atomic<bool> is_ready;
+	void *sound;
+};
+
+static std::vector<std::shared_ptr<Song_t>> gSongs;
+
+static DWORD WINAPI LoadSong(void *param)
+{
+	const auto holder = static_cast<std::shared_ptr<Song_t> *>(param);
+	const HMODULE self = (*holder)->self;
+	{
+		const auto song = *holder;
+		const std::lock_guard lock(gSoundLock);
+		if (!gIsSoundOver)
+		{
+			song->sound = orgPlay2D(song->engine, 0, song->file.c_str(), song->loops, true, true, song->mode, song->effects);
+			if (!song->sound && !song->other.empty())
+				song->sound = orgPlay2D(song->engine, 0, song->other.c_str(), song->loops, true, true, song->mode, song->effects);
+		}
+		song->is_ready = true;
+	}
+	delete holder;
+
+	// The thread keeps MadSimonX loaded until it is done.
+	FreeLibraryAndExitThread(self, 0);
+}
+
+static bool LoadLater(void *engine, const std::string &file, const std::string &other, const std::string &name, bool loops, int mode, bool effects)
+{
+	const auto song = std::make_shared<Song_t>();
+	song->engine = engine;
+	song->file = file;
+	song->other = other;
+	song->name = name;
+	song->loops = loops;
+	song->mode = mode;
+	song->effects = effects;
+
+	if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<LPCWSTR>(&LoadSong), &song->self))
+		return false;
+
+	const auto holder = new std::shared_ptr(song);
+	if (const HANDLE thread = CreateThread(nullptr, 0, LoadSong, holder, 0, nullptr))
+	{
+		CloseHandle(thread);
+		gSongs.push_back(song);
+		return true;
+	}
+
+	delete holder;
+	FreeLibrary(song->self);
+	return false;
+}
+
 static void *__fastcall hkPlay2D(void *self, int, const char *file, bool loop, bool paused, bool track, int mode, bool effects)
 {
+	const std::lock_guard lock(gSoundLock);
 	const auto path = Tidy(file);
 	const auto tail = [&](const char *folder) { const size_t at = path.find(folder); return at == std::string::npos ? std::string() : path.substr(at + 1); };
 
@@ -275,6 +354,16 @@ static void *__fastcall hkPlay2D(void *self, int, const char *file, bool loop, b
 		name = sound;
 
 	auto &heard = music.empty() ? gHeardWeapon : gHeardMusic;
+
+	if (!music.empty() && paused && track)
+	{
+		const auto custom = !name.empty() && Has(name) ? std::string(G::Engine.pfnGetGameDirectory()) + "/" + PathTo(name) : std::string();
+		if (LoadLater(self, custom.empty() ? file : custom, custom.empty() ? std::string() : file, music.substr(4), loop, mode, effects))
+		{
+			heard = custom.empty() ? path : custom;
+			return nullptr;
+		}
+	}
 
 	if (!name.empty() && Has(name))
 	{
@@ -296,7 +385,110 @@ struct MusicPlayer_t
 	BYTE unknown[0x36];
 	char file[128];
 	int is_playing;
+	int is_paused;
 };
+
+template <typename T, typename... Args>
+static T Virtual(void *object, int index, Args... args)
+{
+	return reinterpret_cast<T(__thiscall *)(void *, Args...)>((*static_cast<void ***>(object))[index])(object, args...);
+}
+
+// The songs that are ready
+static void StartSongs(BYTE *client)
+{
+	constexpr int SET_PAUSED = 4, STOP = 6, SET_VOLUME = 8;
+
+	if (gSongs.empty())
+		return;
+
+	const auto player = *reinterpret_cast<MusicPlayer_t **>(client + ClientPlayer);
+	auto &playing = *reinterpret_cast<void **>(client + ClientMusic);
+
+	for (size_t i = 0; i < gSongs.size(); )
+	{
+		if (!gSongs[i]->is_ready)
+		{
+			i++;
+			continue;
+		}
+
+		const auto song = gSongs[i];
+		const bool is_last = i + 1 == gSongs.size();
+		gSongs.erase(gSongs.begin() + i);
+		if (!song->sound)
+			continue;
+
+		const std::lock_guard lock(gSoundLock);
+
+		// The game may have stopped it by now, or wants another one.
+		if (!is_last || !player || !player->is_playing || playing || Tidy(player->file) != song->name)
+		{
+			Virtual<void>(song->sound, STOP);
+			continue;
+		}
+
+		playing = song->sound;
+		Virtual<void>(playing, SET_VOLUME, std::clamp(G::Engine.pfnGetCvarFloat(const_cast<char *>("MP3Volume")), 0.0f, 1.0f));
+
+		// In a paused game it starts with everything else.
+		if (!player->is_paused)
+			Virtual<void>(playing, SET_PAUSED, false);
+	}
+}
+
+// The other ways of the game into irrKlang
+
+static void(__cdecl *orgMusicFrame)();
+
+static void __cdecl hkMusicFrame()
+{
+	// Volumes and fading can wait for a frame, instead of the frame for a song.
+	const std::unique_lock lock(gSoundLock, std::try_to_lock);
+	if (lock)
+		orgMusicFrame();
+}
+
+static int(__fastcall *orgPauseMusic)(void *, int, bool);
+
+static int __fastcall hkPauseMusic(void *player, int, bool is_paused)
+{
+	const std::lock_guard lock(gSoundLock);
+	return orgPauseMusic(player, 0, is_paused);
+}
+
+static int(__fastcall *orgStopMusic)(void *, int, float);
+
+static int __fastcall hkStopMusic(void *player, int, float fade)
+{
+	const std::lock_guard lock(gSoundLock);
+	return orgStopMusic(player, 0, fade);
+}
+
+static int(__fastcall *orgPlayMusic)(void *, int, const char *);
+
+static int __fastcall hkPlayMusic(void *player, int, const char *song)
+{
+	const std::lock_guard lock(gSoundLock);
+	return orgPlayMusic(player, 0, song);
+}
+
+static void(__fastcall *orgPlayShot)(void *, int, const char *, int, bool, float, float, float);
+
+static void __fastcall hkPlayShot(void *player, int, const char *file, int type, bool flag, float x, float y, float z)
+{
+	const std::lock_guard lock(gSoundLock);
+	orgPlayShot(player, 0, file, type, flag, x, y, z);
+}
+
+static void(__cdecl *orgEndSound)();
+
+static void __cdecl hkEndSound()
+{
+	const std::lock_guard lock(gSoundLock);
+	gIsSoundOver = true;
+	orgEndSound();
+}
 
 void Skins::UpdateMusic()
 {
@@ -315,6 +507,8 @@ void Skins::UpdateMusic()
 		gLastMusic = gMusic->value;
 		return;
 	}
+
+	StartSongs(client);
 
 	if (gMusic->value == gLastMusic)
 		return;
@@ -343,6 +537,13 @@ void Skins::PrintSounds()
 bool Skins::InstallSounds()
 {
 	const Fixes::Module engine(M::GetEngine()), client(M::GetClient());
+
+	Fixes::Check("B364", !memcmp(client.At<BYTE>(0x7FA90), "\x56\x8B\x35\xA4\x40", 5) && !memcmp(client.At<BYTE>(0x7FA40), "\x8B\x0D\xA8\x40", 4)
+		&& !memcmp(client.At<BYTE>(PlayMusic), "\x55\x8B\xEC\x81\xEC\x08\x01", 7) && !memcmp(client.At<BYTE>(0x80410), "\x55\x8B\xEC\x81\xEC\x0C\x02", 7)
+		&& !memcmp(client.At<BYTE>(0x80710), "\x55\x8B\xEC\x8B\xC1", 5) && !memcmp(client.At<BYTE>(0x80780), "\x55\x8B\xEC\x56\x8B\xF1", 6)
+		&& client.Hook(0x7FA90, hkMusicFrame, &orgMusicFrame) && client.Hook(0x7FA40, hkEndSound, &orgEndSound)
+		&& client.Hook(PlayMusic, hkPlayMusic, &orgPlayMusic) && client.Hook(0x80410, hkPlayShot, &orgPlayShot)
+		&& client.Hook(0x80710, hkPauseMusic, &orgPauseMusic) && client.Hook(0x80780, hkStopMusic, &orgStopMusic));
 
 	Fixes::Check("footsteps", Steps::Install(engine));
 

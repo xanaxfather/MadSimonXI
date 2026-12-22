@@ -1,4 +1,5 @@
 #include "world_internal.hpp"
+#include "utils/rendering.hpp"
 
 #include <algorithm>
 
@@ -316,6 +317,20 @@ void Camera::OnUpdateClientData(client_data_t *data)
 {
 	if (gFlight.active)
 		data->fov = gFlight.fov;
+}
+
+// The engine keeps the width of the view on every screen, so that a wider one only lost at
+// the top and the bottom. It gets the view of a 16:9 one, and more at the sides. (B557)
+bool Camera::WidenView(client_data_t *data)
+{
+	const float shape = static_cast<float>(U::Draw::ScreenWidth()) / max(U::Draw::ScreenHeight(), 1) / (16.0f / 9.0f);
+	if (shape < 1.01f || data->fov <= 0.0f || data->fov >= 120.0f)
+		return false;
+
+	// The game itself does not draw more than 120 degrees of the map.
+	constexpr float HALF = 3.14159265f / 360.0f;
+	data->fov = min(atanf(tanf(data->fov * HALF) * shape) / HALF, 120.0f);
+	return true;
 }
 
 //

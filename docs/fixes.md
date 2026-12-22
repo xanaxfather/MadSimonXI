@@ -10,6 +10,9 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 |---|---|
 | Letters with accents in menus and notes, as in translations, have their right width and no longer can crash the game | B579 |
 | Brightness and Gamma in the video options work at once, without restarting the whole game. A new screen size or window mode is used at once as well: the game used to close and start again for it, and could crash. In a game it is saved and loaded as before (`quick`); if Simon is dead or it is a co-op game, only the picture changes. Max Quality keeps the size of the screen | B307, own |
+| The video options list every size that the graphics card offers, also 21:9 and 1366x768, and have a **Borderless window**. The game took only 4:3, 5:4, 16:9 and 16:10, and forgot any other size at the next start | B245, B556 |
+| Screens wider than 16:9 see more at the sides. The game cut off the top and the bottom instead | B557 |
+| Options in the main menu no longer leaves a second main menu behind when it closes | B397 |
 | Confirmation dialogs, Options footers and keyboard binding buttons fit their translated labels | own |
 | Film grain has the same strength and softness on the whole screen, in the menu too. The game drew it in tiles that were sharp at the edges and blurred in the middle, which showed as patches on dark screens | own |
 | Bumpy floors and walls blend softly from near to far. Their textures jumped from one size to the next, which could show as a faint ring that moved along with Simon, most of all at low resolutions | own |
@@ -118,6 +121,11 @@ Most of these work on the computer that hosts the game. They were checked in a h
 
 | | |
 |---|---|
+| A new song is loaded in the background. The game stood still for up to a tenth of a second each time | B364 |
+| The game no longer stays at 20 frames per second after coming back from another program. That was one cause of it, there may be others | B366 |
+| Sprites, such as smoke, are found at once instead of searching the list of all models in every frame | B253 |
+| A picture that is missing is looked for every 5 seconds, not in every frame | B197 |
+| The open inventory no longer reads the files of its items again and again | own |
 | The water no longer takes new memory with every map, up to about 100 MB | B182, B192, B568 |
 | Maps without water no longer pay for its effect | B194 |
 | A lamp out of sight no longer makes the game draw most walls twice | B291 |

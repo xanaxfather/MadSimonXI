@@ -4,6 +4,7 @@
 #include "utils/gfx.hpp"
 
 #include <algorithm>
+#include <map>
 #include <string>
 
 using namespace Picture;
@@ -178,7 +179,19 @@ static int(__cdecl *orgCreateTexture)(const char *file, int mipmaps, int id);
 
 static int __cdecl hkCreateTexture(const char *file, int mipmaps, int id)
 {
+	// One that is missing was looked for in every frame, for every light and model that
+	// wants it (B197). Now and then is enough.
+	static std::map<std::string, DWORD> s_missing;
+	const auto missing = file ? s_missing.find(file) : s_missing.end();
+	if (missing != s_missing.end() && GetTickCount() - missing->second < 5000)
+		return 0;
+
 	const int texture = orgCreateTexture(file, mipmaps, id);
+
+	if (!texture && file)
+		s_missing[file] = GetTickCount();
+	else if (missing != s_missing.end())
+		s_missing.erase(missing);
 
 	// The new one is still bound.
 	if (texture && HasGl() && U::Gfx::IsReady())

@@ -144,6 +144,7 @@
     <ClCompile Include="..\src\blood\blood_paint.cpp" />
     <ClCompile Include="..\src\blood\blood.cpp" />
     <ClCompile Include="..\src\common\comfort.cpp" />
+    <ClCompile Include="..\src\common\hud_size.cpp" />
     <ClCompile Include="..\src\common\savehint.cpp" />
     <ClCompile Include="..\src\common\god.cpp" />
     <ClCompile Include="..\src\common\lockeddoors.cpp" />
@@ -156,6 +157,8 @@
     <ClCompile Include="..\src\fixes\client.cpp" />
     <ClCompile Include="..\src\fixes\server.cpp" />
     <ClCompile Include="..\src\fixes\screen.cpp" />
+    <ClCompile Include="..\src\fixes\menus.cpp" />
+    <ClCompile Include="..\src\fixes\stutter.cpp" />
     <ClCompile Include="..\src\fixes\engine.cpp" />
     <ClCompile Include="..\src\fixes\fixes.cpp" />
     <ClCompile Include="..\src\fixes\patch.cpp" />

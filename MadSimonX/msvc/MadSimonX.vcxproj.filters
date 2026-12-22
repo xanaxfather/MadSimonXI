@@ -180,6 +180,9 @@
     <ClCompile Include="..\src\common\comfort.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\common\hud_size.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\common\savehint.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
@@ -214,6 +217,12 @@
       <Filter>src\fixes</Filter>
     </ClCompile>
     <ClCompile Include="..\src\fixes\screen.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\menus.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\stutter.cpp">
       <Filter>src\fixes</Filter>
     </ClCompile>
     <ClCompile Include="..\src\fixes\engine.cpp">

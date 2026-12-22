@@ -28,6 +28,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Quick heal and save reminder](docs/inventory.md#quick-heal)** | One key heals with the weakest item. After a while without saving, a red smoke trail, Simon's words or a compass show the way to the nearest tape recorder. |
 | **[Document search](docs/inventory.md#the-documents)** | Type to search the documents, sort them A to Z, and see which ones are new by a drop of blood in the margin. |
 | **[Player controls](docs/menu.md#player-controls)** | Set HP, adjust walking, sprinting, jump height and player scale, or teleport to your crosshair. |
+| **Screen** | A borderless window, ultrawide and every other resolution in the video options, used without a restart, and a [larger HUD](docs/commands.md) for high resolutions. |
 | **[Chaos mode](docs/chaos-mode.md)** | 320 random events with 806 variations that overlap and combine. |
 | **[Spawn menu](docs/menu.md#spawn-menu)** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |
 | **[True god mode](docs/commands.md)** | `god` now also stops the attacks that kill at once, like the grab of the Taller and the Sawer's chainsaw, and stays on while climbing ladders. |

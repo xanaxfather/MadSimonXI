@@ -63,6 +63,9 @@ namespace Camera
 	extern void AfterCreateMove(usercmd_t *cmd);
 	extern void OnCalcRefdef(ref_params_t *params);
 	extern void OnUpdateClientData(client_data_t *data);
+
+	// Screens wider than 16:9 see more at the sides. Says whether something changed.
+	extern bool WidenView(client_data_t *data);
 	extern bool ProcessInput(UINT msg, WPARAM wParam);
 
 	extern bool IsFree();	// Simon stands still, only the camera moves

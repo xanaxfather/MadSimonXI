@@ -8,6 +8,7 @@
 #include "common/god.hpp"
 #include "common/savehint.hpp"
 #include "common/comfort.hpp"
+#include "common/hud_size.hpp"
 #include "common/doors.hpp"
 #include "common/movement.hpp"
 #include "common/ent_cmds.hpp"
@@ -344,6 +345,7 @@ void InitConCmds()
 	Highlight::Register();
 	Menu::Register();
 	Comfort::Register();
+	HudSize::Register();
 	SaveHint::Register();
 	Presets::Register(); // Last, it looks at all of the others
 }
