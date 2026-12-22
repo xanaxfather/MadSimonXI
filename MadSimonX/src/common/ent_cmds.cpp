@@ -469,21 +469,31 @@ static void Entity_SpawnAll_f()
 		}, &rows);
 }
 
+// All of them are about the map and where Simon looks. In the main menu there is neither.
+template <void (*command)()>
+static void InGame()
+{
+	if (CSimon::Instance().IsValid())
+		command();
+	else
+		G::Engine.Con_Printf("Only while you play.\n");
+}
+
 void EntCmds::Register()
 {
 	gCount = Settings::Register("smn_spawn_count", "1");
 
-	G::Engine.pfnAddCommand("ent_create", Entity_Create_f);
-	G::Engine.pfnAddCommand("ent_again", Entity_Again_f);
-	G::Engine.pfnAddCommand("ent_probe", Entity_Probe_f);
-	G::Engine.pfnAddCommand("ent_undo", Entity_Undo_f);
-	G::Engine.pfnAddCommand("ent_remove", Entity_Remove_f);
-	G::Engine.pfnAddCommand("ent_killed", Entity_Killed_f);
-	G::Engine.pfnAddCommand("ent_killall", Entity_KillAll_f);
-	G::Engine.pfnAddCommand("ent_setname", Entity_SetName_f);
-	G::Engine.pfnAddCommand("ent_fire", Entity_Fire_f);
-	G::Engine.pfnAddCommand("ent_getname", Entity_GetName_f);
+	G::Engine.pfnAddCommand("ent_create", InGame<Entity_Create_f>);
+	G::Engine.pfnAddCommand("ent_again", InGame<Entity_Again_f>);
+	G::Engine.pfnAddCommand("ent_probe", InGame<Entity_Probe_f>);
+	G::Engine.pfnAddCommand("ent_undo", InGame<Entity_Undo_f>);
+	G::Engine.pfnAddCommand("ent_remove", InGame<Entity_Remove_f>);
+	G::Engine.pfnAddCommand("ent_killed", InGame<Entity_Killed_f>);
+	G::Engine.pfnAddCommand("ent_killall", InGame<Entity_KillAll_f>);
+	G::Engine.pfnAddCommand("ent_setname", InGame<Entity_SetName_f>);
+	G::Engine.pfnAddCommand("ent_fire", InGame<Entity_Fire_f>);
+	G::Engine.pfnAddCommand("ent_getname", InGame<Entity_GetName_f>);
 	G::Engine.pfnAddCommand("ent_dump", Entity_Dump_f);
-	G::Engine.pfnAddCommand("ent_find", Entity_Find_f);
+	G::Engine.pfnAddCommand("ent_find", InGame<Entity_Find_f>);
 	G::Engine.pfnAddCommand("smn_kohtep2", Entity_SpawnAll_f);
 }

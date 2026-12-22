@@ -173,7 +173,8 @@ constexpr int WALL_SKY = 4, WALL_WATER = 16, WALL_BUMPS = 0x200;
 
 static bool MakeTangents()
 {
-	const auto world = G::Engine.GetEntityByIndex(0)->model;
+	const auto map = G::Engine.GetEntityByIndex(0);
+	const auto world = map ? map->model : nullptr;
 	const auto faces = *ClientAt<Face_t *>(0x4CDF90);
 
 	if (!world || !faces || !*ClientAt<GLuint>(0x4CDF88))

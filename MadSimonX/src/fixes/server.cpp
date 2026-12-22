@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "core/global.hpp"
+#include "common/simon.h"
 
 #include "patch.hpp"
 
@@ -355,10 +356,51 @@ static void __fastcall hkInitMessage(BYTE *entity, int, BYTE *player)
 	(*reinterpret_cast<SendInitMessage_t **>(entity))[SendInitMessage / 4](entity, player);
 }
 
+// The game has a list of the things whose thinking or moving is still to be done in this
+// frame. One that was removed without the game's own clean-up, or went back into the list
+// after it, stayed there while its memory already belonged to something else. The next walk
+// through the list crashed.
+static void(*orgFreePrivateData)(edict_t *);
+
+static void hkFreePrivateData(edict_t *ent)
+{
+	constexpr uintptr_t WORLD = 0x223190, NEXT = 0x3C;
+	const auto next = [](BYTE *entity) -> BYTE *& { return *reinterpret_cast<BYTE **>(entity + NEXT); };
+
+	const auto entity = static_cast<BYTE *>(ent->pvPrivateData);
+	if (auto &world = *reinterpret_cast<BYTE **>(gServer + WORLD); entity && world)
+	{
+		if (entity == world)
+			world = nullptr; // As at the end of a map. The game looks before it uses the list.
+		else
+		{
+			int left = 2000;
+			for (BYTE *at = world; next(at) && left-- > 0; at = next(at))
+			{
+				if (next(at) != entity)
+					continue;
+				next(at) = next(entity);
+				next(entity) = nullptr;
+				break;
+			}
+		}
+	}
+	// Whoever asks for Simon in the main menu gets nobody, not the one of the last map
+	if (ent == CSimon::Instance().GetEntity())
+		CSimon::Instance().Reset();
+
+	orgFreePrivateData(ent);
+}
+
 void Fixes::InstallServer()
 {
 	const Module server(M::GetModLib());
 	gServer = server.At<BYTE>(0);
+
+	const Module engine(M::GetEngine());
+	Check("removed objects", !memcmp(engine.At(0xA857E), "\x55\x8B\xEC\x8B\x45\x08\x83\x78\x7C\x00\x74\x25", 12)
+		&& !memcmp(server.At(0xC4164), "\x8B\x40\x3C\x85\xC0", 5) && *server.At<BYTE *>(0xC4140) == server.At<BYTE>(0x223190)
+		&& engine.Hook(0xA857E, hkFreePrivateData, &orgFreePrivateData));
 
 	// Crashes
 	Check("B066", server.Hook(0x75A20, hkStatuesUse, &orgStatuesUse));

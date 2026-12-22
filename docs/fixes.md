@@ -8,6 +8,9 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 | | |
 |---|---|
+| A % in a hint, a note, a player's name or a translation no longer crashes the game, and neither does a very long text | B590 |
+| Things that were removed stay out of the list of what still has to move or think. The game sometimes went on with one that was gone, and crashed, most of all right after a map had loaded | own |
+| Loading a map could crash the game now and then: it looked for a picture that Cry of Fear doesn't have | B357 |
 | Letters with accents in menus and notes, as in translations, have their right width and no longer can crash the game | B579 |
 | Brightness and Gamma in the video options work at once, without restarting the whole game. A new screen size or window mode is used at once as well: the game used to close and start again for it, and could crash. In a game it is saved and loaded as before (`quick`); if Simon is dead or it is a co-op game, only the picture changes. Max Quality keeps the size of the screen | B307, own |
 | The video options list every size that the graphics card offers, also 21:9 and 1366x768, and have a **Borderless window**. The game took only 4:3, 5:4, 16:9 and 16:10, and forgot any other size at the next start | B245, B556 |
@@ -145,6 +148,9 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | The main menu and maps load faster: textures and the checksums of files are read in a fraction of the time, with the same result | own |
 | Picking up an item or reading a hint stutters less: the files of items, hints and weapons are read once in the background when the game starts | B363, B365 |
 | The first shot at a wall, the first hit and the first effects of a map no longer stop the picture for a moment: their marks, effects and programs are loaded with the map. The first shot took 18 ms, now 7 | own |
+| Even frames with vertical sync: a frame limit below the refresh rate, such as 111 on a screen with 144 Hz, showed some pictures twice as long as others, a steady stutter. The screen sets the pace now, see `smn_vsync` in [commands](commands.md) | own |
+| The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
+| A shot no longer waits for a song that is being loaded | own |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
 
 How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:
@@ -170,6 +176,7 @@ What came after these limits was left out without a word: monsters were not draw
 | Beams that belong to entities | 64 | 127 |
 | Particles | 2048 | 8192 |
 | Sounds that are not part of the map | 8 | 24 |
+| Textures of models and sprites. The game keeps those of the whole session, and ended with "Texture Overflow" when they were too many | 4800 | 16384 |
 | Splashes of rain. With more, the game wrote hundreds of errors per second into the console | 4000 | 16000 |
 
 256 things near the player, 32 lamps, and 768 models and sounds per map can't be raised: other parts of the game have exactly that much room for their numbers.

@@ -1,5 +1,7 @@
 #include "fixes.hpp"
 
+#include <cstdarg>
+#include <cstdio>
 #include <cstring>
 #include <iterator>
 #include <string>
@@ -77,6 +79,13 @@ static cl_entity_t *hkGetLocalPlayer()
 	cl_entity_t *player = orgGetLocalPlayer();
 
 	return reinterpret_cast<uintptr_t>(player) < 0x10000 ? nullptr : player;
+}
+
+static cl_entity_t *(*orgGetEntityByIndex)(int);
+
+static cl_entity_t *GetEntityByIndex(int index)
+{
+	return orgGetEntityByIndex(0) ? orgGetEntityByIndex(index) : nullptr;
 }
 
 //
@@ -516,6 +525,64 @@ void Fixes::InstallClientEarly()
 	Check("B301", client.Call(0x7A272, 0x13A310, hkSteamInit));
 }
 
+//
+// B357: the game asks for the size of the sprite "bucket1", which Cry of Fear doesn't have,
+// and read the memory in front of the list of sizes. Where nothing was there, it crashed
+// while the map loaded.
+//
+
+struct Rect4_t { int left, right, top, bottom; };
+
+static Rect4_t gNoRects[2];
+static Rect4_t *gRects = gNoRects + 1; // What the size is read from
+
+static int __fastcall hkBucketIndex(void *hud, int, const char *name)
+{
+	const int index = reinterpret_cast<int(__fastcall *)(void *, int, const char *)>(ClientAt(0x6CE40))(hud, 0, name);
+	gRects = index < 0 ? gNoRects + 1 : *ClientAt<Rect4_t *>(0x18D2E4);
+	return index;
+}
+
+//
+// B590: hints, notes and other texts are given to the label as a format. A % in one crashed
+// the game, and so did a text of more than 4095 letters.
+//
+
+static void(*orgSetText)(void *, const char *, ...);
+
+static bool Format(char (&to)[4096], const char *format, va_list args)
+{
+	__try
+	{
+		return _vsnprintf_s(to, _TRUNCATE, format, args) >= 0 || strlen(to) == sizeof(to) - 1;
+	}
+	__except (EXCEPTION_EXECUTE_HANDLER)
+	{
+		return false;
+	}
+}
+
+static void hkSetText(void *label, const char *format, ...)
+{
+	char text[4096];
+	if (!strchr(format, '%'))
+		strncpy_s(text, format, _TRUNCATE);
+	else
+	{
+		// The runtime would end the game for a format that it doesn't know
+		const auto old = _set_thread_local_invalid_parameter_handler([](const wchar_t *, const wchar_t *, const wchar_t *, unsigned, uintptr_t) {});
+		va_list args;
+		va_start(args, format);
+		if (!Format(text, format, args))
+			strncpy_s(text, format, _TRUNCATE);
+		va_end(args);
+		_set_thread_local_invalid_parameter_handler(old);
+	}
+
+	const auto table = *static_cast<BYTE **>(label);
+	(*reinterpret_cast<void(__thiscall **)(void *, int, const char *)>(table + 0x204))(label, int(strlen(text)) + 1, text);
+}
+
 void Fixes::InstallClient()
 {
 	const Module client(M::GetClient());
@@ -524,7 +591,11 @@ void Fixes::InstallClient()
 
 	// Crashes
 	orgGetLocalPlayer = G::Engine.GetLocalPlayer;
+	orgGetEntityByIndex = G::Engine.GetEntityByIndex;
 	Check("B573", client.Value(0x1B26D4, reinterpret_cast<const void *>(orgGetLocalPlayer), reinterpret_cast<const void *>(hkGetLocalPlayer)));
+	// The tool asks the same questions
+	G::Engine.GetLocalPlayer = hkGetLocalPlayer;
+	G::Engine.GetEntityByIndex = GetEntityByIndex;
 	orgRendererVidInit = client.At<void()>(0x60B10);
 	Check("B177", client.Call(0x6DD4A, 0x60B10, hkRendererVidInit));
 
@@ -563,9 +634,14 @@ void Fixes::InstallClient()
 	Check("B133", MoveDocuments(client));
 	Check("B191", CachePictures(client));
 
+	Check("B357", client.Address(0x1BEFD, 0x18D2E4, &gRects) && client.Call(0x1BB57, 0x6CE40, hkBucketIndex));
+
 	if (const auto vgui = GetModuleHandleA("vgui.dll"))
 	{
 		const Module fonts(vgui);
+		Check("B590", fonts.Bytes(0xF690, { 0xB8, 0x00, 0x10, 0x00, 0x00, 0xE8 }, { 0xB8, 0x00, 0x10, 0x00, 0x00, 0xE8 })
+			&& fonts.Bytes(0xF6D7, { 0xFF, 0x96, 0x04, 0x02, 0x00, 0x00 }, { 0xFF, 0x96, 0x04, 0x02, 0x00, 0x00 })
+			&& fonts.Hook(0xF690, hkSetText, &orgSetText));
 		Check("B579", fonts.Bytes(0x20CB0, { 0x8B, 0x44, 0x24, 0x04, 0x56, 0x8D, 0x54, 0x40, 0x12 }, { 0x8B, 0x44, 0x24, 0x04, 0x56, 0x8D, 0x54, 0x40, 0x12 })
 			&& fonts.Hook(0x20CB0, hkCharWidths, &orgCharWidths));
 	}

@@ -145,6 +145,10 @@ void Chaos::DrawWorld()
 
 void Chaos::DrawPost()
 {
+	// Simon can be gone since the update, when the game breaks off in between
+	if (!Me())
+		gIsPlaying = false;
+
 	if (!gIsPlaying)
 	{
 		gFrame = {};

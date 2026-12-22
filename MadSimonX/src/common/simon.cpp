@@ -142,6 +142,9 @@ void CSimon::Reset()
 
 Vector CSimon::GetViewTraceEnd()
 {
+	if (!_entity)
+		return _eyes;
+
 	Vector forward;
 	Engine.pfnAngleVectors(_angles, forward, nullptr, nullptr);
 
@@ -154,6 +157,10 @@ Vector CSimon::GetViewTraceEnd()
 
 edict_t *CSimon::GetViewTraceEntity()
 {
+	// There is no Simon in the main menu
+	if (!_player || !_player->pev)
+		return nullptr;
+
 	Vector forward;
 	Engine.pfnAngleVectors(_angles, forward, nullptr, nullptr);
 
@@ -166,7 +173,7 @@ edict_t *CSimon::GetViewTraceEntity()
 	Server.pfnTraceLine(_eyes, _eyes + forward * 8192.0f, 0, (edict_t *)pent, &tr);
 
 	// prohibit the world tracing
-	if (tr.pHit->v.origin.x == 0.0f && tr.pHit->v.origin.y == 0.0f && tr.pHit->v.origin.z == 0.0f)
+	if (!tr.pHit || tr.pHit->v.origin.x == 0.0f && tr.pHit->v.origin.y == 0.0f && tr.pHit->v.origin.z == 0.0f)
 		return nullptr;
 
 	return (edict_t *)tr.pHit;
@@ -174,17 +181,18 @@ edict_t *CSimon::GetViewTraceEntity()
 
 void CSimon::GiveItem(const char *item_name)
 {
-	P::GiveNamedItem(_player, 0, item_name, false, false);
+	if (_player)
+		P::GiveNamedItem(_player, 0, item_name, false, false);
 }
 
 bool CSimon::IsOnGround() const
 {
-	return (_entity->v.flags & FL_ONGROUND);
+	return _entity && (_entity->v.flags & FL_ONGROUND);
 }
 
 bool CSimon::IsSwimming() const
 {
-	return (_entity->v.waterlevel >= 2);
+	return _entity && _entity->v.waterlevel >= 2;
 }
 
 void CSimon::SetHealth(float value)
@@ -257,7 +265,7 @@ void CSimon::PrintDebugInfo()
 	U::NPrintf::Add(".::  Map Info  ::.");
 	char levelname[64];
 	char *plevelname;
-	strcpy_s(levelname, Engine.pfnGetLevelName());
+	strncpy_s(levelname, Engine.pfnGetLevelName(), _TRUNCATE);
 	char *ext = strrchr(levelname, '.');
 	if (ext) *ext = '\0';
 	plevelname = strchr(levelname, '/');

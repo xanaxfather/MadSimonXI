@@ -295,12 +295,25 @@ struct Song_t
 
 static std::vector<std::shared_ptr<Song_t>> gSongs;
 
+// Without the lock: a shot at this moment would have to wait for the disk. Afterwards
+// irrKlang finds the song in the memory of Windows.
+static void ReadAhead(const std::string &file)
+{
+	const HANDLE handle = CreateFileA(file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+	if (handle == INVALID_HANDLE_VALUE)
+		return;
+	static char s_buffer[1 << 16]; // Nobody looks at it, so more than one thread may write
+	for (DWORD size = 0; ReadFile(handle, s_buffer, sizeof(s_buffer), &size, nullptr) && size;) {}
+	CloseHandle(handle);
+}
+
 static DWORD WINAPI LoadSong(void *param)
 {
 	const auto holder = static_cast<std::shared_ptr<Song_t> *>(param);
 	const HMODULE self = (*holder)->self;
 	{
 		const auto song = *holder;
+		ReadAhead(song->file);
 		const std::lock_guard lock(gSoundLock);
 		if (!gIsSoundOver)
 		{

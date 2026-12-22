@@ -29,7 +29,7 @@ void Print(Color clr, const char *fmt, ...)
 	char buf[1024];
 	va_list args;
 	va_start(args, fmt);
-	vsprintf_s(buf, fmt, args);
+	vsnprintf_s(buf, _TRUNCATE, fmt, args);
 	va_end(args);
 
 	Color *clr_current = GetConsoleColor();
@@ -45,7 +45,7 @@ void Print(const char *fmt, ...)
 	char buf[1024];
 	va_list args;
 	va_start(args, fmt);
-	vsprintf_s(buf, fmt, args);
+	vsnprintf_s(buf, _TRUNCATE, fmt, args);
 	va_end(args);
 
 	G::Engine.Con_Printf("%s", buf);

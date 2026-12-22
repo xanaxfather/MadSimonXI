@@ -33,6 +33,7 @@ namespace
 	cvar_t *gOn;
 	std::string gNames;
 	std::atomic<int> gRound; // A thread of an older round stops
+	std::atomic<bool> gHasWeapons; // Their sounds are read, once in a game
 
 	struct Work_t
 	{
@@ -81,6 +82,21 @@ namespace
 		explicit Reader(const Work_t &work) : mWork(work) {}
 
 		bool IsOver() const { return gRound != mWork.round || mRead > MOST; }
+
+		// The game reads the sound of a weapon at its first shot, which stopped the picture for
+		// 30 ms. All of them are about 40 MB.
+		void ReadWeapons()
+		{
+			// Each weapon has a folder of its own. The last two places are for changed sounds.
+			for (const char *folder : { "sound/weapons_new", "sound/weapons", "madsimon/custom/sound/weapons_new", "madsimon/custom/sound/weapons" })
+			{
+				std::error_code error;
+				for (auto file = fs::recursive_directory_iterator(mWork.game / folder, error); !error && file != fs::recursive_directory_iterator() && !IsOver(); file.increment(error))
+					if (std::error_code ignored; file->is_regular_file(ignored))
+						Read(file->path().lexically_relative(mWork.game).string());
+			}
+			gHasWeapons = !IsOver();
+		}
 
 		void Read(const std::string &name)
 		{
@@ -223,11 +239,17 @@ namespace
 		const HMODULE self = work->self;
 
 		SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
+		if (!gHasWeapons)
+			try
+			{
+				Reader(*work).ReadWeapons();
+			}
+			catch (...) {}
 		for (DWORD waited = 0; waited < PAUSE && gRound == work->round; waited += 100)
 			Sleep(100);
 
 		MEMORYSTATUSEX memory { sizeof(memory) };
-		if (gRound == work->round && GlobalMemoryStatusEx(&memory) && memory.ullAvailPhys > FREE)
+		if (gRound == work->round && !work->maps.empty() && GlobalMemoryStatusEx(&memory) && memory.ullAvailPhys > FREE)
 			try
 			{
 				Reader reader(*work);
@@ -290,7 +312,7 @@ void Speed::ReadNextMaps()
 		});
 	for (const auto &map : maps)
 		gNames += ' ' + map;
-	if (maps.empty())
+	if (maps.empty() && gHasWeapons)
 		return;
 
 	HMODULE self = nullptr;

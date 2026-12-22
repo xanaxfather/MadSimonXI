@@ -9,10 +9,10 @@ void U::NPrintf::Add(const char *fmt, ...)
 	char buf[1024];
 	va_list args;
 	va_start(args, fmt);
-	vsprintf_s(buf, fmt, args);
+	vsnprintf_s(buf, _TRUNCATE, fmt, args);
 	va_end(args);
 
-	G::Engine.Con_NPrintf(gCurrentLine++, buf);
+	G::Engine.Con_NPrintf(gCurrentLine++, const_cast<char *>("%s"), buf);
 }
 
 void U::NPrintf::Add()

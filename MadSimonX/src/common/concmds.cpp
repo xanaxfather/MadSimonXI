@@ -280,7 +280,8 @@ static void Cmd_HurtMe_f()
 
 void Cmd_Simon_Balls_Out_f()
 {
-	CSimon::Instance().GetPlayer()->m_bScaredBreathing = false;
+	if (const auto player = CSimon::Instance().GetPlayer())
+		player->m_bScaredBreathing = false;
 }
 
 void InitConCmds()

@@ -174,7 +174,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_kohtep` | The original author's favorite weapon. |
 | `smn_kohtep2` | Drops weapons, items and ammunition in front of you. |
 | `smn_showinfo` | The info text on the right: health, speed, weapon, map. **Home** does the same, or the key you have [chosen](menu.md#other-keys). |
-| `fps_max` | The game's own frame limit. The tool lets it go above 100 and keeps the walking speed right. With vertical sync on, set it well above the refresh rate of your screen. |
+| `fps_max` | The game's own frame limit. The tool lets it go above 100 and keeps the walking speed right. With vertical sync on, the refresh rate of your screen sets the pace, see `smn_vsync`. |
 | `smn_better_light` | 1 by default. The flashlight and lamps fade out softly, smooth walls shine a little, and weak light comes back from what the flashlight hits. |
 | `smn_better_flashlight` | 1 by default. The beam of the flashlight reaches further and has a soft, bright middle. |
 | `smn_better_water` | 1 by default. Water has small waves and mirrors what stands around it. 0 is the water of the game. |
@@ -219,5 +219,5 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_weapon_obstruction` | Lowers the first-person model near solid map geometry. Aim and hit detection stay the same. |
 | `smn_magazine_drops` | Drops a temporary cosmetic magazine at supported reload animation cues. |
 | `smn_custom_files [reload]` | Lists the monsters of the map that can have a custom skin, and what they wear. `reload` reads the folder again |
-| `smn_vsync` | Vertical sync, on by default. The settings of the graphics card can override it. |
+| `smn_vsync` | Vertical sync, 1 by default. Every picture stays for the same number of refreshes, the one closest to `fps_max`: with 111 on a screen with 144 Hz the game runs at 144, with 60 at 72. A picture that comes too late shows at once and may tear; 2 never tears. 0 is off, `fps_max` counts alone. The settings of the graphics card can override it. |
 | `hud_nprintf_time` | How long debugging information stays on the screen, in seconds. |

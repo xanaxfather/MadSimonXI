@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "hooks.hpp"
 
 #include "core/global.hpp"
@@ -129,33 +131,86 @@ static void hkHUD_Frame_Init(double time)
 	}
 }
 
-// The engine has no vertical sync of its own.
+// The engine has no vertical sync of its own. With one, a limit of frames per second below
+// the refresh rate of the screen makes the game stutter: at 111 on a screen with 144 Hz some
+// pictures stay for one refresh and others for two. So the screen sets the pace, every
+// picture stays for the number of refreshes that comes closest to the limit, and the limit
+// of the engine is only there in case the graphics card has other settings.
+static float gFrameLimit = 100.0f;
+
+static float RefreshRate(bool is_new)
+{
+	static HMONITOR last_monitor;
+	static ULONGLONG next_look;
+	static float rate;
+
+	// Asking takes Windows a while, so only on another screen and now and then
+	const auto monitor = MonitorFromWindow(P::game->GetMainWindow(), MONITOR_DEFAULTTONEAREST);
+	const auto now = GetTickCount64();
+	if (!is_new && monitor == last_monitor && now < next_look)
+		return rate;
+
+	MONITORINFOEXA info {};
+	info.cbSize = sizeof(info);
+	DEVMODEA mode {};
+	mode.dmSize = sizeof(mode);
+	rate = GetMonitorInfoA(monitor, &info) && EnumDisplaySettingsA(info.szDevice, ENUM_CURRENT_SETTINGS, &mode) && mode.dmDisplayFrequency > 20
+		? float(mode.dmDisplayFrequency) : 0.0f;
+	last_monitor = monitor;
+	next_look = now + 60000;
+	return rate;
+}
+
 static void UpdateVSync()
 {
 	static HGLRC last_context;
-	static int last_interval = -1;
+	static int last_interval = -100;
+	static bool can_be_late, was_strict, works;
+	static cvar_t *limit = G::Engine.pfnGetCvarPointer("fps_max");
 
 	// Looked up once, this runs every frame.
 	static const auto lib = GetModuleHandleA("opengl32.dll");
 	static const auto get_context = reinterpret_cast<HGLRC(WINAPI *)()>(GetProcAddress(lib, "wglGetCurrentContext"));
 	static const auto get_func = reinterpret_cast<PROC(WINAPI *)(LPCSTR)>(GetProcAddress(lib, "wglGetProcAddress"));
+
+	const float wanted = limit ? limit->value : 100.0f;
+	gFrameLimit = wanted;
 	if (!get_context || !get_func)
 		return;
 
 	const HGLRC context = get_context();
-	const int interval = C::vsync && C::vsync->value > 0.0f ? 1 : 0;
+	const float rate = C::vsync && C::vsync->value > 0.0f ? RefreshRate(context != last_context) : 0.0f;
+	int interval = C::vsync && C::vsync->value > 0.0f ? 1 : 0;
+	if (rate > 0.0f && wanted >= 20.0f && wanted < rate)
+		interval = std::clamp(int(rate / wanted + 0.5f), 1, 4);
 
-	if (!context || (context == last_context && interval == last_interval))
+	if (interval && works && rate > 0.0f && wanted >= 20.0f)
+		gFrameLimit = max(wanted, rate / interval * 1.15f);
+
+	const bool is_strict = C::vsync && C::vsync->value >= 2.0f;
+	if (!context || (context == last_context && interval == last_interval && is_strict == was_strict))
 		return;
 
+	if (context != last_context)
+	{
+		const auto names = reinterpret_cast<const char *(WINAPI *)()>(get_func("wglGetExtensionsStringEXT"));
+		const char *all = names ? names() : nullptr;
+		can_be_late = all && strstr(all, "WGL_EXT_swap_control_tear");
+	}
 	last_context = context;
 	last_interval = interval;
+	was_strict = is_strict;
 
-	auto set = reinterpret_cast<BOOL(WINAPI *)(int)>(get_func("wglSwapIntervalEXT"));
-	auto get = reinterpret_cast<int(WINAPI *)()>(get_func("wglGetSwapIntervalEXT"));
+	const auto set = reinterpret_cast<BOOL(WINAPI *)(int)>(get_func("wglSwapIntervalEXT"));
+	const auto get = reinterpret_cast<int(WINAPI *)()>(get_func("wglGetSwapIntervalEXT"));
+
+	// A picture that comes a moment too late shows at once instead of a whole refresh later,
+	// where the frame rate would fall to the half.
+	const bool may_be_late = can_be_late && interval == 1 && !is_strict;
 
 	// The driver says yes even when its own settings win.
-	if (!set || !set(interval) || (get && get() != interval))
+	works = set && set(may_be_late ? -interval : interval) && (!get || abs(get()) == interval);
+	if (!works)
 		U::Console::Print("Vertical sync is decided by the settings of your graphics card.\n");
 }
 
@@ -766,6 +821,12 @@ void ApplyHooks()
 	// The engine holds 'fps_max' at 100 unless 'developer' is on: je -> jmp
 	if (*P::FpsLimitJump == 0x74)
 		U::Memory::WriteU8(P::FpsLimitJump, 0xEB);
+
+	// What the engine reads as 'fps_max' in its frame limiter, see UpdateVSync
+	{
+		const Fixes::Module engine(M::GetEngine());
+		Fixes::Check("frame limit", engine.Address(0x7EABF, 0x1BC8EC, &gFrameLimit));
+	}
 
 	U::Memory::WritePointer(P::MoveTimePtr, &gMoveTime);
 

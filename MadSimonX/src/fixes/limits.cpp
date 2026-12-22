@@ -1,6 +1,7 @@
 #include "patch.hpp"
 #include "fixes.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 //
@@ -23,12 +24,15 @@ namespace
 	constexpr int PARTICLES = 8192; // 2048
 	constexpr BYTE FIRST_STATIC = 4 + 24; // 8 sounds that move, after 4 of the map
 
+	constexpr int TEXTURES = 16384; // 4800
+
 	constexpr size_t TEMPORARY_SIZE = 0xBFC, TEMPORARY_NEXT = 0x2C;
-	constexpr size_t BEAM_SIZE = 0x7C, PARTICLE_SIZE = 0x38;
+	constexpr size_t BEAM_SIZE = 0x7C, PARTICLE_SIZE = 0x38, TEXTURE_SIZE = 0x54;
 
 	alignas(16) BYTE gTemporary[TEMPORARY * TEMPORARY_SIZE];
 	alignas(16) BYTE gBeams[BEAMS * BEAM_SIZE];
 	alignas(16) BYTE gParticles[PARTICLES * PARTICLE_SIZE];
+	alignas(16) BYTE gTextures[TEXTURES * TEXTURE_SIZE];
 	void *gVisible[VISIBLE], *gCustomBeams[CUSTOM_BEAMS + 1];
 
 	BYTE *gEngine;
@@ -98,6 +102,27 @@ namespace
 			count = max(count, static_cast<int>(FIRST_STATIC));
 		return ok;
 	}
+
+	// The game keeps the textures of all models and sprites of the whole session, and ends
+	// with "Texture Overflow" when the table is full. (B251)
+	bool RaiseTextures(const Module &engine)
+	{
+		constexpr uintptr_t OLD = 0xFD5DA0, COUNT = 0x10384A0;
+		constexpr uintptr_t c_places[] = { 0x5DBA0, 0x5F674, 0x5F6B6, 0x60857, 0x608B6, 0x60CD8, 0x60DD1, 0x611E5, 0x6125C };
+
+		const auto table = engine.At<BYTE>(OLD);
+		for (auto place : c_places)
+			if (*engine.At<BYTE *>(place) != table)
+				return false;
+		if (!engine.Bytes(0x60DED, { 0xC0, 0x12, 0x00, 0x00 }, { 0x00, 0x40, 0x00, 0x00 }))
+			return false;
+
+		// The engine may have some already
+		std::memcpy(gTextures, table, std::clamp(Variable<int>(COUNT), 0, 4800) * TEXTURE_SIZE);
+		for (auto place : c_places)
+			engine.Address(place, OLD, gTextures);
+		return true;
+	}
 }
 
 void Fixes::InstallLimits()
@@ -111,6 +136,7 @@ void Fixes::InstallLimits()
 		&& engine.Bytes(0x22EDD + 6, { 0x40, 0x7D }, { CUSTOM_BEAMS, 0x7D }) && engine.Bytes(0x2396A + 6, { 0x40, 0x7D }, { CUSTOM_BEAMS, 0x7D }));
 	Check("more smoke, blood and shells", !memcmp(engine.At(0x429BD), "\x55\x8B\xEC\x51\x68\x30\x68\x17\x00", 9) && engine.Hook(0x429BD, hkTempEntInit, &orgTempEntInit));
 	Check("more beams", !memcmp(engine.At(0xB1C2C), "\x55\x8B\xEC\x51\xA1", 5) && engine.Hook(0xB1C2C, hkBeamClear, &orgBeamClear));
+	Check("more textures", RaiseTextures(engine));
 	Check("more sounds at once", RaiseSounds(engine));
 
 	// The engine takes its own table when it starts, unless that has happened already. The

@@ -249,8 +249,11 @@ void U::Ent::Despawn(bool bFullDelete)
 		return;
 	}
 
+	const auto simon = CSimon::Instance().GetEntity();
 	auto ent = (CBaseEntity *)edict->pvPrivateData;
-	CallVirtual<void>(ent, SLOT_KILLED, (entvars_t *)&CSimon::Instance().GetEntity()->v, 0);
+	if (!simon || !ent)
+		return;
+	CallVirtual<void>(ent, SLOT_KILLED, (entvars_t *)&simon->v, 0);
 
 	if (bFullDelete)
 		P::UTIL_Remove(ent);
