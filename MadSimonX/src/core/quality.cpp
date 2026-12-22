@@ -1,5 +1,6 @@
 #include "quality.hpp"
 #include "common/menu.hpp"
+#include "common/settings.hpp"
 #include "speed/speed.hpp"
 #include "utils/gfx.hpp"
 
@@ -579,6 +580,11 @@ static void SetVars()
 	}
 
 	G::Engine.pfnClientCmd("gl_texturemode GL_LINEAR_MIPMAP_LINEAR\n");
+
+	// Our own effects. Motion blur and depth of field are a matter of taste.
+	Settings::Lend("smn_ambient_occlusion", 300.0f);
+	for (auto name : { "smn_better_light", "smn_better_flashlight", "smn_better_water", "smn_soft_smoke", "smn_smooth_monsters", "smn_antialiasing", "smn_bloom", "smn_contrast" })
+		Settings::Lend(name, 1.0f);
 }
 
 void Quality::PutVarsBack(bool before)

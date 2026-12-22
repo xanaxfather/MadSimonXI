@@ -4,7 +4,7 @@
 
 Play with the monsters, music and weapon sounds of another mod, without replacing any file of the game. Both versions are there at once, and you can switch between them in the middle of a game.
 
-<img src="images/monster-skins.jpg" alt="Slowers, Faceless and Suiciders in Mixed mode" width="820">
+<img src="images/monster-skins.jpg" alt="A Slower, a Faceless, a Suicider and a Stranger in the subway tunnel, original on the left and custom on the right" width="820">
 
 ## Options
 

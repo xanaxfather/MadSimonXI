@@ -9,6 +9,8 @@ struct Setting_t
 {
 	cvar_t *cvar;
 	float saved, normal;
+	float own = 0.0f, lent = 0.0f;
+	bool is_lent = false;
 };
 
 static std::vector<Setting_t> gSettings;
@@ -57,14 +59,36 @@ float Settings::NormalOf(const cvar_t *cvar)
 	return cvar->value;
 }
 
+void Settings::Lend(const char *name, float value)
+{
+	for (auto &setting : gSettings)
+	{
+		if (strcmp(setting.cvar->name, name) || setting.cvar->value >= value)
+			continue;
+
+		setting.own = setting.cvar->value;
+		setting.lent = value;
+		setting.is_lent = true;
+		G::Engine.Cvar_SetValue(setting.cvar->name, value);
+	}
+}
+
+// What belongs into the file. A lent value that was changed since then is the player's own.
+static float ToSave(Setting_t &setting)
+{
+	setting.is_lent = setting.is_lent && setting.cvar->value == setting.lent;
+	return setting.is_lent ? setting.own : setting.cvar->value;
+}
+
 void Settings::Update()
 {
 	bool has_changed = false;
 
 	for (auto &setting : gSettings)
 	{
-		has_changed |= setting.saved != setting.cvar->value;
-		setting.saved = setting.cvar->value;
+		const float value = ToSave(setting);
+		has_changed |= setting.saved != value;
+		setting.saved = value;
 	}
 
 	if (!has_changed)

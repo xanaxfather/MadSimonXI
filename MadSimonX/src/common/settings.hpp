@@ -10,6 +10,9 @@ namespace Settings
 {
 	extern cvar_t *Register(const char *name, const char *value);
 
+	// Raises an option until the game closes. The file keeps the player's own value.
+	extern void Lend(const char *name, float value);
+
 	// What it is without a change of the player. Others are as they were registered.
 	extern float NormalOf(const cvar_t *cvar);
 

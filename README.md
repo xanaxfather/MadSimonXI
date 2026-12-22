@@ -49,22 +49,23 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Faster drawing](docs/menu.md#speed)** | Walls, lamps, monsters and weapons need a fraction of the processor time, with the same picture. The game can use 4 GB of memory. |
 | **[Quick start](docs/menu.md#speed)** | Skip the intro with any key, and reach the menu in about half the time. |
 | **[Smooth frame rates](docs/commands.md#other)** | No more limit of 100 frames per second, and vertical sync against tearing. |
-| **[Max quality launcher](docs/max-quality.md)** | Real antialiasing, 16x filtering and full-size textures. |
+| **[Max quality launcher](docs/max-quality.md)** | Real antialiasing, 16x filtering, full-size textures and all lighting effects at their best. |
 
-<p align="center"><img src="docs/images/comfort.jpg" alt="Document search, combine marks, a pickup note with the smoke trail, the compass, a remembered locked door and god mode next to the Sawer" width="820"></p>
+<p align="center"><img src="docs/images/max-quality.jpg" alt="Attic and corridor: the original game on the left, max quality on the right" width="820"><br><sub>The original game, and <a href="docs/max-quality.md">max quality</a> with all lighting options</sub></p>
+
+<p align="center"><img src="docs/images/better-lighting.jpg" alt="The flashlight on a wall: a dark spot and hard rings without the options, one bright soft beam with them" width="820"><br><sub>Better lighting and flashlight</sub></p>
+
+<p align="center"><img src="docs/images/better-water.jpg" alt="A pond in the park, without and with a mirror of the van, the trees and the lamps" width="820"><br><sub>Better water and reflections</sub></p>
+
+<p align="center"><img src="docs/images/motion-blur.gif" alt="Turning around in the street without and with motion blur" width="820"><br><sub>Motion blur, if you want it</sub></p>
+
+More comparisons are under [picture options](docs/world-camera.md#comparison).
+
+<p align="center"><img src="docs/images/comfort.jpg" alt="The six additions with their names: document search, marks on the scissor halves, the smoke trail with a pickup note, the compass, a remembered locked door and god mode against the Sawer" width="820"></p>
 
 <p align="center"><img src="docs/images/spawn-preview.gif" alt="The Spawn tab with a turning 3D preview of a Glock, a Slower and the Sawrunner" width="720"></p>
 
-<table>
-<tr>
-<td width="45%"><img src="docs/images/menu.jpg" alt="The spawn menu"></td>
-<td width="55%"><img src="docs/images/max-quality.jpg" alt="Normal picture on the left, max quality on the right"></td>
-</tr>
-<tr>
-<td align="center"><sub>The spawn menu</sub></td>
-<td align="center"><sub>Normal and max quality</sub></td>
-</tr>
-</table>
+<p align="center"><img src="docs/images/menu.jpg" alt="The spawn menu" width="720"><br><sub>The spawn menu</sub></p>
 
 ## Quick start
 

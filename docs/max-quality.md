@@ -4,7 +4,9 @@
 
 Starts the game with the best picture its engine can show.
 
-<img src="images/max-quality.jpg" alt="Normal picture on the left, max quality on the right" width="820">
+<img src="images/max-quality.jpg" alt="Attic and corridor: the original game on the left, max quality on the right" width="820">
+
+Left the game as it comes, right max quality. Both with the same brightness.
 
 ## Use it
 
@@ -25,7 +27,8 @@ Keep the launcher open until the game exits. The temporary session restores the 
 - **Antialiasing:** draws at twice the width and height with 4 samples per pixel, then scales down. The engine has none of its own.
 - **Filtering:** 16x anisotropic, so floors and walls stay sharp in the distance.
 - **Textures:** up to 1024 pixels instead of 512.
-- **Effects:** all of them at their highest setting. Film grain stays as you set it.
+- **Lighting:** the [picture options](world-camera.md#picture-options) are all on, with ambient occlusion at its strongest (300). Bloom and contrast are at least on Normal. Motion blur and depth of field stay as you set them.
+- **Effects of the game:** all of them at their highest setting. Film grain stays as you set it.
 - **Window:** borderless, at the size of your main screen.
 
 Your own settings come back when the game closes.

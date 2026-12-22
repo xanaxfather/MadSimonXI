@@ -383,6 +383,9 @@ static void ImproveFlashlight(float time)
 			G::Engine.COM_FreeFile(file);
 	}
 
+	if (!has_picture)
+		return;
+
 	const auto lamps = reinterpret_cast<Lamp_t *>(gClient + 0x4CC550);
 	for (int i = 0; i < 32; i++)
 	{
@@ -390,8 +393,7 @@ static void ImproveFlashlight(float time)
 		if (lamp.key >= 0 || lamp.die < time || (strcmp(lamp.picture, "gfx/flashlight2.tga") && strcmp(lamp.picture, "gfx/low/flashlight2.tga")))
 			continue;
 
-		if (has_picture)
-			strcpy_s(lamp.picture, c_picture);
+		strcpy_s(lamp.picture, c_picture);
 		lamp.radius *= 1.5f;
 		lamp.cone[0] += 6.0f;
 		lamp.cone[1] += 6.0f;
@@ -406,9 +408,12 @@ void Picture::BounceLight(const ref_params_t *view)
 
 	gIsNewFrame = true;
 	StartSoft();
+	StartPolish();
 	Focus(view);
+	ImproveFlashlight(view->time);
 
-	constexpr int FLASHLIGHT = -1, OURS = -7717;
+	// The one in the hand, the phone and other things with a light, and the one of the suit
+	constexpr int FLASHLIGHTS[] = { -8, -66, -1 }, OURS = -7717;
 	static float strength;
 
 	if (!HasBetterLight() || !gClient)
@@ -419,9 +424,10 @@ void Picture::BounceLight(const ref_params_t *view)
 
 	const auto lamps = reinterpret_cast<const Lamp_t *>(gClient + 0x4CC550);
 	const Lamp_t *flashlight = nullptr;
-	for (int i = 0; i < 32; i++)
-		if (lamps[i].key == FLASHLIGHT && lamps[i].die >= view->time && lamps[i].radius > 0.0f)
-			flashlight = &lamps[i];
+	for (int key : FLASHLIGHTS)
+		for (int i = 0; i < 32 && !flashlight; i++)
+			if (lamps[i].key == key && lamps[i].die >= view->time && lamps[i].radius > 0.0f)
+				flashlight = &lamps[i];
 
 	if (!flashlight)
 	{
@@ -446,7 +452,7 @@ void Picture::BounceLight(const ref_params_t *view)
 
 	const float die = flashlight->die;
 	const auto lamp = reinterpret_cast<Lamp_t *(__cdecl *)(int)>(gClient + 0x5C0F0)(OURS);
-	lamp->origin = from + ahead * max(0.0f, hit.fraction * 700.0f - 28.0f);
+	lamp->origin = from + ahead * max(0.0f, hit.fraction * flashlight->radius - 28.0f);
 	lamp->radius = 150.0f + 120.0f * hit.fraction;
 	lamp->color = Vector(0.1f, 0.095f, 0.085f) * strength;
 	lamp->die = die;

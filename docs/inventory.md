@@ -76,9 +76,7 @@ A saved game with several pages also opens without the tool, but then shows only
 
 Small additions that look like part of the game. Each one is an option under **Options → Gameplay** in the game's own menu, and off it leaves the game as it was.
 
-<img src="images/comfort.jpg" alt="Document search with drops of blood, chain links on the scissor halves, a pickup note with the smoke trail, the compass, a remembered locked door and god mode next to the Sawer" width="820">
-
-From the top left: document search, items that can be combined, a pickup note with the red smoke trail behind it, the compass to the tape recorder, a door that Simon remembers, and god mode right next to the Sawer.
+<img src="images/comfort.jpg" alt="The six additions with their names: document search, marks on the scissor halves, the smoke trail with a pickup note, the compass, a remembered locked door and god mode against the Sawer" width="820">
 
 | Option | What it does | Default |
 |---|---|---|

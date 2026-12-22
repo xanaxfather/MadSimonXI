@@ -98,6 +98,7 @@ namespace Picture
 	extern void Focus(const ref_params_s *view);
 
 	extern void RegisterPolish();
+	extern void StartPolish(); // Before a frame is drawn
 
 	extern void RegisterSoft();
 	extern void StartSoft(); // A new frame

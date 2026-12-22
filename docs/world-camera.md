@@ -103,3 +103,33 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | **Blood and bullet holes** | Hits leave more blood on walls and on the floor, which runs down, and bullets leave cracks around the hole. "A lot" is for a mess |
 | **Motion blur** | The picture smears while the camera moves. The weapon stays sharp. Off at first |
 | **Depth of field** | What is far behind the thing that Simon looks at gets soft, and what is right in front of his eyes. Off at first |
+
+### Comparison
+
+The same place without and with each option.
+
+**Better lighting and better flashlight**
+
+<img src="images/better-lighting.jpg" alt="The flashlight on a wall: a dark spot and hard rings without the options, one bright soft beam with them" width="820">
+
+**Better water and reflections**
+
+<img src="images/better-water.jpg" alt="A pond in the park, without and with a mirror of the van, the trees and the lamps" width="820">
+
+**Soft smoke and fog**
+
+<img src="images/soft-smoke.jpg" alt="Steam under a lamp: cut off in a hard line at the floor and wall, and fading out softly" width="820">
+
+**Depth of field (Strong)**
+
+<img src="images/depth-of-field.jpg" alt="A Slower in the street, with a sharp and with a soft background" width="820">
+
+**Motion blur (Normal)**
+
+<img src="images/motion-blur.gif" alt="Turning around in the street without and with motion blur" width="820">
+
+**HUD size**
+
+<img src="images/hud-size.gif" alt="Health, stamina and ammunition from 1x to 3x" width="820">
+
+Ambient occlusion, bloom and contrast together are in the picture of [max quality](max-quality.md).

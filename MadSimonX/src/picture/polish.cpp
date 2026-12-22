@@ -22,6 +22,30 @@ void Picture::RegisterPolish()
 	gContrast = Settings::Register("smn_contrast", "1");
 }
 
+static bool IsOn()
+{
+	return gEdges->value > 0.0f || gBloom->value > 0.0f || gContrast->value > 0.0f;
+}
+
+// The game never clears the picture. Where a map has nothing to draw, as above some halls
+// of the sewer, the last frame stays, and it got its glow again and again until all was white.
+void Picture::StartPolish()
+{
+	if (!IsOn() || !U::Gfx::IsReady() || !HasGl())
+		return;
+
+	const auto lib = GetModuleHandleA("opengl32.dll");
+	static const auto pfnClear = reinterpret_cast<decltype(&::glClear)>(GetProcAddress(lib, "glClear"));
+	static const auto pfnClearColor = reinterpret_cast<decltype(&::glClearColor)>(GetProcAddress(lib, "glClearColor"));
+
+	const auto &draw = U::Gfx::gl;
+	draw.PushAttrib(GL_COLOR_BUFFER_BIT | GL_SCISSOR_BIT);
+	draw.Disable(GL_SCISSOR_TEST);
+	pfnClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+	pfnClear(GL_COLOR_BUFFER_BIT);
+	draw.PopAttrib();
+}
+
 // What is bright, and in the last channel how bright everything is
 static const char *c_pick = R"(
 varying vec2 uv;
@@ -129,7 +153,7 @@ void Picture::DrawPolish()
 	static bool has_failed;
 
 	const float parts[] = { gEdges->value > 0.0f ? 1.0f : 0.0f, std::clamp(gBloom->value, 0.0f, 3.0f), std::clamp(gContrast->value, 0.0f, 3.0f), 0.0f };
-	if ((parts[0] <= 0.0f && parts[1] <= 0.0f && parts[2] <= 0.0f) || has_failed || !U::Gfx::IsReady() || !HasGl())
+	if (!IsOn() || has_failed || !U::Gfx::IsReady() || !HasGl())
 		return;
 
 	if (!finish)
