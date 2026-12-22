@@ -249,6 +249,8 @@ static void hkDrawTransparentTriangles()
 		Chaos::DrawWorld();
 		SaveHint::DrawWorld();
 	}
+
+	Picture::DrawLens();
 }
 
 static void MoveCamera(ref_params_t *params)
@@ -411,6 +413,7 @@ static void hkServerDeactivate()
 	Skins::Reset();
 	Camera::Reset();
 	World::Reset();
+	SmoothMonsters::Reset();
 
 	G::EntityInterface.pfnServerDeactivate();
 }
@@ -485,6 +488,9 @@ static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 {
 	if (Menu::UnlockInput(msg, wParam, lParam)) return 0;
 	if (Outfits::ProcessInput(hwnd, msg, wParam, lParam) || Menu::ProcessInput(hwnd, msg, wParam, lParam))
+		return 0;
+
+	if (P::gameui->IsGameUIActive() && GameOptions::ProcessWheel(msg, wParam))
 		return 0;
 
 	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Comfort::ProcessInput(msg, wParam))
@@ -651,6 +657,7 @@ void ApplyHooks()
 	Fixes::Check("enemy control", Npc::Install());
 	Fixes::Check("monster skins", Skins::Install());
 	Fixes::Check("world", World::Install());
+	Fixes::Check("smooth monsters", SmoothMonsters::Install());
 	Fixes::Check("speed", Speed::Install());
 	Fixes::Check("picture", Picture::Install());
 	Fixes::Check("screen", Camera::Install());

@@ -62,7 +62,6 @@ Good to know:
 | Category | What is in it |
 |---|---|
 | **View** | Field of view, third person with distance, side and height, the free camera and the photo mode |
-| **Light** | Better lighting, better water with reflections, and ambient occlusion with adjustable strength. Each one can be turned off, which also makes the game faster on weak graphics cards |
 | **Picture** | Hides the HUD, and removes film grain, blur, head bobbing and the red picture when you are hurt |
 | **Crosshair** | Dot, cross, T or circle with size, gap, thickness, color, opacity and outline |
 | **Highlights** | Outlines for enemies (red), items (blue), and keys, puzzles, notes and doors that need a key (yellow). With names and distances, and through walls if you want |
@@ -84,3 +83,18 @@ Simon stands still while you fly around. The photo mode also stops the time and 
 | **Backspace** | Back to Simon |
 
 [All commands](commands.md#world-and-camera)
+
+## Picture options
+
+How the game looks is set in the game's own menu, under **Options → Gameplay**. Each option can be turned off, and the game then looks as it was. That also makes it faster on weak graphics cards.
+
+| Option | What it does |
+|---|---|
+| **HUD size** | Larger health, stamina and messages for high resolutions |
+| **Ambient occlusion** | Darkens corners and the ground below things |
+| **Better lighting** | The flashlight and lamps fade out softly, and weak light comes back from the walls |
+| **Better water and reflections** | Small waves, and a mirror of what stands around the water |
+| **Soft smoke and fog** | Smoke, steam and fog fade out where they touch a wall or the floor, without a hard line |
+| **Smooth monster animation** | Monsters move evenly, and one animation flows into the next. Hits work as before |
+| **Motion blur** | The picture smears while the camera moves. The weapon stays sharp. Off at first |
+| **Depth of field** | What Simon does not look at gets soft. Off at first |

@@ -93,6 +93,12 @@
     <ClCompile Include="..\src\picture\water.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\picture\lens.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\soft.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\speed\walls.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
@@ -118,6 +124,9 @@
       <Filter>src\npc</Filter>
     </ClCompile>
     <ClCompile Include="..\src\world\camera.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\smooth_monsters.cpp">
       <Filter>src\npc</Filter>
     </ClCompile>
     <ClCompile Include="..\src\world\highlight.cpp">

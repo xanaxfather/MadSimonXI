@@ -1,6 +1,7 @@
 #include "picture_internal.hpp"
 
 #include "common/settings.hpp"
+#include "fixes/fixes.hpp"
 #include "utils/gfx.hpp"
 
 #include <algorithm>
@@ -22,6 +23,8 @@ void Picture::Register()
 	gLight = Settings::Register("smn_better_light", "1");
 	gWater = Settings::Register("smn_better_water", "1");
 	gOcclusion = Settings::Register("smn_ambient_occlusion", "100");
+	RegisterLens();
+	RegisterSoft();
 }
 
 bool Picture::HasBetterLight()
@@ -68,6 +71,9 @@ GLuint Picture::MakeProgram(const char *name, const char *vertex, const char *fr
 
 	for (const bool is_vertex : { true, false })
 	{
+		if (is_vertex && !vertex)
+			continue;
+
 		const std::string text = is_vertex ? std::string("#version 120\n") + vertex : std::string("#version 120\n") + c_common + fragment;
 		const char *source = text.c_str();
 		const GLuint shader = gl.CreateShader(is_vertex ? 0x8B31 : 0x8B30);
@@ -236,8 +242,30 @@ struct Lamp_t
 
 static_assert(sizeof(Lamp_t) == 0x7C);
 
+//
+// The game draws the sky into the last part of the depth, and the world before it. But if
+// no sky is in sight it left out the first half of that, and a cloud or another model of
+// the sky, which is drawn all the same, then moved everything after it in front of the
+// walls: water of a lower floor came through the ground.
+//
+
+static bool gIsNewFrame;
+
+void Picture::StartWorld()
+{
+	static const auto pfnDepthRange = reinterpret_cast<decltype(&::glDepthRange)>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "glDepthRange"));
+
+	if (gIsNewFrame && pfnDepthRange)
+		pfnDepthRange(0.0, 0.8);
+	gIsNewFrame = false;
+}
+
 void Picture::BounceLight(const ref_params_t *view)
 {
+	gIsNewFrame = true;
+	StartSoft();
+	Focus(view);
+
 	constexpr int FLASHLIGHT = -1, OURS = -7717;
 	static float strength;
 
@@ -295,5 +323,6 @@ bool Picture::Install()
 	else
 		ok = false;
 
+	Fixes::Check("soft smoke", InstallSoft());
 	return InstallGrain() && ok;
 }

@@ -339,6 +339,7 @@ void InitConCmds()
 	EventLog::Register();
 	Chaos::Register();
 	World::Register();
+	SmoothMonsters::Register();
 	Speed::Register();
 	Picture::Register();
 	Camera::Register();

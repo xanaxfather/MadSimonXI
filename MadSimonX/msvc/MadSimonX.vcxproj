@@ -115,6 +115,8 @@
     <ClCompile Include="..\src\picture\occlusion.cpp" />
     <ClCompile Include="..\src\picture\picture.cpp" />
     <ClCompile Include="..\src\picture\water.cpp" />
+    <ClCompile Include="..\src\picture\lens.cpp" />
+    <ClCompile Include="..\src\picture\soft.cpp" />
     <ClCompile Include="..\src\speed\walls.cpp" />
     <ClCompile Include="..\src\speed\warm.cpp" />
     <ClCompile Include="..\src\speed\gpu_models.cpp" />
@@ -124,6 +126,7 @@
     <ClCompile Include="..\src\world\world.cpp" />
     <ClCompile Include="..\src\world\level.cpp" />
     <ClCompile Include="..\src\world\camera.cpp" />
+    <ClCompile Include="..\src\world\smooth_monsters.cpp" />
     <ClCompile Include="..\src\world\highlight.cpp" />
     <ClCompile Include="..\src\world\maps.cpp" />
     <ClCompile Include="..\src\npc\bosses.cpp" />

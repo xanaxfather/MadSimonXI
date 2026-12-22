@@ -78,6 +78,13 @@ namespace Camera
 	extern int ViewEntity();
 }
 
+namespace SmoothMonsters
+{
+	extern void Register();
+	extern bool Install();
+	extern void Reset(); // The map is gone
+}
+
 namespace Highlight
 {
 	extern void Register();

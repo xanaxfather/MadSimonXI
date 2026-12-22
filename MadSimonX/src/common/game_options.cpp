@@ -2,11 +2,20 @@
 
 #include "fixes/patch.hpp"
 
+#include <cmath>
 #include <type_traits>
 
 // The tab shows the current values of the variables, not the ones written here.
 static const char c_options[] =
 	"VERSION 1.0 DESCRIPTION INFO_OPTIONS {"
+	"\"smn_hud_size\" { \"HUD size\" { LIST \"Original\" \"1\" \"Automatic\" \"0\" \"125%\" \"1.25\" \"150%\" \"1.5\" \"175%\" \"1.75\" \"200%\" \"2\" \"250%\" \"2.5\" \"300%\" \"3\" } { \"1\" } }"
+	"\"smn_ambient_occlusion\" { \"Ambient occlusion\" { LIST \"Off\" \"0\" \"Weak\" \"50\" \"Normal\" \"100\" \"Strong\" \"200\" \"Very strong\" \"300\" } { \"100\" } }"
+	"\"smn_better_light\" { \"Better lighting\" { BOOL } { \"1\" } }"
+	"\"smn_better_water\" { \"Better water and reflections\" { BOOL } { \"1\" } }"
+	"\"smn_soft_smoke\" { \"Soft smoke and fog\" { BOOL } { \"1\" } }"
+	"\"smn_smooth_monsters\" { \"Smooth monster animation\" { BOOL } { \"1\" } }"
+	"\"smn_motion_blur\" { \"Motion blur\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"2\" } { \"0\" } }"
+	"\"smn_depth_of_field\" { \"Depth of field\" { LIST \"Off\" \"0\" \"Weak\" \"1\" \"Normal\" \"1.5\" \"Strong\" \"2.5\" } { \"0\" } }"
 	"\"smn_hl_movement\" { \"Half-Life movement\" { BOOL } { \"0\" } }"
 	"\"smn_bhop_cap\" { \"Bunny hop speed cap\" { BOOL } { \"0\" } }"
 	"\"smn_door_skip\" { \"Skip door fades\" { BOOL } { \"0\" } }"
@@ -105,6 +114,67 @@ static void __fastcall hkSaveValues(void **options)
 	pfnWriteToConfig(gDescription);
 }
 
+// The game shows the row whose number is the value of the option. That fits its own lists,
+// "Off" 0 and "On" 1, but it called "Automatic" 0 "Original", and OK then saved that.
+struct Choice_t
+{
+	char text[128], value[256];
+	Choice_t *next;
+};
+
+static void(__fastcall *orgReadValues)(void *, int, const char *);
+
+static void __fastcall hkReadValues(void *description, int, const char *file)
+{
+	using Fixes::Member;
+	constexpr int LIST = 3, NOTHING = 1000;
+
+	orgReadValues(description, 0, file);
+	if (description != gDescription || !gDescription)
+		return;
+
+	for (auto option = Member<BYTE *>(description, 4); option; option = Member<BYTE *>(option, 0x2CC))
+	{
+		if (Member<int>(option, 0x70) != LIST)
+			continue;
+
+		// A value that is not in the list stays as it is.
+		int row = 0;
+		const float value = Member<float>(option, 0x2C4);
+		auto choice = Member<Choice_t *>(option, 0x1B4);
+		for (; choice && fabsf(static_cast<float>(atof(choice->value)) - value) > 0.001f; choice = choice->next)
+			row++;
+		Member<float>(option, 0x240) = static_cast<float>(choice ? row : NOTHING);
+	}
+}
+
+// One notch of the mouse wheel moved the list by half a row.
+static void(__fastcall *orgOnWheel)(void *, int, int);
+
+static void __fastcall hkOnWheel(void *list, int, int notches)
+{
+	orgOnWheel(list, 0, notches * 5);
+}
+
+// The game rounds down to whole notches, and a wheel that scrolls finely never made one.
+bool GameOptions::ProcessWheel(UINT msg, WPARAM &wParam)
+{
+	static int rest;
+
+	if (msg != WM_MOUSEWHEEL)
+		return false;
+
+	const int delta = GET_WHEEL_DELTA_WPARAM(wParam);
+	if ((delta < 0) != (rest < 0))
+		rest = 0;
+	rest += delta;
+
+	const int notches = rest / WHEEL_DELTA;
+	rest -= notches * WHEEL_DELTA;
+	wParam = MAKEWPARAM(LOWORD(wParam), static_cast<WORD>(static_cast<short>(notches * WHEEL_DELTA)));
+	return notches == 0;
+}
+
 bool GameOptions::Install()
 {
 	const Fixes::Module gameui(M::GetGameUI());
@@ -125,6 +195,11 @@ bool GameOptions::Install()
 	pfnFindChild = gameui.At<std::remove_pointer_t<decltype(pfnFindChild)>>(0x5ED82);
 	pfnSetVisible = gameui.At<std::remove_pointer_t<decltype(pfnSetVisible)>>(0x5E262);
 	pfnSetBounds = gameui.At<std::remove_pointer_t<decltype(pfnSetBounds)>>(0x5E17F);
+
+	if (!memcmp(gameui.At(0x47452), "\x55\x8B\xEC\x83\xEC\x08\x89\x4D\xF8", 9))
+		gameui.Hook(0x47452, hkOnWheel, &orgOnWheel);
+	if (!memcmp(gameui.At(0x3AFF8), "\x55\x8B\xEC\x81\xEC\x0C\x04\x00\x00", 9))
+		gameui.Hook(0x3AFF8, hkReadValues, &orgReadValues);
 
 	return gameui.Hook(0x4D3E4, hkInitFromFile, &orgInitFromFile)
 		&& gameui.Hook(0x4D126, hkSaveValues, &orgSaveValues)

@@ -168,8 +168,12 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_better_light` | 1 by default. The flashlight and lamps fade out softly, smooth walls shine a little, and weak light comes back from what the flashlight hits. |
 | `smn_better_water` | 1 by default. Water has small waves and mirrors what stands around it. 0 is the water of the game. |
 | `smn_ambient_occlusion` | Darkens corners and the ground below things, in percent from 0 to 300. 100 by default, 0 turns it off. |
+| `smn_soft_smoke` | 1 by default. Smoke, steam and fog fade out where they touch something. |
+| `smn_smooth_monsters` | 1 by default. Monsters move evenly between two thoughts, and their animations flow into each other. Only the picture changes, not what a shot hits. |
+| `smn_motion_blur` | 0 by default. Strength of the motion blur, up to 3. |
+| `smn_depth_of_field` | 0 by default. Strength of the depth of field, up to 3. |
 | `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
-| `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also smooths dynamic lighting on props. |
+| `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also lights props for each pixel, so the flashlight moves evenly over newspapers and magazines. |
 | `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give. |
 | `smn_quick_start` | 1 by default. Any key skips the intro, and the loading picture shows at once. 0 puts the two files of the game back. |
 | `smn_more_memory` | 1: the game can use 4 GB of memory, 0: the normal 2 GB. Changes one flag in `cof.exe`, after a restart. |

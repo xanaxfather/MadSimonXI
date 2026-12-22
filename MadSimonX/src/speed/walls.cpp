@@ -760,6 +760,7 @@ static void(__cdecl *orgDrawBump)();
 static void __cdecl hkDrawBump()
 {
 	const Timer timer(PART_WALLS);
+	Picture::StartWorld();
 
 	const bool is_ours = (gBatchWalls && gBatchWalls->value > 0.0f) || Picture::HasBetterLight();
 	if (!is_ours || gIsDrawing || !gStubs || !HasGl())

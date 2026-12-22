@@ -16,6 +16,10 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Confirmation dialogs, Options footers and keyboard binding buttons fit their translated labels | own |
 | Film grain has the same strength and softness on the whole screen, in the menu too. The game drew it in tiles that were sharp at the edges and blurred in the middle, which showed as patches on dark screens | own |
 | Bumpy floors and walls blend softly from near to far. Their textures jumped from one size to the next, which could show as a faint ring that moved along with Simon, most of all at low resolutions | own |
+| Water of a lower floor no longer shines through the ground, and sprites no longer through walls. If no sky was in sight, a cloud model still moved everything drawn after it in front of the walls | own |
+| Newspapers, magazines and other props are lit where the flashlight hits them. The game only lit their corners, so a sheet stayed dark in the middle of the beam and then lit up at once | own |
+| The mouse wheel scrolls the lists of the options by whole rows, also with a wheel that turns finely | own |
+| Lists in **Options → Gameplay** show the value that is set. The game took the value for the number of the row, showed the wrong one or none, and saved that with OK | own |
 | Letters in menus are no longer cut off ("1.00" looked like "1.CC") | own |
 | The counter of syringes and Medkits has even gaps and one center line, with one, two or three digits | own |
 | The Pickaxe has its own picture in the inventory, and its description no longer shows a Sledgehammer with the text too high. The Sledgehammer's description is centred like the other weapons'. Needs the [asset files](installation.md) | own |

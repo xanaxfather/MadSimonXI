@@ -77,4 +77,11 @@ namespace Picture
 	// The functions that every shader here starts with
 	extern const char *c_common;
 	extern void SetView(GLuint program, const View_t &view);
+
+	extern void RegisterLens();
+	extern void Focus(const ref_params_s *view);
+
+	extern void RegisterSoft();
+	extern void StartSoft(); // A new frame
+	extern bool InstallSoft();
 }

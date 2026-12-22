@@ -15,6 +15,9 @@ namespace Picture
 	// After the camera is set. The flashlight has its place then.
 	extern void BounceLight(const ref_params_s *view);
 
+	// Before the world is drawn
+	extern void StartWorld();
+
 	// The world is drawn, and nothing transparent is there yet.
 	extern void DrawOcclusion();
 
@@ -23,6 +26,9 @@ namespace Picture
 
 	// Where the game draws it. False if the game has to do it by itself.
 	extern bool DrawWater();
+
+	// Everything but the weapon is there: motion blur and depth of field.
+	extern void DrawLens();
 
 	// Film grain
 	extern bool InstallGrain();

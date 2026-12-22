@@ -17,10 +17,11 @@ using namespace Picture;
 cvar_t *Picture::gWater;
 
 static const char *c_vertex = R"(
-varying vec4 spot;
+varying vec4 spot, shore;
 varying vec3 eye, ground;
 void main()
 {
+	shore = gl_MultiTexCoord0;
 	gl_Position = ftransform();
 	spot = gl_Position;
 	eye = (gl_ModelViewMatrix * gl_Vertex).xyz;
@@ -29,7 +30,7 @@ void main()
 )";
 
 static const char *c_fragment = R"(
-varying vec4 spot;
+varying vec4 spot, shore; // How far the four sides are
 varying vec3 eye, ground;
 uniform sampler2D waves;
 uniform float time;
@@ -113,7 +114,12 @@ void main()
 		color = mix(color, texture2D(scene, found).rgb, seen * edge * mirror);
 	}
 
-	gl_FragColor = vec4(color, clamp(deep / 2.5, 0.0, 1.0));
+	// A puddle ends somewhere on the floor, but not in a straight line.
+	float side = min(min(shore.x, shore.y), min(shore.z, shore.w));
+	vec2 rough = slope(ground.xy / 170.0) + slope(ground.yx / 61.0) * 0.5;
+	float land = smoothstep(0.0, 16.0, side - 7.0 - 9.0 * (rough.x + rough.y));
+
+	gl_FragColor = vec4(color, clamp(deep / 2.5, 0.0, 1.0) * land);
 }
 )";
 
@@ -171,6 +177,26 @@ static GLuint MakeWaves()
 	return TEXTURE;
 }
 
+// Whether the water goes on until a wall on this side. Deep water always does.
+static float ShoreAt(const Vector &low, const Vector &high, int axis, bool is_high)
+{
+	constexpr float CLOSED = 10000.0f;
+	constexpr int POINTS = 7;
+
+	if (high.z - low.z > 20.0f)
+		return CLOSED;
+
+	int walls = 0;
+	for (int i = 0; i < POINTS; i++)
+	{
+		const float part = (i + 0.5f) / POINTS;
+		Vector at(low.x + (high.x - low.x) * part, low.y + (high.y - low.y) * part, high.z + 2.0f);
+		at[axis] = is_high ? high[axis] + 4.0f : low[axis] - 4.0f;
+		walls += G::Engine.PM_PointContents(at, nullptr) == CONTENTS_SOLID;
+	}
+	return walls * 2 > POINTS ? CLOSED : 0.0f;
+}
+
 static bool Draw()
 {
 	static GLuint program, waves;
@@ -216,6 +242,8 @@ static bool Draw()
 	gl.Uniform1i(gl.GetUniformLocation(program, "waves"), 2);
 	gl.Uniform1f(gl.GetUniformLocation(program, "time"), fmodf(G::Engine.GetClientTime(), 3000.0f));
 
+	static const auto pfnTexCoord4f = reinterpret_cast<decltype(&::glTexCoord4f)>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "glTexCoord4f"));
+
 	draw.Begin(GL_QUADS);
 	for (int i = 0; i < 1024; i++)
 	{
@@ -224,10 +252,19 @@ static bool Draw()
 			continue;
 
 		const auto &low = entity->curstate.mins, &high = entity->curstate.maxs;
-		draw.Vertex3f(low[0], low[1], high[2]);
-		draw.Vertex3f(low[0], high[1], high[2]);
-		draw.Vertex3f(high[0], high[1], high[2]);
-		draw.Vertex3f(high[0], low[1], high[2]);
+		const float west = ShoreAt(low, high, 0, false), east = ShoreAt(low, high, 0, true);
+		const float south = ShoreAt(low, high, 1, false), north = ShoreAt(low, high, 1, true);
+		const float wide = high[0] - low[0], tall = high[1] - low[1];
+
+		const auto corner = [&](bool is_east, bool is_north)
+			{
+				pfnTexCoord4f(west + (is_east ? wide : 0.0f), east + (is_east ? 0.0f : wide), south + (is_north ? tall : 0.0f), north + (is_north ? 0.0f : tall));
+				draw.Vertex3f(is_east ? high[0] : low[0], is_north ? high[1] : low[1], high[2]);
+			};
+		corner(false, false);
+		corner(false, true);
+		corner(true, true);
+		corner(true, false);
 	}
 	draw.End();
 
@@ -237,20 +274,30 @@ static bool Draw()
 }
 
 //
-// The game draws its water last, over messages, rain and smoke. This one comes first,
-// if the game wanted water in the frame before.
+// The game draws its water last, over messages, rain, smoke and the phone in Simon's hand.
+// This one comes first, as long as the game wants water. Never later: the weapon has put
+// its own depth into the picture by then.
 //
 
-static bool gIsWanted, gIsDrawn;
+static DWORD gWanted;
+static bool gCanDraw = true;
 
 void Picture::DrawWaterFirst()
 {
-	gIsDrawn = gIsWanted && Draw();
-	gIsWanted = false;
+	if (gWanted && GetTickCount() - gWanted < 300)
+		gCanDraw = Draw();
 }
 
 bool Picture::DrawWater()
 {
-	gIsWanted = true;
-	return gIsDrawn || Draw();
+	if (!gWater || gWater->value <= 0.0f || !gCanDraw)
+	{
+		// Once more later, a mod or a map may have been the reason.
+		gCanDraw = true;
+		gWanted = 0;
+		return false;
+	}
+
+	gWanted = GetTickCount();
+	return true;
 }
