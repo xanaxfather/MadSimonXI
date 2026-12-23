@@ -54,7 +54,7 @@ namespace
 		bool is_known, is_close;
 	};
 	std::vector<Square_t> gSquares;
-	std::vector<unsigned short> gHeights; // Two for each square: how high it is, and whether that is wood
+	std::vector<unsigned short> gHeights; // Four for each square: how high the world is, how high what lies on it is, nothing, and whether that is wood
 	std::vector<std::pair<short, short>> gOrder; // From the middle outwards
 	size_t gNext;
 	int gMiddle[2];
@@ -94,7 +94,10 @@ float open(vec3 world)
 	vec4 h = vec4(one.r, two.r, three.r, four.r) * 16384.0 - 8192.0;
 	boards = max(max(one.a, two.a), max(three.a, four.a));
 	vec4 is_open = step(h - 20.0, vec4(world.z));
-	return mix(mix(is_open.x, is_open.y, part.x), mix(is_open.z, is_open.w, part.x), part.y);
+
+	// Only the ground. Simon has a wet hood otherwise, with a puddle on it.
+	float top = max(max(one.g, two.g), max(three.g, four.g)) * 16384.0 - 8192.0;
+	return mix(mix(is_open.x, is_open.y, part.x), mix(is_open.z, is_open.w, part.x), part.y) * (1.0 - smoothstep(10.0, 20.0, world.z - top));
 }
 
 vec2 chance(vec2 p) { return fract(sin(vec2(dot(p, vec2(12.9898, 78.233)), dot(p, vec2(39.346, 11.135)))) * vec2(4375.85, 2843.17)); }
@@ -330,22 +333,24 @@ void main()
 	}
 
 	// Where the first thing below the clouds is
-	float HeightAt(float x, float y, bool &is_wood)
+	float HeightAt(float x, float y, float &top, bool &is_wood)
 	{
 		pmtrace_t hit = {};
 		Vector from(x, y, gRain->height), to(x, y, gRain->height - 4096.0f);
 		G::Engine.pEventAPI->EV_SetTraceHull(2);
 		G::Engine.pEventAPI->EV_PlayerTrace(from, to, PM_WORLD_ONLY, -1, &hit);
 		is_wood = false;
+		top = NEVER;
 		if (hit.startsolid || hit.allsolid)
 			return NEVER;
-		const float height = hit.endpos[2];
+		const float height = top = hit.endpos[2];
 
 		// A pier is often a thing of its own and no part of the world. The texture is asked for
 		// from right above it, or the answer is the sky, where the way begins.
 		G::Engine.pEventAPI->EV_PlayerTrace(from, to, PM_STUDIO_IGNORE, -1, &hit);
 		if (!hit.startsolid && hit.fraction < 1.0f)
 		{
+			top = hit.endpos[2];
 			Vector above = Vector(hit.endpos) + Vector(0, 0, 4), below = above - Vector(0, 0, 12);
 			if (const auto texture = G::Engine.pEventAPI->EV_TraceTexture(hit.ent, above, below))
 				is_wood = Shine::IsWood(texture);
@@ -360,7 +365,7 @@ void main()
 		if (gSquares.empty() || gGridHeight != gRain->height)
 		{
 			gSquares.assign(GRID * GRID, {});
-			gHeights.assign(GRID * GRID * 2, 0xFFFF);
+			gHeights.assign(GRID * GRID * 4, 0xFFFF);
 			gGridHeight = gRain->height;
 			gNext = 0;
 			gIsNew = true;
@@ -387,9 +392,12 @@ void main()
 
 			square = { cx, cy, true, is_close };
 			bool is_wood = false;
-			const float height = HeightAt((cx + 0.5f) * CELL, (cy + 0.5f) * CELL, is_wood);
-			gHeights[slot * 2] = static_cast<unsigned short>(std::clamp((height + 8192.0f) / 16384.0f, 0.0f, 1.0f) * 65535.0f);
-			gHeights[slot * 2 + 1] = is_wood ? 0xFFFF : 0;
+			float top = 0.0f;
+			const float height = HeightAt((cx + 0.5f) * CELL, (cy + 0.5f) * CELL, top, is_wood);
+			const auto pack = [](float z) { return static_cast<unsigned short>(std::clamp((z + 8192.0f) / 16384.0f, 0.0f, 1.0f) * 65535.0f); };
+			gHeights[slot * 4] = pack(height);
+			gHeights[slot * 4 + 1] = pack(top);
+			gHeights[slot * 4 + 3] = is_wood ? 0xFFFF : 0;
 			gIsNew = true;
 			lines++;
 		}
@@ -401,7 +409,7 @@ void main()
 			return false;
 		const int x = int(floorf(gEyes.x / CELL)), y = int(floorf(gEyes.y / CELL)), slot = Wrap(y) * GRID + Wrap(x);
 		const auto &square = gSquares[slot];
-		return square.is_known && square.x == x && square.y == y && gHeights[slot * 2] / 65535.0f * 16384.0f - 8192.0f < gEyes.z;
+		return square.is_known && square.x == x && square.y == y && gHeights[slot * 4] / 65535.0f * 16384.0f - 8192.0f < gEyes.z;
 	}
 
 	void UpdateDrops(const ref_params_t *view, float passed)
@@ -523,7 +531,7 @@ void Wet::Draw()
 	{
 		gIsNew = false;
 		draw.BindTexture(GL_TEXTURE_2D, HEIGHTS);
-		draw.TexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE16_ALPHA16, GRID, GRID, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_SHORT, gHeights.data());
+		draw.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16, GRID, GRID, 0, GL_RGBA, GL_UNSIGNED_SHORT, gHeights.data());
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);

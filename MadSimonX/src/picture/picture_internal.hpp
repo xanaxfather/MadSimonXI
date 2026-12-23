@@ -131,6 +131,7 @@ namespace Picture
 	extern void Focus(const ref_params_s *view);
 
 	extern void RegisterPolish();
+	extern bool InstallPolish();
 	extern void StartPolish(); // Before a frame is drawn
 
 	// A light of the game, of which there are 32

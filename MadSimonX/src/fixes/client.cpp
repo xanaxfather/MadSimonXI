@@ -614,6 +614,13 @@ static void hkSetText(void *label, const char *format, ...)
 	(*reinterpret_cast<void(__thiscall **)(void *, int, const char *)>(table + 0x204))(label, int(strlen(text)) + 1, text);
 }
 
+static const int *gMaskState, *gMaskKind;
+
+bool Fixes::IsMaskOn()
+{
+	return gMaskState && *gMaskState == 0 && *gMaskKind == 10;
+}
+
 void Fixes::InstallClient()
 {
 	const Module client(M::GetClient());
@@ -643,6 +650,21 @@ void Fixes::InstallClient()
 	// B198: the light of the night vision was made again with every picture, next to
 	// the last one that was still there, and was too bright.
 	Check("B198", client.Bytes(0xB14AE, { 0x6A, 0x00, 0xE8 }, { 0x6A, 0x91, 0xE8 }));
+
+	// B188: the green of the night vision had another strength in each picture, by chance
+	Check("B188", client.Bytes(0x3C54C, { 0x6A, 0x05, 0x6A, 0x00 }, { 0x6A, 0x00, 0x6A, 0x00 })
+		&& client.Bytes(0x3C55F, { 0x05, 0xC0, 0x00, 0x00, 0x00 }, { 0x05, 0xC2, 0x00, 0x00, 0x00 }));
+
+	// B199: while the mask is on, a second view was drawn with nothing in it
+	const bool is_mask_known = *client.At<int *>(0x8BADF) == client.At<int>(0x54586C)
+		&& *client.At<int *>(0x8BAC1) == client.At<int>(0x5458B0);
+	if (is_mask_known)
+	{
+		gMaskState = client.At<int>(0x54586C);
+		gMaskKind = client.At<int>(0x5458B0);
+	}
+	Check("B199", is_mask_known);
+
 	Check("B151", client.Code(0x446F0, { 0xC7, 0x87, 0xE8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 }, hkEndCombining));
 
 	// Memory that was never freed, and work for nothing

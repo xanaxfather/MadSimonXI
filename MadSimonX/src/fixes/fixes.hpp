@@ -24,6 +24,9 @@ namespace Fixes
 	bool InstallMenus();
 	void InstallStutter();
 
+	// The gas mask with the night vision is on, not just being put on or taken off (B199)
+	bool IsMaskOn();
+
 	// When hl.dll and client.dll are loaded.
 	void Install();
 

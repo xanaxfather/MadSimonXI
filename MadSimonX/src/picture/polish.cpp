@@ -1,9 +1,11 @@
 #include "picture_internal.hpp"
 
 #include "common/settings.hpp"
+#include "fixes/patch.hpp"
 #include "utils/gfx.hpp"
 
 #include <algorithm>
+#include <utility>
 
 using namespace Picture;
 
@@ -118,6 +120,7 @@ static const char *c_finish = R"(
 varying vec2 uv;
 uniform sampler2D glow, wide, small;
 uniform vec4 parts; // Edges, bloom, contrast, gradients
+uniform float gray; // What the game adds itself while the night vision is on
 
 const vec3 EYE = vec3(0.299, 0.587, 0.114);
 
@@ -175,6 +178,7 @@ void main()
 		color = 1.0 - (1.0 - min(color, 1.0)) * (1.0 - min(light, 1.0));
 	}
 
+	color = mix(color, vec3(dot(clamp(color, 0.0, 1.0), vec3(0.32, 0.59, 0.09))), gray);
 	gl_FragColor = vec4(color + (grid(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }
 )";
@@ -193,11 +197,44 @@ static bool Pass(GLuint program, Copy_t from, Copy_t to, const View_t &view, flo
 	return true;
 }
 
+//
+// The game takes the color out of the picture while the night vision is on. It copied the
+// whole screen for that once more, half of what the mask took from the graphics card.
+//
+
+static BYTE *gClient;
+static bool gIsGray;
+static void(__cdecl *orgApplyPostEffects)();
+
+static void __cdecl hkApplyPostEffects()
+{
+	if (!std::exchange(gIsGray, false))
+		orgApplyPostEffects();
+}
+
+static float NightVisionGray()
+{
+	constexpr float MASK = 0.6f; // Other reasons have other strengths, and stay with the game
+	return gClient && G::Engine.pfnGetCvarFloat(const_cast<char *>("gl_posteffects")) != 0.0f
+		&& reinterpret_cast<float(__cdecl *)()>(gClient + 0x5E230)() == MASK ? MASK : 0.0f;
+}
+
+bool Picture::InstallPolish()
+{
+	const Fixes::Module client(M::GetClient());
+	if (memcmp(client.At<BYTE>(0x5E230), "\x55\x8B\xEC\x83\xEC\x0C", 6) || memcmp(client.At<BYTE>(0x5D7A0), "\x55\x8B\xEC\x83\xEC\x30", 6)
+		|| !client.Hook(0x5D7A0, hkApplyPostEffects, &orgApplyPostEffects))
+		return false;
+	gClient = client.At<BYTE>(0);
+	return true;
+}
+
 void Picture::DrawPolish()
 {
 	static GLuint pick, lessen, steps, shrink, spread, finish;
 	static bool has_failed;
 
+	gIsGray = false;
 	const float parts[] = { gEdges->value > 0.0f ? 1.0f : 0.0f, std::clamp(gBloom->value, 0.0f, 3.0f), std::clamp(gContrast->value, 0.0f, 3.0f), gGradients->value > 0.0f ? 1.0f : 0.0f };
 	if (!IsOn() || has_failed || !U::Gfx::IsReady() || !HasGl())
 		return;
@@ -254,7 +291,10 @@ void Picture::DrawPolish()
 		gl.Uniform1i(gl.GetUniformLocation(finish, "wide"), 3);
 		gl.Uniform1i(gl.GetUniformLocation(finish, "small"), 1);
 		gl.Uniform4fv(gl.GetUniformLocation(finish, "parts"), 1, parts);
+		const float gray = NightVisionGray();
+		gl.Uniform1f(gl.GetUniformLocation(finish, "gray"), gray);
 		DrawQuad();
+		gIsGray = gray > 0.0f;
 	}
 
 	gl.UseProgram(0);

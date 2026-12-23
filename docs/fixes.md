@@ -125,6 +125,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Smoke, sparks and other effects no longer go missing at random | B542 |
 | They face the camera in scenes | B543 |
 | The light of the night vision is no longer doubled | B198 |
+| The night vision no longer flickers. Its green had another strength in every picture, by chance | B188 |
 
 ## Speed and memory
 
@@ -153,6 +154,10 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Shadows in corners flickered on thin and small things while walking or crouching, as each frame worked them out anew. They now carry over from one frame to the next | own |
 | The lake turned brown, with bright lines around everything in front of it, and patches of sky came and went while crouching. It has no ground, so the fog took it for the sky | own |
 | The boards of a pier in the rain were one large puddle, and the picture of the railing crept over them while crouching. Wood has no puddles now, and damp ground mirrors only lamps | own |
+| Night vision costs the graphics card about half of what it did: the game copied the whole screen once more to make it gray, and drew a second view with nothing in it | B199 |
+| Dark patches at the left and right of the lake while crouching or looking down. What nobody has looked at yet takes the colors of the sky at the same height now | own |
+| The oars of the boat had a row of dark stripes below them in the water | own |
+| In the rain, Simon's hood and sleeves shone like a wet floor. Only the ground gets wet now | own |
 | The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
 | A shot no longer waits for a song that is being loaded | own |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |

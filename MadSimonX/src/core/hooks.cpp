@@ -428,7 +428,12 @@ static void hkCalcRefdef(ref_params_t *params)
 		params->viewheight[2] += (height + halfHull) * (Movement::PlayerScale() - 1);
 	}
 	gHasMovedCamera = false;
+
+	// The second view of the mask had nothing in it (B199)
+	const bool is_first = !params->nextView;
 	G::Client.pCalcRefdef(params);
+	if (is_first && params->nextView && Fixes::IsMaskOn())
+		params->nextView = 0;
 	params->viewheight[2] = height;
 	if (*P::cstate == ca_active)
 		Outfits::DressViewModel();

@@ -70,53 +70,72 @@ void main()
 		vec3 way = reflect(look, normal);
 		way = normalize(way + top * max(0.03 - dot(way, top), 0.0));
 
-		float seen = 0.0, last = 0.0, beside = 0.0;
-		float step_size = 5.0 + away * 0.012, reach = step_size * (0.4 + 0.8 * grid(gl_FragCoord.xy));
+		// The way of the light across the screen, in even steps there. Steps in the world left out
+		// thin things or found them several times: an oar had a row of stripes below it.
+		float long_ = way.z > 0.0 ? min(5000.0, (-4.0 - eye.z) / way.z) : 5000.0;
+		vec3 goal = eye + way * max(long_, 0.0);
+		vec2 across = goal.xy * lens.xy / -goal.z * 0.5 + 0.5 - uv;
+
+		// At the left and right edge the waves lead a little out of the picture. What
+		// stands at the edge goes on there, or the reflection would end before it.
+		vec2 room = (step(vec2(0.0), across) * vec2(1.5, 1.0) - vec2(0.25, 0.0) - uv) / (across + (step(vec2(0.0), across) * 2.0 - 1.0) * 0.000001);
+		float all = clamp(min(room.x, room.y), 0.0, 1.0);
+		float from_part = 1.0 / away, to_part = 1.0 / -goal.z;
+
+		float seen = 0.0, last = 0.0, last_far = away, beside = 0.0;
+		float start = grid(gl_FragCoord.xy);
 		vec2 found = uv;
 
-		for (int i = 0; i < 17; i++)
-		{
-			vec3 p = eye + way * reach;
-			if (p.z > -4.0) break;
-			vec2 q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
+		float mirror = 0.05 + 0.95 * pow(1.0 - clamp(-dot(look, normal), 0.0, 1.0), 4.0);
 
-			// At the left and right edge the waves lead a little out of the picture. What
-			// stands at the edge goes on there, or the reflection would end before it.
+		// Right below the eyes water hardly mirrors, so a rough look is enough
+		float steps = floor(mix(5.0, 18.0, smoothstep(0.05, 0.3, mirror)));
+
+		for (int i = 0; i < 18; i++)
+		{
+			if (float(i) >= steps) break;
+
+			// Close ones first, for what stands in the water
+			float s = min((float(i) + 0.3 + 0.7 * start) / (steps - 1.0), 1.0), t = all * s * (0.35 + 0.65 * s);
+			vec2 q = uv + across * t;
+			float there = 1.0 / mix(from_part, to_part, t);
 			beside = max(-q.x, q.x - 1.0);
-			if (beside > 0.25 || q.y < 0.0 || q.y > 1.0) break;
-			q.x = clamp(q.x, frame.x, 1.0 - frame.x);
+			q = clamp(q, frame.xy, 1.0 - frame.xy);
 
 			float d = raw(q);
-			found = q;
-			if (d >= 0.99999) { seen = 1.0; }
+			seen = 0.0;
+			if (d >= 0.99999) { seen = 1.0; found = q; }
 			else
 			{
-				float behind = -p.z - range(d);
-				seen = 0.0;
-				if (behind > 0.0)
+				float e = range(d);
+				if (there > e && last_far < e + 10.0 + e * 0.02)
 				{
-					if (behind > (reach - last) * 1.6 + 14.0) { last = reach; reach += step_size; step_size *= 1.36; continue; }
-
-					float low = last, high = reach;
-					for (int k = 0; k < 5; k++)
+					float low = last, high = t;
+					for (int k = 0; k < 4; k++)
 					{
 						float middle = (low + high) * 0.5;
-						p = eye + way * middle;
-						q = p.xy * lens.xy / -p.z * 0.5 + 0.5;
-						q.x = clamp(q.x, frame.x, 1.0 - frame.x);
-						if (-p.z > far_at(q)) { high = middle; found = q; } else low = middle;
+						q = clamp(uv + across * middle, frame.xy, 1.0 - frame.xy);
+						if (1.0 / mix(from_part, to_part, middle) > far_at(q)) high = middle; else low = middle;
 					}
-					seen = 1.0;
-					break;
+					q = clamp(uv + across * high, frame.xy, 1.0 - frame.xy);
+					e = far_at(q);
+
+					// Not where the light only goes by behind it
+					if (raw(q) < 0.99999 && 1.0 / mix(from_part, to_part, high) - e < 5.0 + e * 0.02)
+					{
+						seen = 1.0;
+						found = q;
+						break;
+					}
 				}
 			}
-			last = reach;
-			reach += step_size;
-			step_size *= 1.36;
+			last = t;
+			last_far = there;
 		}
 
-		float edge = smoothstep(0.0, 0.06, found.y) * smoothstep(0.0, 0.06, 1.0 - found.y) * (1.0 - smoothstep(0.08, 0.25, beside));
-		float mirror = 0.05 + 0.95 * pow(1.0 - clamp(-dot(look, normal), 0.0, 1.0), 4.0);
+		// What leaves at the top comes from the memory. The last row of the picture made
+		// a long line out of every branch in it.
+		float edge = (1.0 - smoothstep(0.08, 0.25, beside)) * smoothstep(0.0, 0.1, 1.0 - found.y);
 
 		// What is not on the screen comes from the surroundings, or it would come and go
 		// with every move of the camera.

@@ -715,6 +715,7 @@ bool Picture::Install()
 	Fixes::Check("soft smoke", InstallSoft());
 	Fixes::Check("light in the air", Air::Install(Fixes::Module(M::GetEngine())));
 	Fixes::Check("light of fire", Flames::Install(client));
+	Fixes::Check("gray of the night vision", InstallPolish());
 	Fixes::Check("wet surfaces", Wet::Install(client));
 	return InstallGrain() && ok;
 }

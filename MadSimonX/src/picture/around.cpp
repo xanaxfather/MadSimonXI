@@ -40,17 +40,48 @@ void main()
 }
 )";
 
+// What nobody has looked at yet takes what was seen at the same height in other directions:
+// sky next to sky, and trees next to trees. The mean of all around was much darker than the
+// sky, and showed as patches with hard borders at the sides of a lake.
+static const char *c_guess = R"(
+varying vec2 uv;
+uniform sampler2D around;
+
+void main()
+{
+	vec4 seen = texture2D(around, uv);
+	if (seen.a < 0.98)
+	{
+		vec2 p = uv - 0.5;
+		float r = length(p);
+		vec2 way = p / max(r, 0.0001);
+		vec4 sum = vec4(0.0);
+		for (int i = 0; i < 12; i++)
+		{
+			float turn = (float(i) - 5.5) * 0.5236;
+			vec2 there = vec2(way.x * cos(turn) - way.y * sin(turn), way.x * sin(turn) + way.y * cos(turn));
+			for (int k = 0; k < 7; k++)
+			{
+				float far_ = 0.04 + 0.072 * float(k), step_ = (far_ - r) / 0.07;
+
+				// The closest ones count most, so that there is no border to what was seen
+				vec2 gap = there * far_ - p;
+				sum += texture2D(around, 0.5 + there * far_, 2.5) * (exp(-step_ * step_ - turn * turn * 0.3) + 0.000001) / (0.05 + dot(gap, gap) * 50.0);
+			}
+		}
+		seen += (1.0 - seen.a) * vec4(sum.rgb / max(sum.a, 0.0000001), smoothstep(0.0, 0.00002, sum.a));
+	}
+	gl_FragColor = seen;
+}
+)";
+
 const char *Picture::c_look_around = R"(
 uniform sampler2D around;
 
 // With how sure it is
 vec4 look_around(vec3 world)
 {
-	vec2 at = world.xy / max(length(world.xy), 0.0001) * sqrt(1.0 - clamp(world.z, 0.0, 1.0)) * 0.497 + 0.5;
-	vec4 seen = texture2D(around, at);
-	seen += (1.0 - seen.a) * texture2D(around, at, 2.5);
-	seen += (1.0 - min(seen.a, 1.0)) * texture2D(around, at, 5.0);
-	return vec4(seen.rgb / max(seen.a, 0.001), smoothstep(0.004, 0.06, seen.a));
+	return texture2D(around, world.xy / max(length(world.xy), 0.0001) * sqrt(1.0 - clamp(world.z, 0.0, 1.0)) * 0.497 + 0.5);
 }
 )";
 
@@ -72,7 +103,7 @@ bool Picture::PaintAround(const View_t &view)
 	constexpr int SIZE = 160;
 	constexpr GLuint TEXTURE = 0x4D575000;
 	constexpr GLenum FRAMEBUFFER = 0x8D40;
-	static GLuint program, target;
+	static GLuint program, guess, target, guessed;
 	static bool has_failed;
 
 	if (has_failed || gIsPainted)
@@ -88,16 +119,22 @@ bool Picture::PaintAround(const View_t &view)
 	if (!program)
 	{
 		program = MakeProgram("around", c_whole, c_around);
-		draw.BindTexture(GL_TEXTURE_2D, TEXTURE);
-		draw.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SIZE, SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, 0x812F);
-		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, 0x812F);
-		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-		gl.GenFramebuffers(1, &target);
-		gl.BindFramebuffer(FRAMEBUFFER, target);
-		gl.FramebufferTexture2D(FRAMEBUFFER, 0x8CE0, GL_TEXTURE_2D, TEXTURE, 0);
-		has_failed = !program || gl.CheckFramebufferStatus(FRAMEBUFFER) != 0x8CD5;
+		guess = MakeProgram("around, guessed", c_whole, c_guess);
+		has_failed = !program || !guess;
+		for (GLuint i = 0; i < 2; i++)
+		{
+			draw.BindTexture(GL_TEXTURE_2D, TEXTURE + i);
+			draw.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SIZE, SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+			draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, 0x812F);
+			draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, 0x812F);
+			draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, i ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR);
+			GLuint &buffer = i ? guessed : target;
+			gl.GenFramebuffers(1, &buffer);
+			gl.BindFramebuffer(FRAMEBUFFER, buffer);
+			gl.FramebufferTexture2D(FRAMEBUFFER, 0x8CE0, GL_TEXTURE_2D, TEXTURE + i, 0);
+			has_failed |= gl.CheckFramebufferStatus(FRAMEBUFFER) != 0x8CD5;
+		}
 	}
 
 	if (!has_failed)
@@ -124,15 +161,20 @@ bool Picture::PaintAround(const View_t &view)
 		SendCamera(program);
 		DrawQuad();
 		gl.UseProgram(0);
+
+		// The guesses go into a picture of their own, or they would count as seen
+		draw.BindTexture(GL_TEXTURE_2D, TEXTURE);
+		gl.GenerateMipmap(GL_TEXTURE_2D);
+		gl.BindFramebuffer(FRAMEBUFFER, guessed);
+		gl.UseProgram(guess);
+		gl.Uniform1i(gl.GetUniformLocation(guess, "around"), 0);
+		SetView(guess, view);
+		draw.BindTexture(GL_TEXTURE_2D, TEXTURE);
+		DrawQuad();
+		gl.UseProgram(0);
 	}
 	DrawBack(view);
 
-	if (!has_failed)
-	{
-		draw.ActiveTexture(0x84C0);
-		draw.BindTexture(GL_TEXTURE_2D, TEXTURE);
-		gl.GenerateMipmap(GL_TEXTURE_2D);
-	}
 	draw.PopAttrib();
 	gIsPainted = true;
 	return !has_failed;
@@ -141,7 +183,7 @@ bool Picture::PaintAround(const View_t &view)
 void Picture::BindAround(GLuint program)
 {
 	U::Gfx::gl.ActiveTexture(0x84C4);
-	U::Gfx::gl.BindTexture(GL_TEXTURE_2D, 0x4D575000);
+	U::Gfx::gl.BindTexture(GL_TEXTURE_2D, 0x4D575001);
 	U::Gfx::gl.ActiveTexture(0x84C0);
 	gl.Uniform1i(gl.GetUniformLocation(program, "around"), 4);
 }
