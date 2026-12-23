@@ -160,6 +160,8 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | The reflected trees on the lake sparkled like static and turned blurry when Simon crouched behind the pier railing. Water now remembers the distant shore in more detail and only traces nearby objects, which also takes less time | own |
 | Ripples stretched the last column of the picture into streaks at both sides of the screen. Nearby reflections now fade into the surroundings at the edges | own |
 | Steam screenshots came out upside down. The game now sends Steam the finished picture from the top row down, including with supersampling on | own |
+| With Better Water off, a white outline followed Simon, the boat and the oars. Fog now stops at the surface drawn by the original water effect | own |
+| Looking back down the dock toward the trees made ambient occlusion more expensive. Smoothing the shadows now takes fewer samples and half the texture memory | own |
 | In the rain, Simon's hood and sleeves shone like a wet floor. Only the ground gets wet now | own |
 | The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
 | A shot no longer waits for a song that is being loaded | own |

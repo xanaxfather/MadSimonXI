@@ -173,8 +173,7 @@ void Picture::ReadyPrograms()
 	Wet::Ready();
 }
 
-// Once the solid world and the things in it are drawn, nothing changes the depth any more. So
-// one copy is enough for all effects that come then.
+// Share the depth and distances until either water renderer writes the surface.
 static bool gKeepsDepth, gHasDepth, gHasDistances;
 
 bool Picture::ReadyDistances(const View_t &view)
@@ -382,7 +381,8 @@ void Picture::Prepare(Copy_t copy, const View_t &view)
 		return;
 	if (sizes[copy][0] != w || sizes[copy][1] != h)
 	{
-		const GLenum filter = copy == COPY_DEPTH || copy == COPY_FAR ? GL_NEAREST : GL_LINEAR;
+		const bool shade = copy >= COPY_SHADE && copy <= COPY_SHADE_NEW;
+		const GLenum filter = copy == COPY_DEPTH || copy == COPY_FAR || shade ? GL_NEAREST : GL_LINEAR;
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, CLAMP);
@@ -390,8 +390,13 @@ void Picture::Prepare(Copy_t copy, const View_t &view)
 		sizes[copy][0] = w;
 		sizes[copy][1] = h;
 
-		if (divide > 1) // Glow fades out in finer steps than the screen has.
-			draw.TexImage2D(GL_TEXTURE_2D, 0, copy == COPY_HALF ? GL_RGBA8 : copy == COPY_FAR ? 0x822E : GL_RGBA16, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		if (divide > 1)
+		{
+			// The four shade textures only need light and distance, both at 16 bits.
+			constexpr GLenum RG16 = 0x822C, R32F = 0x822E;
+			const GLenum format = shade ? RG16 : copy == COPY_HALF ? GL_RGBA8 : copy == COPY_FAR ? R32F : GL_RGBA16;
+			draw.TexImage2D(GL_TEXTURE_2D, 0, format, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		}
 		else
 			gl.CopyTexImage2D(GL_TEXTURE_2D, 0, copy == COPY_DEPTH ? 0x81A6 : GL_RGB8, view.box[0], view.box[1], w, h, 0);
 		return;

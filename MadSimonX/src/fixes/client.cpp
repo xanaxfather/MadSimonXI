@@ -282,6 +282,10 @@ static void __fastcall hkRenderWater(void *water)
 	if (!is_enabled || !gl.ActiveTexture || !gl.Enable || (has_water && !Picture::DrawWater()))
 	{
 		orgRenderWater(water);
+		// The stock water mask writes depth. Fog must see that surface, not the
+		// sky behind the boat from the earlier copy used by ambient occlusion.
+		if (has_water && Member<bool>(water, 0x9))
+			Picture::KeepDepth(true);
 		return;
 	}
 

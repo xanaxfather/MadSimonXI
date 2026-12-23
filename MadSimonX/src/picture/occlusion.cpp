@@ -73,11 +73,11 @@ void main()
 }
 )";
 
-// In the small picture, which holds the distance too. Half of the outer ones, so 5 x 5 points
-// count the 4 x 4 pattern exactly once and stay in the middle.
+// Filter along each axis in turn. Ten samples cover the same 5 x 5 area, and
+// the two half-weight ends count the 4 x 4 pattern once in each direction.
 static const char *c_smooth = R"(
 varying vec2 uv;
-uniform vec2 dot_size;
+uniform vec2 axis;
 uniform float apart; // The second time further, as edges left faint lines along themselves
 float over(vec2 p) { return 1.0 / max(texture2D(scene, p).g * 2000.0, 1.0); }
 void main()
@@ -88,22 +88,20 @@ void main()
 
 	// One divided by the distance is a straight line over a flat wall. What lies on that line
 	// belongs to the same wall, however steep it is, and a gap between two boards does not.
-	float r = over(uv + vec2(dot_size.x, 0.0)) - o, l = o - over(uv - vec2(dot_size.x, 0.0));
-	float u = over(uv + vec2(0.0, dot_size.y)) - o, b = o - over(uv - vec2(0.0, dot_size.y));
-	vec2 slope = vec2(abs(r) < abs(l) ? r : l, abs(u) < abs(b) ? u : b);
-
-	float sum = 0.0, weights = 0.0001;
-	for (int y = -2; y <= 2; y++)
-		for (int x = -2; x <= 2; x++)
-		{
-			vec2 way = vec2(float(x), float(y)) * apart;
-			vec2 there = texture2D(scene, uv + way * dot_size).rg;
-			float plane = 1.0 / max(o + dot(slope, way), 0.0005);
-			float weight = max(1.0 - abs(there.g * 2000.0 - plane) / (0.7 + z * 0.01), 0.0);
-			weight *= (x * x == 4 ? 0.5 : 1.0) * (y * y == 4 ? 0.5 : 1.0);
-			sum += there.r * weight;
-			weights += weight;
-		}
+	float r = over(uv + axis) - o, l = o - over(uv - axis);
+	float slope = abs(r) < abs(l) ? r : l;
+	float sum = here.r, weights = 1.0;
+	for (int i = -2; i <= 2; i++)
+	{
+		if (i == 0) continue;
+		float step_ = float(i) * apart;
+		vec2 there = texture2D(scene, uv + axis * step_).rg;
+		float plane = 1.0 / max(o + slope * step_, 0.0005);
+		float weight = max(1.0 - abs(there.g * 2000.0 - plane) / (0.7 + z * 0.01), 0.0);
+		if (i * i == 4) weight *= 0.5;
+		sum += there.r * weight;
+		weights += weight;
+	}
 	gl_FragColor = vec4(sum / weights, here.g, 1.0, 1.0);
 }
 )";
@@ -164,7 +162,7 @@ uniform vec4 fog; // Kind, density, start, end
 void main()
 {
 	float d = raw(uv);
-	if (d >= 0.99999) discard;
+	if (d >= 0.99999 || range(d) > 1800.0) discard;
 
 	float r = raw(uv + vec2(frame.x, 0.0)) - d, l = d - raw(uv - vec2(frame.x, 0.0));
 	float u = raw(uv + vec2(0.0, frame.y)) - d, b = d - raw(uv - vec2(0.0, frame.y));
@@ -249,11 +247,18 @@ void Picture::DrawOcclusion()
 		Bind(0, from);
 		gl.UseProgram(program);
 		SetView(program, view);
-		gl.Uniform2f(gl.GetUniformLocation(program, "dot_size"), dot_size[0], dot_size[1]);
-		gl.Uniform1f(gl.GetUniformLocation(program, "apart"), apart);
-		gl.Uniform1f(gl.GetUniformLocation(program, "number"), number);
+		if (program == smooth)
+		{
+			const bool horizontal = to == COPY_SHADE_2;
+			gl.Uniform2f(gl.GetUniformLocation(program, "axis"), horizontal ? dot_size[0] : 0.0f, horizontal ? 0.0f : dot_size[1]);
+			gl.Uniform1f(gl.GetUniformLocation(program, "apart"), apart);
+		}
+		else
+		{
+			gl.Uniform2f(gl.GetUniformLocation(program, "dot_size"), dot_size[0], dot_size[1]);
+			gl.Uniform1f(gl.GetUniformLocation(program, "number"), number);
+		}
 		DrawQuad();
-		DrawBack(view);
 		return true;
 	};
 
@@ -300,7 +305,6 @@ void Picture::DrawOcclusion()
 		gl.Uniform4fv(gl.GetUniformLocation(keep, "last_lens"), 1, last_lens);
 		gl.Uniform1f(gl.GetUniformLocation(keep, "fresh"), is_same ? std::clamp(last_time * 3.5f, 0.02f, 0.5f) : 1.0f);
 		DrawQuad();
-		DrawBack(view);
 		kept = to;
 		std::copy_n(now, 16, last_view);
 		std::copy_n(view.projection, 4, last_lens);
@@ -309,7 +313,12 @@ void Picture::DrawOcclusion()
 		return true;
 	};
 
-	has_failed = !ReadyDistances(view) || !pass(COPY_SHADE, COPY_COLOR, find) || !pass(COPY_SHADE_2, COPY_SHADE, smooth) || !pass(COPY_SHADE, COPY_SHADE_2, smooth, 3.0f) || !keep_shade();
+	const auto filter = [&](float apart)
+	{
+		return pass(COPY_SHADE_2, COPY_SHADE, smooth, apart) && pass(COPY_SHADE, COPY_SHADE_2, smooth, apart);
+	};
+	has_failed = !ReadyDistances(view) || !pass(COPY_SHADE, COPY_COLOR, find) || !filter(1.0f) || !filter(3.0f) || !keep_shade();
+	DrawBack(view);
 	if (!has_failed)
 	{
 		Bind(1, COPY_DEPTH);
