@@ -66,6 +66,7 @@ namespace
 	size_t gNext;
 	Vector gEyes;
 	int gSelf = 1;
+	bool gIsCamera;
 
 	// In which of its passes the engine is: sounds with half the rate come first.
 	bool gIsFine, gIsVoice;
@@ -254,7 +255,7 @@ namespace
 			return !Comfort::IsOn(Comfort::STEP_REFLECTIONS);
 
 		const auto player = G::Engine.GetLocalPlayer();
-		if (!player || channel.entity != player->index)
+		if (!player || (channel.entity != player->index && (!gIsCamera || channel.entity != gSelf)))
 			return true;
 
 		// The menus, music and thoughts are not in the room.
@@ -269,20 +270,27 @@ namespace
 		return world && world->model;
 	}
 
+	// The padlock, keypad or machine that Simon has in his hands is never behind a wall. The
+	// picture can come from a camera then, and its place is often inside of what it belongs to.
+	bool IsInUse(const Vector &source, const Vector &eyes)
+	{
+		return (gIsCamera || Comfort::IsScreenOpen()) && (source - eyes).Length() < 200.0f;
+	}
+
 	void Look(int index, Vector eyes, int player)
 	{
 		const auto &channel = gChannels[index];
 		auto &way = gWays[index];
 
 		way.echoes = channel.distance > 0.0f && channel.channel != -1 && Echoes(channel);
-		if (channel.distance <= 0.0f || channel.entity == player)
+		const Vector source(channel.origin[0], channel.origin[1], channel.origin[2]);
+		if (channel.distance <= 0.0f || channel.entity == player || IsInUse(source, eyes))
 		{
 			way.wanted = 0.0f;
 			way.send = 1.0f;
 			return;
 		}
 
-		const Vector source(channel.origin[0], channel.origin[1], channel.origin[2]);
 		way.wanted = gMuffle->value > 0.0f ? min(1.0f, Blocked(eyes, source, channel.entity) * gMuffle->value) : 0.0f;
 
 		// The room is as loud everywhere, only the sound itself gets less with the distance.
@@ -596,7 +604,12 @@ void Acoustics::Frame(const ref_params_s *view)
 	if (const auto player = G::Engine.GetLocalPlayer())
 		gSelf = player->index;
 
-	if (gEcho->value > 0.0f)
+	// Through a camera the engine plays the sounds of the menus at the camera. The room stays
+	// the one where Simon is.
+	gIsCamera = view->viewentity > view->maxclients;
+	if (gIsCamera)
+		gSelf = view->viewentity;
+	else if (gEcho->value > 0.0f)
 		SetRoom();
 	OnStart();
 

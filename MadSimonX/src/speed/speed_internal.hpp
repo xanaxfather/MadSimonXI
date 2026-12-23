@@ -127,6 +127,7 @@ namespace Speed
 	extern void ResetWalls();
 
 	extern bool InstallModels(const Fixes::Module &client);
+	extern bool InstallOrder(const Fixes::Module &engine);
 	extern void ResetModels();
 
 	// Shadows of the flashlight, see lamp_shadow.cpp
@@ -148,6 +149,7 @@ namespace Speed
 	// The same for the lamps of the map
 	extern void DrawRoomShadows(); // Before the walls
 	extern bool HasRoomLamps();
+	extern Vector RoomMoved(const void *lamp);
 	extern float RoomLamp(const void *lamp, float *tile = nullptr); // How strong its shadows are, and where they are in the picture
 	extern void BindRoomMap(GLuint program);
 	extern void SendRoomLamp(GLuint program, const void *lamp, const float *view);

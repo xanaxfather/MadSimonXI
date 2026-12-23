@@ -74,6 +74,11 @@ static struct
 	decltype(&::glEnable) Enable;
 	decltype(&::glDisable) Disable;
 	decltype(&::glIsEnabled) IsEnabled;
+	decltype(&::glPushAttrib) PushAttrib;
+	decltype(&::glPopAttrib) PopAttrib;
+	decltype(&::glScissor) Scissor;
+	decltype(&::glColorMask) ColorMask;
+	decltype(&::glClear) Clear;
 	decltype(&::glGetError) GetError;
 	decltype(&::glGetTexLevelParameteriv) GetTexLevelParameteriv;
 	decltype(&::glGetFloatv) GetFloatv;
@@ -484,6 +489,24 @@ static void FinishUnlocks()
 	U::Gfx::End();
 }
 
+// One pixel in the corner, that the game draws over
+void Quality::TouchWindow()
+{
+	if (!gl.Clear)
+		return;
+	const bool is_ours = IsDrawingToUs();
+	if (is_ours)
+		gl.BindFramebuffer(GL_FRAMEBUFFER_, 0);
+	gl.PushAttrib(GL_SCISSOR_BIT | GL_COLOR_BUFFER_BIT);
+	gl.Enable(GL_SCISSOR_TEST);
+	gl.Scissor(0, 0, 1, 1);
+	gl.ColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+	gl.Clear(GL_COLOR_BUFFER_BIT);
+	gl.PopAttrib();
+	if (is_ours)
+		gl.BindFramebuffer(GL_FRAMEBUFFER_, gScene.fbo);
+}
+
 // The picture is on its way, so the next one begins.
 static void StartFrame(bool is_game)
 {
@@ -889,6 +912,11 @@ void Quality::Init()
 	load(gl.LoadIdentity, "glLoadIdentity");
 	load(gl.Ortho, "glOrtho");
 	load(gl.Enable, "glEnable");
+	load(gl.PushAttrib, "glPushAttrib");
+	load(gl.PopAttrib, "glPopAttrib");
+	load(gl.Scissor, "glScissor");
+	load(gl.ColorMask, "glColorMask");
+	load(gl.Clear, "glClear");
 	load(gl.Disable, "glDisable");
 	load(gl.IsEnabled, "glIsEnabled");
 	load(gl.GetError, "glGetError");

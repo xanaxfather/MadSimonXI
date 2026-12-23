@@ -32,6 +32,9 @@ namespace Comfort
 	};
 
 	extern bool IsOn(Option option);
+
+	// The inventory, a note, puzzle or menu of the game
+	extern bool IsScreenOpen();
 	extern float Value(Option option);
 
 	// Right after a load or a new map, when the game gives everything again

@@ -297,6 +297,7 @@ bool Speed::Install()
 
 	bool ok = InstallWalls(client);
 	ok &= InstallModels(client);
+	ok &= InstallOrder(Fixes::Module(M::GetEngine()));
 	ok &= InstallEffects(client);
 	return ok;
 }

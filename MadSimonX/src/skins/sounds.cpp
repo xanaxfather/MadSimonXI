@@ -186,6 +186,7 @@ void Skins::SceneEffects(ref_params_t *view)
 	{
 		scene.lowered = 0;
 		scene.magazine.clear();
+		Acoustics::Frame(view); // Also through a camera, as with the padlock
 		return;
 	}
 

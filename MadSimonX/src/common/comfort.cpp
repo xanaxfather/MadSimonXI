@@ -113,6 +113,11 @@ static bool AnyScreenOpen()
 
 static bool gIsRepeat;
 
+bool Comfort::IsScreenOpen()
+{
+	return AnyScreenOpen();
+}
+
 static bool IsQuickHealKey(UINT msg, WPARAM wParam)
 {
 	gIsRepeat = false;

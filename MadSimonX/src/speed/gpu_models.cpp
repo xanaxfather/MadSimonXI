@@ -142,10 +142,16 @@ varying vec3 spot, upright, base;
 uniform sampler2D beam;
 uniform int map_lamp; // The one with shadows, or -1
 uniform vec3 room_tile[4]; // The lamps of the map
+uniform vec3 room_moved[4]; // Since their pictures were drawn
+uniform float has_holes;
 SHADOW
 
 void main()
 {
+	// Most of a tree is the air between its leaves. That is not lit first and thrown away then.
+	vec4 paint = texture2D(paper, gl_TexCoord[0].xy);
+	if (has_holes > 0.5 && paint.a < 0.2) discard;
+
 	vec3 light = base;
 
 	if (part.x < 1.5)
@@ -176,11 +182,12 @@ void main()
 					else if (lamp_cone[i].w < 1.5)
 						power *= smoothstep(0.0, 1.0, (dot(lamp_cone[i].xyz, way) - lamp_cone[i].w) / max(1.0 - lamp_cone[i].w, 0.00001));
 
-					if (i != map_lamp)
-						power *= room_shadow(spot + n * (0.7 + 0.004 * sqrt(far)) - lamp_at[i].xyz, room_tile[i]);
-
 					float angle = -dot(n, way);
 					angle = scenery == 2 ? 0.45 + 0.55 * abs(angle) : max(angle * 0.85 + 0.15, 0.0);
+					if (power * angle <= 0.0) continue;
+
+					if (i != map_lamp)
+						power *= room_shadow(spot + n * (0.7 + 0.004 * sqrt(far)) - lamp_at[i].xyz + room_moved[i], room_tile[i]);
 					light += angle * power * lamp_color[i];
 				}
 			}
@@ -190,7 +197,7 @@ void main()
 		light /= part.z;
 	}
 
-	vec4 color = texture2D(paper, gl_TexCoord[0].xy) * vec4(light, part.w);
+	vec4 color = paint * vec4(light, part.w);
 	color.rgb = min(color.rgb * output_kind.x, 1.0);
 
 	if (output_kind.y > 0.5)
@@ -207,7 +214,7 @@ void main()
 static struct Program_t
 {
 	GLuint program;
-	GLint bones, ambient, shade, direction, lambert, lamp_count, scenery, lamp_at, lamp_cone, lamp_color, part, picture_scale, output;
+	GLint bones, ambient, shade, direction, lambert, lamp_count, scenery, lamp_at, lamp_cone, lamp_color, part, picture_scale, output, holes;
 
 	float bones_there[MAX_BONES][3][4]; // What it has already
 	int bone_count;
@@ -306,7 +313,7 @@ static bool HasShader()
 				auto at = [&](const char *uniform) { return gl.GetUniformLocation(to.program, uniform); };
 				to.bones = at("bones"), to.ambient = at("ambient"), to.shade = at("shade"), to.direction = at("direction"), to.lambert = at("lambert");
 				to.lamp_count = at("lamp_count"), to.scenery = at("scenery"), to.lamp_at = at("lamp_at"), to.lamp_cone = at("lamp_cone"), to.lamp_color = at("lamp_color");
-				to.part = at("part"), to.picture_scale = at("picture_scale"), to.output = at("output_kind");
+				to.part = at("part"), to.picture_scale = at("picture_scale"), to.output = at("output_kind"), to.holes = at("has_holes");
 				return true;
 			};
 
@@ -444,6 +451,7 @@ struct Lamps_t
 	float power[MAX_LAMPS]; // 1 unless it fades
 	int with_map; // The one with shadows for each pixel, or -1
 	float tiles[MAX_LAMPS][3]; // The lamps of the map, see RoomLamp()
+	float moved[MAX_LAMPS][3];
 	bool has_tiles;
 };
 
@@ -605,6 +613,7 @@ static int __cdecl hkGetLamps(Vector at, Vector mins, Vector maxs, Lamp_t **lamp
 	std::fill_n(gLamps.power, MAX_LAMPS, 1.0f);
 	gLamps.with_map = -1;
 	std::fill_n(gLamps.tiles[0], MAX_LAMPS * 3, 0.0f);
+	std::fill_n(gLamps.moved[0], MAX_LAMPS * 3, 0.0f);
 	gLamps.has_tiles = false;
 	const int count = gPrograms[1].program && header && header->numseq > 0 && gGpuModels && gGpuModels->value > 0.0f && !is_view_model && (IsScenery(entity) || TakesShadow(entity))
 		? FindPropLamps(entity, header, lamps) : orgGetLamps(at, mins, maxs, lamps, is_view_model);
@@ -618,6 +627,9 @@ static int __cdecl hkGetLamps(Vector at, Vector mins, Vector maxs, Lamp_t **lamp
 			gLamps.with_map = i;
 		if (!is_view_model)
 			gLamps.has_tiles = RoomLamp(&lamp, gLamps.tiles[i]) > 0.0f || gLamps.has_tiles;
+			if (const Vector moved = RoomMoved(&lamp); moved.x || moved.y || moved.z)
+				for (int k = 0; k < 3; k++)
+					gLamps.moved[i][k] = moved[k];
 		Vector origin = lamp.origin, forward(0, 0, 0), right;
 
 		// The flashlight comes from behind the weapon, whatever its angle is.
@@ -759,6 +771,7 @@ static void BeginModel()
 		gl.Uniform1i(gl.GetUniformLocation(gAt->program, "map_lamp"), unit >= 0 && gLamps.with_map < lamps ? gLamps.with_map : -1);
 		SendLampShadow(gAt->program, gLamps.with_map >= 0);
 		gl.Uniform3fv(gl.GetUniformLocation(gAt->program, "room_tile"), MAX_LAMPS, gLamps.tiles[0]);
+		gl.Uniform3fv(gl.GetUniformLocation(gAt->program, "room_moved"), MAX_LAMPS, gLamps.moved[0]);
 		BindRoomMap(gAt->program);
 		gl.Uniform2f(gAt->output, output[0], output[1]);
 	}
@@ -857,6 +870,8 @@ static void APIENTRY partEnd()
 
 	gl.Uniform4f(gAt->part, !is_lit ? 2.0f : is_flat ? 1.0f : 0.0f, gDraw.color[0], is_lit ? c_lit.x / gDraw.color[0] : 1.0f, gDraw.color[3]);
 	gl.Uniform2f(gAt->picture_scale, gDraw.scale[0], gDraw.scale[1]);
+	if (gAt == &gPrograms[1])
+		gl.Uniform1f(gAt->holes, (TextureOf(gDraw.that, gDraw.model->meshes[gDraw.part].skinref).flags & 0x40) ? 1.0f : 0.0f);
 	gl.DrawArrays(GL_TRIANGLES, part.first, part.count);
 	if (gDraw.is_caster)
 	{
@@ -962,6 +977,80 @@ static void __fastcall hkDrawPoints(void *that)
 		EndModel();
 
 	gDraw.model = nullptr;
+}
+
+//
+// The game draws trees and other props in the order of their numbers. From the closest to the
+// farthest, the graphics card can leave out what is behind another one before it lights it.
+// Only props that are solid or have holes: with those the order can't be seen.
+//
+
+static bool HasOrder(const model_t *model)
+{
+	static std::unordered_map<const model_t *, std::pair<const void *, bool>> known;
+
+	const auto header = static_cast<const studiohdr_t *>(ClientAt<engine_studio_api_t>(0x5457B0)->Mod_Extradata(const_cast<model_t *>(model)));
+	auto &one = known[model];
+	if (one.first == header)
+		return one.second;
+
+	one = { header, false };
+	if (!header || _strnicmp(model->name, "models/props/", 13) || strstr(model->name, "sky"))
+		return false;
+	const auto textures = In<mstudiotexture_t>(header, header->textureindex);
+	for (int i = 0; i < header->numtextures; i++)
+		if (textures[i].flags & ~(0x40 | STUDIO_NF_FLATSHADE | STUDIO_NF_CHROME | 0x4 | 0x8))
+			return false;
+	return one.second = header->numtextures > 0;
+}
+
+static int *gVisibleCount;
+static cl_entity_t **gVisible;
+static void(*orgDrawEntities)();
+
+static void hkDrawEntities()
+{
+	struct Prop_t
+	{
+		float away;
+		cl_entity_t *entity;
+	};
+	static std::vector<Prop_t> props;
+	static std::vector<int> places;
+	props.clear();
+	places.clear();
+
+	// In the main menu nothing is loaded yet
+	if (gGpuModels && gGpuModels->value > 0.0f && gl.GetFloatv)
+	{
+		float view[16];
+		gl.GetFloatv(GL_MODELVIEW_MATRIX, view);
+		Vector eyes;
+		for (int i = 0; i < 3; i++)
+			eyes[i] = -(view[12] * view[i * 4] + view[13] * view[i * 4 + 1] + view[14] * view[i * 4 + 2]);
+
+		for (int i = 0; i < *gVisibleCount; i++)
+		{
+			const auto entity = gVisible[i];
+			if (!entity || !entity->model || entity->model->type != mod_studio || entity->player || entity->curstate.rendermode != kRenderNormal
+				|| entity->curstate.movetype == MOVETYPE_FOLLOW || !HasOrder(entity->model))
+				continue;
+			props.push_back({ (entity->origin - eyes).Length(), entity });
+			places.push_back(i);
+		}
+		std::ranges::sort(props, {}, &Prop_t::away);
+		for (size_t i = 0; i < props.size(); i++)
+			gVisible[places[i]] = props[i].entity;
+	}
+	orgDrawEntities();
+}
+
+bool Speed::InstallOrder(const Fixes::Module &engine)
+{
+	gVisible = engine.At<cl_entity_t *>(0x10D4860);
+	gVisibleCount = engine.At<int>(0x1296CF8);
+	orgDrawEntities = engine.At<void()>(0x68A9C);
+	return engine.Call(0x6ACC5, 0x68A9C, hkDrawEntities);
 }
 
 static void(__fastcall *orgSetupLighting)(void *);

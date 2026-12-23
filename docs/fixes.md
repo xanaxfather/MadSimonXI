@@ -163,6 +163,8 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Picking up an item or reading a hint stutters less: the files of items, hints and weapons are read once in the background when the game starts | B363, B365 |
 | The first shot at a wall, the first hit and the first effects of a map no longer stop the picture for a moment: their marks, effects and programs are loaded with the map. The first shot took 18 ms, now 7 | own |
 | Even frames with vertical sync: a frame limit below the refresh rate, such as 111 on a screen with 144 Hz, showed some pictures twice as long as others, a steady stutter. The screen sets the pace now, see `smn_vsync` in [commands](commands.md) | own |
+| After one slow place, such as the lake, the frame rate no longer stays at 72 for up to two minutes on a screen with 144 Hz | own |
+| No fine lines in the light of the flashlight on walls right in front of Simon | own |
 | Graffiti, posters and blood on walls went in and out while walking, as they lay less in front of their wall than the depth of the picture can tell apart | own |
 | Shadows in corners flickered on thin and small things while walking or crouching, as each frame worked them out anew. They now carry over from one frame to the next | own |
 | The lake turned brown, with bright lines around everything in front of it, and patches of sky came and went while crouching. It has no ground, so the fog took it for the sky | own |
@@ -192,6 +194,8 @@ How much processor time one frame took for walls and models, measured with `smn_
 | The same with 10 more monsters, models only | 1.5 ms | 0.3 ms |
 | Night vision, `c_doc_city` | 5.4 ms, 10930 | 1.1 ms, 532 |
 | Subway, `c_buscity` | 1.1 ms, 1408 | 0.5 ms, 263 |
+
+Trees and other props are drawn from the closest to the farthest, and the gaps between their leaves are not lit. With the lantern in `c_forest1` a whole frame takes the graphics card 3.7 ms and not 4.6 at 2560x1440.
 
 You only see more frames per second where the processor was the limit, and not more than your screen shows with vertical sync.
 

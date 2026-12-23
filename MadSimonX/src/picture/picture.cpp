@@ -159,7 +159,7 @@ static void AddTimes(const std::map<std::string_view, float> &parts, float gpu, 
 		sum += time / gTimes;
 	}
 	G::Engine.Con_Printf("Picture: %s%.2f ms in all.\n", text.c_str(), sum);
-	G::Engine.Con_Printf("Whole frame: %.2f ms on the graphics card, %.2f ms on the processor. From the mouse to the picture: %.1f ms. Automatic quality saves %.0f%%.\n", gSums[0] / gTimes, gSums[1] / gTimes, Pace::Delay(), Thrift::Saving() * 100.0f);
+	G::Engine.Con_Printf("Whole frame: %.2f ms on the graphics card, %.2f ms on the processor. From the mouse to the picture: %.1f ms. Automatic quality saves %.0f%%. The graphics card waited %.2f ms for the screen.\n", gSums[0] / gTimes, gSums[1] / gTimes, Pace::Delay(), Thrift::Saving() * 100.0f, gLive.wait);
 }
 
 // The frame that was drawn some frames ago. False if the graphics card is not there yet.
@@ -180,6 +180,11 @@ static bool ReadSlot(Slot_t &slot)
 	{
 		gl.GetQueryObjectuiv(slot.spans[i].query, 0x8866, &value);
 		const float ms = value / 1000000.0f;
+		if (!strcmp(slot.spans[i].name, "wait"))
+		{
+			gLive.wait = ms;
+			continue;
+		}
 		parts[slot.spans[i].name] += ms;
 		gpu += ms;
 	}
@@ -226,6 +231,13 @@ void Picture::StartFrame(bool is_wanted)
 	gSlot = next;
 	gSlots[next].count = 0;
 	gIsLive = true;
+
+	// In a full screen the graphics card waits for the screen as soon as something is drawn
+	// into the window. That is no work, and counted as such the quality went down for nothing.
+	StartCost("wait");
+	Quality::TouchWindow();
+	EndCost();
+
 	LARGE_INTEGER now;
 	QueryPerformanceCounter(&now);
 	gLiveStart = now.QuadPart;

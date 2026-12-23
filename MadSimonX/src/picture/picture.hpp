@@ -31,7 +31,7 @@ namespace Picture
 	{
 		struct Part_t { std::string name; float ms; };
 		int number = 0; // Counts up with every frame that was measured
-		float gpu = 0.0f, cpu = 0.0f;
+		float gpu = 0.0f, cpu = 0.0f, wait = 0.0f;
 		std::vector<Part_t> parts;
 	};
 	extern const Costs_t &Costs();

@@ -168,9 +168,14 @@ static float RefreshRate(bool is_new)
 // If vertical sync really holds the frames back. The driver always says yes, and a full screen
 // with G-Sync or a setting of its own may not. So the limit is lifted for a moment to see
 // whether they stay at the refresh rate, and comes back once they do not.
-static bool HoldsFrames(float rate, bool is_new)
+//
+// If the frames take too long for the screen, is_slow is true. The limit must stay lifted then:
+// 111 on a screen with 144 Hz means that every frame just misses a refresh, and where the driver
+// insists on vertical sync, 72 frames per second are left, although there was time for 144.
+static bool HoldsFrames(float rate, bool is_new, bool &is_slow)
 {
 	enum { WAITING, TRYING, HELD, FREE };
+	static bool was_slow;
 	static int state, frames, slow;
 	static double start, wait;
 	static LARGE_INTEGER frequency;
@@ -186,7 +191,9 @@ static bool HoldsFrames(float rate, bool is_new)
 	{
 		enter(WAITING);
 		wait = 3.0;
+		was_slow = false;
 	}
+	is_slow = was_slow;
 	if (state == FREE)
 		return false;
 
@@ -205,14 +212,16 @@ static bool HoldsFrames(float rate, bool is_new)
 	if (share > 1.03)
 	{
 		enter(FREE);
+		is_slow = was_slow = false;
 		return false;
 	}
 	slow = share < 0.95 ? slow + 1 : 0;
 	if (state == TRYING ? slow > 0 : slow > 2)
 	{
-		// Too much to draw for the full rate. The limit of the player is steadier then.
-		wait = min(wait * 2.0, 120.0);
+		// Too much to draw for the full rate
+		wait = min(wait * 2.0, 12.0);
 		slow = 0;
+		is_slow = was_slow = true;
 		enter(WAITING);
 		return false;
 	}
@@ -247,8 +256,9 @@ static void UpdateVSync()
 		interval = std::clamp(int(rate / wanted + 0.5f), 1, 4);
 
 	const bool is_same = context == last_context && interval == last_interval;
-	const bool is_held = interval && works && rate > 0.0f && wanted >= 20.0f && HoldsFrames(rate / interval, !is_same || std::exchange(is_first, false));
-	if (is_held)
+	bool is_slow = false;
+	const bool is_held = interval && works && rate > 0.0f && wanted >= 20.0f && HoldsFrames(rate / interval, !is_same || std::exchange(is_first, false), is_slow);
+	if (is_held || is_slow)
 		gFrameLimit = max(wanted, rate / interval * 1.15f);
 	Pace::SetGoal(interval && rate > 0.0f ? interval / rate : 1.0 / max(screen > 0.0f ? min(wanted, screen) : wanted, 20.0f), is_held);
 

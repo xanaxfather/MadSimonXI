@@ -964,6 +964,12 @@ void Speed::DrawRoomShadows()
 		// The light of many lamps flickers, and their pictures should not depend on it
 		if (slot.lamp->radius > slot.reach || slot.lamp->radius < slot.reach * 0.5f)
 			slot.reach = min(slot.lamp->radius * 1.25f, ROOM_FAR);
+
+		// The lantern swings with every step and would need new pictures all the time. With
+		// many frames per second every other one is enough, see RoomMoved().
+		const bool can_wait = slot.drawn == gFrame - 1 && passed > 0.0f && passed < 0.012f && (slot.origin - slot.lamp->origin).Length() < 8.0f;
+		if (can_wait)
+			continue;
 		if ((slot.origin - slot.lamp->origin).Length() > 0.05f)
 			slot.origin = slot.lamp->origin;
 		states[i] = StateOf(slot);
@@ -1007,6 +1013,16 @@ float Speed::RoomLamp(const void *lamp, float *tile)
 	return 0.0f;
 }
 
+// How far a lamp has gone since its pictures were drawn
+Vector Speed::RoomMoved(const void *lamp)
+{
+	if (gHasLamps && lamp)
+		for (const auto &slot : gSlots)
+			if (slot.lamp == lamp && slot.drawn >= 0)
+				return static_cast<const Lamp_t *>(lamp)->origin - slot.origin;
+	return Vector(0.0f, 0.0f, 0.0f);
+}
+
 bool Speed::HasRoomLamps()
 {
 	return gHasLamps;
@@ -1030,7 +1046,7 @@ void Speed::SendRoomLamp(GLuint program, const void *lamp, const float *view)
 	float tile[3];
 	if (RoomLamp(lamp, tile) > 0.0f)
 	{
-		const auto &origin = static_cast<const Lamp_t *>(lamp)->origin;
+		const Vector origin = static_cast<const Lamp_t *>(lamp)->origin - RoomMoved(lamp);
 		float rows[3][4];
 		for (int i = 0; i < 3; i++)
 		{
@@ -1137,6 +1153,11 @@ float lamp_shadow(vec4 at)
 	if (has_map < 0.5 || at.w < 1.0) return 1.0;
 	vec3 p = at.xyz / at.w * 0.5 + 0.5;
 	if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) return 1.0;
+
+	// A little closer to the lamp than it is, or a wall right in front of it throws lines on
+	// itself: there a hair's breadth is a lot of depth, more than the numbers are exact.
+	float per_unit = length(lamp_rows[2].xyz);
+	p.z -= 0.5 * (per_unit * at.w - at.z) / (at.w * at.w) * (0.12 + 0.004 * at.w);
 	const float S = 2.2 / 1024.0;
 	float sum = shadow2D(lamp_map, p + vec3(-0.33, -0.40, 0.0) * S).r + shadow2D(lamp_map, p + vec3(-0.84, -0.07, 0.0) * S).r
 		+ shadow2D(lamp_map, p + vec3(-0.70, 0.46, 0.0) * S).r + shadow2D(lamp_map, p + vec3(-0.20, 0.62, 0.0) * S).r

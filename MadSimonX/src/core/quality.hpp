@@ -8,6 +8,7 @@ namespace Quality
 	extern void Register();
 	extern void Update(); // Every frame
 	extern bool IsOn();
+	extern void TouchWindow(); // Draws something into it that nobody sees
 
 	// How much bigger the picture is than the window right now
 	extern float Scale();
