@@ -141,6 +141,7 @@ namespace Chaos
 	extern void AddPartyEvents();
 	extern void AddShowEvents();
 	extern void AddGameEvents();
+	extern void AddOddEvents();
 
 	// Requests for this frame
 
@@ -418,7 +419,7 @@ namespace Chaos
 		extern void Init();
 		extern void Remove();
 		extern void Set(const Frame_t &frame); // Plays the echoes, too
-		extern void Own(bool is_own); // What is played until it is called again belongs to the running event
+		extern void Own(bool is_own, bool is_long = false); // What is played until it is called again belongs to the running event
 		extern bool IsLooping(const char *name);
 		extern void StopLoops(const Event_t *event); // Null for all of them
 		extern void Reset();

@@ -152,9 +152,9 @@ static bool IsTooLoud()
 	return ++s_count > 12;
 }
 
-static void Play(const char *name, float volume, int pitch)
+static void Play(const char *name, float volume, int pitch, bool is_long = false)
 {
-	SoundFx::Own(true);
+	SoundFx::Own(true, is_long);
 	if (pitch == 100)
 		G::Engine.pfnPlaySoundByName(const_cast<char *>(name), volume);
 	else
@@ -171,7 +171,7 @@ void Chaos::Sound(const char *name, float volume, int pitch)
 void Chaos::Loop(const char *name, float volume, int pitch)
 {
 	if (!SoundFx::IsLooping(name))
-		Play(name, volume, pitch);
+		Play(name, volume, pitch, true);
 }
 
 void Chaos::SoundAt(const char *name, const Vector &origin, float volume)

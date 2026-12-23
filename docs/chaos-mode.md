@@ -2,7 +2,7 @@
 
 # Chaos mode
 
-Every now and then something random happens. There are **320 events** with **806 variations**. When an event ends, everything it changed goes back to how it was. The same happens when you save or change the map.
+Every now and then something random happens. There are **340 events** with **847 variations**. When an event ends, everything it changed goes back to how it was. The same happens when you save or change the map.
 
 <img src="images/chaos-mode.jpg" alt="Nine chaos events" width="820">
 

@@ -55,6 +55,7 @@ struct Loop_t
 
 static std::vector<Loop_t> gLoops;
 static bool gIsOwn; // The sound comes from an event
+static bool gIsLong; // It has to stop together with it, even if it has an end
 
 constexpr int StopFlag = 1 << 5;
 
@@ -134,7 +135,7 @@ static void OnSound(P::Internal::StartSound_t play, int entity, int channel, voi
 		play(entity, channel, sfx, origin, volume, attenuation, flags, pitch);
 
 		// It is in memory now.
-		if (sound->cache && sound->cache->loopstart >= 0)
+		if (gIsLong || (sound->cache && sound->cache->loopstart >= 0))
 			gLoops.push_back({ gRunning->event, entity, channel, sound });
 		return;
 	}
@@ -215,9 +216,10 @@ void SoundFx::Init()
 	U::Memory::Splice(P::StartStaticSound, hkStartStaticSound, &orgStartStaticSound, false);
 }
 
-void SoundFx::Own(bool is_own)
+void SoundFx::Own(bool is_own, bool is_long)
 {
 	gIsOwn = is_own;
+	gIsLong = is_long;
 }
 
 bool SoundFx::IsLooping(const char *name)
