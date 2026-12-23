@@ -392,6 +392,109 @@ static void hkFreePrivateData(edict_t *ent)
 	orgFreePrivateData(ent);
 }
 
+static float Now()
+{
+	return **ServerAt<float *>(0x223188); // gpGlobals->time
+}
+
+// B104: a save that was made without music let the music from before go on, such as
+// the one of the death screen. On a level change it goes on by itself, and should. Only
+// a saved game makes a new player.
+static bool gLoadsGame;
+static int(*orgLoadGamestate)(const char *, int);
+
+static int hkLoadGamestate(const char *level, int with_player)
+{
+	gLoadsGame = with_player != 0;
+	const int is_loaded = orgLoadGamestate(level, with_player);
+	gLoadsGame = false;
+	return is_loaded;
+}
+
+static void __fastcall StopOldMusic(void *player)
+{
+	if (gLoadsGame)
+		reinterpret_cast<void(__fastcall *)(void *, int, float)>(ServerAt(0xEA600))(player, 0, 1.0f);
+}
+
+static void __declspec(naked) hkRestoreMusic()
+{
+	__asm
+	{
+		pop edx
+		test eax, eax
+		je nothing
+		push ecx
+		jmp edx
+	nothing:
+		add edx, 0x11 // Past the call that starts the music
+		push edx
+		mov ecx, edi
+		call StopOldMusic
+		ret
+	}
+}
+
+// B063: the music behind a door should fade in, for as long as the map says. The time
+// was read and then a zero was used.
+static void __declspec(naked) hkDoorMusic()
+{
+	__asm
+	{
+		xorps xmm1, xmm1
+		maxss xmm0, xmm1
+		movss [esp + 4], xmm0
+		ret
+	}
+}
+
+// B110: during a phone call the animation of the phone was started again in every
+// frame, so it stood still.
+static void __fastcall hkPhoneIdle(void *weapon, int, int animation, int skip, int body)
+{
+	constexpr float LENGTH = 50.0f / 30.0f;
+	static void *last;
+	static float seen, next;
+
+	const float now = Now();
+	const bool goes_on = weapon == last && now >= seen && now - seen < 0.3f && now < next;
+	seen = now;
+	if (goes_on)
+		return;
+
+	last = weapon;
+	next = now + LENGTH;
+	reinterpret_cast<void(__fastcall *)(void *, int, int, int, int)>((*static_cast<void ***>(weapon))[0x198 / 4])(weapon, 0, animation, skip, body);
+}
+
+// B112: next to a Stranger, the same darkness was sent again in every frame.
+static void(*orgScreenFade)(void *, const Vector &, float, float, int, int);
+
+static void hkStrangerFade(void *player, const Vector &color, float fade, float hold, int alpha, int flags)
+{
+	static float sent;
+	static int before;
+
+	const float now = Now();
+	if (alpha == before && now >= sent && now - sent < 0.1f)
+		return;
+
+	sent = now;
+	before = alpha;
+	orgScreenFade(player, color, fade, hold, alpha, flags);
+}
+
+// B019: the third attack of the switchblade showed the second one again.
+static bool FixSwitchblade(const Fixes::Module &server)
+{
+	const auto fix = [&](uintptr_t offset, BYTE second)
+		{
+			return server.Bytes(offset, { 0x83, 0xE8, 0x01, 0x74, 0x05, 0x83, 0xE8, 0x01, 0x75, 0x18, 0x6A, 0x00, 0x6A, 0x01, 0x6A, second, 0xEB, 0x06 },
+				{ 0x6A, 0x00, 0x6A, 0x01, 0x83, 0xC0, static_cast<BYTE>(second - 1), 0x50, 0xEB, 0x0E, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 });
+		};
+	return fix(0x79FD0, 0x12) && fix(0x7A03F, 0x10) && fix(0x7A245, 0x10);
+}
+
 void Fixes::InstallServer()
 {
 	const Module server(M::GetModLib());
@@ -471,6 +574,17 @@ void Fixes::InstallServer()
 	Check("B027", server.Bytes(0x3D610, { 0x74, 0x07 }, { 0x74, 0x1A }));
 	Check("B289", server.Code(0xEB715, { 0x8B, 0x4F, 0x04, 0xF3, 0x0F, 0x10, 0x81, 0x68, 0x02, 0x00, 0x00 }, hkDoctorMask));
 	Check("B569", server.Hook(0xA5BB0, hkBlurUse, &orgBlurUse));
+
+	Check("B104", Module(GetModuleHandleA("hw.dll")).Hook(0x8405B, hkLoadGamestate, &orgLoadGamestate) && server.Code(0xF1774, { 0x85, 0xC0, 0x74, 0x12, 0x51 }, hkRestoreMusic));
+	Check("B063", server.Code(0x484D5, { 0xC7, 0x04, 0x24, 0x00, 0x00, 0x00, 0x00 }, hkDoorMusic));
+	Check("B110", server.Code(0x5349D, { 0xFF, 0x90, 0x98, 0x01, 0x00, 0x00 }, hkPhoneIdle));
+	orgScreenFade = reinterpret_cast<decltype(orgScreenFade)>(server.At(0x119C00));
+	Check("B112", server.Call(0xE2759, 0x119C00, hkStrangerFade) && server.Call(0xE2800, 0x119C00, hkStrangerFade)
+		&& server.Call(0xE28A6, 0x119C00, hkStrangerFade) && server.Call(0xE2943, 0x119C00, hkStrangerFade));
+	Check("B019", FixSwitchblade(server));
+
+	// B126: one of nine steps on twigs was silent, and the ninth sound was never used
+	Check("B126", server.Address(0x8920, 0x8819, *server.At<const void *>(0x8940)));
 
 	// B080: 9 to 12 points at the end gave no grade at all, shown as an F.
 	Check("B080", server.Bytes(0xA564E, { 0x8D, 0x41, 0xF3, 0x0F, 0x46, 0xDA, 0x83, 0xF8, 0x03 }, { 0x8D, 0x41, 0xF7, 0x0F, 0x46, 0xDA, 0x83, 0xF8, 0x07 }));

@@ -136,13 +136,22 @@ namespace Speed
 	extern void DrawLampShadow(); // Before the walls
 	extern bool IsShadowLamp(const void *lamp);
 	extern void AddBuilt(const cl_entity_t *entity); // A door or a crate that was drawn
+	extern bool HasFlashlightMap();
 	extern bool WantsCasters();
-	extern void StartCaster(GLuint buffer, int stride, int picture_at, const float *bones, int count);
+	extern void StartCaster(const cl_entity_t *entity, GLuint buffer, int stride, int picture_at, const float *bones, int count, const Vector &low, const Vector &high);
 	extern void AddCasterPart(int first, int count, GLuint texture, float s, float t);
 	extern const char *c_lamp_shadow; // For a shader: lamp_shadow(place in the picture of the lamp)
 	extern void SendLampShadow(GLuint program, bool has_map, const float *view = nullptr);
 	extern void KeepBeam();
 	extern int BeamUnit(); // Where the picture of the beam is, or -1
+
+	// The same for the lamps of the map
+	extern void DrawRoomShadows(); // Before the walls
+	extern bool HasRoomLamps();
+	extern float RoomLamp(const void *lamp, float *tile = nullptr); // How strong its shadows are, and where they are in the picture
+	extern void BindRoomMap(GLuint program);
+	extern void SendRoomLamp(GLuint program, const void *lamp, const float *view);
+	extern const char *c_room_shadow; // For a shader: room_shadow(way from the lamp, tile)
 
 	extern bool InstallEffects(const Fixes::Module &client);
 

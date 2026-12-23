@@ -34,6 +34,7 @@ static const Option_t c_options[] =
 	{ "smn_better_light", { 1, 1, 1, 1 }, true },
 	{ "smn_better_flashlight", { 1, 1, 1, 1 }, true },
 	{ "smn_flashlight_shadows", { 0, 1, 1, 1 }, true },
+	{ "smn_lamp_shadows", { 0, 0, 1, 1 }, true },
 	{ "smn_better_water", { 0, 1, 1, 1 }, true },
 	{ "smn_soft_smoke", { 0, 1, 1, 1 }, true },
 	{ "smn_antialiasing", { 1, 1, 1, 1 }, true },

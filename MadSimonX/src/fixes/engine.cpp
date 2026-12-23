@@ -172,6 +172,17 @@ static void hkLoadLightStyle(char *style, const char *saved, int)
 // the most.
 //
 
+// B248: after each level change the game ignored the keys for up to half a second. It
+// compares the time of the player with its own to catch cheaters, and loading looks like
+// one. There is nobody to cheat when playing alone.
+static void(*orgCheckTimes)();
+
+static void hkCheckTimes()
+{
+	if (!G::Engine.GetMaxClients || G::Engine.GetMaxClients() > 1) // The server of the menu starts before the rest
+		orgCheckTimes();
+}
+
 void Fixes::InstallOptions()
 {
 	Check("screen mode", InstallScreen());
@@ -181,6 +192,10 @@ void Fixes::InstallOptions()
 	// The Video page sets a flag when a slider has moved, and then restarts. Both
 	// sliders change settings that the renderer reads in every frame.
 	const auto gameui = GetModuleHandleA("GameUI.dll");
+
+	// B496: the music of the menu started, stopped after half a second and started again.
+	// Two parts of the game play it, and the first one doesn't know how loud it should be.
+	Check("B496", gameui && Module(gameui).Bytes(0x3134B, { 0xFF, 0x52, 0x50 }, { 0x90, 0x90, 0x90 }));
 	Check("sliders", gameui && Module(gameui).Bytes(0x571BD, { 0xC7, 0x45, 0xF4, 0x01, 0x00, 0x00, 0x00 }, { 0xC7, 0x45, 0xF4, 0x00, 0x00, 0x00, 0x00 }));
 }
 
@@ -202,6 +217,7 @@ void Fixes::InstallEngine()
 	Check("B544", engine.Hook(0xCCFF3, hkPaintChannels, &orgPaintChannels));
 	Check("B352", engine.Code(0xF914C, { 0x83, 0xF8, 0x01, 0x75, 0x12 }, hkCloseWindow)
 		&& engine.Bytes(0xF9151, { 0x6A, 0x01 }, { 0xEB, 0x10 }));
+	Check("B248", engine.Hook(0xE3342, hkCheckTimes, &orgCheckTimes));
 	Check("B242", engine.Call(0x21B7F, 0x829D5, hkSaveGame) && engine.Call(0x21C00, 0x829D5, hkSaveGame));
 	Check("B227", engine.Call(0x83E48, 0x4666A, hkLoadLightStyle)
 		&& engine.Bytes(0x83E5A, { 0xC6, 0x41, 0x03, 0x00 }, { 0x90, 0x90, 0x90, 0x90 }));

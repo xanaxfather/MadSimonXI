@@ -119,7 +119,8 @@ attribute vec3 wall_t;
 attribute vec3 wall_n;
 varying vec3 way, look;
 varying vec4 in_lamp;
-uniform vec4 lamp_rows[4];
+varying vec3 in_room;
+uniform vec4 lamp_rows[4], room_rows[3];
 
 void main()
 {
@@ -129,6 +130,10 @@ void main()
 	gl_FogFragCoord = abs(eye.z);
 	gl_FrontColor = gl_Color;
 	in_lamp = vec4(dot(lamp_rows[0], eye), dot(lamp_rows[1], eye), dot(lamp_rows[2], eye), dot(lamp_rows[3], eye));
+
+	// A little in front of the wall, so that it throws no shadow on itself
+	vec4 off = vec4(eye.xyz + normalize(gl_NormalMatrix * wall_n), 1.0);
+	in_room = vec3(dot(room_rows[0], off), dot(room_rows[1], off), dot(room_rows[2], off));
 
 	vec3 to_lamp = lamp - gl_Vertex.xyz, to_eye = (gl_ModelViewMatrixInverse * vec4(0.0, 0.0, 0.0, 1.0)).xyz - gl_Vertex.xyz;
 	way = vec3(dot(wall_s, to_lamp), dot(wall_t, to_lamp), dot(wall_n, to_lamp));
@@ -146,6 +151,8 @@ uniform vec4 fog; // Kind, density, start, end
 uniform vec4 gloss; // Strength, sharpness, a wide part, more at the edge
 varying vec3 way, look;
 varying vec4 in_lamp;
+varying vec3 in_room;
+uniform vec3 room_tile;
 SHADOW
 
 void main()
@@ -155,7 +162,7 @@ void main()
 
 	vec3 color = COLOR;
 	if (max(color.r, color.b) < 0.002) discard;
-	color *= lamp_shadow(in_lamp);
+	color *= lamp_shadow(in_lamp) * room_shadow(in_room, room_tile);
 	color *= (1.0 - part * part) * smoothstep(1.0, 0.75, part) * (1.0 + 0.3 * pow(1.0 - part, 4.0));
 
 	vec3 n = normalize(texture2D(bumps, gl_TexCoord[1].xy).xyz * 2.0 - 1.0);
@@ -257,7 +264,7 @@ static bool HasLightShader()
 				pixel.replace(pixel.find("PART"), 4, i ? "gl_TexCoord[3].x" : "length(gl_TexCoord[2].xyz - 0.5) * 2.0");
 				pixel.replace(pixel.find("COLOR"), 5, i ? "texture2DProj(cookie, gl_TexCoord[2]).rgb" : "gl_Color.rgb");
 
-				pixel.replace(pixel.find("SHADOW"), 6, c_lamp_shadow);
+				pixel.replace(pixel.find("SHADOW"), 6, std::string(c_lamp_shadow) + c_room_shadow);
 
 				gBetter[i] = MakeProgram("better light", vertex.c_str(), { "wall_s", "wall_t", "wall_n" }, pixel.c_str());
 				if (!gBetter[i])
@@ -312,6 +319,7 @@ static void DrawLit()
 		if (has_map)
 			KeepBeam();
 		SendLampShadow(gBetter[is_spot], has_map, gView);
+		SendRoomLamp(gBetter[is_spot], lamp, gView);
 	}
 	else
 	{
@@ -825,6 +833,7 @@ static void __cdecl hkDrawBump()
 	{
 		gl.GetFloatv(GL_MODELVIEW_MATRIX, gView);
 		DrawLampShadow();
+		DrawRoomShadows();
 	}
 
 	TakeTable();

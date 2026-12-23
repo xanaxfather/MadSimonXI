@@ -39,6 +39,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Closing the window ends the game properly instead of with a crash | B352 |
 | Sounds and voices go on where they stopped when you leave the pause menu | B544 |
 | The game may use all processor cores, not only the first | B254 |
+| The music of the main menu no longer starts twice, the first time too loud for half a second | B496 |
+| Keys work at once after a level has loaded. The game ignored them for up to half a second when playing alone | B248 |
 
 ## Crashes and getting stuck
 
@@ -87,6 +89,13 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Combining two items no longer affects the next click | B151 |
 | Flickering lights come back whole after loading | B227 |
 | A tape recorder that refuses to save no longer allows saving from the console | B242 |
+| Loading a game that was saved without music stops the music from before, such as the one of the death screen | B104 |
+| The music behind a door fades in for as long as the map says, instead of starting at full volume | B063 |
+| The third attack of the switchblade has its own animation. The game showed the second one again | B019 |
+| The phone moves in Simon's hand during a call. Its animation started again in every frame, so it stood still | B110 |
+| The heartbeat near a Stranger no longer sends the same darkness in every frame | B112 |
+| Steps on twigs always make a sound. One in nine was silent, and the ninth sound was never used | B126 |
+| A click no longer skips the statistics at the end of the game while they are still fading in | B309 |
 
 ## Co-op
 
@@ -124,6 +133,10 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | One map without its sky no longer turns off all later skies | B586 |
 | Smoke, sparks and other effects no longer go missing at random | B542 |
 | They face the camera in scenes | B543 |
+| Walls and floors no longer get wrong textures after many levels. Water and rain used names of pictures that the engine reached later on | B181 |
+| A fade from gray back to colors starts with full gray instead of a random one | B172 |
+| The names of what was unlocked at the end are on the screen on wide and ultrawide screens too | B154 |
+| The number of magazines of the right hand no longer has a random brightness when the left one has none | B175 |
 | The light of the night vision is no longer doubled | B198 |
 | The night vision no longer flickers. Its green had another strength in every picture, by chance | B188 |
 

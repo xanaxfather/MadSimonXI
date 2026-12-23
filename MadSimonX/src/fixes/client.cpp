@@ -696,6 +696,70 @@ bool Fixes::IsMaskOn()
 	return gMaskState && *gMaskState == 0 && *gMaskKind == 10;
 }
 
+// B154: the name of what was unlocked stood at half of the width of the screen, counted
+// from the top. That is at two thirds of a 4:3 screen, near the edge of a wide one and
+// below an ultrawide one.
+static void __declspec(naked) hkUnlockHeight()
+{
+	__asm
+	{
+		push ecx
+		add eax, eax
+		cdq
+		mov ecx, 3
+		idiv ecx
+		pop ecx
+		ret
+	}
+}
+
+// B175: with two weapons and no magazines for the left one, the number of the right one
+// had the brightness of whatever was in the memory.
+static const float gFaintest = 100.0f;
+
+static void __declspec(naked) hkAmmoBrightness()
+{
+	__asm
+	{
+		mov esi, [ebp - 0x20]
+		movss xmm0, [edi + 0x84]
+		maxss xmm0, gFaintest
+		cvttss2si eax, xmm0
+		mov [ebp - 0x2C], eax
+		ret
+	}
+}
+
+// B181: the pictures of the water and the rain got the names from 2000 on, which the
+// engine reaches after a few maps. Then walls and floors showed something else. The
+// library that reads the pictures has names of its own and can't take high ones.
+constexpr BYTE NAMES = 2; // Times 0x10000
+static void(__stdcall *orgBindImage)(unsigned int);
+
+static void __stdcall hkBindImage(unsigned int name)
+{
+	orgBindImage(name >= NAMES * 0x10000u ? name - NAMES * 0x10000u + 2000 : name);
+}
+
+static bool FixTextureNames(const Fixes::Module &client)
+{
+	orgBindImage = Import<decltype(orgBindImage)>(0x13A01C);
+	return client.Bytes(0x89859, { 0xC7, 0x46, 0x04, 0xD0, 0x07, 0x00, 0x00 }, { 0xC7, 0x46, 0x04, 0x00, 0x00, NAMES, 0x00 })
+		&& client.Value(0x13A01C, reinterpret_cast<const void *>(orgBindImage), reinterpret_cast<const void *>(hkBindImage));
+}
+
+// B309: a click while the statistics at the end of the game were still fading in
+// skipped them.
+static void(__fastcall *orgCreditsSolve)(void *, int);
+
+static void __fastcall hkCreditsSolve(void *credits, int)
+{
+	auto &is_pressed = Member<bool>(credits, 0xBE);
+	if (is_pressed && G::Engine.GetClientTime() < Member<float>(credits, 0x2BC) + 1.5f)
+		is_pressed = false;
+	orgCreditsSolve(credits, 0);
+}
+
 void Fixes::InstallClient()
 {
 	const Module client(M::GetClient());
@@ -765,6 +829,15 @@ void Fixes::InstallClient()
 	// rifle, which played after it on the same channel. It ends like the others now.
 	Check("B137", client.Jump(0x4F4A6, { 0x6A, 0x01, 0x8D, 0x45, 0xF4 }, 0x4F56E));
 	Check("B133", MoveDocuments(client));
+	Check("B154", client.Address(0x29715, 0x18F430, client.At(0x18F434)) && client.Code(0x2971F, { 0x99, 0x2B, 0xC2, 0xD1, 0xF8 }, hkUnlockHeight));
+	Check("B175", client.Code(0x1803E, { 0x8B, 0x45, 0x08, 0x8B, 0x75, 0xE0, 0x89, 0x45, 0xD4 }, hkAmmoBrightness));
+	Check("B309", client.Hook(0x294C0, hkCreditsSolve, &orgCreditsSolve));
+	Check("B126 client", client.Address(0x15578, 0x15474, *client.At<const void *>(0x15598)));
+
+	// B172: a fade from grey back to colors started with a random grey instead of a full one
+	Check("B172", client.Bytes(0x5E2B4, { 0xF3, 0x0F, 0x10, 0x45, 0xF4 }, { 0x0F, 0x28, 0xC2, 0x90, 0x90 }));
+
+	Check("B181", FixTextureNames(client));
 	Check("B191", CachePictures(client));
 
 	Check("B357", client.Address(0x1BEFD, 0x18D2E4, &gRects) && client.Call(0x1BB57, 0x6CE40, hkBucketIndex));

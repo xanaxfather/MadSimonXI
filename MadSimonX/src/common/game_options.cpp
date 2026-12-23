@@ -14,6 +14,7 @@ static const char c_options[] =
 	"\"smn_better_light\" { \"Better lighting\" { BOOL } { \"1\" } }"
 	"\"smn_better_flashlight\" { \"Better flashlight\" { BOOL } { \"1\" } }"
 	"\"smn_flashlight_shadows\" { \"Flashlight shadows\" { BOOL } { \"1\" } }"
+	"\"smn_lamp_shadows\" { \"Shadows of lamps\" { BOOL } { \"1\" } }"
 	"\"smn_better_water\" { \"Better water and reflections\" { BOOL } { \"1\" } }"
 	"\"smn_soft_smoke\" { \"Soft smoke and fog\" { BOOL } { \"1\" } }"
 	"\"smn_smooth_monsters\" { \"Smooth monsters and doors\" { BOOL } { \"1\" } }"

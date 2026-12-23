@@ -178,6 +178,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_better_light` | 1 by default. The flashlight and lamps fade out softly, smooth walls shine a little, and weak light comes back from what the flashlight hits. |
 | `smn_better_flashlight` | 1 by default. The beam of the flashlight reaches further and has a soft, bright middle. |
 | `smn_flashlight_shadows` | 1 by default. Things and monsters throw shadows in the flashlight, and the beam ends on them where it does on a wall. Needs `smn_better_light`. |
+| `smn_lamp_shadows` | 1 by default. Things and monsters throw shadows in the light of up to eight lamps around Simon. Off at low and medium quality. Needs `smn_better_light`. |
 | `smn_better_water` | 1 by default. Water has small waves and mirrors what stands around it. 0 is the water of the game. |
 | `smn_ambient_occlusion` | Darkens corners and the ground below things, in percent from 0 to 300. 100 by default, 0 turns it off. |
 | `smn_soft_smoke` | 1 by default. Smoke, steam and fog fade out where they touch something. |
