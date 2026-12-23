@@ -39,6 +39,65 @@ uniform float time;
 
 vec2 slope(vec2 p) { return texture2D(waves, p).rg * 2.0 - 1.0; }
 
+float trace_local(vec2 uv, float away, vec3 way, float mirror, out vec2 found)
+{
+	found = uv;
+	if (away >= 1200.0 && way.z <= 0.0) return 0.0;
+
+	// The way of the light across the screen, in even steps there. Steps in the world left out
+	// thin things or found them several times: an oar had a row of stripes below it.
+	float long_ = way.z > 0.0 ? min(1600.0, (away - 4.0) / way.z) : min(1600.0, (1200.0 - away) / max(-way.z, 0.0001));
+	vec3 goal = eye + way * max(long_, 0.0);
+	vec2 across = goal.xy * lens.xy / -goal.z * 0.5 + 0.5 - uv;
+
+	// Stop at the actual edge. Extending the last column smeared it across the lake.
+	vec2 room = (step(vec2(0.0), across) - uv) / (across + (step(vec2(0.0), across) * 2.0 - 1.0) * 0.000001);
+	float all = clamp(min(room.x, room.y), 0.0, 1.0);
+	float from_part = 1.0 / away, to_part = 1.0 / -goal.z;
+
+	float last = 0.0, last_far = away;
+	float steps = mix(4.0, 12.0, smoothstep(0.05, 0.3, mirror));
+
+	for (int i = 0; i < 12; i++)
+	{
+		if (float(i) >= steps) break;
+
+		// A random start per pixel split silhouettes into black and white specks.
+		float s = min((float(i) + 1.0) / steps, 1.0), t = all * s * (0.35 + 0.65 * s);
+		vec2 q = uv + across * t;
+		float there = 1.0 / mix(from_part, to_part, t);
+		float d = raw(q);
+		if (d < 0.99999)
+		{
+			float e = range(d);
+			if (there > e && last_far < e + 10.0 + e * 0.02)
+			{
+				float low = last, high = t;
+				for (int k = 0; k < 4; k++)
+				{
+					float middle = (low + high) * 0.5;
+					q = uv + across * middle;
+					if (1.0 / mix(from_part, to_part, middle) > far_at(q)) high = middle; else low = middle;
+				}
+				q = uv + across * high;
+				e = far_at(q);
+
+				// Not where the light only goes by behind it
+				float gap = 1.0 / mix(from_part, to_part, high) - e;
+				if (e < 1200.0 && gap >= 0.0 && gap < 5.0 + e * 0.02)
+				{
+					vec2 edge = smoothstep(vec2(0.0), vec2(0.045), min(q, 1.0 - q));
+					found = q;
+					return edge.x * edge.y * (1.0 - smoothstep(850.0, 1200.0, e));
+				}
+			}
+		}
+		last = t;
+		last_far = there;
+	}
+	return 0.0;
+}
+
 void main()
 {
 	vec2 uv = spot.xy / spot.w * 0.5 + 0.5;
@@ -68,79 +127,14 @@ void main()
 	if (facing > 0.0)
 	{
 		vec3 way = reflect(look, normal);
-		way = normalize(way + top * max(0.03 - dot(way, top), 0.0));
+		way = normalize(way + top * max(0.005 - dot(way, top), 0.0));
 
-		// The way of the light across the screen, in even steps there. Steps in the world left out
-		// thin things or found them several times: an oar had a row of stripes below it.
-		float long_ = way.z > 0.0 ? min(5000.0, (-4.0 - eye.z) / way.z) : 5000.0;
-		vec3 goal = eye + way * max(long_, 0.0);
-		vec2 across = goal.xy * lens.xy / -goal.z * 0.5 + 0.5 - uv;
-
-		// At the left and right edge the waves lead a little out of the picture. What
-		// stands at the edge goes on there, or the reflection would end before it.
-		vec2 room = (step(vec2(0.0), across) * vec2(1.5, 1.0) - vec2(0.25, 0.0) - uv) / (across + (step(vec2(0.0), across) * 2.0 - 1.0) * 0.000001);
-		float all = clamp(min(room.x, room.y), 0.0, 1.0);
-		float from_part = 1.0 / away, to_part = 1.0 / -goal.z;
-
-		float seen = 0.0, last = 0.0, last_far = away, beside = 0.0;
-		float start = grid(gl_FragCoord.xy);
-		vec2 found = uv;
-
-		float mirror = 0.05 + 0.95 * pow(1.0 - clamp(-dot(look, normal), 0.0, 1.0), 4.0);
-
-		// Right below the eyes water hardly mirrors, so a rough look is enough
-		float steps = floor(mix(5.0, 18.0, smoothstep(0.05, 0.3, mirror)));
-
-		for (int i = 0; i < 18; i++)
-		{
-			if (float(i) >= steps) break;
-
-			// Close ones first, for what stands in the water
-			float s = min((float(i) + 0.3 + 0.7 * start) / (steps - 1.0), 1.0), t = all * s * (0.35 + 0.65 * s);
-			vec2 q = uv + across * t;
-			float there = 1.0 / mix(from_part, to_part, t);
-			beside = max(-q.x, q.x - 1.0);
-			q = clamp(q, frame.xy, 1.0 - frame.xy);
-
-			float d = raw(q);
-			seen = 0.0;
-			if (d >= 0.99999) { seen = 1.0; found = q; }
-			else
-			{
-				float e = range(d);
-				if (there > e && last_far < e + 10.0 + e * 0.02)
-				{
-					float low = last, high = t;
-					for (int k = 0; k < 4; k++)
-					{
-						float middle = (low + high) * 0.5;
-						q = clamp(uv + across * middle, frame.xy, 1.0 - frame.xy);
-						if (1.0 / mix(from_part, to_part, middle) > far_at(q)) high = middle; else low = middle;
-					}
-					q = clamp(uv + across * high, frame.xy, 1.0 - frame.xy);
-					e = far_at(q);
-
-					// Not where the light only goes by behind it
-					if (raw(q) < 0.99999 && 1.0 / mix(from_part, to_part, high) - e < 5.0 + e * 0.02)
-					{
-						seen = 1.0;
-						found = q;
-						break;
-					}
-				}
-			}
-			last = t;
-			last_far = there;
-		}
-
-		// What leaves at the top comes from the memory. The last row of the picture made
-		// a long line out of every branch in it.
-		float edge = (1.0 - smoothstep(0.08, 0.25, beside)) * smoothstep(0.0, 0.1, 1.0 - found.y);
-
-		// What is not on the screen comes from the surroundings, or it would come and go
-		// with every move of the camera.
+		// The distant shore comes from the same directions even when a railing covers
+		// the trees. Only trace nearby geometry, where the point of reflection matters.
 		vec4 beyond = look_around(vec3(dot(way, vec3(right.x, up.x, back.x)), dot(way, vec3(right.y, up.y, back.y)), dot(way, vec3(right.z, up.z, back.z))));
-		float sure = seen * edge;
+		float mirror = 0.05 + 0.95 * pow(1.0 - clamp(-dot(look, normal), 0.0, 1.0), 4.0);
+		vec2 found;
+		float sure = trace_local(uv, away, way, mirror, found);
 		color = mix(color, mix(beyond.rgb, texture2D(scene, found).rgb, sure), max(sure, beyond.a) * mirror);
 	}
 
@@ -231,8 +225,11 @@ static float ShoreAt(const Vector &low, const Vector &high, int axis, bool is_hi
 // server sends now and that is in front of the camera.
 static bool IsSeen(const cl_entity_t *entity)
 {
+	if (!entity || entity->curstate.skin != CONTENTS_WATER)
+		return false;
+
 	const auto *player = G::Engine.GetLocalPlayer();
-	if (!entity || entity->curstate.skin != CONTENTS_WATER || !player || entity->curstate.messagenum != player->curstate.messagenum)
+	if (!player || entity->curstate.messagenum != player->curstate.messagenum)
 		return false;
 
 	float turn[16], lens[16];

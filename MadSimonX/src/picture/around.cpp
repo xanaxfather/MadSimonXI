@@ -1,5 +1,6 @@
 #include "picture_internal.hpp"
 
+#include "core/quality.hpp"
 #include "utils/gfx.hpp"
 
 using namespace Picture;
@@ -19,21 +20,24 @@ uniform vec4 right, up, back;
 void main()
 {
 	vec2 p = uv * 2.0 - 1.0;
-	float r = length(p);
+	float r = length(p) / 0.99;
 	if (r > 1.0) discard;
-	vec3 world = vec3(p / max(r, 0.0001) * sqrt(max(1.0 - (1.0 - r * r) * (1.0 - r * r), 0.0)), 1.0 - r * r);
+	vec3 world = vec3(p / max(length(p), 0.0001) * sqrt(r * (2.0 - r)), 1.0 - r);
 	vec3 way = vec3(dot(world, right.xyz), dot(world, up.xyz), dot(world, back.xyz));
 	if (way.z > -0.05) discard;
 
 	vec2 q = way.xy * lens.xy / -way.z * 0.5 + 0.5;
-	if (q.x < 0.01 || q.y < 0.01 || q.x > 0.99 || q.y > 0.99) discard;
+	// Waves can tip a little beyond the sides. Reflect a narrow strip back into
+	// the view there so even the very first frame has detail right up to the edge.
+	if (q.x < -0.035 || q.x > 1.035 || q.y < 0.0 || q.y > 1.0) discard;
+	q.x = 1.0 - abs(1.0 - abs(q.x));
 
 	vec3 color = vec3(0.0);
 	for (int i = 0; i < 4; i++)
 	{
-		vec2 side = q + (i == 0 ? vec2(5.0, 1.0) : i == 1 ? vec2(-1.0, 5.0) : i == 2 ? vec2(-5.0, -1.0) : vec2(1.0, -5.0)) * frame.xy;
+		vec2 side = q + (i == 0 ? vec2(2.0, 1.0) : i == 1 ? vec2(-1.0, 2.0) : i == 2 ? vec2(-2.0, -1.0) : vec2(1.0, -2.0)) * frame.xy;
 		float d = raw(side);
-		if (d < 0.99999 && range(d) < 900.0) discard;
+		if (d < 0.99999 && range(d) < 850.0) discard;
 		color += texture2D(scene, side).rgb;
 	}
 	gl_FragColor = vec4(color * 0.25, 1.0);
@@ -76,12 +80,14 @@ void main()
 )";
 
 const char *Picture::c_look_around = R"(
-uniform sampler2D around;
+uniform sampler2D around, guessed;
 
-// With how sure it is
+// Keep the detail of what we saw. Only the fill for missing directions is coarse.
 vec4 look_around(vec3 world)
 {
-	return texture2D(around, world.xy / max(length(world.xy), 0.0001) * sqrt(1.0 - clamp(world.z, 0.0, 1.0)) * 0.497 + 0.5);
+	vec2 p = world.xy / max(length(world.xy), 0.0001) * (1.0 - clamp(world.z, 0.0, 1.0)) * 0.495 + 0.5;
+	vec4 seen = texture2D(around, p);
+	return seen + (1.0 - seen.a) * texture2D(guessed, p);
 }
 )";
 
@@ -100,7 +106,7 @@ void Picture::StartAround()
 // The copies of the color and the depth have to be there.
 bool Picture::PaintAround(const View_t &view)
 {
-	constexpr int SIZE = 160;
+	constexpr int SIZE = 512, FILL = 96;
 	constexpr GLuint TEXTURE = 0x4D575000;
 	constexpr GLenum FRAMEBUFFER = 0x8D40;
 	static GLuint program, guess, target, guessed;
@@ -124,7 +130,8 @@ bool Picture::PaintAround(const View_t &view)
 		for (GLuint i = 0; i < 2; i++)
 		{
 			draw.BindTexture(GL_TEXTURE_2D, TEXTURE + i);
-			draw.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SIZE, SIZE, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+			const int size = i ? FILL : SIZE;
+			draw.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size, size, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 			draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, 0x812F);
 			draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, 0x812F);
 			draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -149,7 +156,7 @@ bool Picture::PaintAround(const View_t &view)
 		Bind(1, COPY_DEPTH);
 		Bind(0, COPY_COLOR);
 		gl.BindFramebuffer(FRAMEBUFFER, target);
-		gl.Viewport(0, 0, SIZE, SIZE);
+		Quality::TextureViewport(SIZE, SIZE);
 		if (gIsEmpty)
 		{
 			pfnClearColor(0.0f, 0.0f, 0.0f, 0.0f);
@@ -166,6 +173,7 @@ bool Picture::PaintAround(const View_t &view)
 		draw.BindTexture(GL_TEXTURE_2D, TEXTURE);
 		gl.GenerateMipmap(GL_TEXTURE_2D);
 		gl.BindFramebuffer(FRAMEBUFFER, guessed);
+		Quality::TextureViewport(FILL, FILL);
 		gl.UseProgram(guess);
 		gl.Uniform1i(gl.GetUniformLocation(guess, "around"), 0);
 		SetView(guess, view);
@@ -183,9 +191,12 @@ bool Picture::PaintAround(const View_t &view)
 void Picture::BindAround(GLuint program)
 {
 	U::Gfx::gl.ActiveTexture(0x84C4);
+	U::Gfx::gl.BindTexture(GL_TEXTURE_2D, 0x4D575000);
+	U::Gfx::gl.ActiveTexture(0x84C6);
 	U::Gfx::gl.BindTexture(GL_TEXTURE_2D, 0x4D575001);
 	U::Gfx::gl.ActiveTexture(0x84C0);
 	gl.Uniform1i(gl.GetUniformLocation(program, "around"), 4);
+	gl.Uniform1i(gl.GetUniformLocation(program, "guessed"), 6);
 }
 
 // The axes of the camera in the world, and its place in the last numbers

@@ -157,6 +157,9 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Night vision costs the graphics card about half of what it did: the game copied the whole screen once more to make it gray, and drew a second view with nothing in it | B199 |
 | Dark patches at the left and right of the lake while crouching or looking down. What nobody has looked at yet takes the colors of the sky at the same height now | own |
 | The oars of the boat had a row of dark stripes below them in the water | own |
+| The reflected trees on the lake sparkled like static and turned blurry when Simon crouched behind the pier railing. Water now remembers the distant shore in more detail and only traces nearby objects, which also takes less time | own |
+| Ripples stretched the last column of the picture into streaks at both sides of the screen. Nearby reflections now fade into the surroundings at the edges | own |
+| Steam screenshots came out upside down. The game now sends Steam the finished picture from the top row down, including with supersampling on | own |
 | In the rain, Simon's hood and sleeves shone like a wet floor. Only the ground gets wet now | own |
 | The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
 | A shot no longer waits for a song that is being loaded | own |

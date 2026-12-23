@@ -5,6 +5,7 @@
 #include "utils/gfx.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,12 @@ static struct
 	decltype(&::glGetError) GetError;
 	decltype(&::glGetTexLevelParameteriv) GetTexLevelParameteriv;
 	decltype(&::glGetFloatv) GetFloatv;
+	decltype(&::glViewport) Viewport;
+	decltype(&::glPushClientAttrib) PushClientAttrib;
+	decltype(&::glPopClientAttrib) PopClientAttrib;
+	decltype(&::glPixelStorei) PixelStorei;
+	decltype(&::glReadBuffer) ReadBuffer;
+	decltype(&::glGetIntegerv) GetIntegerv;
 
 	void(APIENTRY *GenFramebuffers)(GLsizei, GLuint *);
 	void(APIENTRY *DeleteFramebuffers)(GLsizei, const GLuint *);
@@ -282,6 +289,113 @@ static void Stop()
 	gScale = 1;
 }
 
+// Steam's overlay saves the OpenGL rows upside down. Let Steam handle the
+// shortcut and library, but supply the finished frame in top-down RGB.
+namespace
+{
+	// The first four methods of Cry of Fear's ISteamScreenshots001.
+	struct Screenshots
+	{
+		virtual unsigned WriteScreenshot(void *, unsigned, int, int) = 0;
+		virtual unsigned AddScreenshotToLibrary(const char *, const char *, int, int) = 0;
+		virtual void TriggerScreenshot() = 0;
+		virtual void HookScreenshots(bool) = 0;
+	};
+
+	// CCallbackBase layout, for the empty ScreenshotRequested_t event.
+	struct Request
+	{
+		virtual void Run(void *) { pending = true; }
+		virtual void Run(void *, bool, unsigned long long) { pending = true; }
+		virtual int GetCallbackSizeBytes() { return 1; }
+		unsigned char flags = 0;
+		int id = 2302;
+		bool pending = false;
+	};
+
+	Request gRequest;
+	Screenshots *gScreenshots;
+	void (__cdecl *gUnregister)(Request *);
+	void (__cdecl *gCallbacks)();
+
+	void InitScreenshots()
+	{
+		// The engine consumes its own steam_api_c.dll events in CSteam3Client.
+		// Use the separate client session so we don't steal overlay or server events.
+		const auto steam = GetModuleHandleA("steam_api.dll");
+		if (!steam || !org.SwapBuffers || !org.ReadPixels || gScreenshots)
+			return;
+
+		const auto screenshots = reinterpret_cast<Screenshots *(__cdecl *)()>(GetProcAddress(steam, "SteamScreenshots"));
+		const auto listen = reinterpret_cast<void (__cdecl *)(Request *, int)>(GetProcAddress(steam, "SteamAPI_RegisterCallback"));
+		gUnregister = reinterpret_cast<decltype(gUnregister)>(GetProcAddress(steam, "SteamAPI_UnregisterCallback"));
+		gCallbacks = reinterpret_cast<decltype(gCallbacks)>(GetProcAddress(steam, "SteamAPI_RunCallbacks"));
+		if (!screenshots || !listen || !gUnregister || !gCallbacks || !(gScreenshots = screenshots()))
+			return;
+
+		listen(&gRequest, gRequest.id);
+		gScreenshots->HookScreenshots(true);
+	}
+
+	void CaptureScreenshot(HDC dc)
+	{
+		if (!gScreenshots || !gRequest.pending || WindowFromDC(dc) != P::game->GetMainWindow() || gl.GetCurrentDC() != dc)
+			return;
+		RECT rect = {};
+		if (!GetClientRect(P::game->GetMainWindow(), &rect) || rect.right <= 0 || rect.bottom <= 0)
+			return;
+
+		gRequest.pending = false;
+		const int w = rect.right, h = rect.bottom;
+		if (w > INT_MAX / 3 / h)
+			return;
+		const size_t stride = w * 3;
+		auto pixels = std::unique_ptr<BYTE[]>(new (std::nothrow) BYTE[stride * h]{});
+		if (!pixels)
+			return;
+
+		// The engine's snapshot command still needs bottom-up rows and its own padding.
+		GLint buffer;
+		gl.GetIntegerv(GL_READ_BUFFER, &buffer);
+		const auto read_buffer = org.ReadBuffer ? org.ReadBuffer : gl.ReadBuffer;
+		read_buffer(GL_BACK);
+		gl.PushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
+		gl.PixelStorei(GL_PACK_ALIGNMENT, 1);
+		gl.PixelStorei(GL_PACK_ROW_LENGTH, 0);
+		gl.PixelStorei(GL_PACK_SKIP_ROWS, 0);
+		gl.PixelStorei(GL_PACK_SKIP_PIXELS, 0);
+		org.ReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, pixels.get());
+		gl.PopClientAttrib();
+		read_buffer(buffer);
+
+		for (int y = 0; y < h / 2; y++)
+		{
+			auto row = pixels.get() + stride * y;
+			std::swap_ranges(row, row + stride, pixels.get() + stride * (h - 1 - y));
+		}
+		gScreenshots->WriteScreenshot(pixels.get(), stride * h, w, h);
+	}
+}
+
+void Quality::SteamFrame()
+{
+	// Retail initializes Steam but doesn't dispatch its client callbacks.
+	if (gScreenshots)
+		gCallbacks();
+}
+
+void Quality::Shutdown()
+{
+	if (gScreenshots)
+	{
+		// The Steam session owns the hook. Its interface may already be gone
+		// when HUD_Shutdown runs, so only unregister our local callback.
+		gUnregister(&gRequest);
+		gScreenshots = nullptr;
+		gRequest.pending = false;
+	}
+}
+
 // Hooks
 
 // VGUI paints the original Unlockables panel over the HUD. Composite the
@@ -310,7 +424,11 @@ static BOOL WINAPI hkSwapBuffers(HDC dc)
 {
 	Speed::CloseStartScreen();
 	FinishUnlocks();
-	if (!gIsOn) return org.SwapBuffers(dc);
+	if (!gIsOn)
+	{
+		CaptureScreenshot(dc);
+		return org.SwapBuffers(dc);
+	}
 	RECT rc = {};
 	if (HWND window = WindowFromDC(dc))
 		GetClientRect(window, &rc);
@@ -332,6 +450,7 @@ static BOOL WINAPI hkSwapBuffers(HDC dc)
 
 		// The Steam overlay draws now, straight into the window.
 		gl.BindFramebuffer(GL_FRAMEBUFFER_, 0);
+		CaptureScreenshot(dc);
 
 		const BOOL ok = org.SwapBuffers(dc);
 
@@ -349,6 +468,7 @@ static BOOL WINAPI hkSwapBuffers(HDC dc)
 		return ok;
 	}
 
+	CaptureScreenshot(dc);
 	const BOOL ok = org.SwapBuffers(dc);
 
 	// Also if the game has made a new window: the old pictures went with the old one.
@@ -651,6 +771,12 @@ void Quality::Init()
 	load(gl.GetError, "glGetError");
 	load(gl.GetTexLevelParameteriv, "glGetTexLevelParameteriv");
 	load(gl.GetFloatv, "glGetFloatv");
+	load(gl.Viewport, "glViewport");
+	load(gl.PushClientAttrib, "glPushClientAttrib");
+	load(gl.PopClientAttrib, "glPopClientAttrib");
+	load(gl.PixelStorei, "glPixelStorei");
+	load(gl.ReadBuffer, "glReadBuffer");
+	load(gl.GetIntegerv, "glGetIntegerv");
 	if (!ok)
 		return;
 
@@ -685,8 +811,15 @@ bool Quality::IsOn()
 	return gIsOn;
 }
 
+// Offscreen textures have their own size, independent of supersampling.
+void Quality::TextureViewport(int width, int height)
+{
+	(org.Viewport ? org.Viewport : gl.Viewport)(0, 0, width, height);
+}
+
 void Quality::OnGameLoaded()
 {
+	InitScreenshots();
 	if (!gIsOn)
 		return;
 

@@ -124,7 +124,7 @@ namespace Picture
 	extern void ResetAround(); // A new map
 	extern void StartAround(); // A new frame
 	extern bool PaintAround(const View_t &view);
-	extern void BindAround(GLuint program); // To the unit 4
+	extern void BindAround(GLuint program); // Units 4 and 6
 	extern void SendCamera(GLuint program); // right, up, back
 
 	extern void RegisterLens();

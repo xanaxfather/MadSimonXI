@@ -7,6 +7,7 @@
 #include "wet.hpp"
 
 #include "common/settings.hpp"
+#include "core/quality.hpp"
 #include "fixes/fixes.hpp"
 #include "speed/speed.hpp"
 #include "utils/gfx.hpp"
@@ -425,8 +426,6 @@ constexpr GLenum FRAMEBUFFER = 0x8D40;
 bool Picture::DrawInto(Copy_t copy, const View_t &view)
 {
 	static GLuint targets[COPY_COUNT];
-	static int width, height;
-	static float scale = 1.0f;
 
 	Prepare(copy, view);
 
@@ -453,19 +452,8 @@ bool Picture::DrawInto(Copy_t copy, const View_t &view)
 		return false;
 	}
 
-	if (width != view.box[2] || height != view.box[3])
-	{
-		// Max quality scales the size of the window, so it gets the true one here.
-		GLfloat real[4] = {};
-		gl.Viewport(0, 0, 100, 100);
-		gl.GetFloatv(GL_VIEWPORT, real);
-		scale = max(1.0f, real[2] / 100.0f);
-		width = view.box[2];
-		height = view.box[3];
-	}
-
 	const int divide = Divide(copy, view);
-	gl.Viewport(0, 0, static_cast<GLsizei>((width + divide - 1) / divide / scale + 0.5f), static_cast<GLsizei>((height + divide - 1) / divide / scale + 0.5f));
+	Quality::TextureViewport((view.box[2] + divide - 1) / divide, (view.box[3] + divide - 1) / divide);
 	return true;
 }
 

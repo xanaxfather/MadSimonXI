@@ -1,15 +1,17 @@
 #pragma once
 
-// The best picture that the engine can show. Only with '-maxquality' on the
-// command line, otherwise nothing of this does anything.
+// Present the finished frame and optionally supersample it with -maxquality.
 namespace Quality
 {
 	// When the DLL loads: the hooks, and room for big textures.
 	extern void Init();
 	extern bool IsOn();
+	extern void TextureViewport(int width, int height);
 
 	// When the game has loaded: the settings and the window.
 	extern void OnGameLoaded();
+	extern void SteamFrame();
+	extern void Shutdown();
 
 	// Around the writing of config.cfg: the player's own settings go in there.
 	extern void PutVarsBack(bool before);

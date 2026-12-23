@@ -307,7 +307,14 @@ static void hkHUD_Frame(double time)
 
 	U::NPrintf::Reset();
 
+	Quality::SteamFrame();
 	G::Client.pHudFrame(time);
+}
+
+static void hkShutdown()
+{
+	Quality::Shutdown();
+	G::Client.pShutdown();
 }
 
 static int hkHUD_Redraw(float Time, int Intermission)
@@ -856,6 +863,7 @@ void ApplyHooks()
 	Fixes::Check("camera", Fixes::Module(M::GetClient()).Hook(0xAF790, hkCalcNormalRefdef, &orgCalcNormalRefdef));
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
+	U::Memory::WritePointer(&P::Client->pShutdown, hkShutdown);
 	U::Memory::WritePointer(&P::Client->pHudRedrawFunc, hkHUD_Redraw);
 	U::Memory::WritePointer(&P::Client->pCL_CreateMove, hkCL_CreateMove);
 	U::Memory::WritePointer(&P::Client->pIN_MouseEvent, hkIN_MouseEvent);
