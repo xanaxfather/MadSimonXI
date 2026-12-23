@@ -13,6 +13,9 @@ namespace Settings
 	// Raises an option until the game closes. The file keeps the player's own value.
 	extern void Lend(const char *name, float value);
 
+	// The same up or down. Any later change is the player's own.
+	extern void Borrow(const char *name, float value);
+
 	// What it is without a change of the player. Others are as they were registered.
 	extern float NormalOf(const cvar_t *cvar);
 

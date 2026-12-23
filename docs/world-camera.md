@@ -118,6 +118,21 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | **Race against your ghost** | See [Ghost races](new-game-plus.md#ghost-races). Off at first |
 | **Controller** and the four below | See [Controller](controller.md) |
 
+### Graphics presets
+
+**Setup → Graphics** sets all picture options at once. Your own strengths of bloom, grain and the like are kept.
+
+| | |
+|---|---|
+| **Preset** | Low, Medium, High or Ultra. It says Custom when you change one of the options yourself. |
+| **Find the best for this PC** | Measures the presets for a few seconds where you stand and keeps the best one that fits the refresh rate or `fps_max`. Do it in a place with a lot to see. |
+| **Supersampling**, **Edge samples** | Draws the picture larger and scales it down, or smooths only the edges. The cost is high. Both work at once. |
+| **Sharp floors** | Keeps textures sharp at a flat angle. |
+| **Big textures** | Up to 1024 pixels instead of 512, from the next map on. |
+| **Automatic quality** | When the graphics card can't keep up, shadows in corners, light shafts and supersampling are worked out more coarsely until it can. It holds still in between, so nothing pulses. On by default. |
+
+The graphics card needed this much per frame at 2400x1350 in the subway, on an RTX 3050 Laptop: Low 1.7 ms, Medium 2.3 ms, High 3.8 ms, Ultra 9.9 ms.
+
 ### Comparison
 
 The same place without and with each option.

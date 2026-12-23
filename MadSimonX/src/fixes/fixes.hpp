@@ -27,6 +27,10 @@ namespace Fixes
 	// The gas mask with the night vision is on, not just being put on or taken off (B199)
 	bool IsMaskOn();
 
+	// Smoke, sparks and blood of the game (B189)
+	void ForgetParticle(void *system);
+	int ParticleSystems();
+
 	// When hl.dll and client.dll are loaded.
 	void Install();
 

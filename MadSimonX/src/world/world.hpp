@@ -82,6 +82,7 @@ namespace SmoothMonsters
 {
 	extern void Register();
 	extern bool Install();
+	extern void PlaceDoors(); // Before the picture is drawn
 	extern void Reset(); // The map is gone
 }
 

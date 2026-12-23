@@ -107,10 +107,12 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\src\core\crash_window.cpp" />
+    <ClCompile Include="..\src\core\graphics.cpp" />
     <ClCompile Include="..\src\feel\hits.cpp" />
     <ClCompile Include="..\src\feel\buffer.cpp" />
     <ClCompile Include="..\src\feel\pad.cpp" />
     <ClCompile Include="..\src\picture\air.cpp" />
+    <ClCompile Include="..\src\picture\thrift.cpp" />
     <ClCompile Include="..\src\picture\eyes.cpp" />
     <ClCompile Include="..\src\picture\shine.cpp" />
     <ClCompile Include="..\src\picture\flames.cpp" />
@@ -124,6 +126,8 @@
     <ClCompile Include="..\src\common\favorites.cpp" />
     <ClCompile Include="..\src\common\presets.cpp" />
     <ClCompile Include="..\src\speed\speed.cpp" />
+    <ClCompile Include="..\src\speed\pace.cpp" />
+    <ClCompile Include="..\src\speed\graph.cpp" />
     <ClCompile Include="..\src\picture\grain.cpp" />
     <ClCompile Include="..\src\picture\around.cpp" />
     <ClCompile Include="..\src\picture\occlusion.cpp" />

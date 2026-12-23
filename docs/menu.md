@@ -92,13 +92,15 @@ Options that change how the game itself plays are not in here, but in the game's
 
 ## Speed
 
-**Setup → Speed** makes the game need less processor time. The picture stays the same.
+**Setup → Speed** makes the game need less processor time. The picture stays the same. For the graphics card there are the [presets](world-camera.md#graphics-presets).
 
 | | |
 |---|---|
 | **Soft wall highlights** | Softens bright reflections that move over glossy tiles as you turn. Uses the existing high-quality specular pass with Faster walls enabled. On by default. |
 | **Faster walls** | Draws walls, fences and leaves in large groups, and their light on the graphics card. Helps most with lamps, the flashlight and night vision. On by default. |
 | **Faster models** | The graphics card moves and lights monsters and weapons. On scenery such as scattered papers, light falls across the surface and fades briefly when the last lamp disappears. Helps most in a crowd. On by default. |
+| **Less input delay** | Reads the mouse and the keys as late as possible, just before the picture is needed, and never lets finished pictures wait in a line. When the graphics card is the limit, the way from the mouse to the picture took 20 instead of 30 ms on one PC. On by default. |
+| **Frame time graph** | A small panel at the top left: the time of the last pictures, how much the graphics card and the processor need, the way from the mouse to the picture, and which effects cost the most. Off by default. |
 | **Quick start** | Any key or click skips the intro, and the loading picture shows at once instead of being painted for seconds. The game reads both before the tool is loaded, so this swaps two small text files, `media/StartupVids.txt` and `resource/BackgroundLoadingLayout.txt`, and keeps the real ones next to them as `.original.txt`. It works from the second start on. Off puts them back. `-novid` still leaves the intro out. On by default. |
 | **Faster map changes** | While you play, the maps behind the exits are read in the background, slowly and only with enough free memory. Going through an exit then takes less than a second in our test instead of up to two. On by default. |
 | **4 GB of memory** | The game normally stops at 2 GB, which can mean crashes and black textures. This changes one flag in `cof.exe` and works from the next start. Press it again to undo it. When Steam checks the files of the game, it goes back to 2 GB. |

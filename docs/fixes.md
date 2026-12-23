@@ -165,6 +165,10 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | In the rain, Simon's hood and sleeves shone like a wet floor. Only the ground gets wet now | own |
 | The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
 | A shot no longer waits for a song that is being loaded | own |
+| Finished effects of shots, blood and smoke were kept until the next map. Long fights made every frame a little slower | B189 |
+| Every shot kept a small piece of the sound program for good | B173 |
+| Monsters that look around them went through all 4096 places for things, most of them empty. Now only through the ones in use, with the same result | B107 |
+| Slow doors, lifts and trains stood still in one picture and moved twice as far in the next, as their place arrives rounded to an eighth of a unit. They are drawn at the exact place now | own |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
 
 How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:

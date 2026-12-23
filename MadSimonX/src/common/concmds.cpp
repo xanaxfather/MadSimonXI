@@ -33,6 +33,11 @@
 #include "npc/npc.hpp"
 #include "skins/skins.hpp"
 #include "picture/picture.hpp"
+#include "core/graphics.hpp"
+#include "core/quality.hpp"
+#include "picture/thrift.hpp"
+#include "speed/graph.hpp"
+#include "speed/pace.hpp"
 #include "speed/speed.hpp"
 #include "world/world.hpp"
 
@@ -352,6 +357,11 @@ void InitConCmds()
 	SmoothMonsters::Register();
 	Speed::Register();
 	Picture::Register();
+	Quality::Register();
+	Graphics::Register();
+	Thrift::Register();
+	Pace::Register();
+	Graph::Register();
 	Camera::Register();
 	Highlight::Register();
 	Menu::Register();

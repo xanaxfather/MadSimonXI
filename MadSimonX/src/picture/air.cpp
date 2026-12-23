@@ -1,6 +1,7 @@
 #include "air.hpp"
 #include "flames.hpp"
 #include "picture_internal.hpp"
+#include "thrift.hpp"
 
 #include "common/settings.hpp"
 #include "utils/gfx.hpp"
@@ -369,6 +370,7 @@ void main() { uv = mix(part.xy, part.zw, gl_Vertex.xy); gl_Position = vec4(uv * 
 varying vec2 uv;
 uniform sampler2D sight;
 uniform vec4 lamp, ahead, right, up, color, eye, across, upward, back;
+uniform float steps; // 14, or fewer to save time
 // Everything as seen from the eyes. Place, reach. Direction, cosine of the outer cone. The
 // inner one. Size of the core. Color, 1 with a map of what it sees.
 
@@ -418,10 +420,10 @@ void main()
 	}
 	if (last <= first) discard;
 
-	const float STEPS = 14.0;
-	float size = (last - first) / STEPS, t = first + size * grid(gl_FragCoord.xy), sum = 0.0;
+	float size = (last - first) / steps, t = first + size * grid(gl_FragCoord.xy), sum = 0.0;
 	for (int i = 0; i < 14; i++, t += size)
 	{
+		if (float(i) >= steps) break;
 		vec3 p = way * t - lamp.xyz;
 		float r = length(p), a = dot(p, ahead.xyz) / max(r, 0.01);
 		float light = 1.0 - r / lamp.w;
@@ -696,6 +698,7 @@ void Picture::DrawAir()
 		SetView(beams, view);
 		gl.Uniform1i(gl.GetUniformLocation(beams, "sight"), 0);
 		Send(beams, "eye", gEyes, time);
+		gl.Uniform1f(gl.GetUniformLocation(beams, "steps"), static_cast<float>(Thrift::Steps(14, 7)));
 		Send(beams, "across", across, 0.0f);
 		Send(beams, "upward", upward, 0.0f);
 		Send(beams, "back", back, 0.0f);

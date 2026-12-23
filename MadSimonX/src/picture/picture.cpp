@@ -9,12 +9,15 @@
 #include "common/settings.hpp"
 #include "core/quality.hpp"
 #include "fixes/fixes.hpp"
+#include "picture/thrift.hpp"
+#include "speed/pace.hpp"
 #include "speed/speed.hpp"
 #include "utils/gfx.hpp"
 
 #include <algorithm>
 #include <map>
 #include <string>
+#include <string_view>
 
 static void PictureTimes_f();
 
@@ -46,37 +49,67 @@ void Picture::Register()
 }
 
 //
-// smn_picture_times: what each effect costs the graphics card
+// What each effect costs the graphics card. The answers are read some frames later, when they
+// are there, as waiting for one would cost more than the effect. For the graph, the automatic
+// quality, the input delay and smn_picture_times.
 //
 
-static int gTimedFrames, gTimes;
-static GLuint gQuery;
-static std::map<std::string, double> gCosts;
+struct Span_t
+{
+	const char *name;
+	GLuint query;
+};
+
+struct Slot_t
+{
+	Span_t spans[64];
+	int count;
+	bool is_asked;
+	float cpu;
+};
+
+static Slot_t gSlots[6];
+static int gSlot;
+static bool gIsLive; // In a frame that is measured
+static HGLRC gLiveContext;
+static LONGLONG gLiveStart;
+static Picture::Costs_t gLive;
 
 static const char *gCosting; // One at a time, so a part inside of another one interrupts it
 
+static double Milliseconds(LONGLONG since)
+{
+	static LARGE_INTEGER frequency;
+	LARGE_INTEGER now;
+	if (!frequency.QuadPart)
+		QueryPerformanceFrequency(&frequency);
+	QueryPerformanceCounter(&now);
+	return (now.QuadPart - since) * 1000.0 / frequency.QuadPart;
+}
+
 static void StartCost(const char *name)
 {
-	if (gCosting = name; !name)
+	gCosting = nullptr;
+	auto &slot = gSlots[gSlot];
+	if (!name || slot.count >= int(std::size(slot.spans)))
 		return;
-	if (!gQuery)
-		gl.GenQueries(1, &gQuery);
-	gl.BeginQuery(0x88BF, gQuery); // GL_TIME_ELAPSED
+
+	auto &span = slot.spans[slot.count++];
+	span.name = name;
+	if (!span.query)
+		gl.GenQueries(1, &span.query);
+	gl.BeginQuery(0x88BF, span.query); // GL_TIME_ELAPSED
+	gCosting = name;
 }
 
 static void EndCost()
 {
-	if (!gCosting)
-		return;
-	GLuint time = 0;
-	gl.EndQuery(0x88BF);
-	gl.GetQueryObjectuiv(gQuery, 0x8866, &time); // Waits for it, so only while it is asked for
-	gCosts[gCosting] += time / 1000000.0;
-	gCosting = nullptr;
+	if (std::exchange(gCosting, nullptr))
+		gl.EndQuery(0x88BF);
 }
 
 Picture::Cost::Cost(const char *name)
-	: mName(gTimedFrames && HasGl() ? name : nullptr), mOuter(gCosting)
+	: mName(gIsLive ? name : nullptr), mOuter(gCosting)
 {
 	if (!mName)
 		return;
@@ -86,84 +119,140 @@ Picture::Cost::Cost(const char *name)
 
 Picture::Cost::~Cost()
 {
-	if (!mName)
+	if (!mName || !gIsLive)
 		return;
 	EndCost();
 	StartCost(mOuter);
 }
 
-// Then as many frames as a whole. Its result is read some frames later, as waiting for it
-// would count as well.
-static int gWholeFrames;
-static double gWhole[2]; // Graphics card, processor
-static LONGLONG gFrameStart;
-static bool gIsInFrame;
-static GLuint gFrameQueries[4];
-
-static double Milliseconds(LONGLONG since)
+const Picture::Costs_t &Picture::Costs()
 {
-	LARGE_INTEGER now, frequency;
-	QueryPerformanceCounter(&now);
-	QueryPerformanceFrequency(&frequency);
-	return since ? (now.QuadPart - since) * 1000.0 / frequency.QuadPart : static_cast<double>(now.QuadPart);
+	return gLive;
 }
 
-static void StartFrameCost()
-{
-	constexpr int COUNT = 4;
-	if (!gWholeFrames || gIsInFrame || !HasGl())
-		return;
-	if (!gFrameQueries[0])
-		gl.GenQueries(COUNT, gFrameQueries);
+// smn_picture_times adds up this many frames
+static int gTimesLeft, gTimes;
+static double gSums[2];
+static std::map<std::string, double> gParts;
 
-	const int number = gTimes + COUNT - gWholeFrames--;
-	GLuint time = 0;
-	if (number >= COUNT)
-	{
-		gl.GetQueryObjectuiv(gFrameQueries[number % COUNT], 0x8866, &time);
-		gWhole[0] += time / 1000000.0;
-	}
-	if (!gWholeFrames)
-	{
-		G::Engine.Con_Printf("Whole frame: %.2f ms on the graphics card, %.2f ms on the processor.\n", gWhole[0] / gTimes, gWhole[1] / (gTimes + COUNT - 1));
-		return;
-	}
-	gl.BeginQuery(0x88BF, gFrameQueries[number % COUNT]);
-	gFrameStart = static_cast<LONGLONG>(Milliseconds(0));
-	gIsInFrame = true;
-}
-
-void Picture::EndFrameCost()
+static void AddTimes(const std::map<std::string_view, float> &parts, float gpu, float cpu)
 {
-	if (!std::exchange(gIsInFrame, false))
+	if (!gTimesLeft)
 		return;
-	gl.EndQuery(0x88BF);
-	gWhole[1] += Milliseconds(gFrameStart);
-}
 
-static void CountTimes()
-{
-	StartFrameCost();
-	if (!gTimedFrames || --gTimedFrames)
+	for (const auto &[name, ms] : parts)
+		gParts[std::string(name)] += ms;
+	gSums[0] += gpu;
+	gSums[1] += cpu;
+	if (--gTimesLeft)
 		return;
-	gWholeFrames = gTimes + 4;
-	gWhole[0] = gWhole[1] = 0.0;
+
 	double sum = 0.0;
 	std::string text;
-	for (const auto &[name, time] : gCosts)
+	for (const auto &[name, time] : gParts)
 	{
+		if (name == "game")
+			continue;
 		char part[96];
 		snprintf(part, sizeof(part), "%s %.2f, ", name.c_str(), time / gTimes);
 		text += part;
 		sum += time / gTimes;
 	}
 	G::Engine.Con_Printf("Picture: %s%.2f ms in all.\n", text.c_str(), sum);
+	G::Engine.Con_Printf("Whole frame: %.2f ms on the graphics card, %.2f ms on the processor. From the mouse to the picture: %.1f ms. Automatic quality saves %.0f%%.\n", gSums[0] / gTimes, gSums[1] / gTimes, Pace::Delay(), Thrift::Saving() * 100.0f);
+}
+
+// The frame that was drawn some frames ago. False if the graphics card is not there yet.
+static bool ReadSlot(Slot_t &slot)
+{
+	if (!slot.is_asked)
+		return true;
+
+	GLuint value = 0;
+	if (slot.count)
+		gl.GetQueryObjectuiv(slot.spans[slot.count - 1].query, 0x8867, &value); // GL_QUERY_RESULT_AVAILABLE
+	if (slot.count && !value)
+		return false;
+
+	std::map<std::string_view, float> parts;
+	float gpu = 0.0f;
+	for (int i = 0; i < slot.count; i++)
+	{
+		gl.GetQueryObjectuiv(slot.spans[i].query, 0x8866, &value);
+		const float ms = value / 1000000.0f;
+		parts[slot.spans[i].name] += ms;
+		gpu += ms;
+	}
+	slot.is_asked = false;
+
+	gLive.number++;
+	gLive.gpu = gpu;
+	gLive.cpu = slot.cpu;
+
+	// The parts jump about, so the graph shows their mean of about half a second.
+	for (auto &part : gLive.parts)
+	{
+		const auto it = parts.find(part.name);
+		part.ms += ((it != parts.end() ? it->second : 0.0f) - part.ms) * 0.03f;
+	}
+	for (const auto &[name, ms] : parts)
+		if (std::ranges::find(gLive.parts, name, &Picture::Costs_t::Part_t::name) == gLive.parts.end())
+			gLive.parts.push_back({ std::string(name), ms });
+
+	AddTimes(parts, gpu, slot.cpu);
+	return true;
+}
+
+void Picture::StartFrame(bool is_wanted)
+{
+	static const auto get_context = reinterpret_cast<HGLRC(WINAPI *)()>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "wglGetCurrentContext"));
+
+	gIsLive = false;
+	if ((!is_wanted && !gTimesLeft) || !get_context || !HasGl())
+		return;
+
+	// The queries went with the old window.
+	if (const auto context = get_context(); context != gLiveContext)
+	{
+		for (auto &slot : gSlots)
+			slot = {};
+		gLiveContext = context;
+	}
+
+	const int next = (gSlot + 1) % int(std::size(gSlots));
+	if (!ReadSlot(gSlots[next]))
+		return;
+
+	gSlot = next;
+	gSlots[next].count = 0;
+	gIsLive = true;
+	LARGE_INTEGER now;
+	QueryPerformanceCounter(&now);
+	gLiveStart = now.QuadPart;
+	StartCost("game");
+}
+
+void Picture::BeginWork()
+{
+	LARGE_INTEGER now;
+	QueryPerformanceCounter(&now);
+	gLiveStart = now.QuadPart;
+}
+
+void Picture::EndFrame()
+{
+	if (!std::exchange(gIsLive, false))
+		return;
+	EndCost();
+	gSlots[gSlot].cpu = static_cast<float>(Milliseconds(gLiveStart));
+	gSlots[gSlot].is_asked = true;
 }
 
 static void PictureTimes_f()
 {
-	gTimes = gTimedFrames = std::clamp(G::Engine.Cmd_Argc() > 1 ? atoi(G::Engine.Cmd_Argv(1)) : 100, 1, 1000);
-	gCosts.clear();
+	gTimes = gTimesLeft = std::clamp(G::Engine.Cmd_Argc() > 1 ? atoi(G::Engine.Cmd_Argv(1)) : 100, 1, 1000);
+	gParts.clear();
+	gSums[0] = gSums[1] = 0.0;
 }
 
 void Picture::ReadyPrograms()
@@ -632,7 +721,6 @@ static void AddFlashlights(const ref_params_t *view)
 
 void Picture::BounceLight(const ref_params_t *view)
 {
-	CountTimes();
 	if (IsHandPass())
 		return;
 

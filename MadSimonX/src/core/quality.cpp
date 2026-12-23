@@ -1,10 +1,15 @@
 #include "quality.hpp"
 #include "common/menu.hpp"
 #include "common/settings.hpp"
+#include "picture/picture.hpp"
+#include "picture/thrift.hpp"
+#include "speed/graph.hpp"
+#include "speed/pace.hpp"
 #include "speed/speed.hpp"
 #include "utils/gfx.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
@@ -78,6 +83,8 @@ static struct
 	decltype(&::glPixelStorei) PixelStorei;
 	decltype(&::glReadBuffer) ReadBuffer;
 	decltype(&::glGetIntegerv) GetIntegerv;
+	decltype(&::glIsTexture) IsTexture;
+	decltype(&::glGetTexParameteriv) GetTexParameteriv;
 
 	void(APIENTRY *GenFramebuffers)(GLsizei, GLuint *);
 	void(APIENTRY *DeleteFramebuffers)(GLsizei, const GLuint *);
@@ -96,14 +103,18 @@ struct Target_t
 	GLuint fbo, color, depth;
 };
 
-static bool gIsOn;
-static int gWantScale = 2, gWantSamples = 4;
-static float gAnisotropy = 16.0f;
+static bool gIsOn; // Started with -maxquality
+static bool gHasHooks;
+static float gWantScale = 1.0f, gAnisotropy; // No anisotropy: as the game has it
+static int gWantSamples;
+static cvar_t *gScaleVar, *gSamplesVar, *gAnisotropyVar, *gBigTextures;
 
 static HGLRC gContext; // The one of the window, null until there is a picture to draw into
 static HDC gWindow;
 static HGLRC gFailed; // Where it did not work, not to be tried on every frame
-static int gWidth, gHeight, gScale = 1, gSamples;
+static int gWidth, gHeight, gSamples;
+static float gFull = 1.0f; // What there is room for
+static float gScale = 1.0f; // What is in use of it, less while the graphics card cannot keep up
 static Target_t gScene; // Where the game draws
 static Target_t gBig; // The same with one sample per pixel
 static Target_t gSmall; // The same in the size of the window
@@ -149,12 +160,18 @@ static void DeleteTargets()
 	DeleteTarget(gSmall);
 }
 
-static bool CreateTargets(int w, int h, int scale, int samples)
+// From the pixels of the window to the ones of the big picture
+static int Big(int v)
+{
+	return static_cast<int>(lroundf(v * gScale));
+}
+
+static bool CreateTargets(int w, int h, float scale, int samples)
 {
 	while (gl.GetError() != GL_NO_ERROR)
 		;
 
-	const bool ok = CreateTarget(gScene, w * scale, h * scale, samples) && CreateTarget(gBig, w * scale, h * scale, 0) &&
+	const bool ok = CreateTarget(gScene, lroundf(w * scale), lroundf(h * scale), samples) && CreateTarget(gBig, lroundf(w * scale), lroundf(h * scale), 0) &&
 		CreateTarget(gSmall, w, h, 0) && gl.GetError() == GL_NO_ERROR;
 
 	if (!ok)
@@ -168,7 +185,6 @@ static void Resolve(int x, int y, int w, int h, bool depth)
 {
 	const int x0 = std::clamp(x, 0, gWidth), y0 = std::clamp(y, 0, gHeight);
 	const int x1 = std::clamp(x + w, 0, gWidth), y1 = std::clamp(y + h, 0, gHeight);
-	const int s = gScale;
 	const GLbitfield what = depth ? GL_DEPTH_BUFFER_BIT : GL_COLOR_BUFFER_BIT;
 
 	if (x0 >= x1 || y0 >= y1)
@@ -180,11 +196,11 @@ static void Resolve(int x, int y, int w, int h, bool depth)
 
 	gl.BindFramebuffer(GL_READ_FRAMEBUFFER_, gScene.fbo);
 	gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER_, gBig.fbo);
-	gl.BlitFramebuffer(x0 * s, y0 * s, x1 * s, y1 * s, x0 * s, y0 * s, x1 * s, y1 * s, what, GL_NEAREST);
+	gl.BlitFramebuffer(Big(x0), Big(y0), Big(x1), Big(y1), Big(x0), Big(y0), Big(x1), Big(y1), what, GL_NEAREST);
 
 	gl.BindFramebuffer(GL_READ_FRAMEBUFFER_, gBig.fbo);
 	gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER_, gSmall.fbo);
-	gl.BlitFramebuffer(x0 * s, y0 * s, x1 * s, y1 * s, x0, y0, x1, y1, what, depth ? GL_NEAREST : GL_LINEAR);
+	gl.BlitFramebuffer(Big(x0), Big(y0), Big(x1), Big(y1), x0, y0, x1, y1, what, depth ? GL_NEAREST : GL_LINEAR);
 
 	if (has_scissor)
 		gl.Enable(GL_SCISSOR_TEST);
@@ -250,7 +266,7 @@ static void Start(HDC dc, int w, int h)
 	const int samples = std::clamp(gWantSamples, 0, static_cast<int>(max_samples));
 
 	// With less of it if the graphics card has no room for that much.
-	struct { int scale, samples; } const tries[] = { { gWantScale, samples }, { gWantScale, 0 }, { 1, samples }, { 1, min(samples, 4) } };
+	struct { float scale; int samples; } const tries[] = { { gWantScale, samples }, { gWantScale, 0 }, { 1.0f, samples }, { 1.0f, min(samples, 4) } };
 
 	for (auto &&now : tries)
 	{
@@ -262,12 +278,12 @@ static void Start(HDC dc, int w, int h)
 		gWindow = dc;
 		gWidth = w;
 		gHeight = h;
-		gScale = now.scale;
+		gScale = gFull = now.scale;
 		gSamples = now.samples;
 
 		gl.BindFramebuffer(GL_FRAMEBUFFER_, gScene.fbo);
-		org.Viewport(viewport[0] * gScale, viewport[1] * gScale, viewport[2] * gScale, viewport[3] * gScale);
-		org.Scissor(scissor[0] * gScale, scissor[1] * gScale, scissor[2] * gScale, scissor[3] * gScale);
+		org.Viewport(Big(viewport[0]), Big(viewport[1]), Big(viewport[2]), Big(viewport[3]));
+		org.Scissor(Big(scissor[0]), Big(scissor[1]), Big(scissor[2]), Big(scissor[3]));
 		return;
 	}
 
@@ -283,10 +299,58 @@ static void Stop()
 	gl.BindFramebuffer(GL_FRAMEBUFFER_, 0);
 	DeleteTargets();
 
-	org.Viewport(viewport[0] / gScale, viewport[1] / gScale, viewport[2] / gScale, viewport[3] / gScale);
-	org.Scissor(scissor[0] / gScale, scissor[1] / gScale, scissor[2] / gScale, scissor[3] / gScale);
+	const auto window = [](GLint v) { return static_cast<GLint>(lroundf(v / gScale)); };
+	org.Viewport(window(viewport[0]), window(viewport[1]), window(viewport[2]), window(viewport[3]));
+	org.Scissor(window(scissor[0]), window(scissor[1]), window(scissor[2]), window(scissor[3]));
 	gContext = nullptr;
-	gScale = 1;
+	gScale = gFull = 1.0f;
+}
+
+// The rest of a frame has the size of its start, so only between two of them
+static void ChangeScale(float scale)
+{
+	if (scale == gScale)
+		return;
+
+	GLint viewport[4] = {}, scissor[4] = {};
+	org.GetIntegerv(GL_VIEWPORT, viewport);
+	org.GetIntegerv(GL_SCISSOR_BOX, scissor);
+	const float before = std::exchange(gScale, scale);
+	const auto change = [&](GLint v) { return Big(static_cast<int>(lroundf(v / before))); };
+	org.Viewport(change(viewport[0]), change(viewport[1]), change(viewport[2]), change(viewport[3]));
+	org.Scissor(change(scissor[0]), change(scissor[1]), change(scissor[2]), change(scissor[3]));
+}
+
+// Every texture again, as they only got it while loading.
+static void SharpenAll();
+
+// The options can change at any time. True if the pictures have to be made again.
+static bool ReadOptions()
+{
+	if (!gScaleVar)
+		return false;
+
+	if (const float wanted = gAnisotropyVar->value < 1.0f ? 0.0f : min(gAnisotropyVar->value, 16.0f); wanted != gAnisotropy)
+	{
+		gAnisotropy = wanted;
+		SharpenAll();
+	}
+
+	// Steps of an eighth
+	const float scale = std::clamp(roundf(gScaleVar->value * 8.0f) / 8.0f, 1.0f, 2.0f);
+	const int samples = std::clamp(static_cast<int>(gSamplesVar->value), 0, 16);
+	if (scale == gWantScale && samples == gWantSamples)
+		return false;
+
+	gWantScale = scale;
+	gWantSamples = samples;
+	gFailed = nullptr;
+	return true;
+}
+
+static bool IsWanted()
+{
+	return gWantScale > 1.0f || gWantSamples > 0;
 }
 
 // Steam's overlay saves the OpenGL rows upside down. Let Steam handle the
@@ -420,18 +484,25 @@ static void FinishUnlocks()
 	U::Gfx::End();
 }
 
+// The picture is on its way, so the next one begins.
+static void StartFrame(bool is_game)
+{
+	Pace::AfterSwap(is_game);
+	Graph::AddFrame();
+	Thrift::Update(is_game);
+	Picture::StartFrame(is_game);
+}
+
 static BOOL WINAPI hkSwapBuffers(HDC dc)
 {
 	Speed::CloseStartScreen();
 	FinishUnlocks();
-	if (!gIsOn)
-	{
-		CaptureScreenshot(dc);
-		return org.SwapBuffers(dc);
-	}
 	RECT rc = {};
-	if (HWND window = WindowFromDC(dc))
+	const HWND window = WindowFromDC(dc);
+	if (window)
 		GetClientRect(window, &rc);
+	const bool is_game = window && P::game && P::cstate && window == P::game->GetMainWindow() && gl.GetCurrentContext() && *P::cstate == ca_active;
+	const bool is_new = ReadOptions();
 
 	if (IsDrawingToUs())
 	{
@@ -444,6 +515,7 @@ static BOOL WINAPI hkSwapBuffers(HDC dc)
 		gl.BindFramebuffer(GL_READ_FRAMEBUFFER_, gSmall.fbo);
 		gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER_, 0);
 		gl.BlitFramebuffer(0, 0, gWidth, gHeight, 0, 0, gWidth, gHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		Picture::EndFrame();
 
 		if (has_scissor)
 			gl.Enable(GL_SCISSOR_TEST);
@@ -455,30 +527,43 @@ static BOOL WINAPI hkSwapBuffers(HDC dc)
 		const BOOL ok = org.SwapBuffers(dc);
 
 		// Zero while the window is minimized.
-		if (rc.right > 0 && rc.bottom > 0 && (rc.right != gWidth || rc.bottom != gHeight))
+		if (rc.right > 0 && rc.bottom > 0 && (is_new || rc.right != gWidth || rc.bottom != gHeight))
 		{
 			Stop();
-			Start(dc, rc.right, rc.bottom);
+			if (IsWanted())
+				Start(dc, rc.right, rc.bottom);
 		}
 		else
 		{
 			gl.BindFramebuffer(GL_FRAMEBUFFER_, gScene.fbo);
+
+			// In steps of an eighth, and not all the time
+			static ULONGLONG next;
+			const float scale = gFull - ceilf((gFull - 1.0f) * Thrift::Saving() * 8.0f - 0.01f) / 8.0f;
+			if (const auto now = GetTickCount64(); scale != gScale && (now >= next || scale < gScale))
+			{
+				next = now + 1000;
+				ChangeScale(max(scale, 1.0f));
+			}
 		}
 
+		StartFrame(is_game);
 		return ok;
 	}
 
+	Picture::EndFrame();
 	CaptureScreenshot(dc);
 	const BOOL ok = org.SwapBuffers(dc);
 
 	// Also if the game has made a new window: the old pictures went with the old one.
-	if (gl.GetCurrentContext() && gl.GetCurrentContext() != gContext && gl.GetCurrentDC() == dc)
+	if (gHasHooks && IsWanted() && gl.GetCurrentContext() && gl.GetCurrentContext() != gContext && gl.GetCurrentDC() == dc)
 	{
 		gContext = nullptr;
-		gScale = 1;
+		gScale = gFull = 1.0f;
 		Start(dc, rc.right, rc.bottom);
 	}
 
+	StartFrame(is_game);
 	return ok;
 }
 
@@ -495,24 +580,28 @@ static BOOL WINAPI hkMakeCurrent(HDC dc, HGLRC context)
 
 static void APIENTRY hkViewport(GLint x, GLint y, GLsizei w, GLsizei h)
 {
-	const int s = IsDrawingToUs() ? gScale : 1;
-	org.Viewport(x * s, y * s, w * s, h * s);
+	if (gContext && IsDrawingToUs())
+		org.Viewport(Big(x), Big(y), Big(w), Big(h));
+	else
+		org.Viewport(x, y, w, h);
 }
 
 static void APIENTRY hkScissor(GLint x, GLint y, GLsizei w, GLsizei h)
 {
-	const int s = IsDrawingToUs() ? gScale : 1;
-	org.Scissor(x * s, y * s, w * s, h * s);
+	if (gContext && IsDrawingToUs())
+		org.Scissor(Big(x), Big(y), Big(w), Big(h));
+	else
+		org.Scissor(x, y, w, h);
 }
 
 static void APIENTRY hkGetIntegerv(GLenum name, GLint *out)
 {
 	org.GetIntegerv(name, out);
 
-	if ((name == GL_VIEWPORT || name == GL_SCISSOR_BOX) && gScale > 1 && IsDrawingToUs())
+	if ((name == GL_VIEWPORT || name == GL_SCISSOR_BOX) && gScale > 1.0f && IsDrawingToUs())
 	{
 		for (int i = 0; i < 4; i++)
-			out[i] /= gScale;
+			out[i] = static_cast<GLint>(lroundf(out[i] / gScale));
 	}
 }
 
@@ -578,7 +667,7 @@ static void APIENTRY hkReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum
 // seen from the side.
 static void Sharpen(GLenum target, GLenum name, int value)
 {
-	if (name != GL_TEXTURE_MIN_FILTER || value < GL_NEAREST_MIPMAP_NEAREST || value > GL_LINEAR_MIPMAP_LINEAR || gAnisotropy <= 1.0f)
+	if (name != GL_TEXTURE_MIN_FILTER || value < GL_NEAREST_MIPMAP_NEAREST || value > GL_LINEAR_MIPMAP_LINEAR || gAnisotropy < 1.0f)
 		return;
 
 	static float max_value = 0.0f;
@@ -589,6 +678,35 @@ static void Sharpen(GLenum target, GLenum name, int value)
 		org.TexParameterf(target, GL_TEXTURE_MAX_ANISOTROPY_, min(gAnisotropy, max_value));
 }
 
+static void SharpenAll()
+{
+	if (gAnisotropy < 1.0f || !gHasHooks || !gl.GetCurrentContext())
+		return;
+
+	const auto &draw = U::Gfx::gl;
+	if (!draw.BindTexture)
+		return;
+
+	GLint before = 0;
+	gl.GetIntegerv(GL_TEXTURE_BINDING_2D, &before);
+	while (gl.GetError() != GL_NO_ERROR)
+		;
+
+	// The engine counts its names up from 1.
+	for (GLuint name = 1; name < 16384; name++)
+	{
+		if (!gl.IsTexture(name))
+			continue;
+		draw.BindTexture(GL_TEXTURE_2D, name);
+		if (gl.GetError() != GL_NO_ERROR) // Another kind of texture
+			continue;
+		GLint filter = 0;
+		gl.GetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, &filter);
+		Sharpen(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+	}
+	draw.BindTexture(GL_TEXTURE_2D, before);
+}
+
 static void APIENTRY hkTexParameteri(GLenum target, GLenum name, GLint value)
 {
 	org.TexParameteri(target, name, value);
@@ -597,6 +715,8 @@ static void APIENTRY hkTexParameteri(GLenum target, GLenum name, GLint value)
 
 static void APIENTRY hkTexParameterf(GLenum target, GLenum name, GLfloat value)
 {
+	if (name == GL_TEXTURE_MAX_ANISOTROPY_ && gAnisotropy >= 1.0f)
+		value = gAnisotropy;
 	org.TexParameterf(target, name, value);
 	Sharpen(target, name, static_cast<int>(value));
 }
@@ -747,9 +867,12 @@ void Quality::Init()
 	if (!lib)
 		return;
 
-	gWantScale = ReadNumber("-supersample ", gWantScale, 1, 2);
-	gWantSamples = ReadNumber("-samples ", gWantSamples, 0, 16);
-	gAnisotropy = static_cast<float>(ReadNumber("-anisotropy ", 16, 1, 16));
+	if (quality)
+	{
+		gWantScale = static_cast<float>(ReadNumber("-supersample ", 2, 1, 2));
+		gWantSamples = ReadNumber("-samples ", 4, 0, 16);
+		gAnisotropy = static_cast<float>(ReadNumber("-anisotropy ", 16, 1, 16));
+	}
 
 	bool ok = true;
 	auto load = [&](auto &func, const char *name)
@@ -777,6 +900,8 @@ void Quality::Init()
 	load(gl.PixelStorei, "glPixelStorei");
 	load(gl.ReadBuffer, "glReadBuffer");
 	load(gl.GetIntegerv, "glGetIntegerv");
+	load(gl.IsTexture, "glIsTexture");
+	load(gl.GetTexParameteriv, "glGetTexParameteriv");
 	if (!ok)
 		return;
 
@@ -786,24 +911,18 @@ void Quality::Init()
 			ok = ok && at && U::Memory::Splice(at, reinterpret_cast<void *>(to), &from, false);
 		};
 
-	if (!quality)
-	{
-		// The native menu is also available without supersampling.
-		hook("wglSwapBuffers", hkSwapBuffers, org.SwapBuffers);
-		hook("glReadPixels", hkReadPixels, org.ReadPixels);
-		return;
-	}
+	// The options can turn supersampling on at any time. Until then they only pass everything on.
 #define X(name) hook("gl" #name, hk##name, org.name);
 	GL_HOOKS(X)
 #undef X
 	hook("wglMakeCurrent", hkMakeCurrent, org.MakeCurrent);
 
 	// The last one, because nothing starts without it.
-	if (ok)
-		hook("wglSwapBuffers", hkSwapBuffers, org.SwapBuffers);
+	gHasHooks = ok;
+	hook("wglSwapBuffers", hkSwapBuffers, org.SwapBuffers);
 
 	gHasRoom = MakeRoomForTextures();
-	gIsOn = true;
+	gIsOn = quality && gHasHooks;
 }
 
 bool Quality::IsOn()
@@ -815,6 +934,46 @@ bool Quality::IsOn()
 void Quality::TextureViewport(int width, int height)
 {
 	(org.Viewport ? org.Viewport : gl.Viewport)(0, 0, width, height);
+}
+
+void Quality::Register()
+{
+	gScaleVar = Settings::Register("smn_supersample", "1");
+	gSamplesVar = Settings::Register("smn_samples", "0");
+	gAnisotropyVar = Settings::Register("smn_anisotropy", "0");
+	gBigTextures = Settings::Register("smn_big_textures", "0");
+	if (!gIsOn)
+		return;
+
+	// What the start options ask for, until the game closes
+	Settings::Borrow("smn_supersample", gWantScale);
+	Settings::Borrow("smn_samples", static_cast<float>(gWantSamples));
+	Settings::Borrow("smn_anisotropy", gAnisotropy);
+}
+
+float Quality::Scale()
+{
+	return IsDrawingToUs() ? gScale : 1.0f;
+}
+
+// The engine shrinks textures while a map loads, and does not remember this one.
+void Quality::Update()
+{
+	static cvar_t *size = G::Engine.pfnGetCvarPointer("gl_max_size");
+	static std::string before;
+	if (gIsOn || !gHasRoom || !size)
+		return;
+
+	if (gBigTextures->value > 0.0f && size->value < MaxTexture)
+	{
+		before = size->string;
+		G::Engine.Cvar_SetValue("gl_max_size", static_cast<float>(MaxTexture));
+	}
+	else if (gBigTextures->value <= 0.0f && !before.empty())
+	{
+		G::Engine.Cvar_Set(const_cast<char *>("gl_max_size"), before.data());
+		before.clear();
+	}
 }
 
 void Quality::OnGameLoaded()
@@ -845,8 +1004,8 @@ void Quality::OnGameLoaded()
 	}
 
 	if (gContext)
-		G::Engine.Con_Printf("Max quality: %dx%d drawn at %dx%d with %d samples, textures up to %d.\n", gWidth, gHeight, gWidth * gScale,
-			gHeight * gScale, max(gSamples, 1), gHasRoom ? MaxTexture : 512);
+		G::Engine.Con_Printf("Max quality: %dx%d drawn at %dx%d with %d samples, textures up to %d.\n", gWidth, gHeight, Big(gWidth),
+			Big(gHeight), max(gSamples, 1), gHasRoom ? MaxTexture : 512);
 	else
 		G::Engine.Con_Printf("Max quality: no antialiasing on this graphics card.\n");
 }

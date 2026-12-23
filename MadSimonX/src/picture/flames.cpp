@@ -2,6 +2,7 @@
 
 #include "air.hpp"
 #include "picture_internal.hpp"
+#include "fixes/fixes.hpp"
 
 #include "common/settings.hpp"
 
@@ -79,6 +80,7 @@ namespace
 	{
 		// Another one may have been at the same place.
 		gFireParticles.erase(system);
+		Fixes::ForgetParticle(system);
 		if (file && strstr(file, "fire") && !strstr(file, "smoke"))
 			gFireParticles.insert(system);
 		return orgCreate(system, 0, entity, file, is_view, attachment, model);

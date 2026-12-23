@@ -66,7 +66,13 @@
     <ClCompile Include="..\src\core\crash_window.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\core\graphics.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\air.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\thrift.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
     <ClCompile Include="..\src\picture\eyes.cpp">
@@ -106,6 +112,12 @@
       <Filter>src\npc</Filter>
     </ClCompile>
     <ClCompile Include="..\src\speed\speed.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\pace.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\graph.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
     <ClCompile Include="..\src\picture\grain.cpp">

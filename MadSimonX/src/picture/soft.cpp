@@ -4,6 +4,7 @@
 #include "flames.hpp"
 
 #include "common/settings.hpp"
+#include "core/quality.hpp"
 #include "utils/gfx.hpp"
 
 #include <r_efx.h>
@@ -107,13 +108,7 @@ static bool Begin(int mode, bool is_fire = false)
 		draw.BindTexture(GL_TEXTURE_2D, first);
 		SetView(gProgram, view);
 
-		// Max quality scales the size of the window, see DrawOcclusion.
-		GLfloat real[4] = {};
-		gl.GetFloatv(GL_VIEWPORT, real);
-		gl.Viewport(0, 0, 100, 100);
-		gl.GetFloatv(GL_VIEWPORT, real);
-		gl.Viewport(view.box[0], view.box[1], view.box[2], view.box[3]);
-		const float scale = max(1.0f, real[2] / 100.0f);
+		const float scale = Quality::Scale(); // Supersampling makes the picture bigger than the window.
 
 		GLint fog = 0;
 		if (gl.IsEnabled(GL_FOG))

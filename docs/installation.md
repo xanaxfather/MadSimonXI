@@ -11,7 +11,7 @@
 
 The game loads a file with this name by itself, so nothing else has to be changed.
 
-For the best picture, also copy the [max quality launcher](max-quality.md) next to `cof.exe`.
+The build also makes `MadSimonX Launcher.exe`. Copy it next to `cof.exe` to choose the picture, the window and the unlockables before the game starts. See [the launcher](max-quality.md).
 
 ## Remove
 
@@ -34,6 +34,7 @@ These files in `cryoffear` hold your settings and can go, too:
 | `madsimon_chaos.txt` | Chaos mode settings |
 | `madsimon_newgameplus.txt`, `madsimon_ghosts` | [New Game+ and your ghosts](new-game-plus.md#files) |
 | `madsimon_settings.txt` | Your keys and the options of the menu |
+| `madsimon_launcher.txt` | What you chose in the launcher |
 | `madsimon_favorites.txt` | What is pinned on the [Favorites tab](menu.md#favorites) |
 | `madsimon/custom` | [Custom monsters, music and weapon sounds](skins-and-sounds.md) |
 

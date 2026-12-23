@@ -274,6 +274,37 @@ static void __fastcall hkSetupBones(void *that)
 	Eyes::Seen(EntityOf(that), Member<const model_t *>(that, 0x34), Member<const studiohdr_t *>(that, 0x44), Member<const Matrix_t *>(that, 0x40A8));
 }
 
+//
+// Doors, lifts and trains arrive here rounded to an eighth of a unit. A slow one moves less
+// than that per picture, so it stands still in some of them and jumps in others. The server
+// runs in the same process and knows the exact place.
+//
+
+void SmoothMonsters::PlaceDoors()
+{
+	if (gSmooth->value <= 0.0f || G::Engine.GetMaxClients() > 1 || !*P::sv_edicts)
+		return;
+
+	for (int i = 2; i < *P::sv_numedicts; i++)
+	{
+		const edict_t &door = (*P::sv_edicts)[i];
+		if (door.free || door.v.movetype != MOVETYPE_PUSH || !door.v.modelindex)
+			continue;
+
+		const auto entity = G::Engine.GetEntityByIndex(i);
+		if (!entity || !entity->model || entity->curstate.movetype != MOVETYPE_PUSH)
+			continue;
+
+		// Only the rounding is taken back. A larger difference means other news.
+		bool is_same = true;
+		for (int k = 0; k < 3; k++)
+			is_same = is_same && fabsf(door.v.origin[k] - entity->origin[k]) <= 0.13f;
+		if (is_same)
+			for (int k = 0; k < 3; k++)
+				entity->origin[k] = door.v.origin[k];
+	}
+}
+
 bool SmoothMonsters::Install()
 {
 	const Fixes::Module client(M::GetClient());

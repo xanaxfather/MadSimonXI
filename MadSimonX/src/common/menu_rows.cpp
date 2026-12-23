@@ -23,6 +23,7 @@
 #include "utils/gfx.hpp"
 #include "utils/ent_utils.hpp"
 
+#include "core/graphics.hpp"
 #include "speed/speed.hpp"
 #include "world/world.hpp"
 
@@ -1126,7 +1127,19 @@ static void AddSetup()
 	AddToggle("Event log", "smn_eventlog", "Lists what happens on the map. Hidden while this menu is open.");
 	AddAction("Clear event log", "smn_eventlog_clear", "", "Removes every line from the log.");
 
+	AddSection("Graphics", "How good the picture is. Each part has its own option under Camera.");
+	gRows.push_back({ "Graphics preset", std::string("<  ") + Graphics::Name() + "  >", "Low, Medium, High or Ultra. Ultra draws the picture twice as wide and high. Custom: you changed something yourself.",
+		[] { Ui::Run("smn_graphics_next 1"); }, [](int dir) { Ui::Run(dir > 0 ? "smn_graphics_next 1" : "smn_graphics_next -1"); } });
+	AddAction("Find the best preset", "smn_graphics auto", Graphics::IsMeasuring() ? "Measuring..." : ">", "Measures your graphics card for a few seconds, right where you stand. Best done in a place with a lot to see.");
+	AddChoice("Supersampling", "smn_supersample", { { 1, "Off" }, { 1.25f, "1.25x" }, { 1.5f, "1.5x" }, { 1.75f, "1.75x" }, { 2, "2x" } }, "Draws a bigger picture and makes it smaller. The best way against edges and flicker, and the most expensive one.");
+	AddChoice("Edge samples", "smn_samples", { { 0, "Off" }, { 2, "2" }, { 4, "4" }, { 8, "8" } }, "Smooth edges of walls and models (MSAA).");
+	AddChoice("Sharp floors", "smn_anisotropy", { { 0, "Game" }, { 4, "4x" }, { 8, "8x" }, { 16, "16x" } }, "How sharp floors and walls stay in the distance. Costs next to nothing.");
+	AddToggle("Big textures", "smn_big_textures", "Textures up to 1024 pixels instead of 512. From the next map on.");
+	AddToggle("Automatic quality", "smn_auto_quality", "Lowers supersampling, corner shadows and light shafts for a moment when the graphics card cannot keep up, instead of dropping frames.");
+
 	AddSection("Speed", "Rendering quality and performance.");
+	AddToggle("Frame time graph", "smn_frame_graph", "How long every frame takes, and which effects cost the most right now.");
+	AddToggle("Less input delay", "smn_less_input_delay", "Reads the mouse as late as possible, and never lets frames pile up in the graphics driver.");
 	AddToggle("Soft wall highlights", "smn_soft_highlights", "Softens moving reflections on glossy walls. Requires Faster walls and high quality specular lighting.");
 	AddToggle("Faster walls", "smn_fast_walls", "Draws walls and their light in large groups, not one by one. Helps most with lamps, the flashlight and night vision.");
 	AddToggle("Faster models", "smn_fast_models", "The graphics card moves and lights monsters and weapons, not the processor. Helps most in a crowd.");

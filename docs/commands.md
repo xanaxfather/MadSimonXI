@@ -196,7 +196,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_eyes` | 1 by default. How bright the eyes of monsters shine in the flashlight, up to 2. |
 | `smn_eyes_state` | Shows how many eyes shine right now. |
 | `smn_lights` | Shows how many lamps have a beam right now, the mist and the fires. |
-| `smn_smooth_monsters` | 1 by default. Monsters move evenly between two thoughts, and their animations flow into each other. Only the picture changes, not what a shot hits. |
+| `smn_smooth_monsters` | 1 by default. Monsters move evenly between two thoughts, and their animations flow into each other. Slow doors and lifts glide instead of stepping. Only the picture changes, not what a shot hits. |
 | `smn_antialiasing` | 1 by default. Smooths the edges of the picture. |
 | `smn_bloom` | 1 by default. Strength of the glow around bright things, up to 3. |
 | `smn_contrast` | 1 by default. Strength of the better contrast, up to 3. |
@@ -206,7 +206,13 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also lights props for each pixel, so the flashlight moves evenly over newspapers and magazines. |
 | `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give, and the longest of these frames. |
-| `smn_picture_times` | Measures how long the graphics card takes for each picture effect, then for the whole frame, together with the processor. The game is slower while it measures. |
+| `smn_graphics` | `low`, `medium`, `high` or `ultra` sets all picture options, `auto` measures which one fits this PC. The start option `-graphics high` does the same for one session. See [Graphics presets](world-camera.md#graphics-presets). |
+| `smn_supersample`, `smn_samples`, `smn_anisotropy`, `smn_big_textures` | Supersampling from 1 to 2, samples per edge (0, 2, 4, 8), sharp floors (up to 16) and textures up to 1024 pixels from the next map on. |
+| `smn_auto_quality` | 1 by default. Coarser effects when the graphics card can't keep up. |
+| `smn_less_input_delay` | 1 by default. Reads the mouse just before the picture is needed. Only while the game is in front; 2 always, for tests. |
+| `smn_frame_graph` | Shows the frame time graph. |
+| `smn_memory` | Memory, textures, particle systems and handles in use. They should not keep growing in a long session. |
+| `smn_picture_times` | Measures how long the graphics card takes for each picture effect, then for the whole frame, together with the processor and the delay from the mouse to the picture. |
 | `smn_quick_start` | 1 by default. Any key skips the intro, and the loading picture shows at once. 0 puts the two files of the game back. |
 | `smn_fast_map_changes` | 1 by default. Reads the next maps in the background, see [Speed](menu.md#speed). |
 | `smn_next_maps` | Shows which maps were read, and how much. |

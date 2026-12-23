@@ -16,7 +16,7 @@ static const char c_options[] =
 	"\"smn_flashlight_shadows\" { \"Flashlight shadows\" { BOOL } { \"1\" } }"
 	"\"smn_better_water\" { \"Better water and reflections\" { BOOL } { \"1\" } }"
 	"\"smn_soft_smoke\" { \"Soft smoke and fog\" { BOOL } { \"1\" } }"
-	"\"smn_smooth_monsters\" { \"Smooth monster animation\" { BOOL } { \"1\" } }"
+	"\"smn_smooth_monsters\" { \"Smooth monsters and doors\" { BOOL } { \"1\" } }"
 	"\"smn_antialiasing\" { \"Smooth edges (antialiasing)\" { BOOL } { \"1\" } }"
 	"\"smn_wet_surfaces\" { \"Wet ground in rain and snow\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"1.6\" } { \"1\" } }"
 	"\"smn_shiny_materials\" { \"Shiny materials and wet blood\" { BOOL } { \"1\" } }"

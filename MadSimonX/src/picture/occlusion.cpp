@@ -1,4 +1,5 @@
 #include "picture_internal.hpp"
+#include "thrift.hpp"
 
 #include "utils/gfx.hpp"
 
@@ -24,6 +25,7 @@ varying vec2 spot;
 const float RADIUS = 30.0;
 
 uniform vec2 dot_size;
+uniform float points; // 10, or fewer to save time
 uniform float number; // Of the frame. The kept shade is the mean of many, not what one pattern hits
 
 // From the middle of the pixel that the distance is from. The points of a picture with half
@@ -59,7 +61,8 @@ void main()
 
 	for (int i = 0; i < 10; i++)
 	{
-		float part = (float(i) + fract(order + number * 0.625) + 0.03) / 10.0, angle = turn + float(i) * 38.39936;
+		if (float(i) >= points) break;
+		float part = (float(i) + fract(order + number * 0.625) + 0.03) / points, angle = turn + float(i) * 38.39936;
 		vec2 p = uv + vec2(cos(angle), sin(angle)) * part * reach;
 		if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) continue; // Nobody knows what is there
 		vec3 way = at(p) - here;
@@ -257,6 +260,7 @@ void Picture::DrawOcclusion()
 		{
 			gl.Uniform2f(gl.GetUniformLocation(program, "dot_size"), dot_size[0], dot_size[1]);
 			gl.Uniform1f(gl.GetUniformLocation(program, "number"), number);
+			gl.Uniform1f(gl.GetUniformLocation(program, "points"), static_cast<float>(Thrift::Steps(10, 5)));
 		}
 		DrawQuad();
 		return true;

@@ -67,9 +67,16 @@ float Settings::NormalOf(const cvar_t *cvar)
 
 void Settings::Lend(const char *name, float value)
 {
+	for (const auto &setting : gSettings)
+		if (!strcmp(setting.cvar->name, name) && setting.cvar->value < value)
+			return Borrow(name, value);
+}
+
+void Settings::Borrow(const char *name, float value)
+{
 	for (auto &setting : gSettings)
 	{
-		if (strcmp(setting.cvar->name, name) || setting.cvar->value >= value)
+		if (strcmp(setting.cvar->name, name) || setting.cvar->value == value)
 			continue;
 
 		setting.own = setting.cvar->value;

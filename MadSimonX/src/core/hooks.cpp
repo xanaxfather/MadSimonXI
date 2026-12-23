@@ -4,7 +4,10 @@
 
 #include "core/global.hpp"
 #include "core/crash.hpp"
+#include "core/graphics.hpp"
 #include "core/quality.hpp"
+#include "speed/graph.hpp"
+#include "speed/pace.hpp"
 
 #include "common/simon.h"
 #include "common/weapons.hpp"
@@ -124,6 +127,7 @@ static void hkHUD_Frame_Init(double time)
 
 		ApplyHooks();
 		Quality::OnGameLoaded();
+		Graphics::OnGameLoaded();
 
 		U::App::AppendWindowTag("MadSimonX");
 		U::Console::Print({ 150, 0, 75}, "| MadSimonX successfully initialized.\n");
@@ -236,14 +240,17 @@ static void UpdateVSync()
 		return;
 
 	const HGLRC context = get_context();
-	const float rate = C::vsync && C::vsync->value > 0.0f ? RefreshRate(context != last_context) : 0.0f;
-	int interval = C::vsync && C::vsync->value > 0.0f ? 1 : 0;
+	const bool has_sync = C::vsync && C::vsync->value > 0.0f;
+	const float screen = RefreshRate(context != last_context), rate = has_sync ? screen : 0.0f;
+	int interval = has_sync ? 1 : 0;
 	if (rate > 0.0f && wanted >= 20.0f && wanted < rate)
 		interval = std::clamp(int(rate / wanted + 0.5f), 1, 4);
 
 	const bool is_same = context == last_context && interval == last_interval;
-	if (interval && works && rate > 0.0f && wanted >= 20.0f && HoldsFrames(rate / interval, !is_same || std::exchange(is_first, false)))
+	const bool is_held = interval && works && rate > 0.0f && wanted >= 20.0f && HoldsFrames(rate / interval, !is_same || std::exchange(is_first, false));
+	if (is_held)
 		gFrameLimit = max(wanted, rate / interval * 1.15f);
+	Pace::SetGoal(interval && rate > 0.0f ? interval / rate : 1.0 / max(screen > 0.0f ? min(wanted, screen) : wanted, 20.0f), is_held);
 
 	const bool is_strict = C::vsync && C::vsync->value >= 2.0f;
 	if (!context || (context == last_context && interval == last_interval && is_strict == was_strict))
@@ -277,6 +284,8 @@ static void hkHUD_Frame(double time)
 	Crash::Update();
 	UpdateVSync();
 	Settings::Update();
+	Quality::Update();
+	Graphics::Update(*P::cstate == ca_active && !IsInMainMenu());
 	Skins::Frame();
 	Pad::Update();
 
@@ -362,12 +371,12 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		SaveHint::Draw();
 		Ghost::DrawHud();
 		Outfits::Draw();
+		Graph::Draw();
 		Menu::Draw();
 
 		U::Gfx::End();
 	}
 
-	Picture::EndFrameCost();
 	return ret;
 }
 
@@ -484,6 +493,7 @@ static int hkIsThirdPerson()
 
 static void hkCreateEntities()
 {
+	SmoothMonsters::PlaceDoors();
 	G::Client.pCreateEntities();
 
 	if (*P::cstate == ca_active)
@@ -749,6 +759,8 @@ static void UpdateMoveTime(float frametime)
 
 static void hkCL_CreateMove(float frametime, usercmd_t *cmd, bool active)
 {
+	Pace::ReadsMouse();
+	Picture::BeginWork();
 	UpdateMoveTime(frametime);
 
 	Chaos::BeforeCreateMove();

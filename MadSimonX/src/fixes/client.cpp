@@ -150,6 +150,77 @@ static void *hkNewParticles(size_t size)
 }
 
 //
+// B189: every shot and every hit made a system of particles that stayed until the next map,
+// long after the last puff of it. Each one took time in every frame.
+//
+
+static bool(__fastcall *orgUpdateParticles)(void *, int, float, int);
+static std::unordered_map<void *, std::pair<int, int>> gParticleOwners; // The entity and its serial number
+
+static bool __fastcall hkUpdateParticles(void *system, int, float time, int message)
+{
+	constexpr int FADING = 1;
+	const bool has_particles = Member<void *>(system, 0x04) != nullptr, is_weapon = Member<int>(system, 0x10) != 0;
+	const int entity = Member<int>(system, 0x0C);
+	const bool has_faded = Member<int>(system, 0x98) == FADING && G::Engine.GetClientTime() > Member<float>(system, 0x9C) + 0.5f;
+
+	bool is_over = false;
+
+	// The server is only here when the player is alone or the host. What it has removed never
+	// comes back, while smoke that is only out of sight does.
+	if (!is_weapon && entity > 0 && *P::sv_edicts && entity < *P::sv_numedicts)
+	{
+		const auto &source = (*P::sv_edicts)[entity];
+		const auto [it, is_new] = gParticleOwners.try_emplace(system, entity, source.serialnumber);
+		if (!is_new && it->second.first != entity) // Another one at the same place in memory
+			it->second = { entity, source.serialnumber };
+		is_over = !has_particles && (source.free || source.serialnumber != it->second.second);
+	}
+
+	if (is_over || has_faded)
+	{
+		gParticleOwners.erase(system);
+		return false; // The game deletes it then.
+	}
+	return orgUpdateParticles(system, 0, time, message);
+}
+
+void Fixes::ForgetParticle(void *system)
+{
+	gParticleOwners.erase(system);
+}
+
+int Fixes::ParticleSystems()
+{
+	int count = 0;
+	for (auto system = *ClientAt<void *>(0x5448C8); system && count < 100000; system = *static_cast<void **>(system))
+		count++;
+	return count;
+}
+
+//
+// B173: the game asked for a handle of every shot that it plays, and never gave it back.
+//
+
+static void __cdecl StartShot(void *sound)
+{
+	const auto table = *static_cast<void ***>(sound);
+	reinterpret_cast<void(__thiscall *)(void *, bool)>(table[4])(sound, false); // setIsPaused
+	reinterpret_cast<bool(__thiscall *)(void *)>(table[2])(sound); // drop. It plays on, the engine has a handle of its own.
+}
+
+static __declspec(naked) void hkStartShot()
+{
+	__asm
+	{
+		push edi
+		call StartShot
+		add esp, 4
+		ret
+	}
+}
+
+//
 // B543: in scenes with a camera, smoke and sparks did not turn to the camera.
 //
 
@@ -650,6 +721,10 @@ void Fixes::InstallClient()
 		&& client.Call(0x8176C, 0xB44CB, hkNewParticles)
 		&& client.Call(0x8230C, 0xB44CB, hkNewParticles));
 	Check("B543", client.Call(0x81DBE, 0x1B2668, hkParticleAngles));
+
+	// What piled up in a long session
+	Check("B189", client.Hook(0x83C00, hkUpdateParticles, &orgUpdateParticles));
+	Check("B173", client.Code(0x806E1, { 0x8B, 0xCF, 0x6A, 0x00, 0xFF, 0x50, 0x10 }, hkStartShot));
 
 	// B198: the light of the night vision was made again with every picture, next to
 	// the last one that was still there, and was too bright.

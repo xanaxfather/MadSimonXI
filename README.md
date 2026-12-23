@@ -11,7 +11,7 @@
 
 <img src="docs/images/chaos-mode.jpg" alt="Nine chaos events in the game" width="820">
 
-[Install](docs/installation.md) · [Menu](docs/menu.md) · [Chaos mode](docs/chaos-mode.md) · [Practice tools](docs/practice-tools.md) · [Max quality](docs/max-quality.md) · [Commands](docs/commands.md)
+[Install](docs/installation.md) · [Menu](docs/menu.md) · [Chaos mode](docs/chaos-mode.md) · [Practice tools](docs/practice-tools.md) · [Launcher](docs/max-quality.md) · [Commands](docs/commands.md)
 
 </div>
 
@@ -58,7 +58,9 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Raised limits](docs/fixes.md#limits-of-the-engine)** | Room for many more monsters, effects and sounds at the same time. |
 | **[Crash reports](docs/menu.md#when-the-game-crashes)** | A window that says what went wrong and what may help, and a report to send along. |
 | **[Smooth frame rates](docs/commands.md#other)** | No more limit of 100 frames per second, and vertical sync against tearing. |
-| **[Max quality launcher](docs/max-quality.md)** | Real antialiasing, 16x filtering, full-size textures and all lighting effects at their best. |
+| **[Launcher](docs/max-quality.md)** | Choose the picture, the window and the unlockables before the game starts. Its Maximum has real antialiasing, 16x filtering, full-size textures and all lighting effects at their best. |
+| **[Graphics presets](docs/world-camera.md#graphics-presets)** | Low to Ultra, or let the tool measure what fits your PC. When a scene gets too heavy, the effects get a little coarser instead of stuttering. |
+| **[Less input delay](docs/menu.md#speed)** | The mouse is read just before the picture is needed, and a frame time graph shows what costs how much. |
 
 <p align="center"><img src="docs/images/max-quality.jpg" alt="Attic and corridor: the original game on the left, max quality on the right" width="820"><br><sub>The original game, and <a href="docs/max-quality.md">max quality</a> with all lighting options</sub></p>
 
@@ -103,7 +105,7 @@ More comparisons are under [picture options](docs/world-camera.md#comparison).
 | [Custom items](docs/custom-items.md) | Add your own weapons and items |
 | [Chaos mode](docs/chaos-mode.md) | Settings, categories and the full event guide |
 | [Practice tools](docs/practice-tools.md) | Positions, triggers, hitboxes, entities, event log |
-| [Max quality](docs/max-quality.md) | The launcher and its settings |
+| [Launcher and max quality](docs/max-quality.md) | What it offers, and the best picture |
 | [Movement and doors](docs/movement.md) | Half-Life movement, the bunny hop cap, doors without fades |
 | [Controller](docs/controller.md) | Buttons, options, other controllers |
 | [Weapon blood](docs/weapon-blood.md) | The seven stages and the CLEAN button |

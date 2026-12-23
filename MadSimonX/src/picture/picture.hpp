@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <vector>
+
 struct ref_params_s;
 
 //
@@ -22,7 +25,19 @@ namespace Picture
 	};
 
 	extern void KeepDepth(bool on);
-	extern void EndFrameCost(); // After the last thing that is drawn
+
+	// The same numbers all the time, for whoever needs them. They are some frames old.
+	struct Costs_t
+	{
+		struct Part_t { std::string name; float ms; };
+		int number = 0; // Counts up with every frame that was measured
+		float gpu = 0.0f, cpu = 0.0f;
+		std::vector<Part_t> parts;
+	};
+	extern const Costs_t &Costs();
+	extern void StartFrame(bool is_wanted); // Around everything between two pictures
+	extern void BeginWork(); // The limit of frames has let it through
+	extern void EndFrame();
 	extern void ReadyPrograms(); // The shaders that a map does not need at once
 
 	// After the camera is set. The flashlight has its place then.

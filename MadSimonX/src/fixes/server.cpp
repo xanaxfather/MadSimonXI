@@ -456,6 +456,12 @@ void Fixes::InstallServer()
 	// for the target and then did nothing with it.
 	Check("B111", server.Jump(0xEDE29, { 0x8D, 0x8F, 0x48, 0x23, 0x00, 0x00 }, 0xEDE6A));
 
+	// B107: whoever looks for monsters went through all 4096 places for things, most of them
+	// empty, and each monster looks ten times per second. The engine knows the last one in use.
+	static BYTE *used = reinterpret_cast<BYTE *>(P::sv_numedicts) - 0x94; // As if it was gpGlobals, with maxEntities there
+	Check("B107", server.Address(0x1183AB, 0x223188, &used) && server.Address(0x118442, 0x223188, &used)
+		&& server.Address(0x119354, 0x223188, &used) && server.Address(0x119403, 0x223188, &used));
+
 	// B046: the chainsaw of the Sawrunner played its miss sound on a hit and its
 	// hit sound on a miss.
 	Check("B046", server.Address(0x212C20, 0x1B8854, server.At(0x1B8830))
