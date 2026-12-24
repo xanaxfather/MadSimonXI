@@ -550,7 +550,7 @@ void Wet::Draw()
 	}
 
 	const auto view = GetView();
-	Prepare(COPY_COLOR, view);
+	PrepareWorld(view);
 	Prepare(COPY_DEPTH, view);
 	PaintAround(view);
 
@@ -631,12 +631,13 @@ void Wet::DrawDrops()
 	draw.DepthMask(GL_FALSE);
 
 	const auto view = GetView();
+	const float wide = float(view.box[3]) / max(view.box[2], 1);
+
 	Prepare(COPY_COLOR, view);
 	Bind(0, COPY_COLOR);
 	gl.UseProgram(program);
 	SetView(program, view);
 
-	const float wide = float(view.box[3]) / max(view.box[2], 1);
 	draw.Begin(GL_QUADS);
 	for (const auto &drop : gOnScreen)
 	{

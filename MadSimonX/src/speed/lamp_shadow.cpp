@@ -1080,12 +1080,14 @@ float room_shadow(vec3 v, vec3 tile)
 	p.z = 0.5 * (8194.0 / 8190.0 - 2.0 * 8192.0 * 2.0 / 8190.0 / ahead) + 0.5;
 
 	vec2 R = S * (2.2 / 512.0);
-	float sum = shadow2D(room_map, p + vec3(vec2(-0.33, -0.40) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(-0.84, -0.07) * R, 0.0)).r
-		+ shadow2D(room_map, p + vec3(vec2(-0.70, 0.46) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(-0.20, 0.62) * R, 0.0)).r
-		+ shadow2D(room_map, p + vec3(vec2(0.96, -0.19) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(0.47, -0.48) * R, 0.0)).r
-		+ shadow2D(room_map, p + vec3(vec2(0.52, 0.77) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(0.19, -0.89) * R, 0.0)).r
-		+ shadow2D(room_map, p + vec3(vec2(0.51, 0.06) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(0.90, 0.41) * R, 0.0)).r
-		+ shadow2D(room_map, p + vec3(vec2(-0.32, -0.93) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(0.02, 0.10) * R, 0.0)).r;
+	float sum = shadow2D(room_map, p + vec3(vec2(-0.84, -0.07) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(0.96, -0.19) * R, 0.0)).r +
+		shadow2D(room_map, p + vec3(vec2(-0.20, 0.62) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(-0.32, -0.93) * R, 0.0)).r +
+		shadow2D(room_map, p + vec3(vec2(0.02, 0.10) * R, 0.0)).r;
+	if (sum < 0.001 || sum > 4.999 || ahead > 900.0) return mix(1.0, sum / 5.0, tile.z);
+	sum += shadow2D(room_map, p + vec3(vec2(-0.33, -0.40) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(-0.70, 0.46) * R, 0.0)).r +
+		shadow2D(room_map, p + vec3(vec2(0.47, -0.48) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(0.52, 0.77) * R, 0.0)).r +
+		shadow2D(room_map, p + vec3(vec2(0.19, -0.89) * R, 0.0)).r + shadow2D(room_map, p + vec3(vec2(0.51, 0.06) * R, 0.0)).r +
+		shadow2D(room_map, p + vec3(vec2(0.90, 0.41) * R, 0.0)).r;
 	return mix(1.0, sum / 12.0, tile.z);
 }
 )";
@@ -1142,7 +1144,8 @@ void Speed::AddCasterPart(int first, int count, GLuint texture, float s, float t
 		gFilling->parts.push_back({ texture, { s, t }, first, count });
 }
 
-// A soft edge from twelve points. The card mixes the four around each.
+// A soft edge from twelve points. The card mixes the four around each. Most of the light is not at
+// an edge, and far away an edge is as wide as a pixel: there the first five say it all.
 const char *Speed::c_lamp_shadow = R"(
 uniform sampler2DShadow lamp_map;
 uniform vec4 lamp_rows[4];
@@ -1159,12 +1162,14 @@ float lamp_shadow(vec4 at)
 	float per_unit = length(lamp_rows[2].xyz);
 	p.z -= 0.5 * (per_unit * at.w - at.z) / (at.w * at.w) * (0.12 + 0.004 * at.w);
 	const float S = 2.2 / 1024.0;
-	float sum = shadow2D(lamp_map, p + vec3(-0.33, -0.40, 0.0) * S).r + shadow2D(lamp_map, p + vec3(-0.84, -0.07, 0.0) * S).r
-		+ shadow2D(lamp_map, p + vec3(-0.70, 0.46, 0.0) * S).r + shadow2D(lamp_map, p + vec3(-0.20, 0.62, 0.0) * S).r
-		+ shadow2D(lamp_map, p + vec3(0.96, -0.19, 0.0) * S).r + shadow2D(lamp_map, p + vec3(0.47, -0.48, 0.0) * S).r
-		+ shadow2D(lamp_map, p + vec3(0.52, 0.77, 0.0) * S).r + shadow2D(lamp_map, p + vec3(0.19, -0.89, 0.0) * S).r
-		+ shadow2D(lamp_map, p + vec3(0.51, 0.06, 0.0) * S).r + shadow2D(lamp_map, p + vec3(0.90, 0.41, 0.0) * S).r
-		+ shadow2D(lamp_map, p + vec3(-0.32, -0.93, 0.0) * S).r + shadow2D(lamp_map, p + vec3(0.02, 0.10, 0.0) * S).r;
+	float sum = shadow2D(lamp_map, p + vec3(-0.84, -0.07, 0.0) * S).r + shadow2D(lamp_map, p + vec3(0.96, -0.19, 0.0) * S).r +
+		shadow2D(lamp_map, p + vec3(-0.20, 0.62, 0.0) * S).r + shadow2D(lamp_map, p + vec3(-0.32, -0.93, 0.0) * S).r +
+		shadow2D(lamp_map, p + vec3(0.02, 0.10, 0.0) * S).r;
+	if (sum < 0.001 || sum > 4.999 || at.w > 900.0) return sum / 5.0;
+	sum += shadow2D(lamp_map, p + vec3(-0.33, -0.40, 0.0) * S).r + shadow2D(lamp_map, p + vec3(-0.70, 0.46, 0.0) * S).r +
+		shadow2D(lamp_map, p + vec3(0.47, -0.48, 0.0) * S).r + shadow2D(lamp_map, p + vec3(0.52, 0.77, 0.0) * S).r +
+		shadow2D(lamp_map, p + vec3(0.19, -0.89, 0.0) * S).r + shadow2D(lamp_map, p + vec3(0.51, 0.06, 0.0) * S).r +
+		shadow2D(lamp_map, p + vec3(0.90, 0.41, 0.0) * S).r;
 	return sum / 12.0;
 }
 )";

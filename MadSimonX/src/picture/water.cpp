@@ -295,7 +295,7 @@ static bool Draw()
 	}
 
 	const auto view = GetView();
-	Prepare(COPY_COLOR, view);
+	PrepareWorld(view);
 	Prepare(COPY_DEPTH, view);
 	PaintAround(view);
 
@@ -391,6 +391,11 @@ void Picture::AddWaterDepth()
 	draw.End();
 	draw.PopAttrib();
 	KeepDepth(true); // A new copy
+}
+
+bool Picture::HasOwnWater()
+{
+	return gWater && gWater->value > 0.0f && gCanDraw;
 }
 
 void Picture::DrawWaterFirst()

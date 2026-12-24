@@ -13,6 +13,11 @@ namespace Speed
 	extern void Register();
 	extern bool Install();
 
+	// Around the drawing of the picture: options are found by their name faster in between.
+	extern void StartLookups();
+	extern void EndLookups();
+
+
 	// Reads the files of items, hints and weapons once in the background. (B363)
 	extern void WarmFiles();
 

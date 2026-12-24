@@ -37,6 +37,8 @@
 #include "core/quality.hpp"
 #include "picture/thrift.hpp"
 #include "speed/graph.hpp"
+#include "speed/stutter_log.hpp"
+#include "core/sync.hpp"
 #include "speed/pace.hpp"
 #include "speed/speed.hpp"
 #include "world/world.hpp"
@@ -362,6 +364,8 @@ void InitConCmds()
 	Thrift::Register();
 	Pace::Register();
 	Graph::Register();
+	Stutter::Register();
+	Sync::Register();
 	Camera::Register();
 	Highlight::Register();
 	Menu::Register();

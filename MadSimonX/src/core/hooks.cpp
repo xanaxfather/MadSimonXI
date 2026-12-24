@@ -60,6 +60,8 @@
 #include "common/game_options.hpp"
 #include "common/menu.hpp"
 #include "common/movement.hpp"
+#include "core/sync.hpp"
+#include "speed/stutter_log.hpp"
 #include "common/outfits.hpp"
 #include "common/settings.hpp"
 #include "common/ui.hpp"
@@ -190,12 +192,23 @@ static bool HoldsFrames(float rate, bool is_new, bool &is_slow)
 	if (is_new)
 	{
 		enter(WAITING);
-		wait = 3.0;
+		wait = 1.0;
 		was_slow = false;
+		Sync::SetOff(false);
 	}
 	is_slow = was_slow;
 	if (state == FREE)
 		return false;
+
+	// Behind another window the engine slows down by itself. That says nothing about the screen,
+	// and judged by it, the game stuttered for seconds after coming back.
+	static bool was_behind;
+	const bool is_behind = GetForegroundWindow() != P::game->GetMainWindow();
+	if (std::exchange(was_behind, is_behind) || is_behind)
+	{
+		start = now, frames = 0;
+		return state != WAITING;
+	}
 
 	frames++;
 	const double passed = now - start;
@@ -213,6 +226,7 @@ static bool HoldsFrames(float rate, bool is_new, bool &is_slow)
 	{
 		enter(FREE);
 		is_slow = was_slow = false;
+		Sync::SetOff(true);
 		return false;
 	}
 	slow = share < 0.95 ? slow + 1 : 0;
@@ -226,7 +240,7 @@ static bool HoldsFrames(float rate, bool is_new, bool &is_slow)
 		return false;
 	}
 	if (state == HELD && !slow)
-		wait = 3.0;
+		wait = 1.0;
 	enter(HELD);
 	return true;
 }
@@ -255,11 +269,18 @@ static void UpdateVSync()
 	if (rate > 0.0f && wanted >= 20.0f && wanted < rate)
 		interval = std::clamp(int(rate / wanted + 0.5f), 1, 4);
 
+	// Once after the start: whether the settings of the graphics card let the game decide
+	const bool is_looking = context && Sync::Look(screen, GetForegroundWindow() == P::game->GetMainWindow() && (*P::cstate == ca_active || IsInMainMenu()));
+	if (is_looking)
+		interval = 0;
+
 	const bool is_same = context == last_context && interval == last_interval;
 	bool is_slow = false;
 	const bool is_held = interval && works && rate > 0.0f && wanted >= 20.0f && HoldsFrames(rate / interval, !is_same || std::exchange(is_first, false), is_slow);
 	if (is_held || is_slow)
 		gFrameLimit = max(wanted, rate / interval * 1.15f);
+	if (is_looking)
+		gFrameLimit = screen * 1.6f;
 	Pace::SetGoal(interval && rate > 0.0f ? interval / rate : 1.0 / max(screen > 0.0f ? min(wanted, screen) : wanted, 20.0f), is_held);
 
 	const bool is_strict = C::vsync && C::vsync->value >= 2.0f;
@@ -291,6 +312,7 @@ static void UpdateVSync()
 
 static void hkHUD_Frame(double time)
 {
+	const Stutter::Span span(Stutter::TOOL);
 	Crash::Update();
 	UpdateVSync();
 	Settings::Update();
@@ -330,6 +352,23 @@ static void hkHUD_Frame(double time)
 	G::Client.pHudFrame(time);
 }
 
+// The engine sleeps 20 ms before each frame while another window is in front
+static cvar_t *gBackground;
+static void(__fastcall *orgSleepUntilInput)(void *game, int, int time);
+
+static void __fastcall hkSleepUntilInput(void *game, int edx, int time)
+{
+	if (gBackground && gBackground->value > 0.0f && *P::cstate == ca_active && !IsIconic(P::game->GetMainWindow()))
+		return;
+	orgSleepUntilInput(game, edx, time);
+}
+
+static bool InstallBackground(const Fixes::Module &engine)
+{
+	gBackground = Settings::Register("smn_background_speed", "0");
+	return !memcmp(engine.At(0xF9243), "\x55\x8B\xEC\x51\x89\x4D\xFC\x6A\x01", 9) && engine.Hook(0xF9243, hkSleepUntilInput, &orgSleepUntilInput);
+}
+
 static void hkShutdown()
 {
 	Quality::Shutdown();
@@ -338,6 +377,7 @@ static void hkShutdown()
 
 static int hkHUD_Redraw(float Time, int Intermission)
 {
+	const Stutter::Span span(Stutter::HUD);
 	const bool is_playing = *P::cstate == ca_active && !IsInMainMenu();
 
 	// The effects are for the world only, so they go before the HUD.
@@ -345,6 +385,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 	{
 		{ Picture::Cost cost("polish"); Picture::DrawPolish(); }
 		{ Picture::Cost cost("drops"); Wet::DrawDrops(); }
+		Picture::DrawOcclusionView();
 		Chaos::DrawPost();
 		World::TakePicture();
 	}
@@ -382,6 +423,8 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Ghost::DrawHud();
 		Outfits::Draw();
 		Graph::Draw();
+		if (!Graph::IsOn())
+			Sync::Draw();
 		Menu::Draw();
 
 		U::Gfx::End();
@@ -880,6 +923,8 @@ void ApplyHooks()
 	Fixes::Check("hit feedback", Feel::Install());
 	Pad::Install();
 	Fixes::Check("speed", Speed::Install());
+	Fixes::Check("stutter log", Stutter::Install(Fixes::Module(M::GetEngine())));
+	Fixes::Check("speed in the background", InstallBackground(Fixes::Module(M::GetEngine())));
 	Fixes::Check("picture", Picture::Install());
 	Fixes::Check("screen", Camera::Install());
 	Fixes::Check("camera", Fixes::Module(M::GetClient()).Hook(0xAF790, hkCalcNormalRefdef, &orgCalcNormalRefdef));

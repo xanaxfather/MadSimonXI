@@ -346,6 +346,11 @@ void Fx::Before3D()
 		ext.PolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 }
 
+bool Fx::IsBusy()
+{
+	return !gLayers.empty() || gLightAmount > 0.0f || gFrame.shader_count > 0 || gFrame.wireframe;
+}
+
 void Fx::After3D()
 {
 	if (!gIsReady)

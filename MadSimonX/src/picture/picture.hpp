@@ -48,6 +48,7 @@ namespace Picture
 
 	// The world is drawn, and nothing transparent is there yet.
 	extern void DrawOcclusion();
+	extern void DrawOcclusionView(); // Nothing but that, for smn_occlusion_view
 
 	// Water, before anything transparent
 	extern void DrawWaterFirst();

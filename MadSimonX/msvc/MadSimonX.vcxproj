@@ -128,6 +128,8 @@
     <ClCompile Include="..\src\speed\speed.cpp" />
     <ClCompile Include="..\src\speed\pace.cpp" />
     <ClCompile Include="..\src\speed\graph.cpp" />
+    <ClCompile Include="..\src\speed\lookups.cpp" />
+    <ClCompile Include="..\src\speed\stutter_log.cpp" />
     <ClCompile Include="..\src\picture\grain.cpp" />
     <ClCompile Include="..\src\picture\around.cpp" />
     <ClCompile Include="..\src\picture\occlusion.cpp" />
@@ -136,12 +138,14 @@
     <ClCompile Include="..\src\picture\wet.cpp" />
     <ClCompile Include="..\src\picture\lens.cpp" />
     <ClCompile Include="..\src\picture\polish.cpp" />
+    <ClCompile Include="..\src\picture\resolution.cpp" />
     <ClCompile Include="..\src\picture\soft.cpp" />
     <ClCompile Include="..\src\speed\walls.cpp" />
     <ClCompile Include="..\src\speed\next_maps.cpp" />
     <ClCompile Include="..\src\speed\warm.cpp" />
     <ClCompile Include="..\src\speed\ready.cpp" />
     <ClCompile Include="..\src\speed\lamp_shadow.cpp" />
+    <ClCompile Include="..\src\speed\small_pictures.cpp" />
     <ClCompile Include="..\src\speed\gpu_models.cpp" />
     <ClCompile Include="..\src\speed\memory.cpp" />
     <ClCompile Include="..\src\speed\startup.cpp" />
@@ -254,6 +258,7 @@
     <ClCompile Include="..\src\core\hooks.cpp" />
     <ClCompile Include="..\src\core\main.cpp" />
     <ClCompile Include="..\src\core\quality.cpp" />
+    <ClCompile Include="..\src\core\sync.cpp" />
     <ClCompile Include="..\src\utils\app_utils.cpp" />
     <ClCompile Include="..\src\utils\console_utils.cpp" />
     <ClCompile Include="..\src\utils\ent_utils.cpp" />
@@ -312,6 +317,7 @@
     <ClInclude Include="..\src\core\global.hpp" />
     <ClInclude Include="..\src\core\hooks.hpp" />
     <ClInclude Include="..\src\core\quality.hpp" />
+    <ClInclude Include="..\src\core\sync.hpp" />
     <ClInclude Include="..\src\shared\build_number.h" />
     <ClInclude Include="..\src\utils\app_utils.hpp" />
     <ClInclude Include="..\src\utils\console_utils.hpp" />

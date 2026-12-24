@@ -13,6 +13,7 @@
 #include "fixes/fixes.hpp"
 #include "picture/picture.hpp"
 #include "picture/thrift.hpp"
+#include "core/sync.hpp"
 #include "speed/pace.hpp"
 #include "utils/gfx.hpp"
 
@@ -99,8 +100,8 @@ void Graph::Draw()
 			lines.resize(4);
 	}
 
-	const float saved = Thrift::Saving();
-	const float height = 138.0f + 17.0f * (lines.size() + (saved > 0.0f ? 1 : 0));
+	const float saved = Thrift::Saving(), part = Thrift::Part();
+	const float height = 138.0f + 17.0f * (lines.size() + (saved > 0.0f ? 1 : 0) + (part < 1.0f ? 1 : 0) + (Sync::State() >= Sync::FORCED_ON ? 1 : 0));
 	const auto right = [&](float y, const char *text, int size, const Color &color)
 	{
 		U::Gfx::Text(X + WIDTH - PAD - U::Gfx::TextWidth(text, size), y, text, size, color);
@@ -139,6 +140,19 @@ void Graph::Draw()
 	{
 		snprintf(text, sizeof(text), "%.0f%%", saved * 100.0f);
 		U::Gfx::Text(X + PAD, y, "Automatic quality saves", 12, U::Gfx::Red);
+		right(y, text, 12, U::Gfx::Red);
+		y += 17.0f;
+	}
+	if (const auto state = Sync::State(); state >= Sync::FORCED_ON)
+	{
+		U::Gfx::Text(X + PAD, y, "Vertical sync", 12, U::Gfx::Red);
+		right(y, state == Sync::FORCED_ON ? "forced on" : "forced off", 12, U::Gfx::Red);
+		y += 17.0f;
+	}
+	if (part < 1.0f)
+	{
+		snprintf(text, sizeof(text), "%.0f%%", part * 100.0f);
+		U::Gfx::Text(X + PAD, y, "Resolution", 12, U::Gfx::Red);
 		right(y, text, 12, U::Gfx::Red);
 		y += 17.0f;
 	}

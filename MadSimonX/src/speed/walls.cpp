@@ -1,4 +1,5 @@
 #include "speed_internal.hpp"
+#include "stutter_log.hpp"
 #include "picture/picture.hpp"
 #include "picture/shine.hpp"
 
@@ -811,6 +812,7 @@ static void(__cdecl *orgDrawBump)();
 static void __cdecl hkDrawBump()
 {
 	const Timer timer(PART_WALLS);
+	const Stutter::Span span(Stutter::WALLS);
 	Picture::StartWorld();
 
 	const bool is_ours = (gBatchWalls && gBatchWalls->value > 0.0f) || Picture::HasBetterLight();

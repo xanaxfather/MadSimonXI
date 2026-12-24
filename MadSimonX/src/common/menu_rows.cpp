@@ -24,6 +24,7 @@
 #include "utils/ent_utils.hpp"
 
 #include "core/graphics.hpp"
+#include "core/sync.hpp"
 #include "speed/speed.hpp"
 #include "world/world.hpp"
 
@@ -1135,7 +1136,8 @@ static void AddSetup()
 	AddChoice("Edge samples", "smn_samples", { { 0, "Off" }, { 2, "2" }, { 4, "4" }, { 8, "8" } }, "Smooth edges of walls and models (MSAA).");
 	AddChoice("Sharp floors", "smn_anisotropy", { { 0, "Game" }, { 4, "4x" }, { 8, "8x" }, { 16, "16x" } }, "How sharp floors and walls stay in the distance. Costs next to nothing.");
 	AddToggle("Big textures", "smn_big_textures", "Textures up to 1024 pixels instead of 512. From the next map on.");
-	AddToggle("Automatic quality", "smn_auto_quality", "Lowers supersampling, corner shadows and light shafts for a moment when the graphics card cannot keep up, instead of dropping frames.");
+	AddToggle("Automatic quality", "smn_auto_quality", "Draws a little less for a moment when the graphics card cannot keep up, instead of dropping frames: supersampling, corner shadows, light shafts, then the resolution.");
+	AddChoice("Lowest resolution", "smn_lowest_resolution", { { 100, "Off" }, { 90, "90%" }, { 75, "75%" }, { 60, "60%" }, { 50, "50%" } }, "How far Automatic quality may lower the resolution of the world. The HUD and texts always stay sharp.");
 
 	AddSection("Speed", "Rendering quality and performance.");
 	AddToggle("Frame time graph", "smn_frame_graph", "How long every frame takes, and which effects cost the most right now.");
@@ -1143,12 +1145,18 @@ static void AddSetup()
 	AddToggle("Soft wall highlights", "smn_soft_highlights", "Softens moving reflections on glossy walls. Requires Faster walls and high quality specular lighting.");
 	AddToggle("Faster walls", "smn_fast_walls", "Draws walls and their light in large groups, not one by one. Helps most with lamps, the flashlight and night vision.");
 	AddToggle("Faster models", "smn_fast_models", "The graphics card moves and lights monsters and weapons, not the processor. Helps most in a crowd.");
+	AddToggle("Steady distance", "smn_smooth_distance", "Trees and other things far away get smaller pictures, so they flicker less when you move. Requires Faster models.");
+	AddToggle("Full speed in background", "smn_background_speed", "The game keeps its frame rate while another window is in front. Off, it drops to about 30 frames per second.");
+	AddToggle("Stutter log", "smn_stutter_log", "Writes down each long frame, with the place and the reason: madsimon_stutters.txt in the folder cryoffear. smn_stutters counts them.");
 	AddToggle("Quick start", "smn_quick_start", "Any key or click skips the intro, and the loading picture shows at once. Works from the next start on.");
 	AddToggle("Faster map changes", "smn_fast_map_changes", "Reads the maps behind the exits in the background while you play, so that an exit takes a moment and not seconds.");
 	AddAction("4 GB of memory", "smn_more_memory", Speed::HasMoreMemory() ? "On" : "Off", "Stops crashes and black textures from full memory. Changes one flag in cof.exe, after a restart. Press again for the normal 2 GB.");
 
 	AddSection("Screen", "Options that the game does not have.");
-	AddToggle("Vertical sync", "smn_vsync", "Stops tearing and uneven frames: the screen sets the pace if it can, not fps_max. Off reacts a little faster.");
+	AddToggle("Vertical sync", "smn_vsync", Sync::State() == Sync::FORCED_ON
+		? "Your graphics card settings force it on, whatever you choose here. Set it to \"Use the 3D application setting\" there for smoother frames."
+		: Sync::State() == Sync::FORCED_OFF ? "The screen does not hold the frames back. Your graphics card settings may force it off."
+		: "Stops tearing and uneven frames: the screen sets the pace if it can, not fps_max. Off reacts a little faster.");
 }
 
 static void BuildTab()

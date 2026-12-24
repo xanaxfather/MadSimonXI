@@ -71,6 +71,8 @@ namespace Picture
 		COPY_COLOR,
 		COPY_DEPTH,
 
+		COPY_VIEW, // Only for DrawOcclusionView
+
 		// Not copies, but smaller pictures to draw into
 		COPY_HALF,
 		COPY_SHADE,
@@ -101,6 +103,7 @@ namespace Picture
 
 	extern View_t GetView();
 	extern void Prepare(Copy_t copy, const View_t &view);
+	extern void PrepareWorld(const View_t &view); // The color, as it was when the world was complete. Once in each frame
 	extern void Bind(int unit, Copy_t copy);
 
 	// Distances in the size of the shadows and the air, once in each frame. Points all over the
@@ -128,11 +131,20 @@ namespace Picture
 	extern void SendCamera(GLuint program); // right, up, back
 
 	extern void RegisterLens();
+	extern void RegisterOcclusionView();
 	extern void Focus(const ref_params_s *view);
 
 	extern void RegisterPolish();
 	extern bool InstallPolish();
 	extern void StartPolish(); // Before a frame is drawn
+	extern bool CanEnlarge(); // The last pass works
+
+	// The world in fewer pixels than the screen has, see resolution.cpp
+	extern bool IsPart();
+	extern const int *WholeBox();
+	extern bool IsPolished(); // Already done in this frame. Forgets it
+	extern bool InstallResolution(const Fixes::Module &engine);
+	extern bool HasOwnWater(); // And not the one of the game
 
 	// A light of the game, of which there are 32
 	struct Light_t

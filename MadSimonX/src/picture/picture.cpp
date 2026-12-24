@@ -12,6 +12,7 @@
 #include "picture/thrift.hpp"
 #include "speed/pace.hpp"
 #include "speed/speed.hpp"
+#include "speed/stutter_log.hpp"
 #include "utils/gfx.hpp"
 
 #include <algorithm>
@@ -38,6 +39,7 @@ void Picture::Register()
 	gOcclusion = Settings::Register("smn_ambient_occlusion", "100");
 	gFlashlight = Settings::Register("smn_better_flashlight", "1");
 	RegisterLens();
+	RegisterOcclusionView();
 	RegisterPolish();
 	RegisterSoft();
 	RegisterAir();
@@ -159,7 +161,7 @@ static void AddTimes(const std::map<std::string_view, float> &parts, float gpu, 
 		sum += time / gTimes;
 	}
 	G::Engine.Con_Printf("Picture: %s%.2f ms in all.\n", text.c_str(), sum);
-	G::Engine.Con_Printf("Whole frame: %.2f ms on the graphics card, %.2f ms on the processor. From the mouse to the picture: %.1f ms. Automatic quality saves %.0f%%. The graphics card waited %.2f ms for the screen.\n", gSums[0] / gTimes, gSums[1] / gTimes, Pace::Delay(), Thrift::Saving() * 100.0f, gLive.wait);
+	G::Engine.Con_Printf("Whole frame: %.2f ms on the graphics card, %.2f ms on the processor. From the mouse to the picture: %.1f ms. Automatic quality saves %.0f%%, resolution %.0f%%. The graphics card waited %.2f ms for the screen.\n", gSums[0] / gTimes, gSums[1] / gTimes, Pace::Delay(), Thrift::Saving() * 100.0f, Thrift::Part() * 100.0f, gLive.wait);
 }
 
 // The frame that was drawn some frames ago. False if the graphics card is not there yet.
@@ -267,15 +269,18 @@ static void PictureTimes_f()
 	gSums[0] = gSums[1] = 0.0;
 }
 
+static void ReadyFlashlight();
+
 void Picture::ReadyPrograms()
 {
+	ReadyFlashlight();
 	ReadySoft();
 	Shine::Ready();
 	Wet::Ready();
 }
 
 // Share the depth and distances until either water renderer writes the surface.
-static bool gKeepsDepth, gHasDepth, gHasDistances;
+static bool gKeepsDepth, gHasDepth, gHasDistances, gHasWorld;
 
 bool Picture::ReadyDistances(const View_t &view)
 {
@@ -373,6 +378,7 @@ bool Picture::HasGl()
 
 GLuint Picture::MakeProgram(const char *name, const char *vertex, const char *fragment)
 {
+	const Stutter::Span span(Stutter::SHADERS, name);
 	GLint ok = 0;
 	const GLuint program = gl.CreateProgram();
 
@@ -465,11 +471,26 @@ void Picture::KeepDepth(bool on)
 {
 	gKeepsDepth = on;
 	StartAround();
-	gHasDepth = gHasDistances = false;
+	gHasDepth = gHasDistances = gHasWorld = false;
+}
+
+// Wet ground, blood and water mirror or bend what is behind them. For that one copy is enough,
+// they need not see each other in it.
+void Picture::PrepareWorld(const View_t &view)
+{
+	static int last[2];
+	if (gHasWorld && last[0] == view.box[2] && last[1] == view.box[3])
+		return Bind(0, COPY_COLOR);
+	Prepare(COPY_COLOR, view);
+	last[0] = view.box[2];
+	last[1] = view.box[3];
+	gHasWorld = gKeepsDepth;
 }
 
 void Picture::Prepare(Copy_t copy, const View_t &view)
 {
+	if (copy == COPY_COLOR)
+		gHasWorld = false;
 	static int sizes[COPY_COUNT][2];
 	constexpr GLenum CLAMP = 0x812F;
 
@@ -584,6 +605,7 @@ static int(__cdecl *orgCreateTexture)(const char *file, int mipmaps, int id);
 
 static int __cdecl hkCreateTexture(const char *file, int mipmaps, int id)
 {
+	const Stutter::Span span(Stutter::TEXTURES, file);
 	// One that is missing was looked for in every frame, for every light and model that
 	// wants it (B197). Now and then is enough.
 	static std::map<std::string, DWORD> s_missing;
@@ -673,13 +695,13 @@ static void MoveToHand(Light_t &lamp)
 	lamp.angles.y = atan2f(aim.y, aim.x) * 180.0f / 3.14159265f;
 }
 
-static void ImproveFlashlight(float time)
-{
-	static constexpr char c_picture[] = "gfx/madsimon/flashlight.tga";
-	static int has_picture = -1;
+static constexpr char c_picture[] = "gfx/madsimon/flashlight.tga";
 
+static bool HasFlashlightPicture()
+{
+	static int has_picture = -1;
 	if (!gFlashlight || gFlashlight->value <= 0.0f || !gClient)
-		return;
+		return false;
 
 	if (has_picture < 0)
 	{
@@ -689,7 +711,19 @@ static void ImproveFlashlight(float time)
 			G::Engine.COM_FreeFile(file);
 	}
 
-	if (!has_picture)
+	return has_picture > 0;
+}
+
+// Read when a map starts. The first time that the light went on, the game stopped for a moment.
+static void ReadyFlashlight()
+{
+	if (HasFlashlightPicture() && !memcmp(gClient + 0x6A1F0, "\x55\x8B\xEC", 3))
+		reinterpret_cast<int(__cdecl *)(const char *, int, int)>(gClient + 0x6A1F0)(c_picture, 1, 1);
+}
+
+static void ImproveFlashlight(float time)
+{
+	if (!HasFlashlightPicture())
 		return;
 
 	const auto lamps = reinterpret_cast<Light_t *>(gClient + 0x4CC550);
@@ -806,6 +840,7 @@ bool Picture::Install()
 		ok = false;
 
 	Fixes::Check("soft smoke", InstallSoft());
+	Fixes::Check("automatic resolution", InstallResolution(Fixes::Module(M::GetEngine())));
 	Fixes::Check("light in the air", Air::Install(Fixes::Module(M::GetEngine())));
 	Fixes::Check("light of fire", Flames::Install(client));
 	Fixes::Check("gray of the night vision", InstallPolish());

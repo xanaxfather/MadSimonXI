@@ -280,7 +280,7 @@ void Shine::DrawBlood()
 	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
 	draw.ActiveTexture(0x84C0);
 	const auto view = GetView();
-	Prepare(COPY_COLOR, view);
+	PrepareWorld(view);
 	Bind(0, COPY_COLOR);
 
 	draw.Enable(GL_DEPTH_TEST);

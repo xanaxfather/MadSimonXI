@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "common/settings.hpp"
+#include "speed/stutter_log.hpp"
 
 using namespace Speed;
 
@@ -84,6 +85,7 @@ bool Speed::HasGl()
 
 GLuint Speed::MakeProgram(const char *name, const char *vertex, std::initializer_list<const char *> attributes, const char *fragment)
 {
+	const Stutter::Span span(Stutter::SHADERS, name);
 	constexpr GLenum FRAGMENT_SHADER = 0x8B30, VERTEX_SHADER = 0x8B31, COMPILE_STATUS = 0x8B81, LINK_STATUS = 0x8B82;
 
 	GLint ok = 0;
@@ -200,6 +202,7 @@ Timer::~Timer()
 
 void Speed::CountFrame()
 {
+	StartSmallPictures();
 	if (gFramesLeft)
 	{
 		if (!gStart)
@@ -227,6 +230,7 @@ void Speed::CountFrame()
 			gTotal.gpu_meshes += gCounts.gpu_meshes;
 			gTotal.cpu_meshes += gCounts.cpu_meshes;
 			gTotal.effects += gCounts.effects;
+			gTotal.triangles += gCounts.triangles;
 
 			if (!--gFramesLeft)
 			{
@@ -237,6 +241,8 @@ void Speed::CountFrame()
 				auto ms = [&](LONGLONG ticks) { return static_cast<float>(ticks * 1000.0 / frequency.QuadPart / gFrames); };
 				const float frame = ms(Now() - gStart);
 
+				Stutter::PrintParts();
+				G::Engine.Con_Printf("Triangles of models: %d.\n", gTotal.triangles / gFrames);
 				G::Engine.Con_Printf("Frame: %.2f ms (%.0f fps). Walls: %.2f ms, %.2f of it lights. Models: %.2f ms.\n",
 					frame, 1000.0f / frame, ms(gParts[PART_WALLS]), ms(gParts[PART_LIGHTS]), ms(gParts[PART_MODELS]));
 				G::Engine.Con_Printf("Each frame: %.0f wall polygons in %.0f calls, %.1f model parts on the graphics card, %.1f on the processor. %i effects in all.\n",
@@ -268,9 +274,11 @@ void Speed::OnNewMap()
 {
 	ResetWalls();
 	ResetModels();
+	ForgetSmallPictures();
 	ResetLampShadow();
 	ReadNextMaps();
 	ForgetReady();
+	Stutter::ResetMap();
 }
 
 void Speed::Register()
@@ -281,6 +289,7 @@ void Speed::Register()
 
 	G::Engine.pfnAddCommand("smn_frame_times", FrameTimes_f);
 	RegisterLampShadow();
+	RegisterSmallPictures();
 	RegisterMemory();
 	RegisterNextMaps();
 	RegisterStart();
@@ -299,5 +308,6 @@ bool Speed::Install()
 	ok &= InstallModels(client);
 	ok &= InstallOrder(Fixes::Module(M::GetEngine()));
 	ok &= InstallEffects(client);
+	ok &= InstallLookups(Fixes::Module(M::GetEngine()));
 	return ok;
 }

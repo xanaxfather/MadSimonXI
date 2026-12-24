@@ -405,6 +405,7 @@ namespace Chaos
 		extern void Draw();
 		extern void Before3D();
 		extern void After3D(); // Remembers the projection for the distance based effects
+	extern bool IsBusy(); // Something of it is on the screen
 		extern int CompileAll(); // The number of shaders that failed
 	}
 

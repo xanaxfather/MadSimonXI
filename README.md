@@ -51,7 +51,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Better picture](docs/world-camera.md#picture-options)** | Softer lamps, a better flashlight with real shadows, shadows from lamps, water with real reflections, ambient occlusion, smooth edges, bloom and contrast, light shafts, soft smoke, better fog, muzzle flashes and fire, no stripes in dark gradients, wet ground in the rain, tiles, metal and wet blood that catch the flashlight, eyes in the dark, smoother monsters, more blood and bullet holes, and motion blur and depth of field if you want them. All of it under **Options → Gameplay**. |
 | **[Better feel](docs/world-camera.md#picture-options)** | Hits that you can feel, and buttons that still count when you press them a moment too early. |
 | **[Controller](docs/controller.md)** | Play with an Xbox controller: walk and look with the sticks, vibration, and every menu. |
-| **[Fewer stutters](docs/fixes.md)** | The first shot, hit and effect on a map no longer make the game stop for a moment. |
+| **[Fewer stutters](docs/fixes.md)** | The first shot, hit and effect on a map no longer make the game stop for a moment. A [stutter log](docs/menu.md#speed) writes down what causes the ones that are left. |
 | **[Faster drawing](docs/menu.md#speed)** | Walls, lamps, monsters and weapons need a fraction of the processor time, with the same picture. The game can use 4 GB of memory. |
 | **[Quick start](docs/menu.md#speed)** | Skip the intro with any key, and reach the menu in about half the time. |
 | **[Faster map changes](docs/menu.md#speed)** | The next maps are read while you play. |
@@ -59,7 +59,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Crash reports](docs/menu.md#when-the-game-crashes)** | A window that says what went wrong and what may help, and a report to send along. |
 | **[Smooth frame rates](docs/commands.md#other)** | No more limit of 100 frames per second, and vertical sync against tearing. |
 | **[Launcher](docs/max-quality.md)** | Choose the picture, the window and the unlockables before the game starts. Its Maximum has real antialiasing, 16x filtering, full-size textures and all lighting effects at their best. |
-| **[Graphics presets](docs/world-camera.md#graphics-presets)** | Low to Ultra, or let the tool measure what fits your PC. When a scene gets too heavy, the effects get a little coarser instead of stuttering. |
+| **[Graphics presets](docs/world-camera.md#graphics-presets)** | Low to Ultra, or let the tool measure what fits your PC. When a scene gets too heavy, the effects get a little coarser, and then the resolution a little lower, instead of stuttering. |
 | **[Less input delay](docs/menu.md#speed)** | The mouse is read just before the picture is needed, and a frame time graph shows what costs how much. |
 
 <p align="center"><img src="docs/images/max-quality.jpg" alt="Attic and corridor: the original game on the left, max quality on the right" width="820"><br><sub>The original game, and <a href="docs/max-quality.md">max quality</a> with all lighting options</sub></p>

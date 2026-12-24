@@ -120,6 +120,12 @@
     <ClCompile Include="..\src\speed\graph.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\speed\lookups.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\stutter_log.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\grain.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
@@ -144,6 +150,9 @@
     <ClCompile Include="..\src\picture\polish.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\picture\resolution.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\soft.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
@@ -160,6 +169,9 @@
       <Filter>src\speed</Filter>
     </ClCompile>
     <ClCompile Include="..\src\speed\lamp_shadow.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\small_pictures.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
     <ClCompile Include="..\src\speed\gpu_models.cpp">
@@ -480,6 +492,9 @@
     <ClCompile Include="..\src\core\quality.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\core\sync.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\core\hooks.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
@@ -669,6 +684,9 @@
       <Filter>src\utils</Filter>
     </ClInclude>
     <ClInclude Include="..\src\core\quality.hpp">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\sync.hpp">
       <Filter>src\core</Filter>
     </ClInclude>
     <ClInclude Include="..\src\core\hooks.hpp">

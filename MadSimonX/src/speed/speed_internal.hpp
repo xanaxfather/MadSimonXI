@@ -104,7 +104,7 @@ namespace Speed
 
 	struct Counts_t
 	{
-		int polygons, wall_calls, gpu_meshes, cpu_meshes, effects;
+		int polygons, wall_calls, gpu_meshes, cpu_meshes, effects, triangles;
 	};
 
 	extern Counts_t gCounts;
@@ -128,7 +128,14 @@ namespace Speed
 
 	extern bool InstallModels(const Fixes::Module &client);
 	extern bool InstallOrder(const Fixes::Module &engine);
+	extern bool InstallLookups(const Fixes::Module &engine);
 	extern void ResetModels();
+
+	// Smaller versions of the pictures of props, see small_pictures.cpp
+	extern void RegisterSmallPictures();
+	extern void StartSmallPictures(); // Before each frame
+	extern void UseSmallPicture(GLuint name, bool has_holes);
+	extern void ForgetSmallPictures();
 
 	// Shadows of the flashlight, see lamp_shadow.cpp
 	extern void RegisterLampShadow();

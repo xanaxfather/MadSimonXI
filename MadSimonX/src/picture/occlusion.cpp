@@ -14,6 +14,8 @@ using namespace Picture;
 //
 
 cvar_t *Picture::gOcclusion;
+static cvar_t *gView;
+static int gViewBox[2];
 
 static const char *c_vertex = R"(
 varying vec2 uv, spot;
@@ -172,7 +174,7 @@ void main()
 	vec2 slope = vec2(abs(r) < abs(l) ? r : l, abs(u) < abs(b) ? u : b);
 
 	// The four small points around this one, as far as they are on the same wall
-	float z = range(d), sum = 0.0, weights = 0.0001;
+	float z = range(d), sum = 0.0, weights = 0.0001, closest = 100000.0, other = 1.0;
 	vec2 spot = uv / dot_size - 0.5, first = floor(spot), part = spot - first;
 	for (int i = 0; i < 4; i++)
 	{
@@ -180,12 +182,15 @@ void main()
 		vec2 p = (first + corner + 0.5) * dot_size;
 		vec2 there = texture2D(scene, p).rg, share = mix(1.0 - part, part, corner);
 		float plane = range(clamp(d + dot(slope, (p - uv) / frame.xy), 0.0, 1.0));
-		float weight = share.x * share.y * max(1.0 - abs(there.g * 2000.0 - plane) / (0.7 + z * 0.01), 0.0);
+		float apart = abs(there.g * 2000.0 - plane), weight = share.x * share.y * max(1.0 - apart / (0.7 + z * 0.01), 0.0);
+		if (apart < closest) { closest = apart; other = there.r; }
 		sum += there.r * weight;
 		weights += weight;
 	}
 
-	float light = pow(mix(1.0, sum / weights, min(weights * 16.0, 1.0)), strength);
+	// At the edge of something thin there may be none. The nearest one then, as light dots
+	// along all leaves and chairs glittered.
+	float light = pow(mix(other, sum / weights, min(weights * 16.0, 1.0)), strength);
 
 	// What stands in the fog has the color of the fog, not of its corner.
 	float clear = fog.x < 0.5 ? 1.0 : fog.x < 1.5 ? clamp((fog.w - z) / max(fog.w - fog.z, 1.0), 0.0, 1.0) : exp(-pow(fog.y * z, fog.x - 1.0));
@@ -335,8 +340,65 @@ void Picture::DrawOcclusion()
 		gl.Uniform4fv(gl.GetUniformLocation(darken, "fog"), 1, fog);
 		gl.Uniform2f(gl.GetUniformLocation(darken, "dot_size"), dot_size[0], dot_size[1]);
 		DrawQuad();
+
+		// Once more, on white. What comes later in the frame can't cover it then
+		gViewBox[0] = 0;
+		if (gView && gView->value > 0.0f && DrawInto(COPY_VIEW, view))
+		{
+			static const auto pfnClear = reinterpret_cast<decltype(&::glClear)>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "glClear"));
+			static const auto pfnClearColor = reinterpret_cast<decltype(&::glClearColor)>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "glClearColor"));
+			pfnClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+			pfnClear(GL_COLOR_BUFFER_BIT);
+			draw.Disable(GL_BLEND);
+			Bind(1, COPY_DEPTH);
+			Bind(0, kept);
+			DrawQuad();
+			DrawBack(view);
+			gViewBox[0] = view.box[2];
+			gViewBox[1] = view.box[3];
+		}
 	}
 
 	gl.UseProgram(0);
 	draw.PopAttrib();
+}
+
+//
+// smn_occlusion_view: the shade alone, dark on white. 2 also shows it four times as strong, for
+// what is too faint to notice otherwise.
+//
+void Picture::DrawOcclusionView()
+{
+	static GLuint program;
+	if (!gView || gView->value <= 0.0f || !gViewBox[0] || !U::Gfx::IsReady() || !HasGl())
+		return;
+	if (!program)
+		program = MakeProgram("shade alone", c_whole, R"(
+varying vec2 uv;
+uniform float power;
+void main() { gl_FragColor = vec4(vec3(pow(texture2D(scene, uv).r, power)), 1.0); }
+)");
+	if (!program)
+		return;
+
+	const auto &draw = U::Gfx::gl;
+	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
+	draw.Disable(GL_DEPTH_TEST);
+	draw.Disable(GL_CULL_FACE);
+	draw.Disable(GL_ALPHA_TEST);
+	draw.Disable(GL_BLEND);
+	draw.DepthMask(GL_FALSE);
+	Bind(0, COPY_VIEW);
+	gl.UseProgram(program);
+	gl.Uniform1i(gl.GetUniformLocation(program, "scene"), 0);
+	gl.Uniform1f(gl.GetUniformLocation(program, "power"), gView->value >= 2.0f ? 4.0f : 1.0f);
+	DrawQuad();
+	gl.UseProgram(0);
+	draw.PopAttrib();
+	gViewBox[0] = 0;
+}
+
+void Picture::RegisterOcclusionView()
+{
+	gView = G::Engine.pfnRegisterVariable("smn_occlusion_view", "0", 0); // Not remembered
 }

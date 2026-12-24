@@ -34,7 +34,7 @@ static bool IsOn()
 // of the sewer, the last frame stays, and it got its glow again and again until all was white.
 void Picture::StartPolish()
 {
-	if (!IsOn() || !U::Gfx::IsReady() || !HasGl())
+	if ((!IsOn() && !IsPart()) || !U::Gfx::IsReady() || !HasGl())
 		return;
 
 	const auto lib = GetModuleHandleA("opengl32.dll");
@@ -121,6 +121,7 @@ varying vec2 uv;
 uniform sampler2D glow, wide, small;
 uniform vec4 parts; // Edges, bloom, contrast, gradients
 uniform float gray; // What the game adds itself while the night vision is on
+uniform float larger; // The screen has more pixels than the picture
 
 const vec3 EYE = vec3(0.299, 0.587, 0.114);
 
@@ -151,9 +152,24 @@ vec3 smooth_steps(vec3 color)
 	return mix(color, even.rgb, even.a * smoothstep(3.4 / 255.0, 2.2 / 255.0, max(apart.r, max(apart.g, apart.b))));
 }
 
+// Catmull-Rom: 4 x 4 pixels with five looks. The plain mean of two pixels is blurred.
+vec3 enlarge()
+{
+	vec2 p = uv / frame.xy, middle = floor(p - 0.5) + 0.5, f = p - middle;
+	vec2 a = f * (-0.5 + f * (1.0 - 0.5 * f)), b = 1.0 + f * f * (-2.5 + 1.5 * f), c = f * (0.5 + f * (2.0 - 1.5 * f)), d = f * f * (-0.5 + 0.5 * f);
+	vec2 inner = b + c, at = (middle + c / inner) * frame.xy, low = (middle - 1.0) * frame.xy, high = (middle + 2.0) * frame.xy;
+	vec3 here = texture2D(scene, at).rgb;
+	vec3 left = texture2D(scene, vec2(low.x, at.y)).rgb, right = texture2D(scene, vec2(high.x, at.y)).rgb;
+	vec3 below = texture2D(scene, vec2(at.x, low.y)).rgb, above = texture2D(scene, vec2(at.x, high.y)).rgb;
+	vec4 parts = vec4(a.x * inner.y, d.x * inner.y, inner.x * a.y, inner.x * d.y);
+	float most = inner.x * inner.y;
+	vec3 color = (here * most + left * parts.x + right * parts.y + below * parts.z + above * parts.w) / (most + dot(parts, vec4(1.0)));
+	return clamp(color, min(here, min(min(left, right), min(below, above))), max(here, max(max(left, right), max(below, above))));
+}
+
 void main()
 {
-	vec3 color = texture2D(scene, uv).rgb;
+	vec3 color = larger > 0.5 ? enlarge() : texture2D(scene, uv).rgb;
 	if (parts.x > 0.0) color = smooth_edges(color);
 	if (parts.w > 0.0) color = smooth_steps(color);
 
@@ -229,14 +245,24 @@ bool Picture::InstallPolish()
 	return true;
 }
 
+static bool gHasFailed;
+
+bool Picture::CanEnlarge()
+{
+	return !gHasFailed;
+}
+
 void Picture::DrawPolish()
 {
 	static GLuint pick, lessen, steps, shrink, spread, finish;
-	static bool has_failed;
+	bool &has_failed = gHasFailed;
+	if (IsPolished())
+		return;
+	const bool is_part = IsPart();
 
 	gIsGray = false;
 	const float parts[] = { gEdges->value > 0.0f ? 1.0f : 0.0f, std::clamp(gBloom->value, 0.0f, 3.0f), std::clamp(gContrast->value, 0.0f, 3.0f), gGradients->value > 0.0f ? 1.0f : 0.0f };
-	if (!IsOn() || has_failed || !U::Gfx::IsReady() || !HasGl())
+	if ((!IsOn() && !is_part) || has_failed || !U::Gfx::IsReady() || !HasGl())
 		return;
 
 	if (!finish)
@@ -293,6 +319,9 @@ void Picture::DrawPolish()
 		gl.Uniform4fv(gl.GetUniformLocation(finish, "parts"), 1, parts);
 		const float gray = NightVisionGray();
 		gl.Uniform1f(gl.GetUniformLocation(finish, "gray"), gray);
+		gl.Uniform1f(gl.GetUniformLocation(finish, "larger"), is_part ? 1.0f : 0.0f);
+		if (const int *whole = WholeBox(); is_part)
+			gl.Viewport(whole[0], whole[1], whole[2], whole[3]);
 		DrawQuad();
 		gIsGray = gray > 0.0f;
 	}

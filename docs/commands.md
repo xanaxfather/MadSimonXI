@@ -181,6 +181,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_lamp_shadows` | 1 by default. Things and monsters throw shadows in the light of up to eight lamps around Simon. Off at low and medium quality. Needs `smn_better_light`. |
 | `smn_better_water` | 1 by default. Water has small waves and mirrors what stands around it. 0 is the water of the game. |
 | `smn_ambient_occlusion` | Darkens corners and the ground below things, in percent from 0 to 300. 100 by default, 0 turns it off. |
+| `smn_occlusion_view` | Shows only this shade, dark on white, to look for mistakes in it. 2 makes it stronger. 0 again after a restart. |
 | `smn_soft_smoke` | 1 by default. Smoke, steam and fog fade out where they touch something. |
 | `smn_light_shafts` | 1 by default. Strength of the light in the air around lamps and the flashlight, up to 3. |
 | `smn_better_fog` | 1 by default. Strength of the fog near the ground, and of the light that it takes on, up to 3. |
@@ -206,10 +207,14 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_depth_of_field` | 0 by default. Strength of the depth of field, up to 3. |
 | `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also lights props for each pixel, so the flashlight moves evenly over newspapers and magazines. |
-| `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give, and the longest of these frames. |
+| `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give, the longest of these frames, and what the processor does in a frame on average. |
 | `smn_graphics` | `low`, `medium`, `high` or `ultra` sets all picture options, `auto` measures which one fits this PC. The start option `-graphics high` does the same for one session. See [Graphics presets](world-camera.md#graphics-presets). |
 | `smn_supersample`, `smn_samples`, `smn_anisotropy`, `smn_big_textures` | Supersampling from 1 to 2, samples per edge (0, 2, 4, 8), sharp floors (up to 16) and textures up to 1024 pixels from the next map on. |
-| `smn_auto_quality` | 1 by default. Coarser effects when the graphics card can't keep up. |
+| `smn_auto_quality` | 1 by default. When the graphics card can't keep up, it draws coarser effects first and then lowers the resolution of the world in small steps. 2 always saves as much as it can, for tests. |
+| `smn_lowest_resolution` | 75 by default. How far `smn_auto_quality` may lower the resolution of the world, in percent of each side, from 50 to 100. 100 never lowers it. |
+| `smn_smooth_distance` | 1 by default. Smaller pictures for trees and other things far away, so they flicker less. |
+| `smn_background_speed` | 0 by default. 1: full speed while another window is in front. |
+| `smn_stutter_log`, `smn_stutters` | 1 by default. Writes each long frame and its reason to `cryoffear/madsimon_stutters.txt`. `smn_stutters` counts them since the start. |
 | `smn_less_input_delay` | 1 by default. Reads the mouse just before the picture is needed. Only while the game is in front; 2 always, for tests. |
 | `smn_frame_graph` | Shows the frame time graph. |
 | `smn_memory` | Memory, textures, particle systems and handles in use. They should not keep growing in a long session. |

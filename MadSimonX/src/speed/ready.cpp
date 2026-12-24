@@ -43,6 +43,7 @@ void Speed::GetReady()
 		return;
 	gIsReady = true;
 
+
 	Blood::ReadyDecals();
 	Picture::ReadyPrograms();
 	for (auto effect : { "gunsmoke", "muzzleflash", "bullet_impact", "blood_shot", "blood_effect", "blood_effect2", "blood_drops", "blood_spray", "blood_spray2", "cof_bloodfade", "cof_sparks", "head_explode" })

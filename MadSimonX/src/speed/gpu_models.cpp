@@ -1,4 +1,5 @@
 #include "speed_internal.hpp"
+#include "stutter_log.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -153,10 +154,16 @@ void main()
 	if (has_holes > 0.5 && paint.a < 0.2) discard;
 
 	vec3 light = base;
+	float clear = 1.0;
+	if (output_kind.y > 0.5)
+	{
+		float c = gl_FogFragCoord;
+		clear = clamp(output_kind.y < 1.5 ? (gl_Fog.end - c) * gl_Fog.scale : output_kind.y < 2.5 ? exp(-gl_Fog.density * c) : exp(-gl_Fog.density * gl_Fog.density * c * c), 0.0, 1.0);
+	}
 
 	if (part.x < 1.5)
 	{
-		if (part.x < 0.5)
+		if (part.x < 0.5 && clear > 0.004) // Else the fog hides it
 		{
 			vec3 n = normalize(upright);
 
@@ -200,12 +207,7 @@ void main()
 	vec4 color = paint * vec4(light, part.w);
 	color.rgb = min(color.rgb * output_kind.x, 1.0);
 
-	if (output_kind.y > 0.5)
-	{
-		float c = gl_FogFragCoord;
-		float clear = output_kind.y < 1.5 ? (gl_Fog.end - c) * gl_Fog.scale : output_kind.y < 2.5 ? exp(-gl_Fog.density * c) : exp(-gl_Fog.density * gl_Fog.density * c * c);
-		color.rgb = mix(gl_Fog.color.rgb, color.rgb, clamp(clear, 0.0, 1.0));
-	}
+	color.rgb = mix(gl_Fog.color.rgb, color.rgb, clear);
 	gl_FragColor = color;
 }
 )";
@@ -668,7 +670,7 @@ static struct
 	Model_t *model;
 	void *that;
 	int part;
-	bool has_begun, is_caster;
+	bool has_begun, is_caster, is_scenery;
 	float scale[2], color[4];
 } gDraw;
 
@@ -866,7 +868,10 @@ static void APIENTRY partEnd()
 
 	const Piece_t &part = parts[gDraw.part];
 	const bool is_lit = gDraw.color[0] != gDraw.color[1];
-	const bool is_flat = (TextureOf(gDraw.that, gDraw.model->meshes[gDraw.part].skinref).flags & STUDIO_NF_FLATSHADE) != 0;
+	const auto &paint = TextureOf(gDraw.that, gDraw.model->meshes[gDraw.part].skinref);
+	const bool is_flat = (paint.flags & STUDIO_NF_FLATSHADE) != 0;
+	if (gDraw.is_scenery)
+		UseSmallPicture(paint.index, (paint.flags & 0x40) != 0);
 
 	gl.Uniform4f(gAt->part, !is_lit ? 2.0f : is_flat ? 1.0f : 0.0f, gDraw.color[0], is_lit ? c_lit.x / gDraw.color[0] : 1.0f, gDraw.color[3]);
 	gl.Uniform2f(gAt->picture_scale, gDraw.scale[0], gDraw.scale[1]);
@@ -882,6 +887,7 @@ static void APIENTRY partEnd()
 
 	gDraw.part++;
 	gCounts.gpu_meshes++;
+	gCounts.triangles += part.count / 3;
 }
 
 static void(__fastcall *orgDrawPoints)(void *that);
@@ -924,6 +930,7 @@ static bool CanUseCard(void *that)
 static void __fastcall hkDrawPoints(void *that)
 {
 	const Timer timer(PART_MODELS);
+	const Stutter::Span span(Stutter::PROPS);
 
 	if (!gGpuModels || gGpuModels->value <= 0.0f || !HasShader() || gDraw.model || !CanUseCard(that))
 	{
@@ -939,6 +946,7 @@ static void __fastcall hkDrawPoints(void *that)
 	gDraw = {};
 	gDraw.model = FindModel(HeaderOf(that), sub);
 	gDraw.that = that;
+	gDraw.is_scenery = IsScenery(EntityOf(that));
 
 	if (!gDraw.model->buffer)
 	{

@@ -5,6 +5,7 @@
 #include "picture/thrift.hpp"
 #include "speed/graph.hpp"
 #include "speed/pace.hpp"
+#include "speed/stutter_log.hpp"
 #include "speed/speed.hpp"
 #include "utils/gfx.hpp"
 
@@ -199,11 +200,15 @@ static void Resolve(int x, int y, int w, int h, bool depth)
 	if (has_scissor)
 		gl.Disable(GL_SCISSOR_TEST);
 
+	// Edge samples and another size need a step each. With one of them, one step is enough.
 	gl.BindFramebuffer(GL_READ_FRAMEBUFFER_, gScene.fbo);
-	gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER_, gBig.fbo);
-	gl.BlitFramebuffer(Big(x0), Big(y0), Big(x1), Big(y1), Big(x0), Big(y0), Big(x1), Big(y1), what, GL_NEAREST);
+	if (gScale != 1.0f && gSamples)
+	{
+		gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER_, gBig.fbo);
+		gl.BlitFramebuffer(Big(x0), Big(y0), Big(x1), Big(y1), Big(x0), Big(y0), Big(x1), Big(y1), what, GL_NEAREST);
+		gl.BindFramebuffer(GL_READ_FRAMEBUFFER_, gBig.fbo);
+	}
 
-	gl.BindFramebuffer(GL_READ_FRAMEBUFFER_, gBig.fbo);
 	gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER_, gSmall.fbo);
 	gl.BlitFramebuffer(Big(x0), Big(y0), Big(x1), Big(y1), x0, y0, x1, y1, what, depth ? GL_NEAREST : GL_LINEAR);
 
@@ -510,10 +515,17 @@ void Quality::TouchWindow()
 // The picture is on its way, so the next one begins.
 static void StartFrame(bool is_game)
 {
-	Pace::AfterSwap(is_game);
+	{ const Stutter::Span span(Stutter::PACE); Pace::AfterSwap(is_game); }
+	Stutter::EndFrame(is_game);
 	Graph::AddFrame();
 	Thrift::Update(is_game);
 	Picture::StartFrame(is_game);
+}
+
+static BOOL Swap(HDC dc)
+{
+	const Stutter::Span span(Stutter::SCREEN);
+	return org.SwapBuffers(dc);
 }
 
 static BOOL WINAPI hkSwapBuffers(HDC dc)
@@ -547,7 +559,7 @@ static BOOL WINAPI hkSwapBuffers(HDC dc)
 		gl.BindFramebuffer(GL_FRAMEBUFFER_, 0);
 		CaptureScreenshot(dc);
 
-		const BOOL ok = org.SwapBuffers(dc);
+		const BOOL ok = Swap(dc);
 
 		// Zero while the window is minimized.
 		if (rc.right > 0 && rc.bottom > 0 && (is_new || rc.right != gWidth || rc.bottom != gHeight))
@@ -576,7 +588,7 @@ static BOOL WINAPI hkSwapBuffers(HDC dc)
 
 	Picture::EndFrame();
 	CaptureScreenshot(dc);
-	const BOOL ok = org.SwapBuffers(dc);
+	const BOOL ok = Swap(dc);
 
 	// Also if the game has made a new window: the old pictures went with the old one.
 	if (gHasHooks && IsWanted() && gl.GetCurrentContext() && gl.GetCurrentContext() != gContext && gl.GetCurrentDC() == dc)

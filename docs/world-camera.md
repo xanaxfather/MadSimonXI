@@ -130,7 +130,8 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | **Supersampling**, **Edge samples** | Draws the picture larger and scales it down, or smooths only the edges. The cost is high. Both work at once. |
 | **Sharp floors** | Keeps textures sharp at a flat angle. |
 | **Big textures** | Up to 1024 pixels instead of 512, from the next map on. |
-| **Automatic quality** | When the graphics card can't keep up, shadows in corners, light shafts and supersampling are worked out more coarsely until it can. It holds still in between, so nothing pulses. On by default. |
+| **Automatic quality** | When the graphics card can't keep up, shadows in corners, light shafts and supersampling are worked out more coarsely. If that is not enough, the resolution of the world goes down in small steps, and up again as soon as there is time. It holds still in between, so nothing pulses. On by default. |
+| **Lowest resolution** | How far Automatic quality may go with the resolution. The HUD, the menu and all texts always stay sharp. 75% by default, Off keeps the full one. |
 
 The graphics card needed this much per frame at 2400x1350 in the subway, on an RTX 3050 Laptop: Low 1.7 ms, Medium 2.3 ms, High 3.8 ms, Ultra 9.9 ms.
 

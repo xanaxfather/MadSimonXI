@@ -184,6 +184,12 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Every shot kept a small piece of the sound program for good | B173 |
 | Monsters that look around them went through all 4096 places for things, most of them empty. Now only through the ones in use, with the same result | B107 |
 | Slow doors, lifts and trains stood still in one picture and moved twice as far in the next, as their place arrives rounded to an eighth of a unit. They are drawn at the exact place now | own |
+| For the light on each model the game asked for three of its options by their names, and each time compared the name with those of all options. With hundreds of models in view this took longer than drawing them: at the lake 2 of 4.5 ms per frame | own |
+| After switching to another window and back, the game stuttered for about seven seconds with vertical sync, as it judged the screen by its own slow frames in the background | own |
+| After a slow moment and after changes of the frame limit, even frames are back after one second instead of three to twelve | own |
+| The first use of the flashlight no longer stops the picture for about 8 ms | own |
+| Light dots along the edges of leaves, chairs and lamps in front of dark corners, which glittered while moving | own |
+| Wet ground, wet blood and water share one copy of the screen instead of making one each. Lights far behind the fog are not worked out for trees any more, and lamp shadows with an even result take fewer samples | own |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
 
 How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:
@@ -195,7 +201,7 @@ How much processor time one frame took for walls and models, measured with `smn_
 | Night vision, `c_doc_city` | 5.4 ms, 10930 | 1.1 ms, 532 |
 | Subway, `c_buscity` | 1.1 ms, 1408 | 0.5 ms, 263 |
 
-Trees and other props are drawn from the closest to the farthest, and the gaps between their leaves are not lit. With the lantern in `c_forest1` a whole frame takes the graphics card 3.7 ms and not 4.6 at 2560x1440.
+Trees and other props are drawn from the closest to the farthest, and the gaps between their leaves are not lit. With the lantern in `c_forest1` a whole frame takes the graphics card 3.5 ms and not 4.6 at 2560x1440.
 
 You only see more frames per second where the processor was the limit, and not more than your screen shows with vertical sync.
 
