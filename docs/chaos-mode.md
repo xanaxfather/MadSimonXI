@@ -2,7 +2,7 @@
 
 # Chaos mode
 
-Every now and then something random happens. There are **340 events** with **847 variations**. When an event ends, everything it changed goes back to how it was. The same happens when you save or change the map.
+Every now and then something random happens. There are **390 events** with **972 variations**. When an event ends, everything it changed goes back to how it was. The same happens when you save or change the map.
 
 <img src="images/chaos-mode.jpg" alt="Nine chaos events" width="820">
 
@@ -34,7 +34,7 @@ A banner and a sound tell you what has just happened. The sound differs for good
 | Broken game | 36 |
 | Chaos itself | 8 |
 
-Events overlap, and 50 pairs have a name of their own.
+Events overlap, and 60 pairs have a name of their own.
 
 **[chaos-events.html](chaos-events.html)** describes every event and variation, with search and pictures. GitHub shows only its source, so download it and open it in a browser.
 

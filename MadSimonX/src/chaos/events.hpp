@@ -142,6 +142,10 @@ namespace Chaos
 	extern void AddShowEvents();
 	extern void AddGameEvents();
 	extern void AddOddEvents();
+	extern void AddGlitchEvents();
+	extern void AddPlaceEvents();
+	extern void AddCameraEvents();
+	extern void AddMetaEvents();
 
 	// Requests for this frame
 
@@ -188,6 +192,19 @@ namespace Chaos
 		SOUND_NO_PLAYER,
 	};
 
+	// What is done to the finished sound, on top of each other. See sound_mix.cpp.
+	struct Mix_t
+	{
+		float bits = 0.0f;    // Left of 16, 0 for all of them
+		float muffle = 0.0f;  // From 0 to 1, like under water
+		float robot = 0.0f;   // Hertz of the tone it is multiplied with
+		float radio = 0.0f;   // From 0 to 1, only the middle is left
+		float reverse = 0.0f; // Seconds that are played backwards at a time
+		float around = 0.0f;  // Turns around the head in a second
+		float ticks = 0.0f;   // Clicks in a second
+		int stuck = 0;        // 1 skips, 2 hangs, 3 falls apart
+	};
+
 	struct Frame_t
 	{
 		// Camera
@@ -197,6 +214,10 @@ namespace Chaos
 		bool through_walls = false; // The shift does not stop at a wall
 		bool thirdperson = false;
 		float distance = 0.0f, orbit = 0.0f, tilt = 0.0f;
+		// A camera of its own somewhere in the map. Needs 'thirdperson', too.
+		bool placed = false;
+		Vector place = Vector(0.0f, 0.0f, 0.0f);
+		float look_pitch = 0.0f, look_yaw = 0.0f;
 		float fov = 0.0f;
 		float gun_down = 0.0f, gun_roll = 0.0f; // Where the hands are
 
@@ -254,6 +275,7 @@ namespace Chaos
 		float sound_pitch = 1.0f;
 		float sound_wobble = 0.0f; // The pitch is off by up to this
 		int sound_mode = 0;
+		Mix_t mix;
 
 		int weather = 0; // Weather_t
 		float weather_strength = 1.0f;
@@ -367,6 +389,15 @@ namespace Chaos
 	// 'sequence' is a part of the animation's name.
 	extern float PhantomDrop(const cl_entity_t *ent); // How much lower it is drawn
 	extern void Phantom(int slot, const char *model, const Vector &origin, const Vector &angles, const char *sequence = "idle", int alpha = 255, float speed = 1.0f);
+	// Simple shapes in the world, for this frame. They need no slots and nothing of the engine.
+	extern void Ring(const Vector &at, const Vector &normal, float radius, float width, const Color &color, float alpha = 1.0f);
+	extern void Disc(const Vector &at, const Vector &normal, float radius, const Color &middle, const Color &edge, float alpha = 1.0f, bool is_glowing = false);
+	extern void Ball(const Vector &at, float radius, const Color &color, float alpha = 1.0f, bool is_glowing = false); // Faces the camera
+	extern void Strand(const Vector &from, const Vector &to, float width, const Color &color, float alpha = 1.0f);
+	extern void Rock(const Vector &at, float radius, const Vector &turn, int seed); // Turns in radians
+	extern void DrawShapes();
+	extern void ForgetShapes();
+
 	extern void Glow(int slot, const char *sprite, const Vector &origin, float scale, const Color &color, int alpha = 255);
 	extern void LightFrom(cl_entity_t &ent); // Where its light is taken from
 	extern int FindSequence(const char *model, const char *part);
@@ -395,6 +426,17 @@ namespace Chaos
 	extern void StopOthers(const Run_t &r);
 	extern void Vote(bool nice);
 	extern bool CanKill();
+	extern void Remix();                  // Other variations of what is running
+	extern void Flashback(int count);     // The last different events, but shorter
+	extern void Domino(int count);        // This many follow whatever ends in this frame
+	extern void TurnOver(bool is_shared); // What is left turns into what has passed, or all get the same
+	extern int Exchange(int each);        // Everything makes room for new ones
+	extern void Mystery(int kind);        // 1 hides the names, 2 mixes them up
+	extern void OnlyFrom(int category);
+	extern void QueueKind(unsigned kind); // Something with one of these flags
+	extern bool PickThree(unsigned kind, int (&events)[3], int (&variants)[3]);
+	extern void Queue(int event, int variant);
+	extern int Running(); // Without the ones about chaos itself
 
 	// Modules
 
@@ -405,7 +447,7 @@ namespace Chaos
 		extern void Draw();
 		extern void Before3D();
 		extern void After3D(); // Remembers the projection for the distance based effects
-	extern bool IsBusy(); // Something of it is on the screen
+		extern bool IsBusy(); // Something of it is on the screen
 		extern int CompileAll(); // The number of shaders that failed
 	}
 
@@ -422,6 +464,15 @@ namespace Chaos
 		extern void Set(const Frame_t &frame); // Plays the echoes, too
 		extern void Own(bool is_own, bool is_long = false); // What is played until it is called again belongs to the running event
 		extern bool IsLooping(const char *name);
+		extern void Mix(int *samples, int count, int rate); // Left and right of the finished sound
+
+		// What has been heard, the newest goes last.
+		struct Heard_t
+		{
+			std::string name;
+			float at;
+		};
+		extern const std::vector<Heard_t> &Heard();
 		extern void StopLoops(const Event_t *event); // Null for all of them
 		extern void Reset();
 	}

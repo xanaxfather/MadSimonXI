@@ -49,6 +49,26 @@ float fbm(vec2 v) { return noise(v) * 0.5 + noise(v * 2.1) * 0.3 + noise(v * 4.3
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 mat2 rot(float r) { float s = sin(r), c = cos(r); return mat2(c, -s, s, c); }
+vec3 C() { return -vec3(dot(mx, mt), dot(my, mt), dot(mz, mt)); }
+// Where a place of the world is in the picture. Behind the camera it is outside of it.
+vec2 U(vec3 w) {
+	vec3 q = mx * w.x + my * w.y + mz * w.z + mt;
+	return q.z > -1.0 ? vec2(-1.0) : ((q.xy / -q.z) / view.xy - view.zw) * 0.5 + 0.5;
+}
+bool inside(vec2 u) { return u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0; }
+vec3 N(vec3 w) { return normalize(cross(dFdx(w), dFdy(w)) + vec3(0.0, 0.0, 1e-5)); }
+// The two directions along a surface
+void along(vec3 n, out vec3 s, out vec3 r) {
+	vec3 k = abs(n);
+	s = k.x > k.y && k.x > k.z ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+	r = k.z > k.x && k.z > k.y ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+}
+// The picture at another place of the same surface, or what is here if that is hidden.
+vec3 T(vec3 w, vec3 n, vec3 to, vec3 c) {
+	vec2 u = U(to);
+	if (!inside(u)) return c;
+	return D(u) < 11.0 || abs(dot(W(u) - w, n)) > 6.0 ? c : S(u);
+}
 bool is(float v) { return abs(p.x - v) < 0.5; }
 float edge(vec2 u, float w) {
 	vec2 e = vec2(w / res.x, w / res.y);
@@ -447,6 +467,165 @@ static const Shader_t c_shaders[] = {
 		if (d.x > 0.0 && abs(d.y) < d.x * 0.16) c = S(o + vec2(d.y, d.x) * 0.06) * (0.6 + hash(vec2(s, 3.0)));
 	}
 	return c;)" },
+
+// Textures that went wrong. All of them know where a pixel is in the world.
+
+{ "slip", R"(
+	vec3 c = S(uv); float d = D(uv);
+	vec3 w = W(uv), n = N(w), s, r; along(n, s, r);
+	if (d < 11.0 || d > 5000.0) return c;
+	vec2 g = vec2(dot(w, s), dot(w, r));
+	if (is(0.0)) {
+		float col = floor(g.x / 12.0), run = p.y * (0.25 + 0.75 * hash(vec2(col, 3.0)));
+		return T(w, n, w + r * mod(run, 150.0) * smoothstep(0.0, 0.2, hash(vec2(col, 9.0))), c) * 0.97;
+	}
+	if (is(1.0)) return T(w, n, w + s * sin(g.y * 0.07 + t * 1.7) * 9.0 + r * cos(g.x * 0.06 + t * 1.3) * 9.0, c);
+	vec2 b = floor(g / 56.0), f = g / 56.0 - b - 0.5;
+	float q = floor(hash(b) * 4.0);
+	f = q < 1.0 ? f : q < 2.0 ? vec2(-f.y, f.x) : q < 3.0 ? -f : vec2(f.y, -f.x);
+	vec2 to = (b + f + 0.5) * 56.0 - g;
+	return T(w, n, w + s * to.x + r * to.y, c);)" },
+
+{ "lowtex", R"(
+	vec3 c = S(uv); float d = D(uv);
+	vec3 w = W(uv), n = N(w), s, r; along(n, s, r);
+	if (d < 11.0 || d > 5000.0) return c;
+	vec2 g = vec2(dot(w, s), dot(w, r)), to = (floor(g / p.y) + 0.5) * p.y - g;
+	return floor(T(w, n, w + s * to.x + r * to.y, c) * 24.0 + 0.5) / 24.0;)" },
+
+{ "devgrid", R"(
+	vec3 c = S(uv); float d = D(uv);
+	vec3 w = W(uv), n = N(w), s, r; along(n, s, r);
+	if (d < 11.0) return c;
+	vec2 g = vec2(dot(w, s), dot(w, r)), a16 = abs(fract(g / 16.0 + 0.5) - 0.5) * 16.0, a64 = abs(fract(g / 64.0 + 0.5) - 0.5) * 64.0;
+	float wide = 0.35 + d * 0.0022, thin = (1.0 - smoothstep(wide, wide * 2.0, min(a16.x, a16.y))) * (1.0 - smoothstep(250.0, 700.0, d)), thick = 1.0 - smoothstep(wide * 1.6, wide * 3.0, min(a64.x, a64.y));
+	float l = 0.30 + 1.35 * sqrt(lum(c)), check = mod(floor(g.x / 64.0) + floor(g.y / 64.0), 2.0);
+	vec3 base = is(0.0) ? mix(vec3(0.85, 0.42, 0.06), vec3(0.95, 0.52, 0.10), check) : is(1.0) ? mix(vec3(0.30), vec3(0.40), check) : hue(fract(g.x / 512.0)) * (0.35 + 0.65 * fract(g.y / 256.0));
+	return mix(base, is(1.0) ? vec3(0.75) : vec3(1.0), thin * 0.35 + thick * 0.8) * l * (0.8 + 0.2 * abs(n.z));)" },
+
+{ "zfight", R"(
+	vec3 c = S(uv); float d = D(uv);
+	vec3 w = W(uv), n = N(w), s, r; along(n, s, r);
+	if (d < 11.0 || d > 5000.0) return c;
+	vec2 g = vec2(dot(w, s), dot(w, r));
+	if (is(0.0) && noise(floor(g / 80.0) + 4.0) < 0.5) return c;
+	vec3 e = w - C();
+	float f = fract(dot(e, vec3(0.071, 0.053, 0.097)) * (1.0 + 260.0 / d) + floor(t * 11.0) * 0.31 + noise(g * 0.05) * 1.3);
+	if (f < 0.5) return c;
+	vec2 b = mod(floor(g / 8.0), vec2(4.0, 2.0));
+	return (abs(b.x - b.y * 2.0) < 0.5 ? vec3(0.10, 0.08, 0.07) : vec3(0.42, 0.20, 0.15)) * (0.25 + 1.5 * sqrt(lum(c)));)" },
+
+{ "mirrorhall", R"(
+	vec3 c = S(uv); float d = D(uv);
+	vec3 w = W(uv), n = N(w), s, r; along(n, s, r);
+	if (d < 11.0) return c;
+	bool gone = is(0.0) ? d > 330.0 : is(1.0) ? abs(n.z) > 0.7 : hash(floor(vec2(dot(w, s), dot(w, r)) / 96.0 + 0.01)) < 0.45;
+	return gone ? P(uv) : c;)" },
+
+{ "palette", R"(
+	vec3 c = S(uv);
+	if (is(1.0)) return c.brg * vec3(1.1, 1.0, 1.2);
+	if (is(2.0)) return 0.5 - 0.5 * cos(sqrt(c) * vec3(11.0, 13.0, 15.0));
+	vec3 b = floor(sqrt(c) * 5.99);
+	return hue(hash(vec2(b.x * 7.0 + b.y, b.z + 2.0))) * (0.15 + 0.85 * lum(b) / 5.0) * (0.7 + 0.6 * hash(b.yz + b.x));)" },
+
+// Things in the world
+
+{ "flood", R"(
+	vec3 e = C(), w = W(uv), c = S(uv); float d = D(uv), z = p.y;
+	vec3 deep = is(0.0) ? vec3(0.03, 0.10, 0.12) : is(1.0) ? vec3(0.16, 0.005, 0.005) : vec3(0.10, 0.26, 0.02);
+	vec3 clear = is(0.0) ? vec3(0.55, 0.85, 0.90) : is(1.0) ? vec3(0.75, 0.12, 0.10) : vec3(0.55, 0.95, 0.25);
+	if (d < 11.0 && e.z > z) return c;
+	if (e.z > z && w.z >= z) return c;
+	float ambient = 0.35 + 1.3 * sqrt(lum(c));
+	if (e.z <= z) {
+		vec2 o = vec2(sin(uv.y * 22.0 + t * 2.1), cos(uv.x * 18.0 + t * 1.7)) * 0.004;
+		float len = w.z > z ? length(w - e) * (z - e.z) / max(w.z - e.z, 0.1) : length(w - e);
+		return mix(S(uv + o) * clear, deep * 1.4 * ambient, 1.0 - exp(-len * 0.0045));
+	}
+	vec3 top = e + (w - e) * (e.z - z) / max(e.z - w.z, 0.01);
+	float len = length(w - top), far = length(top - e), slope = (e.z - z) / max(far, 1.0);
+	float near_calm = 1.0 / (1.0 + far * 0.004);
+	vec2 g = top.xy * 0.045;
+	vec2 wave = vec2(noise(g + t * 0.55) + noise(g * 2.3 - t * 0.8) * 0.5, noise(g + 31.0 - t * 0.5) + noise(g * 2.1 + t * 0.7) * 0.5) - 0.75;
+	vec3 below = S(uv + wave * 0.022 * near_calm * min(len * 0.1, 1.0)) * clear;
+	vec3 col = mix(below, deep * ambient, 1.0 - exp(-len * 0.022));
+	float shine = pow(1.0 - clamp(slope, 0.0, 1.0), 4.0);
+	vec2 back = U(vec3(top.xy + wave * 14.0, 2.0 * z - min(w.z, z) + 60.0));
+	vec3 seen = inside(back) ? S(back) : vec3(lum(c));
+	col = mix(col, seen * (clear * 0.5 + 0.5), clamp(0.06 + shine * 0.6, 0.0, 0.6));
+	col += clear * pow(max(wave.x + wave.y + 0.12, 0.0), 3.0) * 0.9 * ambient * near_calm;
+	return mix(mix(c, clear * 0.8, 0.45), col, smoothstep(0.0, 2.5, len));)" },
+
+{ "zone", R"(
+	vec3 c = S(uv), e = C(), w = W(uv); float d = D(uv);
+	vec3 glow = vec3(0.55, 0.25, 1.0);
+	float r = length(w.xy - p.xy), outer = step(p.z, r) * step(11.0, d);
+	c = mix(c, lum(c) * glow * 1.3 + glow * 0.03, outer * 0.75);
+	c += glow * exp(-abs(r - p.z) / 7.0) * 0.8 * step(11.0, d);
+	// The wall itself: where the line of sight goes through it
+	vec3 v = w - e; vec2 o = e.xy - p.xy;
+	float q = dot(v.xy, v.xy), b = dot(o, v.xy), h = b * b - q * (dot(o, o) - p.z * p.z);
+	if (h > 0.0 && q > 0.01) {
+		h = sqrt(h);
+		for (int i = 0; i < 2; i++) {
+			float k = (-b + (i == 0 ? -h : h)) / q;
+			if (k <= 0.0 || k >= 1.0) continue;
+			vec3 x = e + v * k; float turn = atan(x.y - p.y, x.x - p.x);
+			float net = step(0.93, fract(x.z / 24.0 + t * 0.25)) + step(0.96, fract(turn * floor(p.z / 24.0) * 0.32));
+			c += glow * (0.05 + 0.22 * net + 0.12 * noise(vec2(turn * 9.0, x.z * 0.05 - t)));
+		}
+	}
+	return c;)" },
+
+{ "tiles", R"(
+	vec3 c = S(uv), w = W(uv), n = N(w); float d = D(uv);
+	if (d < 11.0 || n.z < 0.7 && n.z > -0.7 || w.z > C().z - 8.0) return c;
+	vec2 g = w.xy / 48.0, b = floor(g), f = abs(g - b - 0.5);
+	float m = mod(b.x * 3.0 + b.y * 5.0 + p.y, 7.0), k = 1.0 - smoothstep(0.44, 0.48, max(f.x, f.y)), l = 0.25 + 1.2 * sqrt(lum(c));
+	vec3 col = m < 1.5 ? vec3(1.0, 0.08, 0.05) * (0.8 + 0.2 * sin(t * 5.0)) : m > 5.5 && p.x > 1.5 ? vec3(0.1, 0.95, 0.25) : vec3(0.0);
+	return col.r + col.g < 0.1 ? mix(c * 0.55, c, k) : mix(c, col * l, k * 0.7);)" },
+
+{ "overgrown", R"(
+	vec3 c = S(uv), w = W(uv), n = N(w), s, r; along(n, s, r); float d = D(uv);
+	if (d < 11.0 || d > 5000.0) return c;
+	vec2 g = vec2(dot(w, s), dot(w, r));
+	float up = abs(n.z) > 0.7 ? (w.z < C().z ? 1.0 : 0.12) : 0.42, l = sqrt(lum(c)), big = fbm(g * 0.02), small = noise(g * 0.55) * 0.6 + noise(g * 1.3) * 0.4;
+	float much = p.y;
+	if (is(0.0)) {
+		float k = smoothstep(0.0, 0.16, big * 0.8 + small * 0.2 - 1.0 + much * (0.38 + 0.42 * up));
+		return mix(c, mix(vec3(0.07, 0.13, 0.03), vec3(0.24, 0.36, 0.09), small) * (0.35 + 1.7 * l), k);
+	}
+	if (is(1.0)) {
+		float k = up > 0.9 ? smoothstep(0.0, 0.3, much * 1.5 - big) : smoothstep(0.62, 0.8, big) * much * 0.6;
+		return mix(c, vec3(0.86, 0.92, 1.0) * (0.22 + 0.95 * l + 0.10 * small), k * 0.94);
+	}
+	if (is(2.0)) {
+		float k = smoothstep(0.0, 0.25, big * 0.7 + small * 0.3 - 0.95 + much * 0.65);
+		return mix(c, mix(vec3(0.20, 0.07, 0.03), vec3(0.62, 0.28, 0.09), small) * (0.3 + 1.6 * l), k * 0.92);
+	}
+	float shine = pow(0.5 + 0.5 * sin(dot(w - C(), vec3(0.03, 0.02, 0.04)) + small * 2.5), 6.0), k = smoothstep(0.0, 0.05, much * 1.3 - big);
+	return mix(c, vec3(1.0, 0.72, 0.18) * (0.10 + 1.5 * l * l + 0.6 * l) + shine * vec3(0.35, 0.27, 0.12) * l * 2.0, k);)" },
+
+{ "groundfog", R"(
+	vec3 c = S(uv), e = C(), w = W(uv); float z = p.y, d = D(uv);
+	if (d < 11.0) return c;
+	float all = length(w - e), part = 0.0, fall = e.z - w.z;
+	if (e.z > z) part = w.z < z ? all * (z - w.z) / max(fall, 0.01) : 0.0;
+	else part = w.z < z ? all : all * (z - e.z) / max(-fall, 0.01);
+	vec3 enter = e.z > z && w.z < z ? e + (w - e) * (e.z - z) / max(fall, 0.01) : w;
+	float thick = 0.35 + 1.3 * fbm(enter.xy * 0.013 + vec2(t * 0.09, t * 0.05));
+	vec3 col = (is(0.0) ? vec3(0.62, 0.68, 0.74) : vec3(0.50, 0.60, 0.46)) * (0.22 + 0.7 * sqrt(lum(c)) * exp(-part * 0.01));
+	return mix(c, col, 1.0 - exp(-min(part, 900.0) * 0.017 * thick * p.z));)" },
+
+{ "blueprint", R"(
+	vec3 c = S(uv), e = C(), w = W(uv), n = N(w), s, r; along(n, s, r); float d = D(uv);
+	if (d < 11.0) return c;
+	float far = length(w - e), wild = noise((w.xy + w.z) * 0.03) * 50.0, side = (far + wild - p.y) * (is(1.0) ? -1.0 : 1.0);
+	if (side < 0.0) return c;
+	vec2 g = vec2(dot(w, s), dot(w, r)), q = abs(fract(g / 32.0 + 0.5) - 0.5) * 32.0;
+	float line = (1.0 - smoothstep(0.3 + d * 0.0015, 0.8 + d * 0.004, min(q.x, q.y))) * (1.0 - smoothstep(300.0, 1200.0, d)), ink = clamp(edge(uv, 1.3) * 5.0, 0.0, 1.0);
+	return vec3(0.03, 0.14, 0.42) * (0.7 + 0.5 * abs(n.x + n.z * 0.5)) + vec3(0.25, 0.42, 0.62) * line * 0.5 + vec3(0.85, 0.95, 1.0) * ink * 0.85 + vec3(0.6, 0.85, 1.0) * exp(-side * 0.09);)" },
 
 { "light", R"(
 	vec3 c = S(uv); float d = D(uv);

@@ -363,7 +363,7 @@ void Fx::After3D()
 
 static bool UsesDepth(const std::string &name)
 {
-	for (auto other : { "blur", "missing" })
+	for (auto other : { "blur", "missing", "slip", "lowtex", "devgrid", "zfight", "mirrorhall", "flood", "zone", "tiles", "overgrown", "groundfog", "blueprint" })
 	{
 		if (name == other)
 			return true;
@@ -418,7 +418,7 @@ static void DrawLayer(Layer_t &layer, float passed)
 
 	// Not on every frame: the steps would be too small for 8 bits and the
 	// trails would never be gone.
-	if (layer.name == "trails" && layer.since >= 0.012f)
+	if ((layer.name == "trails" && layer.since >= 0.012f) || layer.name == "mirrorhall")
 	{
 		Capture(previous);
 		layer.since = 0.0f;

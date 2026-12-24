@@ -25,6 +25,14 @@ void Chaos::Blend(Frame_t &to, const Frame_t &f)
 		to.tilt = f.tilt;
 	}
 
+	if (f.placed)
+	{
+		to.placed = true;
+		to.place = f.place;
+		to.look_pitch = f.look_pitch;
+		to.look_yaw = f.look_yaw;
+	}
+
 	if (f.fov > 0.0f)
 		to.fov = to.fov > 0.0f ? std::clamp(to.fov * f.fov / 90.0f, 18.0f, 150.0f) : f.fov;
 
@@ -146,6 +154,21 @@ void Chaos::Blend(Frame_t &to, const Frame_t &f)
 	to.sound_wobble = max(to.sound_wobble, f.sound_wobble);
 	if (f.sound_mode)
 		to.sound_mode = f.sound_mode;
+
+	auto &&mix = f.mix;
+	if (mix.bits > 0.0f)
+		to.mix.bits = to.mix.bits > 0.0f ? min(to.mix.bits, mix.bits) : mix.bits;
+	to.mix.muffle = max(to.mix.muffle, mix.muffle);
+	to.mix.radio = max(to.mix.radio, mix.radio);
+	to.mix.ticks = max(to.mix.ticks, mix.ticks);
+	if (mix.robot > 0.0f)
+		to.mix.robot = mix.robot;
+	if (mix.reverse > 0.0f)
+		to.mix.reverse = mix.reverse;
+	if (mix.around != 0.0f)
+		to.mix.around = mix.around;
+	if (mix.stuck)
+		to.mix.stuck = mix.stuck;
 
 	if (f.weather)
 	{

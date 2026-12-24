@@ -18,7 +18,15 @@ void Chaos::OnCalcRefdef(ref_params_t *params)
 
 	const Frame_t &f = gFrame;
 
-	if (f.thirdperson)
+	if (f.thirdperson && f.placed)
+	{
+		for (int i = 0; i < 3; i++)
+			params->vieworg[i] = f.place[i];
+		params->viewangles[0] = f.look_pitch;
+		params->viewangles[1] = f.look_yaw;
+		params->viewangles[2] = 0.0f;
+	}
+	else if (f.thirdperson)
 	{
 		Vector angles(params->cl_viewangles[0] * 0.6f + f.tilt, params->cl_viewangles[1] + f.orbit, 0.0f);
 		Vector forward;
@@ -139,7 +147,10 @@ void Chaos::AfterCreateMove(float frametime, usercmd_t *cmd)
 void Chaos::DrawWorld()
 {
 	if (gIsPlaying)
+	{
 		DrawWeather();
+		DrawShapes();
+	}
 	Fx::After3D();
 }
 

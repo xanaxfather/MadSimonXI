@@ -146,6 +146,7 @@ namespace Chaos
 	{
 		gFrame = {};
 		ForgetPhantoms();
+		ForgetShapes();
 
 		for (auto &&held : gVars)
 			held.wanted = false;

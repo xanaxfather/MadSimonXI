@@ -3,6 +3,7 @@
 #include "acoustics.hpp"
 #include "room.hpp"
 
+#include "chaos/events.hpp"
 #include "common/comfort.hpp"
 
 #include <algorithm>
@@ -135,7 +136,7 @@ static void AddTo(Pair_t *paint, const float *left, const float *right, int coun
 
 // All sounds are in the buffer now, and the engine adds its own room effect. The steps
 // go in before that, their echoes after it.
-static void hkRoomFX(int count, int filter, int time)
+static void MixAll(int count, int filter, int time)
 {
 	const bool is_paused = *reinterpret_cast<int *>(gEngine + 0x11119E4) || *reinterpret_cast<int *>(gEngine + 0x791D38);
 
@@ -160,6 +161,16 @@ static void hkRoomFX(int count, int filter, int time)
 	if (Acoustics::IsRinging())
 		Acoustics::Mix(left, right, count);
 	AddTo(gPaint, left, right, count);
+}
+
+static void hkRoomFX(int count, int filter, int time)
+{
+	MixAll(count, filter, time);
+
+	// Chaos mode comes last, it changes everything that is heard.
+	const bool is_paused = *reinterpret_cast<int *>(gEngine + 0x11119E4) || *reinterpret_cast<int *>(gEngine + 0x791D38);
+	if (!is_paused && count > 0 && count <= CHUNK)
+		Chaos::SoundFx::Mix(&gPaint[0].left, count, RATE);
 }
 
 // A copy, as the engine throws its own away when memory gets short.

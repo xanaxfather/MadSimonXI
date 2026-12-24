@@ -15,6 +15,9 @@ using namespace Chaos;
 static P::Internal::StartSound_t orgStartDynamicSound;
 static P::Internal::StartSound_t orgStartStaticSound;
 
+// sound_mix.cpp
+extern void SetMix(const Mix_t &mix);
+
 static float gPitch = 1.0f;
 static float gWobble;
 static int gMode;
@@ -115,6 +118,22 @@ static Sound_t *Replace(Sound_t *sound)
 	return sound;
 }
 
+// Only while an event wants to show them
+static std::vector<SoundFx::Heard_t> gHeard;
+
+const std::vector<SoundFx::Heard_t> &SoundFx::Heard() { return gHeard; }
+
+static void Remember(const char *name)
+{
+	const float now = G::Engine.GetClientTime();
+	if (!gHeard.empty() && gHeard.back().name == name && fabsf(now - gHeard.back().at) < 0.5f)
+		return;
+
+	gHeard.push_back({ name, now });
+	if (gHeard.size() > 7)
+		gHeard.erase(gHeard.begin());
+}
+
 static bool IsMonsterSound(int entity)
 {
 	auto ent = entity > 1 ? U::Ent::Get(entity) : nullptr;
@@ -128,6 +147,9 @@ static void OnSound(P::Internal::StartSound_t play, int entity, int channel, voi
 		&& entity == G::Engine.GetLocalPlayer()->index
 		&& !_strnicmp(sound->name, "player/", 7) && strstr(sound->name, "breath"))
 		return;
+	if (sound && !gIsEcho && flags == PlainFlags && *sound->name && volume > 0.02f)
+		Remember(sound->name);
+
 	const bool is_changed = gPitch != 1.0f || gWobble > 0.0f || gMode;
 
 	if (gIsOwn && sound && gRunning && flags == PlainFlags)
@@ -251,6 +273,7 @@ void SoundFx::Set(const Frame_t &frame)
 	gPitch = frame.sound_pitch;
 	gWobble = frame.sound_wobble;
 	gMode = frame.sound_mode;
+	SetMix(frame.mix);
 
 	const float now = G::Engine.GetClientTime();
 	std::erase_if(gEchoes, [=](auto &&echo)
@@ -271,8 +294,10 @@ void SoundFx::Set(const Frame_t &frame)
 void SoundFx::Reset()
 {
 	gEchoes.clear();
+	gHeard.clear();
 	gLoops.clear(); // The engine stops them together with the map
 	gPitch = 1.0f;
 	gWobble = 0.0f;
 	gMode = SOUND_NORMAL;
+	SetMix({});
 }

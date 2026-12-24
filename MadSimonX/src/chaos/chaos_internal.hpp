@@ -112,6 +112,9 @@ namespace Chaos
 	extern void BeginFrame();
 	extern void EndFrame();
 	extern void ForgetHeld();
+
+	// chaos.cpp
+	extern int GetMystery();
 	extern std::string HeldNames();
 
 	// toolbox_player.cpp

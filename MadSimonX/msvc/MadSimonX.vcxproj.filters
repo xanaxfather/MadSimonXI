@@ -438,6 +438,24 @@
     <ClCompile Include="..\src\chaos\events_odd.cpp">
       <Filter>src\chaos</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\chaos\events_glitch.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_places.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_camera.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_meta.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\shapes.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\sound_mix.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\chaos\events_games.cpp">
       <Filter>src\chaos</Filter>
     </ClCompile>

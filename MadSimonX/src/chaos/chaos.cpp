@@ -91,12 +91,28 @@ static const Combo_t c_combos[] =
 	{ "regen", "bleeding", "Half Full, Half Empty" },
 	{ "wind", "junkrain", "Yard Sale in a Storm" },
 	{ "mimic", "mirror", "Which One Is You?" },
+	{ "flood", "highseas", "Abandon Ship" },
+	{ "tiles", "disco", "Dance Floor" },
+	{ "balloons", "helium", "Happy Birthday" },
+	{ "groundfog", "undead", "Thriller Night" },
+	{ "bitcrush", "oldpc", "Retro Console" },
+	{ "firetrail", "speedrun", "Hot Feet" },
+	{ "headbang", "music", "Festival" },
+	{ "monstereyes", "invisible", "Who Is Looking?" },
+	{ "portals", "blackhole", "Physics Exam" },
+	{ "devtextures", "debugbuild", "Early Access" },
 };
 
 // State
 
 std::vector<std::unique_ptr<Run_t>> gRuns;
-static std::vector<std::pair<int, int>> gPending; // Asked for by other events: event, variation
+// Asked for by other events
+struct Pending_t
+{
+	int event, variant;
+	float left = 0.0f; // Seconds, 0 for as long as usual
+};
+static std::vector<Pending_t> gPending;
 
 static bool IsMixing()
 {
@@ -122,6 +138,16 @@ float gNext;      // Seconds until the next event
 float gNextTotal;
 static float gRush = 1.0f;
 static float gExtend = 1.0f;
+
+// Asked for in one frame, valid in the next: events also start before the others run.
+struct Rules_t
+{
+	int domino = 0;
+	int mystery = 0;
+	int only = -1; // Category
+};
+static Rules_t gRules, gAsked;
+static std::vector<unsigned> gQueuedKinds;
 static bool gWasEnabled;
 bool gIsPlaying;
 static int gQueued;
@@ -252,6 +278,9 @@ static int PickEvent(unsigned wanted = 0)
 			auto &&e = Events()[i];
 			if (wanted && !(e.flags & wanted))
 				continue;
+			// The last try is for the case that nothing of it is possible here.
+			if (!wanted && gRules.only >= 0 && e.category != gRules.only && attempt < 3)
+				continue;
 
 			if (IsAllowed(i, around, attempt == 0, attempt < 2, attempt < 3))
 			{
@@ -308,7 +337,15 @@ static void PushBanner(Banner_t banner)
 static void Announce(const Event_t &e, int variant)
 {
 	const bool nice = (e.flags & IS_NICE) != 0;
-	PushBanner({ e.name, e.variants.empty() ? "" : e.variants[variant], e.category, nice });
+	if (gRules.mystery == 1 && e.category != CAT_META)
+		PushBanner({ "? ? ?", "", e.category, false });
+	else if (gRules.mystery == 2 && e.category != CAT_META)
+	{
+		auto &&other = Events()[RandomInt(0, static_cast<int>(Events().size()) - 1)];
+		PushBanner({ other.name, other.variants.empty() ? "" : other.variants[RandomInt(0, static_cast<int>(other.variants.size()) - 1)], other.category, RandomInt(0, 1) == 0 });
+	}
+	else
+		PushBanner({ e.name, e.variants.empty() ? "" : e.variants[variant], e.category, nice });
 
 	// The sound tells what to expect before the name is read.
 	static float s_last;
@@ -504,6 +541,8 @@ void Chaos::StopAll()
 
 	gRuns.clear();
 	gPending.clear();
+	gQueuedKinds.clear();
+	gRules = gAsked = {};
 	gDraws.clear();
 	gCaptions.clear();
 	gBanners.clear();
@@ -540,29 +579,106 @@ void Chaos::StopOthers(const Run_t &r)
 
 void Chaos::Vote(bool nice)
 {
-	gVote.active = false;
+	gVote.active = PickThree(nice ? IS_NICE : IS_NASTY, gVote.events, gVote.variants);
+	gVote.left = 9.0f;
+}
 
+bool Chaos::PickThree(unsigned kind, int (&events)[3], int (&variants)[3])
+{
 	int found = 0;
 	for (int i = 0; i < 40 && found < 3; i++)
 	{
-		const int event = PickEvent(nice ? IS_NICE : IS_NASTY);
+		const int event = PickEvent(kind);
 		if (event < 0)
-			return;
+			return false;
 
 		bool repeated = Events()[event].category == CAT_META;
 		for (int j = 0; j < found; j++)
-			repeated = repeated || gVote.events[j] == event;
+			repeated = repeated || events[j] == event;
 
 		if (repeated)
 			continue;
 
-		gVote.events[found] = event;
-		gVote.variants[found] = PickVariant(event);
+		events[found] = event;
+		variants[found] = PickVariant(event);
 		found++;
 	}
 
-	gVote.active = found == 3;
-	gVote.left = 9.0f;
+	return found == 3;
+}
+
+void Chaos::Domino(int count) { gAsked.domino = max(gAsked.domino, count); }
+void Chaos::Mystery(int kind) { gAsked.mystery = kind; }
+void Chaos::OnlyFrom(int category) { gAsked.only = category; }
+void Chaos::QueueKind(unsigned kind) { gQueuedKinds.push_back(kind); }
+void Chaos::Queue(int event, int variant) { gPending.push_back({ event, variant }); }
+int Chaos::GetMystery() { return gRules.mystery; }
+
+// The ones that other events may do something to
+static bool IsLoose(const Run_t &run)
+{
+	return run.duration > 0.0f && !run.last && run.Left() > 0.0f && run.event->category != CAT_META && !(run.event->flags & (IS_SOLO | IS_BREAK));
+}
+
+int Chaos::Running()
+{
+	return static_cast<int>(std::count_if(gRuns.begin(), gRuns.end(), [](auto &&run) { return IsLoose(*run); }));
+}
+
+void Chaos::Remix()
+{
+	for (auto &&run : gRuns)
+	{
+		const int count = static_cast<int>(run->event->variants.size());
+		// Started again: many of them prepare themselves in their first frame.
+		if (IsLoose(*run) && count > 1 && run->Left() > 1.0f)
+			gPending.push_back({ static_cast<int>(run->event - Events().data()), (run->v + RandomInt(1, count - 1)) % count, run->Left() });
+	}
+}
+
+void Chaos::Flashback(int count)
+{
+	std::vector<int> found;
+	for (auto it = gHistory.rbegin(); it != gHistory.rend() && static_cast<int>(found.size()) < count; ++it)
+	{
+		auto &&e = Events()[*it];
+		if (e.category == CAT_META || (e.flags & (IS_SOLO | IS_BREAK)) || std::find(found.begin(), found.end(), *it) != found.end() || !IsAllowed(*it, Around_t(), false, false, false))
+			continue;
+		found.push_back(*it);
+	}
+
+	// In the order they came in
+	for (auto it = found.rbegin(); it != found.rend(); ++it)
+		gPending.push_back({ *it, max(gLastVariant[*it], 0), 9.0f });
+}
+
+void Chaos::TurnOver(bool is_shared)
+{
+	float sum = 0.0f;
+	for (auto &&run : gRuns)
+		sum += IsLoose(*run) ? run->Left() : 0.0f;
+
+	const float each = sum / max(Running(), 1);
+	for (auto &&run : gRuns)
+	{
+		if (IsLoose(*run))
+			run->duration = run->t + std::clamp(is_shared ? each : run->t, 0.5f, 60.0f);
+	}
+}
+
+int Chaos::Exchange(int each)
+{
+	int count = 0;
+	for (auto &&run : gRuns)
+	{
+		if (!IsLoose(*run))
+			continue;
+		run->duration = min(run->duration, run->t);
+		count++;
+	}
+
+	QueueRandom(min(max(count, 1) * each, 10));
+	return count;
 }
 
 bool Chaos::OnKeyDown(WPARAM key)
@@ -688,6 +804,7 @@ static void State_f()
 	print(std::format("gun {} clip {} | monsters {} nearest {} health {:.0f} at {:.0f}", item && item->pev ? U::Ent::Str(item->pev->classname) : "none", Gun() ? Gun()->m_iClip : -1, monsters.size(),
 		monsters.empty() ? "none" : U::Ent::Str(monsters[0]->v.classname), monsters.empty() ? 0.0f : monsters[0]->v.health, monsters.empty() ? 0.0f : (monsters[0]->v.origin - v.origin).Length()));
 	const Vector eyes = Eyes();
+	print(std::format("heard {} last {}", SoundFx::Heard().size(), SoundFx::Heard().empty() ? "none" : SoundFx::Heard().back().name));
 	print(std::format("eyes {:.0f} {:.0f} {:.0f} camera {:.0f} {:.0f} {:.0f}", eyes.x, eyes.y, eyes.z, gCamera.x, gCamera.y, gCamera.z));
 	print(std::format("frames {} average {:.1f} ms worst {:.0f} ms | models {} sounds {} free entities {}", gFrameCount, gFrameSum / max(gFrameCount, 1) * 1000.0f, gFrameWorst * 1000.0f,
 		U::Ent::LateLoading::ModelCount(), U::Ent::LateLoading::SoundCount(), U::Ent::FreeSlots()));
@@ -728,12 +845,22 @@ void Chaos::Update()
 	RememberPosition();
 
 	BeginFrame();
+	gRules = std::exchange(gAsked, {});
 	CountShots();
 
 	UpdateTimer(dt);
 
-	for (auto &&[event, variant] : std::exchange(gPending, {}))
-		Start(event, variant);
+	for (auto &&pending : std::exchange(gPending, {}))
+	{
+		Start(pending.event, pending.variant);
+		if (auto &&run = *gRuns.back(); pending.left > 0.0f && run.duration > 0.0f)
+			run.duration = min(run.duration, pending.left);
+	}
+	for (unsigned kind : std::exchange(gQueuedKinds, {}))
+	{
+		if (const int event = PickEvent(kind); event >= 0)
+			Start(event, -1);
+	}
 
 	const float extend = gExtend;
 	gRush = gExtend = 1.0f;
@@ -775,6 +902,9 @@ void Chaos::Update()
 
 	gFrame = total;
 
+	if (gRules.domino)
+		QueueRandom(min(gRules.domino * static_cast<int>(std::count_if(gRuns.begin(), gRuns.end(), [](auto &&run) { return run->duration > 0.0f && run->t >= run->duration && run->event->category != CAT_META; })), 4));
+
 	EndRuns([](const Run_t &run) { return run.t >= run.duration; });
 
 	EndFrame();
@@ -793,6 +923,8 @@ void Chaos::Reset()
 {
 	gRuns.clear();
 	gPending.clear();
+	gQueuedKinds.clear();
+	gRules = gAsked = {};
 	gDraws.clear();
 	gCaptions.clear();
 	gBanners.clear();
@@ -871,6 +1003,10 @@ void Chaos::Register()
 	AddShowEvents();
 	AddGameEvents();
 	AddOddEvents();
+	AddGlitchEvents();
+	AddPlaceEvents();
+	AddCameraEvents();
+	AddMetaEvents();
 	gLastVariant.assign(Events().size(), -1);
 
 	auto cvar = [](const char *name, const char *value) { return G::Engine.pfnRegisterVariable(const_cast<char *>(name), const_cast<char *>(value), 0); };
