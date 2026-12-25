@@ -140,6 +140,11 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | The number of magazines of the right hand no longer has a random brightness when the left one has none | B175 |
 | The light of the night vision is no longer doubled | B198 |
 | The night vision no longer flickers. Its green had another strength in every picture, by chance | B188 |
+| Walls that share a texture with a piece of sky or water get the light of lamps again. One such piece made the graphics driver leave out the whole group | own |
+| Right in front of a wall, on a ladder and behind a low wall, the flashlight lights what Simon looks at. It shone from his hand, so the light was below the edge of the screen or stayed behind the edge | own |
+| Next to more than four lamps, things and monsters no longer lose the light of the flashlight. The first lamps of a list won, now it is the flashlight and then the ones that shine the most | own |
+| Lamps that are only green light up walls | own |
+| Strong bloom no longer turns lit walls and windows plain white | own |
 
 ## Speed and memory
 
@@ -191,6 +196,8 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | The first use of the flashlight no longer stops the picture for about 8 ms | own |
 | Light dots along the edges of leaves, chairs and lamps in front of dark corners, which glittered while moving | own |
 | Wet ground, wet blood and water share one copy of the screen instead of making one each. Lights far behind the fog are not worked out for trees any more, and lamp shadows with an even result take fewer samples | own |
+| **Less input delay** let a frame come too late every few seconds where the time was short, and switched itself on and off there. Each time one picture stayed for twice as long. It leaves more time now, and stays off for a while where the time does not suffice | own |
+| Automatic quality lowered the resolution on big screens, and light shafts and corner shadows were then drawn finer than before, which took more time instead of less. At 80% a frame takes the graphics card 2.8 ms and not 3.7 at 2560x1440 | own |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
 
 How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:

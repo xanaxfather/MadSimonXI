@@ -23,4 +23,5 @@ namespace Pace
 	// is only known while somebody asks for it.
 	extern float FrameTime();
 	extern float Delay();
+	extern void PrintState(); // For smn_frame_times
 }

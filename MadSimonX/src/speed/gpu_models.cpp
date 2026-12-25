@@ -552,10 +552,18 @@ static int FindPropLamps(const cl_entity_t *entity, const studiohdr_t *header, L
 	prop.time = now;
 
 	PropLamp_t found[MAX_LAMPS];
-	int count = 0;
 	const auto all = ClientAt<Lamp_t>(0x4CC550);
 
-	for (int i = 0; i < 32 && count < MAX_LAMPS; i++)
+	// Next to more lamps than fit, the first ones of the list won, and the flashlight could be
+	// left out. Now it is the first, and then the ones that shine the most here.
+	struct Wish_t
+	{
+		int number;
+		float score;
+	} wishes[32];
+	int wanted_count = 0;
+
+	for (int i = 0; i < 32; i++)
 	{
 		Lamp_t &lamp = all[i];
 		if (lamp.die < now || lamp.radius <= 0.0f)
@@ -575,6 +583,23 @@ static int FindPropLamps(const cl_entity_t *entity, const studiohdr_t *header, L
 			if (along < -prop.radius || side - max(along, 0.0f) * tanf(min(half, 1.4f)) > prop.radius * 1.6f + 8.0f)
 				continue;
 		}
+
+		float score = max(lamp.color.x, max(lamp.color.y, lamp.color.z)) * max(1.0f - away * away / (lamp.radius * lamp.radius), 0.02f);
+		if (IsShadowLamp(&lamp))
+			score = 1e9f;
+		for (int k = 0; k < prop.count; k++)
+			if (prop.lamps[k].key == (lamp.key ? lamp.key : 100000 + i))
+				score *= 1.5f; // One that is there stays, or two alike would take turns
+		wishes[wanted_count++] = { i, score };
+	}
+	if (wanted_count > MAX_LAMPS)
+		std::partial_sort(wishes, wishes + MAX_LAMPS, wishes + wanted_count, [](const Wish_t &a, const Wish_t &b) { return a.score > b.score; });
+
+	int count = 0;
+	for (int w = 0; w < min(wanted_count, int(MAX_LAMPS)); w++)
+	{
+		const int i = wishes[w].number;
+		Lamp_t &lamp = all[i];
 
 		PropLamp_t state = { lamp.key ? lamp.key : 100000 + i, 0.0f, false, -1.0f };
 		for (int k = 0; k < prop.count; k++)
@@ -628,10 +653,12 @@ static int __cdecl hkGetLamps(Vector at, Vector mins, Vector maxs, Lamp_t **lamp
 		if (!is_view_model && IsShadowLamp(&lamp))
 			gLamps.with_map = i;
 		if (!is_view_model)
+		{
 			gLamps.has_tiles = RoomLamp(&lamp, gLamps.tiles[i]) > 0.0f || gLamps.has_tiles;
 			if (const Vector moved = RoomMoved(&lamp); moved.x || moved.y || moved.z)
 				for (int k = 0; k < 3; k++)
 					gLamps.moved[i][k] = moved[k];
+		}
 		Vector origin = lamp.origin, forward(0, 0, 0), right;
 
 		// The flashlight comes from behind the weapon, whatever its angle is.

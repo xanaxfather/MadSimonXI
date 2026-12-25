@@ -130,8 +130,45 @@ static double WorkTime(bool has_missed)
 		std::nth_element(sorted, sorted + 2, std::end(sorted), std::greater());
 		work = max(static_cast<double>(sorted[2]), work - 0.00002);
 	}
-	margin = has_missed ? min(margin + 0.0008, 0.006) : max(margin - 0.000002, 0.0015);
+	// Down again within half a minute. When it took three seconds, a frame came too late every few seconds.
+	margin = has_missed ? min(margin + 0.0008, 0.006) : max(margin - 0.0000002, 0.0015);
 	return work + margin;
+}
+
+// Whether the frames wait before they start. Every change of that costs one picture, and so does
+// a frame that comes too late, as none is there in reserve. So where the time is short, or the
+// graphics card changes its speed all the time, it stays off, each time for longer.
+static int gMisses, gSwitches, gMissed;
+
+static bool WaitsFirst(bool is_late, bool fits, double now)
+{
+	constexpr double SHORTEST = 2.0, LONGEST = 120.0;
+	static double pause = SHORTEST, free_at, look_at;
+
+	if (now > look_at)
+	{
+		// Ten seconds without trouble make up for one bad moment
+		if (is_late && !gMisses)
+			pause = max(pause * 0.8, SHORTEST);
+		look_at = now + 10.0;
+		gMisses = 0;
+	}
+
+	if (is_late && (!fits || gMisses >= 3))
+	{
+		free_at = now + pause;
+		pause = min(pause * 2.0, LONGEST);
+		gMisses = 0;
+		return false;
+	}
+	if (!is_late && !fits)
+		free_at = max(free_at, now + SHORTEST);
+	return fits && now >= free_at;
+}
+
+void Pace::PrintState()
+{
+	G::Engine.Con_Printf("Input delay: waits %s, %d changes, %d frames came too late.\n", gShown > 0.0 ? "before each frame" : "not", gSwitches, gMissed);
 }
 
 void Pace::Register()
@@ -208,7 +245,9 @@ void Pace::AfterSwap(bool is_game)
 
 	const double before = gShown;
 	static double need;
-	is_late = gIsHeld && need > 0.0 && need < gGoal * (is_late ? 0.95 : 0.85);
+	const bool was_late = is_late;
+	is_late = WaitsFirst(is_late, gIsHeld && need > 0.0 && need < gGoal * (is_late ? 0.95 : 0.8), swapped);
+	gSwitches += is_late != was_late;
 
 	while (gCount > (is_late ? 0 : 1) && Arrive(0.05))
 		;
@@ -218,6 +257,11 @@ void Pace::AfterSwap(bool is_game)
 	const double now = Now();
 	gShown = is_late ? now : 0.0;
 	const bool has_missed = is_late && before > 0.0 && now - before > gGoal * 1.4 && now - before < 0.1;
+	if (has_missed)
+	{
+		gMissed++;
+		gMisses++;
+	}
 	need = WorkTime(has_missed);
 	if (is_late && need < gGoal)
 		SleepUntil(now + gGoal - need);

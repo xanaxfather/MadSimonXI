@@ -1,5 +1,7 @@
 #include "speed_internal.hpp"
 
+#include "pace.hpp"
+
 #include <algorithm>
 #include <map>
 #include <string>
@@ -242,6 +244,7 @@ void Speed::CountFrame()
 				const float frame = ms(Now() - gStart);
 
 				Stutter::PrintParts();
+				Pace::PrintState();
 				G::Engine.Con_Printf("Triangles of models: %d.\n", gTotal.triangles / gFrames);
 				G::Engine.Con_Printf("Frame: %.2f ms (%.0f fps). Walls: %.2f ms, %.2f of it lights. Models: %.2f ms.\n",
 					frame, 1000.0f / frame, ms(gParts[PART_WALLS]), ms(gParts[PART_LIGHTS]), ms(gParts[PART_MODELS]));
@@ -251,8 +254,8 @@ void Speed::CountFrame()
 				// Stutters: what the average hides
 				std::ranges::sort(gLong);
 				const float middle = gLong[gLong.size() / 2];
-				G::Engine.Con_Printf("Longest frames: %.1f, %.1f and %.1f ms, the middle one %.1f. %d took more than twice as long as that.\n", gLong.back(), gLong[gLong.size() - min(gLong.size(), size_t(2))],
-					gLong[gLong.size() - min(gLong.size(), size_t(3))], middle, int(std::ranges::count_if(gLong, [&](float ms) { return ms > middle * 2.0f; })));
+				G::Engine.Con_Printf("Longest frames: %.1f, %.1f and %.1f ms, the middle one %.1f. %d took a refresh of the screen longer, or more.\n", gLong.back(), gLong[gLong.size() - min(gLong.size(), size_t(2))],
+					gLong[gLong.size() - min(gLong.size(), size_t(3))], middle, int(std::ranges::count_if(gLong, [&](float ms) { return ms > middle * 1.6f; })));
 			}
 		}
 	}

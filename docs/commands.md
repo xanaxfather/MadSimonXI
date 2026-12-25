@@ -207,7 +207,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_depth_of_field` | 0 by default. Strength of the depth of field, up to 3. |
 | `smn_soft_highlights` | 1 by default. Softer wall reflections with Faster walls and high-quality specular lighting. Set to 0 to compare the original highlights. |
 | `smn_fast_walls`, `smn_fast_models` | 1 by default. Faster drawing of walls and models. Faster models also lights props for each pixel, so the flashlight moves evenly over newspapers and magazines. |
-| `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give, the longest of these frames, and what the processor does in a frame on average. |
+| `smn_frame_times` | Measures how long walls and models take, over 200 frames or the number you give, the longest of these frames, how many took a refresh of the screen longer, whether **Less input delay** waits before each frame, and what the processor does in a frame on average. |
 | `smn_graphics` | `low`, `medium`, `high` or `ultra` sets all picture options, `auto` measures which one fits this PC. The start option `-graphics high` does the same for one session. See [Graphics presets](world-camera.md#graphics-presets). |
 | `smn_supersample`, `smn_samples`, `smn_anisotropy`, `smn_big_textures` | Supersampling from 1 to 2, samples per edge (0, 2, 4, 8), sharp floors (up to 16) and textures up to 1024 pixels from the next map on. |
 | `smn_auto_quality` | 1 by default. When the graphics card can't keep up, it draws coarser effects first and then lowers the resolution of the world in small steps. 2 always saves as much as it can, for tests. |

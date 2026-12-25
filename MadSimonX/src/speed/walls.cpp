@@ -162,7 +162,7 @@ void main()
 	if (part <= 0.0 || part >= 1.0) discard;
 
 	vec3 color = COLOR;
-	if (max(color.r, color.b) < 0.002) discard;
+	if (max(color.r, max(color.g, color.b)) < 0.002) discard;
 	color *= lamp_shadow(in_lamp) * room_shadow(in_room, room_tile);
 	color *= (1.0 - part * part) * smoothstep(1.0, 0.75, part) * (1.0 + 0.3 * pow(1.0 - part, 4.0));
 
@@ -178,7 +178,7 @@ void main()
 
 	// Half a step up or down, so that no edge shows between two of them
 	float noise = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-	gl_FragColor = vec4(color + (noise - 0.5) / 255.0 * step(0.0005, max(color.r, color.b)), 1.0);
+	gl_FragColor = vec4(color + (noise - 0.5) / 255.0 * step(0.0005, max(color.r, max(color.g, color.b))), 1.0);
 }
 )";
 
@@ -514,6 +514,9 @@ static void APIENTRY ourDrawArrays(GLenum mode, GLint first, GLsizei count)
 		return;
 	}
 
+	if (count <= 0 || first < 0)
+		return;
+
 	if (!gLit.empty())
 		Flush();
 
@@ -577,6 +580,11 @@ static void(__cdecl *orgLightDrawPoly)(Wall_t *wall);
 
 static void __cdecl hkLightDrawPoly(Wall_t *wall)
 {
+	// Sky and water have fewer than no points. With one of them the driver refused to draw all
+	// the others of its call, and they stayed dark.
+	if (wall->polygon->count <= 0)
+		return;
+
 	const bool is_two_passes = *ClientAt<int>(0x4CD4D8) != 0;
 
 	if (!gIsDrawing || is_two_passes || !HasLightShader())

@@ -191,6 +191,11 @@ void main()
 	if (parts.y > 0.0)
 	{
 		vec3 light = (texture2D(glow, uv).rgb * 0.35 + far_glow.rgb * 0.75) * parts.y;
+
+		// Around a lamp the glow is weak and stays as it is. A white wall in the flashlight has so
+		// much of it that the wall and all that stood before it became one white spot.
+		float most = max(light.r, max(light.g, light.b));
+		if (most > 0.001) light *= 0.65 * (1.0 - exp(-most / 0.65)) / most;
 		color = 1.0 - (1.0 - min(color, 1.0)) * (1.0 - min(light, 1.0));
 	}
 

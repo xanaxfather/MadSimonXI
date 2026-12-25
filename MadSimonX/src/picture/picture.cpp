@@ -463,8 +463,10 @@ void Picture::Bind(int unit, Copy_t copy)
 
 int Picture::Divide(Copy_t copy, const View_t &view)
 {
-	// Shadows in corners and light in the air are soft, so on a big screen a third is enough
-	return copy < COPY_HALF ? 1 : copy <= COPY_AIR_2 ? copy != COPY_HALF && view.box[3] > 1200 ? 3 : 2 : copy < COPY_WIDE ? 4 : 16;
+	// Shadows in corners and light in the air are soft, so on a big screen a third is enough. The
+	// screen counts: a lower resolution to save time went from a third to a half, which cost more.
+	const int tall = IsPart() ? max(view.box[3], WholeBox()[3]) : view.box[3];
+	return copy < COPY_HALF ? 1 : copy <= COPY_AIR_2 ? copy != COPY_HALF && tall > 1200 ? 3 : 2 : copy < COPY_WIDE ? 4 : 16;
 }
 
 void Picture::KeepDepth(bool on)
@@ -674,25 +676,54 @@ void Picture::StartWorld()
 //
 
 // To the right and down, and still at what is in the middle of the screen
-static void MoveToHand(Light_t &lamp)
+static void MoveToHand(Light_t &lamp, const ref_params_t *view)
 {
-	constexpr float AIM = 250.0f, ROOM = 1.5f;
-	Vector ahead, right, up, angles = lamp.angles, from = lamp.origin;
+	constexpr float AIM = 250.0f, ROOM = 1.5f, CLOSE = 40.0f;
+	const auto trace = [](Vector from, Vector to, int flags)
+		{
+			pmtrace_t hit = {};
+			G::Engine.pEventAPI->EV_SetTraceHull(2);
+			G::Engine.pEventAPI->EV_PlayerTrace(from, to, flags, -1, &hit);
+			return hit.startsolid ? -1.0f : hit.fraction;
+		};
+
+	Vector ahead, right, up, angles = lamp.angles;
+	const Vector from = lamp.origin, eyes(view->vieworg[0], view->vieworg[1], view->vieworg[2]);
 	G::Engine.pfnAngleVectors(angles, ahead, right, up);
 	Vector way = right * 7.0f - up * 7.0f;
 
 	// Some room is left to the wall
-	pmtrace_t hit = {};
-	G::Engine.pEventAPI->EV_SetTraceHull(2);
-	G::Engine.pEventAPI->EV_PlayerTrace(from, from + way * ROOM, PM_STUDIO_IGNORE, -1, &hit);
-	if (hit.startsolid)
+	const float room = trace(from, from + way * ROOM, PM_STUDIO_IGNORE);
+	if (room < 0.0f)
 		return;
-	way = way * std::clamp(hit.fraction * ROOM - (ROOM - 1.0f), 0.0f, 1.0f);
+	const Vector hand = from + way * std::clamp(room * ROOM - (ROOM - 1.0f), 0.0f, 1.0f);
 
-	const Vector aim = ahead * AIM - way;
-	lamp.origin = from + way;
-	lamp.angles.x = -atan2f(aim.z, sqrtf(aim.x * aim.x + aim.y * aim.y)) * 180.0f / 3.14159265f;
-	lamp.angles.y = atan2f(aim.y, aim.x) * 180.0f / 3.14159265f;
+	// Right in front of a wall the hand is too low: the light was below the edge of the screen,
+	// and Simon looked at a dark wall. The lamp comes up to the eyes then.
+	Vector straight, turned(view->viewangles[0], view->viewangles[1], view->viewangles[2]);
+	G::Engine.pfnAngleVectors(turned, straight, nullptr, nullptr);
+	const float seen = max(trace(eyes, eyes + straight * AIM, PM_NORMAL), 0.0f) * AIM;
+	float wanted = min(seen / CLOSE, 1.0f);
+
+	// The same on a ladder or behind a low wall, where the eyes look over an edge, but the hand
+	// is still behind it, and nearly all of the light stayed there. He keeps it up for a moment,
+	// as the hand sways a little and the edge would come and go.
+	static float s_lifted;
+	if (seen > CLOSE && trace(hand, eyes + straight * (seen * 0.95f), PM_STUDIO_IGNORE | PM_GLASS_IGNORE) < 0.9f)
+		s_lifted = 0.6f;
+	else
+		s_lifted = max(s_lifted - view->frametime, 0.0f);
+	if (s_lifted > 0.0f)
+		wanted = 0.0f;
+
+	// Softly, or it jumps at the edge of a door
+	static float s_part = 1.0f;
+	s_part += (wanted - s_part) * std::clamp(view->frametime * 10.0f, 0.0f, 1.0f);
+
+	lamp.origin = eyes + (hand - eyes) * s_part;
+	const Vector turn = from + ahead * AIM - lamp.origin;
+	lamp.angles.x = -atan2f(turn.z, sqrtf(turn.x * turn.x + turn.y * turn.y)) * 180.0f / 3.14159265f;
+	lamp.angles.y = atan2f(turn.y, turn.x) * 180.0f / 3.14159265f;
 }
 
 static constexpr char c_picture[] = "gfx/madsimon/flashlight.tga";
@@ -721,8 +752,9 @@ static void ReadyFlashlight()
 		reinterpret_cast<int(__cdecl *)(const char *, int, int)>(gClient + 0x6A1F0)(c_picture, 1, 1);
 }
 
-static void ImproveFlashlight(float time)
+static void ImproveFlashlight(const ref_params_t *view)
 {
+	const float time = view->time;
 	if (!HasFlashlightPicture())
 		return;
 
@@ -739,9 +771,9 @@ static void ImproveFlashlight(float time)
 		lamp.cone[1] += 6.0f;
 		lamp.color = lamp.color * 1.15f;
 
-		// This one is right at the eyes, where each shadow hides behind what throws it
+		// This one is so close to the eyes that each shadow hides behind what throws it
 		if (lamp.key == -8 && Speed::HasLampShadows())
-			MoveToHand(lamp);
+			MoveToHand(lamp, view);
 	}
 }
 
@@ -774,7 +806,7 @@ void Picture::BounceLight(const ref_params_t *view)
 	StartSoft();
 	StartPolish();
 	Focus(view);
-	ImproveFlashlight(view->time);
+	ImproveFlashlight(view);
 	Air::Frame(view);
 	Flames::Frame(view);
 	Wet::Frame(view);
