@@ -48,6 +48,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 |---|---|
 | Crashes in the statue puzzle, the fight on the roof and with companions | B066, B069, B092 |
 | A crash between two maps | B573 |
+| A crash at the next map if the last one was started with capital letters, as in `map C_start` | own |
 | A saved game with a TMP, MP5, FAMAS, axe or camera that is not unlocked could crash when it was loaded | own |
 | Doors of the last map could be drawn on the next one | B177 |
 | You can't get stuck in the wheelchair again after the last fight | B123, B006 |

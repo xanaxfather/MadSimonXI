@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <string>
 #include <utility>
 
 #include "common/comfort.hpp"
@@ -183,6 +184,35 @@ static void hkCheckTimes()
 		orgCheckTimes();
 }
 
+// The game looks for the last map in the list of the next one, and minds capital letters.
+// After "map C_start" it did not find it, left Simon behind and crashed. The game itself
+// compares the names of maps in many places, too, so they are spelled like their files.
+static int(*orgSpawnServer)(int, char *, char *);
+
+static int hkSpawnServer(int is_demo, char *map, char *spot)
+{
+	static char spelled[64];
+
+	const auto folder = G::Engine.pfnGetGameDirectory ? G::Engine.pfnGetGameDirectory() : nullptr;
+	const size_t length = map ? strlen(map) : 0;
+	if (!folder || !length || length >= sizeof(spelled) || strpbrk(map, "*?"))
+		return orgSpawnServer(is_demo, map, spot);
+
+	WIN32_FIND_DATAA file;
+	const auto search = FindFirstFileA((std::string(folder) + "/maps/" + map + ".bsp").c_str(), &file);
+	if (search == INVALID_HANDLE_VALUE)
+		return orgSpawnServer(is_demo, map, spot);
+	FindClose(search);
+
+	// The short name of a file would be found as well.
+	if (_strnicmp(file.cFileName, map, length) || _stricmp(file.cFileName + length, ".bsp") || !strncmp(file.cFileName, map, length))
+		return orgSpawnServer(is_demo, map, spot);
+
+	memcpy(spelled, file.cFileName, length);
+	spelled[length] = '\0';
+	return orgSpawnServer(is_demo, spelled, spot);
+}
+
 void Fixes::InstallOptions()
 {
 	Check("screen mode", InstallScreen());
@@ -219,6 +249,10 @@ void Fixes::InstallEngine()
 		&& engine.Bytes(0xF9151, { 0x6A, 0x01 }, { 0xEB, 0x10 }));
 	Check("B248", engine.Hook(0xE3342, hkCheckTimes, &orgCheckTimes));
 	Check("B242", engine.Call(0x21B7F, 0x829D5, hkSaveGame) && engine.Call(0x21C00, 0x829D5, hkSaveGame));
+	Check("map names", engine.Hook(0xE04D1, hkSpawnServer, &orgSpawnServer)
+		&& engine.Call(0x843F7, 0x4676F, engine.At<void>(0x468CD))  // The same comparisons,
+		&& engine.Call(0x84987, 0x4676F, engine.At<void>(0x468CD))  // but without minding
+		&& engine.Call(0x84ADC, 0x4676F, engine.At<void>(0x468CD))); // the capital letters
 	Check("B227", engine.Call(0x83E48, 0x4666A, hkLoadLightStyle)
 		&& engine.Bytes(0x83E5A, { 0xC6, 0x41, 0x03, 0x00 }, { 0x90, 0x90, 0x90, 0x90 }));
 }
