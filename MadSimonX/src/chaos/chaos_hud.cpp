@@ -97,7 +97,7 @@ static void DrawList()
 	for (auto &&run : gRuns)
 	{
 		if (run->duration > 0.0f && !(run->event->flags & IS_PRANK))
-			row(GetMystery() && run->event->category != CAT_META ? "? ? ?" : run->event->name, run->Left() / run->duration, Normal, (run->event->flags & IS_NICE) ? Color(110, 170, 100) : Color(196, 192, 186));
+			row(GetMystery() && run->event->category != CAT_META ? "? ? ?" : run->event->name, run->Left() / (run->duration + run->gone), Normal, (run->event->flags & IS_NICE) ? Color(110, 170, 100) : Color(196, 192, 186));
 	}
 }
 

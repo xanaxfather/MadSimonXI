@@ -99,6 +99,7 @@ namespace Chaos
 		bool first = true;     // The first frame
 		bool last = false;     // One more call to clean up, 'first' may be still set
 		int seed = 0;
+		float gone = 0.0f;     // Seconds that it ran before the last level door
 
 		// Free to use by the event.
 		float f[4] = {};

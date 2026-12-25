@@ -615,7 +615,7 @@ void Chaos::AddScareEvents()
 	add({ "peace", "A Moment of Peace", CAT_META, 18, IS_NICE | IS_BREAK, { "Everything stops", "And heals you" },
 		[](Run_t &r)
 		{
-			if (r.first)
+			if (r.first && r.gone == 0.0f) // Not once more after a level door
 				StopOthers(r);
 			Rush(0.0f);
 			if (r.v && r.Every(0.5f))

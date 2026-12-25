@@ -114,6 +114,17 @@ struct Pending_t
 };
 static std::vector<Pending_t> gPending;
 
+// What ran when the game was saved, which it also is at every level door. It ends for the
+// save and goes on right after it.
+struct Kept_t
+{
+	int event, variant;
+	float left, gone;
+};
+static std::vector<Kept_t> gKept;
+static bool gIsSaved;     // Saved since the last frame of the game
+static bool gIsQuiet;     // Nobody is told what starts and ends
+
 static bool IsMixing()
 {
 	return gMix->value > 0.0f;
@@ -336,6 +347,9 @@ static void PushBanner(Banner_t banner)
 // Tells the player what has just happened to him.
 static void Announce(const Event_t &e, int variant)
 {
+	if (gIsQuiet)
+		return;
+
 	const bool nice = (e.flags & IS_NICE) != 0;
 	if (gRules.mystery == 1 && e.category != CAT_META)
 		PushBanner({ "? ? ?", "", e.category, false });
@@ -505,7 +519,7 @@ static void Start(int index, int variant)
 
 	G::Engine.Con_DPrintf("Chaos: %s\n", NameOf(index, variant).c_str());
 
-	if (e.duration > 0.0f && !(e.flags & IS_SOLO))
+	if (e.duration > 0.0f && !(e.flags & IS_SOLO) && !gIsQuiet)
 		CheckCombos(*gRuns.back());
 }
 
@@ -534,7 +548,7 @@ bool Chaos::Fire(const std::string &id, int variant)
 	return false;
 }
 
-void Chaos::StopAll()
+static void EndAll()
 {
 	for (auto &&run : gRuns)
 		Finish(*run);
@@ -552,6 +566,12 @@ void Chaos::StopAll()
 
 	BeginFrame();
 	EndFrame();
+}
+
+void Chaos::StopAll()
+{
+	EndAll();
+	gKept.clear();
 }
 
 // Requests about other events
@@ -850,6 +870,16 @@ void Chaos::Update()
 
 	UpdateTimer(dt);
 
+	gIsSaved = false;
+	gIsQuiet = true;
+	for (auto &&kept : std::exchange(gKept, {}))
+	{
+		Start(kept.event, kept.variant);
+		gRuns.back()->duration = kept.left;
+		gRuns.back()->gone = kept.gone;
+	}
+	gIsQuiet = false;
+
 	for (auto &&pending : std::exchange(gPending, {}))
 	{
 		Start(pending.event, pending.variant);
@@ -945,12 +975,28 @@ void Chaos::Reset()
 
 void Chaos::OnServerActivate()
 {
+	// Only a level door saves right before the next map. After a new game or a loaded one
+	// nothing goes on.
+	if (!std::exchange(gIsSaved, false))
+		gKept.clear();
+
 	PrecacheSpawnable();
 }
 
 void Chaos::OnSave()
 {
-	StopAll();
+	// The saved game must not have anything of the events in it. The game comes here twice
+	// at a level door, the second time nothing runs anymore.
+	for (auto &&run : gRuns)
+	{
+		if (run->duration > 0.0f && !run->last && run->Left() > 1.0f && !(run->event->flags & IS_SOLO))
+			gKept.push_back({ static_cast<int>(run->event - Events().data()), run->v, run->Left(), run->gone + run->t });
+	}
+	gIsSaved = true;
+
+	gIsQuiet = true;
+	EndAll();
+	gIsQuiet = false;
 }
 
 // Commands

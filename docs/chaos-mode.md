@@ -2,7 +2,7 @@
 
 # Chaos mode
 
-Every now and then something random happens. There are **390 events** with **972 variations**. When an event ends, everything it changed goes back to how it was. The same happens when you save or change the map.
+Every now and then something random happens. There are **390 events** with **972 variations**. When an event ends, everything it changed goes back to how it was. Running events go on after a level door or a save with the time they have left, but nothing of them gets into the saved game.
 
 <img src="images/chaos-mode.jpg" alt="Nine chaos events" width="820">
 

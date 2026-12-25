@@ -115,7 +115,8 @@ void Chaos::AddMetaEvents()
 	add({ "remix", "Remix", CAT_META, 16, 0, { "Everything changes its variation", "Again and again" },
 		[](Run_t &r)
 		{
-			if (r.v ? r.Every(5.0f) : r.first)
+			// Not once more after a level door
+			if ((r.v ? r.Every(5.0f) : r.first) && !(r.first && r.gone > 0.0f))
 				Remix();
 			if (!r.v)
 				r.duration = min(r.duration, 1.0f);
