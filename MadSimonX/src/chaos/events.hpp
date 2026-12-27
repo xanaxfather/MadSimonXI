@@ -221,6 +221,7 @@ namespace Chaos
 		float look_pitch = 0.0f, look_yaw = 0.0f;
 		float fov = 0.0f;
 		float gun_down = 0.0f, gun_roll = 0.0f; // Where the hands are
+		bool hands_stay = false; // The camera goes up or down alone
 
 		// Input
 		float forward_scale = 1.0f, side_scale = 1.0f;
@@ -333,6 +334,8 @@ namespace Chaos
 	// Weapons
 
 	extern CBasePlayerWeapon *Gun(); // Null if it has no bullets to count
+	extern std::vector<int *> Clips(); // The bullets in the gun, or in both of two
+	extern void ClipsChanged(); // Tells both of two weapons
 	extern int Shots();              // Fired since the last frame
 	extern bool Aim(TraceResult *tr);
 
@@ -448,6 +451,7 @@ namespace Chaos
 		extern void Draw();
 		extern void Before3D();
 		extern void After3D(); // Remembers the projection for the distance based effects
+		extern void KeepDepth(); // Before the left hand is drawn, which wipes the distances of the room
 		extern bool IsBusy(); // Something of it is on the screen
 		extern int CompileAll(); // The number of shaders that failed
 	}

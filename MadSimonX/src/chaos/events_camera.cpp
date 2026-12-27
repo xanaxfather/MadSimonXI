@@ -32,15 +32,35 @@ static bool CanSee(const Vector &from, const Vector &to) { return (Trace(from, t
 
 static void MonsterEyes(Run_t &r)
 {
+	// refs: who is looking, and the one that came only for this
+	if (r.last)
+	{
+		if (auto guest = r.refs.size() > 1 ? r.refs[1].Get() : nullptr; guest && IsMonster(guest))
+		{
+			G::Engine.pEfxAPI->R_TeleportSplash(guest->v.origin);
+			RemoveEntity(guest);
+		}
+		return;
+	}
+
 	auto now = r.refs.empty() ? nullptr : r.refs[0].Get();
-	if (!now || !IsMonster(now) || now->v.health <= 0.0f || (r.v ? r.t > r.f[0] : r.t > r.f[0] && !CanSee(Eyes(), now->v.origin)))
+	if (!now || !IsMonster(now) || now->v.health <= 0.0f || (r.v ? r.t > r.f[0] : r.t > r.f[0] && !CanSee(Eyes(), Vector(now->v.origin.x, now->v.origin.y, now->v.absmax.z - 7.0f))))
 	{
 		r.f[0] = r.t + (r.v ? 3.5f : 1.5f);
-		const auto all = Monsters(1600.0f);
+		// Only those that see Simon. From three rooms away there was a dark wall and nothing else.
+		auto all = Monsters(1600.0f);
+		std::erase_if(all, [](auto ent) { return !CanSee(Eyes(), Vector(ent->v.origin.x, ent->v.origin.y, ent->v.absmax.z - 7.0f)); });
+		edict_t *guest = r.refs.size() > 1 ? r.refs[1].Get() : nullptr;
+		if (all.empty() && r.first)
+			guest = SpawnNear("monster_slower", Where::Front, 150.0f, 450.0f);
+		if (all.empty() && guest && IsMonster(guest))
+			all.push_back(guest);
 		now = all.empty() ? nullptr : all[r.v ? r.i[0]++ % min(all.size(), size_t(6)) : 0];
 		r.refs.clear();
-		if (now)
+		if (now || guest)
 			r.refs.push_back(now);
+		if (guest)
+			r.refs.push_back(guest);
 	}
 	if (!now)
 		return;
@@ -301,6 +321,7 @@ void Chaos::AddCameraEvents()
 			const float speed = Me()->v.velocity.Length2D(), in = Ease(r);
 			r.f[0] = fmodf(r.f[0] + (OnGround() ? speed * 0.045f * r.dt : 0.0f), 6.2831853f); // The step
 			const float going = Clamp01(speed / 120.0f);
+			gFrame.hands_stay = true;
 
 			if (r.v == 0)
 			{

@@ -16,7 +16,8 @@ struct Shader_t
 };
 
 static const char c_prelude[] = R"(#version 120
-uniform sampler2D tex, prv, dep;
+uniform sampler2D tex, prv, dep, hnd;
+uniform float two;
 uniform vec2 res;
 uniform float t, amt, seed, dt;
 uniform vec4 p, proj;
@@ -30,6 +31,7 @@ float a = res.x / res.y;
 vec3 S(vec2 u) { return texture2D(tex, clamp(u, 0.001, 0.999)).rgb; }
 vec3 P(vec2 u) { return texture2D(prv, clamp(u, 0.001, 0.999)).rgb; }
 float D(vec2 u) {
+	if (two > 0.5 && texture2D(hnd, clamp(u, 0.001, 0.999)).r < 0.9999) return 10.0;
 	float d = (texture2D(dep, clamp(u, 0.001, 0.999)).r - proj.z) / (proj.w - proj.z);
 	if (d < 0.3) return 10.0;
 	return proj.y / (d * 2.0 - 1.0 + proj.x);
@@ -537,7 +539,7 @@ static const Shader_t c_shaders[] = {
 	vec3 clear = is(0.0) ? vec3(0.55, 0.85, 0.90) : is(1.0) ? vec3(0.75, 0.12, 0.10) : vec3(0.55, 0.95, 0.25);
 	if (d < 11.0 && e.z > z) return c;
 	if (e.z > z && w.z >= z) return c;
-	float ambient = 0.35 + 1.3 * sqrt(lum(c));
+	float ambient = 0.85 + 0.9 * sqrt(lum(c)); // Has to be seen in the dark, too
 	if (e.z <= z) {
 		vec2 o = vec2(sin(uv.y * 22.0 + t * 2.1), cos(uv.x * 18.0 + t * 1.7)) * 0.004;
 		float len = w.z > z ? length(w - e) * (z - e.z) / max(w.z - e.z, 0.1) : length(w - e);
@@ -555,13 +557,16 @@ static const Shader_t c_shaders[] = {
 	vec3 seen = inside(back) ? S(back) : vec3(lum(c));
 	col = mix(col, seen * (clear * 0.5 + 0.5), clamp(0.06 + shine * 0.6, 0.0, 0.6));
 	col += clear * pow(max(wave.x + wave.y + 0.12, 0.0), 3.0) * 0.9 * ambient * near_calm;
+	// Where there is no light to mirror, it glints a bit by itself. It looked like fog there.
+	float dark = 1.0 - smoothstep(0.02, 0.22, lum(c)), glint = smoothstep(0.52, 0.80, noise(g * 1.6 + wave * 1.5 + t * 0.3));
+	col += clear * dark * (0.05 + 0.26 * glint * sqrt(near_calm));
 	return mix(mix(c, clear * 0.8, 0.45), col, smoothstep(0.0, 2.5, len));)" },
 
 { "zone", R"(
 	vec3 c = S(uv), e = C(), w = W(uv); float d = D(uv);
 	vec3 glow = vec3(0.55, 0.25, 1.0);
 	float r = length(w.xy - p.xy), outer = step(p.z, r) * step(11.0, d);
-	c = mix(c, lum(c) * glow * 1.3 + glow * 0.03, outer * 0.75);
+	c = mix(c, lum(c) * glow * 1.3 + glow * 0.09, outer * 0.75);
 	c += glow * exp(-abs(r - p.z) / 7.0) * 0.8 * step(11.0, d);
 	// The wall itself: where the line of sight goes through it
 	vec3 v = w - e; vec2 o = e.xy - p.xy;
@@ -582,7 +587,7 @@ static const Shader_t c_shaders[] = {
 	vec3 c = S(uv), w = W(uv), n = N(w); float d = D(uv);
 	if (d < 11.0 || n.z < 0.7 && n.z > -0.7 || w.z > C().z - 8.0) return c;
 	vec2 g = w.xy / 48.0, b = floor(g), f = abs(g - b - 0.5);
-	float m = mod(b.x * 3.0 + b.y * 5.0 + p.y, 7.0), k = 1.0 - smoothstep(0.44, 0.48, max(f.x, f.y)), l = 0.25 + 1.2 * sqrt(lum(c));
+	float m = mod(b.x * 3.0 + b.y * 5.0 + p.y, 7.0), k = 1.0 - smoothstep(0.44, 0.48, max(f.x, f.y)), l = 0.45 + 1.0 * sqrt(lum(c)); // Red has to be red in the dark, too
 	vec3 col = m < 1.5 ? vec3(1.0, 0.08, 0.05) * (0.8 + 0.2 * sin(t * 5.0)) : m > 5.5 && p.x > 1.5 ? vec3(0.1, 0.95, 0.25) : vec3(0.0);
 	return col.r + col.g < 0.1 ? mix(c * 0.55, c, k) : mix(c, col * l, k * 0.7);)" },
 
@@ -650,7 +655,7 @@ static const Shader_t c_shaders[] = {
 			float along = dot(lpos[i].xyz, ray), off = length(lpos[i].xyz - ray * along), size = clamp(lpos[i].w * 0.022, 1.2, 5.0);
 			if (along > 34.0 && along < len + 1.5) glow += lcol[i].rgb * exp(-off * off / (size * size)) * 0.55;
 		}
-		c = c * dark + (1.0 - exp(-(pow(base, vec3(0.55)) * 3.6 + 0.03) * lit)) + glow;
+		c = c * max(dark, 0.15) + (1.0 - exp(-(pow(base, vec3(0.55)) * 3.6 + 0.03) * lit)) + glow;
 	}
 
 	c = c * mul + add * (0.25 + lum(c));

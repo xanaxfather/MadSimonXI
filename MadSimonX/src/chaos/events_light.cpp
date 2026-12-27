@@ -431,7 +431,7 @@ void Chaos::AddLightEvents()
 			{
 				const float a = r.t * (0.5f + i * 0.07f) + i * 1.9f;
 				const float d = r.v ? 420.0f * (1.0f - 0.75f * r.t / r.duration) : 130.0f + 60.0f * (i % 3);
-				Light(50 + i, Around(a, d, sinf(a * 0.7f) * 40.0f - 20.0f), r.v ? 380.0f : 210.0f, Color(255, 255, 255), 0.05f, true);
+				Light(50 + i, Around(a, d, sinf(a * 0.7f) * 40.0f - 20.0f), r.v ? 260.0f : 125.0f, Color(255, 255, 255), 0.05f, true);
 			}
 		} });
 

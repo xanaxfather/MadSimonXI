@@ -515,6 +515,18 @@ void Chaos::AddWorldEvents()
 			Light(23, at, 330.0f, Color(255, 255, 255), 0.05f, r.v != 2);
 			Light(24, at, 150.0f, r.v == 2 ? Color(255, 255, 255) : Color(150, 60, 255));
 
+			// The light alone was a purple wall and no hole.
+			const Vector face = (Eyes() - at).Normalize();
+			const float in = std::clamp(min(r.t, r.Left()) * 1.5f, 0.0f, 1.0f), size = (r.v == 1 ? 30.0f : 20.0f) * in;
+			const Color edge = r.v == 2 ? Color(200, 225, 255) : Color(170, 90, 255), core = r.v == 2 ? Color(255, 255, 255) : Color(0, 0, 0);
+			for (int i = 0; i < 3; i++)
+			{
+				const float way = fmodf(r.t * 0.8f + i / 3.0f, 1.0f), k = r.v == 2 ? way : 1.0f - way;
+				Ring(at, face, size * (1.0f + 1.8f * k), 3.0f, edge, 0.7f * (1.0f - k));
+			}
+			Disc(at + face, face, size, core, core, 1.0f);
+			Ring(at + face * 1.5f, face, size * 1.03f, 4.0f, edge, 0.95f);
+
 			for (int i = 0; i < 5; i++)
 			{
 				const Vector dir = RandomDir();
@@ -523,7 +535,9 @@ void Chaos::AddWorldEvents()
 
 			auto pull = [&](const Vector &from) { const Vector to = at - from; return to.Normalize() * force * std::clamp(1.0f - to.Length() / 900.0f, 0.0f, 1.0f); };
 
-			Push(pull(Me()->v.origin) * r.dt * (OnGround() ? 1.6f : 1.0f));
+			// It stops in front of it. In the very middle nothing could be seen of the hole.
+			const float close = (at - Me()->v.origin).Length();
+			Push(pull(Me()->v.origin) * r.dt * (OnGround() ? 1.6f : 1.0f) * (r.v == 2 ? 1.0f : std::clamp((close - 55.0f) / 45.0f, -1.0f, 1.0f)));
 			for (auto ent : Monsters(2000.0f))
 			{
 				if (IsBoss(ent) || (at - Middle(ent)).Length() > 800.0f)
@@ -534,7 +548,7 @@ void Chaos::AddWorldEvents()
 				else
 					ent->v.velocity = ent->v.velocity + pull(Middle(ent)) * r.dt;
 			}
-			if (r.v != 2 && (at - Me()->v.origin).Length() < 45.0f && r.Every(0.5f))
+			if (r.v != 2 && close < 75.0f && r.Every(0.5f))
 				Hurt(3.0f);
 		} });
 

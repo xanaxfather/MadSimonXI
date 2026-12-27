@@ -46,20 +46,9 @@ void Chaos::OnCalcRefdef(ref_params_t *params)
 	params->viewangles[1] += f.yaw;
 	params->viewangles[2] += f.roll;
 
-	// The hands with the gun
-	if (f.gun_down != 0.0f || f.gun_roll != 0.0f)
-	{
-		if (auto hands = G::Engine.GetViewModel())
-		{
-			hands->origin.z -= f.gun_down;
-			hands->angles.z += f.gun_roll;
-			hands->curstate.origin = hands->latched.prevorigin = hands->origin;
-			hands->curstate.angles = hands->latched.prevangles = hands->angles;
-		}
-	}
-
 	Vector shift = f.shift;
 	shift.z += f.height;
+	float hands_up = -f.gun_down;
 
 	if (shift.Length() > 0.1f)
 	{
@@ -70,6 +59,34 @@ void Chaos::OnCalcRefdef(ref_params_t *params)
 
 		for (int i = 0; i < 3; i++)
 			params->vieworg[i] = to[i];
+
+		// Smaller, taller or up to the knees in sand, the hands come along. They stayed where
+		// they were and were gone.
+		if (f.height != 0.0f && !f.thirdperson && !f.hands_stay)
+			hands_up += to.z - from.z;
+	}
+
+	// The hands with the gun
+	if (hands_up != 0.0f || f.gun_roll != 0.0f)
+	{
+		if (auto hands = G::Engine.GetViewModel())
+		{
+			hands->origin.z += hands_up;
+			hands->angles.z += f.gun_roll;
+			hands->curstate.origin = hands->latched.prevorigin = hands->origin;
+			hands->curstate.angles = hands->latched.prevangles = hands->angles;
+		}
+
+		// The left one of two weapons
+		const auto client = reinterpret_cast<BYTE *>(M::GetClient().Handle);
+		if (*reinterpret_cast<const int *>(client + 0x5458B0) == 3)
+		{
+			auto &left = *reinterpret_cast<cl_entity_t *>(client + 0x550348);
+			left.origin.z += hands_up;
+			left.angles.z -= f.gun_roll;
+			left.curstate.origin = left.origin;
+			left.curstate.angles = left.angles;
+		}
 	}
 }
 
@@ -152,6 +169,11 @@ void Chaos::DrawWorld()
 		DrawShapes();
 	}
 	Fx::After3D();
+}
+
+void Chaos::BeforeHandPass()
+{
+	Fx::KeepDepth();
 }
 
 void Chaos::DrawPost()

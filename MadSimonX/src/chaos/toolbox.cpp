@@ -170,10 +170,6 @@ namespace Chaos
 	{
 		SoundFx::Set(gFrame);
 
-		// The game's own model renderer can not do these two.
-		if (gFrame.has_models && (gFrame.models.head != 1.0f || gFrame.models.renderfx >= 0))
-			HoldVar("gl_modelrenderer", 0.0f);
-
 		// The bars are not a part of what the game draws in its HUD function.
 		if (gFrame.hide_hud)
 			HoldVar("hud_draw", 0.0f);

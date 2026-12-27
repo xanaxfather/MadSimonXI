@@ -259,6 +259,24 @@ void U::Ent::Despawn(bool bFullDelete)
 		P::UTIL_Remove(ent);
 }
 
+void U::Ent::Remove(edict_t *ent)
+{
+	if (!ent || !ent->pvPrivateData)
+		return;
+
+	// The Simon of the book turns the picture gray and starts his music. Only his death ends both,
+	// and it removes him as well.
+	if (!strcmp(Str(ent->v.classname), "monster_booksimon") && !ent->v.iuser1 && ent->v.frags == 0.0f && ent->v.deadflag == DEAD_NO)
+	{
+		if (auto world = G::Server.pfnPEntityOfEntIndex(0))
+		{
+			CallVirtual<void>(ent->pvPrivateData, SLOT_KILLED, &world->v, 0);
+			return;
+		}
+	}
+	P::UTIL_Remove(static_cast<CBaseEntity *>(ent->pvPrivateData));
+}
+
 void U::Ent::Enumerate(U::Ent::IterFunc_t pfnEnumer, void *arg)
 {
 	if (!pfnEnumer)

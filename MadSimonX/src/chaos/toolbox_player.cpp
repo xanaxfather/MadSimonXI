@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "common/simon.h"
+#include "common/weapons.hpp"
 
 #include "utils/ent_utils.hpp"
 
@@ -181,6 +182,34 @@ CBasePlayerWeapon *Chaos::Gun()
 	return gun->m_iClip >= 0 && gun->m_iClip <= 200 ? gun : nullptr;
 }
 
+// Two weapons at once are an item of their own, and their bullets are in Simon's own data.
+std::vector<int *> Chaos::Clips()
+{
+	auto gun = Gun();
+	if (!gun)
+		return {};
+	if (strcmp(U::Ent::Str(gun->pev->classname), "weapon_dualweapon"))
+		return { &gun->m_iClip };
+
+	auto simon = static_cast<BYTE *>(Me()->pvPrivateData);
+	auto both = reinterpret_cast<BYTE *>(gun);
+	std::vector<int *> clips; // The other hand can hold a phone or a knife
+	if (Weapons::IsGun(*reinterpret_cast<int *>(both + 0x204)))
+		clips.push_back(reinterpret_cast<int *>(simon + 0x5DC));
+	if (Weapons::IsGun(*reinterpret_cast<int *>(both + 0x200)))
+		clips.push_back(reinterpret_cast<int *>(simon + 0x5E0));
+	return clips;
+}
+
+void Chaos::ClipsChanged()
+{
+	auto gun = Gun();
+	auto update = reinterpret_cast<void(__fastcall *)(void *, int)>(reinterpret_cast<BYTE *>(M::GetModLib().Handle) + 0x36540);
+	const BYTE start[] = { 0x53, 0x56, 0x57, 0x8B, 0xF9, 0xBB, 0x14, 0x25 };
+	if (gun && !strcmp(U::Ent::Str(gun->pev->classname), "weapon_dualweapon") && !memcmp(update, start, sizeof(start)))
+		update(gun, 0);
+}
+
 static int gShots;
 
 int Chaos::Shots()
@@ -195,6 +224,14 @@ namespace Chaos
 		static CBasePlayerWeapon *s_gun;
 		static int s_clip;
 		static float s_trigger;
+
+		// With Infinite ammo or two weapons no magazine gets empty, so most of the events about
+		// bullets did nothing. The game's own function for a shot knows better.
+		if (const int fired = Weapons::TakeShots(); fired >= 0)
+		{
+			gShots = min(fired, 3);
+			return;
+		}
 
 		auto gun = Gun();
 		gShots = 0;

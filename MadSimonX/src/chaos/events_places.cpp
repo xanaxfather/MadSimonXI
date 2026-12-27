@@ -20,6 +20,7 @@ static const Vector c_up(0.0f, 0.0f, 1.0f);
 
 static float Ease(const Run_t &r, float seconds = 0.8f) { return Clamp01(min(r.t, r.Left()) / seconds); }
 static float FlatDistance(const Vector &a, const Vector &b) { return Vector(a.x - b.x, a.y - b.y, 0.0f).Length(); }
+static Color Times(const Color &c, float k) { return Color(min(static_cast<int>(c.r * k), 255), min(static_cast<int>(c.g * k), 255), min(static_cast<int>(c.b * k), 255)); }
 static Vector Feet() { return Me()->v.origin - Vector(0.0f, 0.0f, (Me()->v.flags & FL_DUCKING) ? 18.0f : 36.0f); }
 static Vector OnFloor(const Vector &at) { return Vector(at.x, at.y, FloorBelow(at) + 1.5f); }
 
@@ -47,9 +48,21 @@ static void SlowDown(float limit)
 static void Flood(Run_t &r)
 {
 	// Up to the chest, and away again in time
+	const float ground = FloorBelow(Eyes());
 	if (r.first)
-		r.f[0] = FloorBelow(Eyes());
-	const float level = r.f[0] - 6.0f + 60.0f * Clamp01(min(r.t / 9.0f, r.Left() / 4.0f));
+		r.f[0] = ground;
+
+	// It comes along down the stairs and up to another floor. A few steps down were enough to have
+	// it over the eyes, where nothing of it can be seen but some fog. A table still helps.
+	if (OnGround() && (ground < r.f[0] - 6.0f || ground > r.f[0] + 58.0f))
+		r.p[0].x = ground, r.i[0] = 1;
+	if (r.i[0])
+	{
+		const float way = r.p[0].x - r.f[0], step = (way < 0.0f ? 140.0f : 60.0f) * r.dt;
+		r.f[0] += fabsf(way) > 300.0f ? way : std::clamp(way, -step, step); // Teleported
+		r.i[0] = fabsf(way) > step;
+	}
+	const float level = r.f[0] - 6.0f + 53.0f * Clamp01(min(r.t / 9.0f, r.Left() / 4.0f));
 	UseShader("flood", static_cast<float>(r.v), level);
 
 	const float deep = level - Feet().z;
@@ -568,13 +581,18 @@ static void Quicksand(Run_t &r)
 	SlowDown(230.0f * (1.0f - 0.7f * r.f[0] / deepest));
 
 	const Vector at = Feet() + c_up * 1.5f;
-	const Color sand = r.v ? Color(14, 17, 7) : Color(42, 32, 19), dark = r.v ? Color(5, 6, 2) : Color(20, 15, 8);
+	// As bright as the place, but never too dark to be seen
+	float light[3] = {};
+	Vector here = at + c_up * 20.0f;
+	G::Engine.pTriAPI->LightAtPoint(here, light);
+	const float bright = std::clamp(max(light[0], max(light[1], light[2])) / 90.0f, 0.36f, 1.0f);
+	const Color sand = Times(r.v ? Color(38, 46, 18) : Color(104, 80, 48), bright), dark = Times(r.v ? Color(12, 15, 5) : Color(44, 33, 18), bright);
 	if (OnGround())
 	{
-		const float wide = 30.0f + r.f[0] * 0.8f;
-		Disc(at, c_up, wide, dark, sand, 0.92f);
+		const float wide = 46.0f + r.f[0] * 1.6f;
+		Disc(at, c_up, wide, dark, sand, 0.94f);
 		for (int i = 0; i < 3; i++)
-			Ring(at + c_up * 0.3f, c_up, wide * fmodf(1.0f - r.t * 0.25f + i / 3.0f + 8.0f, 1.0f), 3.0f, Color(sand.r / 3, sand.g / 3, sand.b / 3), 0.5f);
+			Ring(at + c_up * 0.3f, c_up, wide * fmodf(1.0f - r.t * 0.25f + i / 3.0f + 8.0f, 1.0f), 4.0f, Times(sand, 1.7f), 0.55f);
 	}
 	if (r.f[0] > 4.0f && r.t > r.f[1])
 	{

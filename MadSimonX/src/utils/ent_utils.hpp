@@ -74,6 +74,7 @@ namespace U::Ent
 
 	extern void Spawn(const char *name, const Vector &pos);
 	extern void Despawn(bool bFullDelete);
+	extern void Remove(edict_t *ent); // Without leaving anything of it behind
 
 	// Safe to call at any time: returns null for free slots and when there is no
 	// local server.

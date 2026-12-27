@@ -33,6 +33,17 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | The Pickaxe with Simon's arms gets bloody again | own |
 | Snow, embers and ash of the World tab and of Chaos mode are big enough to be seen. Before, they were specks that looked like nothing happened | own |
 | The Weather Report of Chaos mode stays above the health and stamina bars | own |
+| Chaos events work with something in both hands, like a gun and the phone. The flood, Do Not Step on Red, the plants, the fog and many others had no water, tiles or plants at all, and events that move the view, like Quicksand, turned the whole screen black | own |
+| The Flood comes along down the stairs and up to another floor, and its water can be seen in the dark. A few steps down were enough to have it above the eyes, where it looked like no water at all until you jumped | own |
+| Quicksand can be seen in dark rooms, and the hands with the gun stay in view while Simon sinks or shrinks | own |
+| No loose arm floats in the air with two weapons and a camera behind Simon: in Chaos events, the free camera and when you play as a monster | own |
+| Walls and floors at the edges are no longer missing with a very wide view: Camera FOV above about 105, and the lenses of Chaos mode | own |
+| The picture gets its colors and the music back when the Simon of the book leaves without dying, after Wrong Boss Fight or an undo in the spawn menu. Before, it stayed gray until the next map | own |
+| Darkness Follows and Living Shadows are dark, but no longer completely black, and the shadows can be seen crawling | own |
+| Hands and phone keep their light during Big Heads, Statues of Metal, Glowing Monsters and X-Ray Vision | own |
+| The Black Hole of Chaos mode is a hole. It was only purple light, and it pulled Simon into its middle, where nothing could be seen | own |
+| The Chaos events about bullets, from Explosive Bullets to Party Gun, work with two weapons and with Infinite ammo. They went by the magazine, so they noticed no shot at all there | own |
+| Through Their Eyes looks through a monster that sees Simon, and brings one along where there is none. In many rooms it showed a wall or nothing | own |
 | The Pickaxe shows Simon's arms and [outfit](outfits.md) instead of other arms, outside the doctor's maps and Out of It. Needs the [asset files](installation.md) | own |
 | The game no longer freezes for about 18 seconds before the main menu | B301 |
 | Any key or click skips the whole intro, and the window no longer hangs while it plays. Closing the window during the intro ends the game. See [Quick start](menu.md#speed) | own |

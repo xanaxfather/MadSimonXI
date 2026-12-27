@@ -5,6 +5,7 @@
 #include "fixes/patch.hpp"
 #include "utils/ent_utils.hpp"
 #include <algorithm>
+#include <utility>
 
 static cvar_t *gRecoil, *gSpread, *gReload, *gAuto, *gRate;
 static void (*orgThink)(edict_t *);
@@ -131,10 +132,13 @@ static void BulletTrace(const Vector &start, const Vector &end, int flags, edict
 static Vector *__fastcall Fire(void *self, int, Vector *result, unsigned shots, Vector from, Vector aim,
 	Vector spread, float distance, int type, int tracer, int damage, entvars_t *attacker, int seed);
 static decltype(&Fire) orgFire;
+static int gShots;
 
 static Vector *__fastcall Fire(void *self, int, Vector *result, unsigned shots, Vector from, Vector aim,
 	Vector spread, float distance, int type, int tracer, int damage, entvars_t *attacker, int seed)
 {
+	if (auto simon = U::Ent::Get(1); self && simon && self == simon->pvPrivateData)
+		gShots++;
 	if (self && self == gShooter)
 	{
 		gFired = true;
@@ -298,6 +302,16 @@ void Weapons::Register()
 	gReload = Settings::Register("smn_no_reload", "0");
 	gAuto = Settings::Register("smn_full_auto", "0");
 	gRate = Settings::Register("smn_fire_rate", "1");
+}
+
+bool Weapons::IsGun(int id)
+{
+	return Gun(id);
+}
+
+int Weapons::TakeShots()
+{
+	return orgFire ? std::exchange(gShots, 0) : -1;
 }
 
 bool Weapons::Install()

@@ -31,6 +31,7 @@ namespace Chaos
 	extern bool IsThirdPerson();
 	extern void CreateEntities();
 	extern void DrawWorld();
+	extern void BeforeHandPass(); // The room is done, the left hand comes next
 	extern void DrawPost(); // Screen effects, goes below the HUD
 	extern bool HidesHud();
 	extern void DrawHud();

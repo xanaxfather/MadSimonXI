@@ -265,9 +265,20 @@ static int DrawModel(int flags)
 	mat.Scalef(fx.x, fx.y, fx.z);
 	mat.Translatef(-center.x, -center.y, -center.z);
 
+	// The game's own model renderer can not do big heads and shells. Only the monster goes without
+	// it: Simon's hands were too dark, and so was the phone.
+	static cvar_t *const s_renderer = G::Engine.pfnGetCvarPointer("gl_modelrenderer");
+	const bool is_plain = s_renderer && (fx.head != 1.0f || fx.renderfx >= 0);
+	const float renderer = is_plain ? s_renderer->value : 0.0f;
+	if (is_plain)
+		s_renderer->value = 0.0f;
+
 	gCurrent = &fx;
 	const int result = orgDrawModel(flags);
 	gCurrent = nullptr;
+
+	if (is_plain)
+		s_renderer->value = renderer;
 
 	mat.MatrixMode(GL_MODELVIEW);
 	mat.PopMatrix();

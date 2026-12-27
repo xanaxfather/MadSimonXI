@@ -68,7 +68,7 @@ static void Entity_Undo_f()
 		if (!strcmp(U::Ent::Str(ent->v.classname), "env_particle"))
 			ForgetEffect(index);
 
-		P::UTIL_Remove(static_cast<CBaseEntity *>(ent->pvPrivateData));
+		U::Ent::Remove(ent);
 		is_done = true;
 
 		if (!is_all)

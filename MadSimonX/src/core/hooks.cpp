@@ -25,6 +25,7 @@
 
 #include "items/custom_items.hpp"
 
+#include "utils/rendering.hpp"
 #include "utils/gfx.hpp"
 #include "picture/eyes.hpp"
 #include "picture/shine.hpp"
@@ -465,6 +466,14 @@ static void hkDrawTransparentTriangles()
 
 static void MoveCamera(ref_params_t *params)
 {
+	// The left hand, a mask and the like are drawn as a second view, which starts with the camera
+	// of the first one. Moved again, the hand was somewhere else, and the picture was cleared.
+	if (Picture::IsHandPass())
+	{
+		Chaos::BeforeHandPass();
+		return;
+	}
+
 	if (*P::cstate == ca_active && !IsInMainMenu())
 	{
 		Feel::OnCalcRefdef(params);
@@ -503,6 +512,15 @@ static void hkCalcRefdef(ref_params_t *params)
 	G::Client.pCalcRefdef(params);
 	if (is_first && params->nextView && Fixes::IsMaskOn())
 		params->nextView = 0;
+
+	// The game leaves out the left hand with its own third person, but doesn't know of the other
+	// cameras: an arm was floating in the air. 6 and 7 are menus.
+	if (is_first && params->nextView && (Chaos::IsThirdPerson() || Npc::IsPossessing() || Camera::IsFree()))
+	{
+		const int kind = *reinterpret_cast<const int *>(reinterpret_cast<const BYTE *>(M::GetClient().Handle) + 0x5458B0);
+		if (kind != 6 && kind != 7)
+			params->nextView = 0;
+	}
 	params->viewheight[2] = height;
 	if (*P::cstate == ca_active)
 		Outfits::DressViewModel();
@@ -523,6 +541,20 @@ static void hkCalcRefdef(ref_params_t *params)
 	Picture::BounceLight(params);
 }
 
+static float gFov = 90.0f;
+
+// The renderer leaves out what is not in view, but always for a view of 120 degrees. With a wider
+// one, walls and floors were missing at the edges.
+static void(__fastcall *orgSetFrustum)(void *, int, Vector, Vector, float);
+
+static void __fastcall hkSetFrustum(void *frustum, int, Vector angles, Vector origin, float size)
+{
+	const float half = tanf(std::clamp(gFov, 1.0f, 175.0f) * 0.5f * 0.0174533f), high = half * 0.75f;
+	const float wide = max(half, high * U::Draw::ScreenWidth() / max(U::Draw::ScreenHeight(), 1));
+	const float needed = max(atanf(wide), atanf(high) / 0.75f) * 2.0f * 57.29578f + 2.0f;
+	orgSetFrustum(frustum, 0, angles, origin, max(size, needed));
+}
+
 static int hkUpdateClientData(client_data_t *data, float time)
 {
 	const int ret = G::Client.pHudUpdateClientDataFunc(data, time);
@@ -532,7 +564,9 @@ static int hkUpdateClientData(client_data_t *data, float time)
 	{
 		const bool is_changed = Chaos::OnUpdateClientData(data);
 		Camera::OnUpdateClientData(data);
-		if (Camera::WidenView(data) || is_changed || Camera::IsFree())
+		const bool is_wider = Camera::WidenView(data);
+		gFov = data->fov > 0.0f ? data->fov : 90.0f;
+		if (is_wider || is_changed || Camera::IsFree())
 			return 1;
 	}
 
@@ -928,6 +962,7 @@ void ApplyHooks()
 	Fixes::Check("picture", Picture::Install());
 	Fixes::Check("screen", Camera::Install());
 	Fixes::Check("camera", Fixes::Module(M::GetClient()).Hook(0xAF790, hkCalcNormalRefdef, &orgCalcNormalRefdef));
+	Fixes::Check("wide view", Fixes::Module(M::GetClient()).Hook(0x84C30, hkSetFrustum, &orgSetFrustum));
 
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame);
 	U::Memory::WritePointer(&P::Client->pShutdown, hkShutdown);

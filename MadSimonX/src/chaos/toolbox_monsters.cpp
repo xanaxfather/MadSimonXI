@@ -212,8 +212,7 @@ edict_t *Chaos::SpawnAny(std::vector<const char *> classes, Where where)
 
 void Chaos::RemoveEntity(edict_t *ent)
 {
-	if (ent && ent->pvPrivateData)
-		P::UTIL_Remove(static_cast<CBaseEntity *>(ent->pvPrivateData));
+	U::Ent::Remove(ent);
 }
 
 void Chaos::KeepSpawned(edict_t *ent)

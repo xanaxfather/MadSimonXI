@@ -624,6 +624,7 @@ void Chaos::AddFunEvents()
 			const float k = min(down, Clamp01(r.Left() / 1.0f));
 			gFrame.roll = (r.seed & 1 ? 82.0f : -82.0f) * k;
 			gFrame.height = -50.0f * k;
+			gFrame.hands_stay = true;
 			gFrame.pitch = 12.0f * k;
 			if (r.Left() > 0.8f)
 				Freeze();

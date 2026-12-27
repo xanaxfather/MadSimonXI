@@ -60,6 +60,7 @@ static std::map<std::string, GLuint> gPrograms; // 0 for those that did not comp
 // The names are given out by us, see gfx.cpp.
 constexpr GLuint TexScreen = 0x4D540000;
 constexpr GLuint TexDepth = 0x4D540002;
+constexpr GLuint TexHand = 0x4D540003; // Depth of the left hand, which is drawn after the room
 constexpr GLuint TexPrevious = 0x4D540010; // And the next ones, one for each layer
 constexpr size_t MaxLayers = Frame_t::MaxShaders;
 
@@ -67,6 +68,7 @@ static int gWidth, gHeight;
 static float gProjection[16];
 static float gModelView[16];
 static float gDepthRange[2] = { 0.0f, 1.0f };
+static bool gHasRoom, gHasHand; // The depth of the room was kept, and there is one of the left hand
 
 // The effects on top of each other. One that is not asked for anymore stays
 // until it has faded out.
@@ -255,6 +257,8 @@ static void Pass(const char *name, const float *params, float amount)
 	ext.Uniform1i(at("tex"), 0);
 	ext.Uniform1i(at("prv"), 1);
 	ext.Uniform1i(at("dep"), 2);
+	ext.Uniform1i(at("hnd"), 3);
+	ext.Uniform1f(at("two"), gHasHand ? 1.0f : 0.0f);
 	ext.Uniform2f(at("res"), static_cast<float>(gWidth), static_cast<float>(gHeight));
 	ext.Uniform1f(at("t"), gClock);
 	ext.Uniform1f(at("dt"), gSincePrevious);
@@ -308,6 +312,11 @@ static void Pass(const char *name, const float *params, float amount)
 		ext.Uniform1i(at("lights"), count);
 	}
 
+	if (gHasHand)
+	{
+		gl.ActiveTexture(GL_TEXTURE0_ + 3);
+		gl.BindTexture(GL_TEXTURE_2D, TexHand);
+	}
 	gl.ActiveTexture(GL_TEXTURE0_ + 1);
 	gl.BindTexture(GL_TEXTURE_2D, gPrevious);
 	gl.ActiveTexture(GL_TEXTURE0_ + 2);
@@ -425,8 +434,46 @@ static void DrawLayer(Layer_t &layer, float passed)
 	}
 }
 
+static void ReadyTextures()
+{
+	const int w = U::Draw::ScreenWidth(), h = U::Draw::ScreenHeight();
+	if (w == gWidth && h == gHeight)
+		return;
+
+	gWidth = w;
+	gHeight = h;
+	SetupTexture(TexScreen, GL_RGB8);
+	for (GLuint i = 0; i < MaxLayers; i++)
+		SetupTexture(TexPrevious + i, GL_RGB8);
+	for (auto &&layer : gLayers)
+		layer.has_previous = false;
+	SetupTexture(TexDepth, GL_DEPTH_COMPONENT24_);
+	SetupTexture(TexHand, GL_DEPTH_COMPONENT24_);
+}
+
+// The distance is needed by the lighting and by some of the effects.
+static bool WantsDepth()
+{
+	return gLightAmount > 0.0f || std::any_of(gLayers.begin(), gLayers.end(), [](auto &&l) { return UsesDepth(l.name); });
+}
+
+// The flood, the tiles and all others that lie on the floor were gone with something in both
+// hands, or with a mask on: the engine clears the distances before it draws those.
+void Fx::KeepDepth()
+{
+	if (!gIsReady || !WantsDepth())
+		return;
+
+	U::Gfx::Begin();
+	ReadyTextures();
+	Capture(TexDepth);
+	U::Gfx::End();
+	gHasRoom = true;
+}
+
 void Fx::Draw()
 {
+	gHasHand = std::exchange(gHasRoom, false);
 	if (!gIsReady)
 		return;
 
@@ -486,22 +533,9 @@ void Fx::Draw()
 
 	U::Gfx::Begin();
 
-	const int w = U::Draw::ScreenWidth(), h = U::Draw::ScreenHeight();
-	if (w != gWidth || h != gHeight)
-	{
-		gWidth = w;
-		gHeight = h;
-		SetupTexture(TexScreen, GL_RGB8);
-		for (GLuint i = 0; i < MaxLayers; i++)
-			SetupTexture(TexPrevious + i, GL_RGB8);
-		for (auto &&layer : gLayers)
-			layer.has_previous = false;
-		SetupTexture(TexDepth, GL_DEPTH_COMPONENT24_);
-	}
-
-	// The distance is needed by the lighting and by some of the effects.
-	if (gLightAmount > 0.0f || std::any_of(gLayers.begin(), gLayers.end(), [](auto &&l) { return UsesDepth(l.name); }))
-		Capture(TexDepth);
+	ReadyTextures();
+	if (WantsDepth())
+		Capture(gHasHand ? TexHand : TexDepth);
 
 	if (gLightAmount > 0.0f)
 	{

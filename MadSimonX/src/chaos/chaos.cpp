@@ -821,7 +821,8 @@ static void State_f()
 		Now(), v.origin.x, v.origin.y, v.origin.z, v.velocity.x, v.velocity.y, v.velocity.z, view.x, view.y, view.z, v.health, v.flags, v.movetype, v.button, Player()->m_fStamina));
 	const auto monsters = Monsters(2000.0f);
 	const auto item = U::Ent::HeldItem();
-	print(std::format("gun {} clip {} | monsters {} nearest {} health {:.0f} at {:.0f}", item && item->pev ? U::Ent::Str(item->pev->classname) : "none", Gun() ? Gun()->m_iClip : -1, monsters.size(),
+	const auto clips = Clips();
+	print(std::format("gun {} clip {} | monsters {} nearest {} health {:.0f} at {:.0f}", item && item->pev ? U::Ent::Str(item->pev->classname) : "none", clips.empty() ? -1 : *clips.front(), monsters.size(),
 		monsters.empty() ? "none" : U::Ent::Str(monsters[0]->v.classname), monsters.empty() ? 0.0f : monsters[0]->v.health, monsters.empty() ? 0.0f : (monsters[0]->v.origin - v.origin).Length()));
 	const Vector eyes = Eyes();
 	print(std::format("heard {} last {}", SoundFx::Heard().size(), SoundFx::Heard().empty() ? "none" : SoundFx::Heard().back().name));

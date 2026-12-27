@@ -79,19 +79,28 @@ void Chaos::AddWeaponEvents()
 			if (r.i[0] != id)
 			{
 				r.i[0] = id;
-				r.i[1] = max(gun->m_iClip, 5);
+				r.i[1] = r.i[2] = 0;
 			}
-			r.i[1] = max(r.i[1], gun->m_iClip);
 
-			if (r.v == 0 || r.Every(1.5f))
-				gun->m_iClip = r.i[1];
+			const auto clips = Clips();
+			const bool fills = r.v == 0 || r.Every(1.5f);
+			for (size_t i = 0; i < clips.size(); i++)
+			{
+				int &most = r.i[1 + i];
+				most = max(most, max(*clips[i], 5));
+				if (fills)
+					*clips[i] = most;
+			}
+			if (fills)
+				ClipsChanged();
 		} });
 
 	add({ "emptymag", "Where Did My Bullets Go", CAT_WEAPON, 0, NEEDS_GUN | IS_NASTY, { "Empty magazine", "Half of them", "One left" },
 		[](Run_t &r)
 		{
-			if (auto gun = Gun())
-				gun->m_iClip = r.v == 0 ? 0 : r.v == 1 ? gun->m_iClip / 2 : min(gun->m_iClip, 1);
+			for (auto clip : Clips())
+				*clip = r.v == 0 ? min(*clip, 0) : r.v == 1 ? *clip / 2 : min(*clip, 1);
+			ClipsChanged();
 			Sound("weapons/generic_ammo_drop.wav");
 		} });
 
@@ -238,8 +247,12 @@ void Chaos::AddWeaponEvents()
 				Punch(6.0f, Random(-3.0f, 3.0f), 0.0f);
 
 				// One bullet is gone every time.
-				if (auto gun = Gun(); gun && gun->m_iClip > 0 && r.v == 0)
-					gun->m_iClip--;
+				if (r.v == 0)
+				{
+					for (auto clip : Clips())
+						*clip -= *clip > 0;
+					ClipsChanged();
+				}
 			}
 
 			// Falls down, is caught and comes up again
