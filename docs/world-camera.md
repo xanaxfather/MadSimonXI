@@ -111,8 +111,9 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | **Motion blur** | The picture smears while the camera moves. The weapon stays sharp. Off at first |
 | **Depth of field** | What is far behind the thing that Simon looks at gets soft, and what is right in front of his eyes. Off at first |
 | **Wet ground in rain and snow** | Rain makes the ground dark and shiny, only where it really falls: below a roof it stays dry. Puddles mirror the lamps and get rings from the drops. In the snow the ground is a little damp |
-| **Shiny materials and wet blood** | Tiles, glass, metal and wood each catch the flashlight in their own way, and plaster stays dull. Fresh blood glistens for about a minute until it is dry |
-| **Rain drops on the screen** | Drops land on the picture while Simon looks up into the rain |
+| **Shiny materials and wet blood** | Tiles, glass, metal and wood each catch the flashlight in their own way, and plaster stays dull. Fresh blood is dark and glossy, mirrors what is around it, and dries from its edges within about a minute |
+| **Rain drops on the screen** | Drops land on the picture while Simon looks up into the rain, pull together, run down and dry |
+| **Better rain** | Rain falls in thin lines that keep their direction when Simon looks up, instead of flat wedges, and there is more of it |
 | **Eyes in the dark** | The eyes of monsters catch the flashlight before you see the rest of them. In bright light they hardly show |
 | **Hit feedback** | A melee hit stops the weapon for a moment and kicks the view, enemies jerk back, and blood, sparks, splinters or dust fly off, as it fits what you hit. Damage stays the same |
 | **Keep buttons that were pressed too early** | A reload, a jump, an attack or a dodge that you press a moment too early still happens |

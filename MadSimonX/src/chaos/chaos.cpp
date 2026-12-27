@@ -1045,6 +1045,8 @@ void Chaos::Register()
 	AddEntityEvents();
 	AddSoundEvents();
 	AddBrokenEvents();
+	AddWindowsEvents();
+	AddArenaEvents();
 	AddFunEvents();
 	AddPartyEvents();
 	AddShowEvents();

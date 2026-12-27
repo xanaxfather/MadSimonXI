@@ -449,10 +449,16 @@ static const Shader_t c_shaders[] = {
 { "artifacts", R"(
 	float f = floor(t * 9.0), k = p.y;
 	if (is(0.0)) {
-		vec2 b = floor(uv * vec2(40.0, 24.0)); float h = hash(b + f);
-		vec3 c = S(uv);
-		if (h < 0.015 + 0.16 * k) { vec2 q = fract(uv * vec2(40.0, 24.0) * 4.0); return hue(hash(b * 1.7 + f)) * (step(0.5, q.x) * 0.6 + 0.4); }
-		if (h > 0.985 - 0.12 * k) return S(uv + (vec2(hash(b), hash(b + 3.0)) - 0.5) * 0.3);
+		// Bad memory: whole tiles are wrong, in rows, and mostly stay where they are
+		vec3 c = S(uv); vec2 px = floor(uv * res), b = floor(px / 16.0), q = px - b * 16.0;
+		float row = floor(b.y / 2.0), slow = floor(t * 1.7), h = hash(b * 1.3 + slow);
+		if (hash(vec2(row, slow)) < 0.05 + 0.40 * k && noise(vec2(b.x * 0.13 + row * 7.0, row + slow * 3.0)) > 0.78 - 0.30 * k) {
+			if (h < 0.3) return mod(floor(q.x / 2.0) + floor(q.y / 2.0), 2.0) < 0.5 ? hue(hash(vec2(row, 3.0))) : c;
+			if (h < 0.7) return S((px + 16.0 * floor(vec2(hash(b), hash(b + 3.0)) * 24.0 - 12.0)) / res).brg;
+			if (h < 0.85) return vec3(hash(floor(px / 2.0) + f), hash(floor(px / 2.0) + f + 5.0), hash(floor(px / 2.0) + f + 9.0));
+			return mod(q.y, 4.0) < 2.0 ? vec3(c.g, 0.0, c.r) : c;
+		}
+		if (hash(floor(px / 2.0) + mod(f, 97.0)) < 0.0004 + 0.005 * k * k) return hue(hash(px + f));
 		return c;
 	}
 	if (is(1.0)) {
@@ -471,6 +477,91 @@ static const Shader_t c_shaders[] = {
 	return c;)" },
 
 // Textures that went wrong. All of them know where a pixel is in the world.
+
+// A smaller picture on the whole screen, softly enlarged like a monitor does it
+{ "lowres", R"(
+	vec2 g = floor(res / p.x), q = uv * g - 0.5, i = floor(q), f = q - i;
+	vec3 c = vec3(0.0);
+	for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) {
+		vec2 o = vec2(x, y), u = (i + o + 0.5) / g, s = 0.25 / g;
+		float w = mix(1.0 - f.x, f.x, o.x) * mix(1.0 - f.y, f.y, o.y);
+		c += w * 0.25 * (S(u + s) + S(u - s) + S(u + vec2(s.x, -s.y)) + S(u + vec2(-s.x, s.y)));
+	}
+	return c;)" },
+
+// The upper part of the picture is newer than the lower one
+{ "tearing", R"(
+	float o = p.y;
+	if (is(0.0)) return S(uv + vec2(uv.y < fract(t * 0.23 + 0.3) ? o : 0.0, 0.0));
+	float part = floor(uv.y * 5.0 + 0.6 * sin(t * 1.9) + 0.5 * sin(t * 3.1));
+	return S(uv + vec2(o * (part * 0.55 + hash(vec2(part, floor(t * 30.0)))), 0.0));)" },
+
+// What is wrong with a monitor stays in its place, no matter where one looks
+{ "monitor", R"(
+	float k = p.y, one = max(1.0, floor(res.y / 900.0));
+	vec2 px = floor(uv * res);
+	vec3 c = S(uv);
+	if (is(0.0)) {
+		for (int i = 0; i < 14; i++) {
+			float n = float(i); if (k * 15.0 < n) break;
+			float x = floor(hash(vec2(n * 0.37, 3.0)) * res.x);
+			if (n > 6.0) x = floor((0.62 + 0.03 * hash(vec2(n, 8.0))) * res.x);
+			if (abs(px.x - x) < one * 0.5 + (n == 3.0 ? one : 0.0)) {
+				float h = hash(vec2(n, 5.0));
+				vec3 l = h < 0.3 ? vec3(1.0, 0.0, 0.9) : h < 0.6 ? vec3(0.0, 1.0, 0.25) : h < 0.8 ? vec3(0.95) : vec3(0.0, 0.7, 1.0);
+				if (hash(vec2(n, floor(t * 7.0))) > 0.06) c = mix(c, l, 0.9);
+			}
+		}
+		return c;
+	}
+	if (is(1.0)) {
+		// One of the two lamps gives up: that side is dark, and it flickers in pink
+		float tired = smoothstep(0.1, 0.9, k), blink = step(0.45, noise(vec2(t * 13.0, 1.0))) * step(noise(vec2(t * 0.9, 7.0)), 0.35 + 0.5 * tired);
+		float side = smoothstep(0.75, 0.15, uv.y + 0.08 * sin(uv.x * 3.0));
+		c *= mix(vec3(1.0), vec3(1.0, 0.80, 0.84) * (0.92 - 0.72 * side), tired * (1.0 - 0.75 * blink));
+		return c + vec3(0.020, 0.013, 0.016) * tired * (1.0 - side);
+	}
+	if (is(2.0)) {
+		vec2 o = vec2(0.30 + 0.45 * hash(vec2(1.0)), 0.40 + 0.35 * hash(vec2(2.0))), d = (uv - o) * vec2(a, 1.0);
+		float r = length(d), turn = atan(d.y, d.x), wide = 0.025 + 0.13 * k;
+		// The columns through the crack are gone
+		float col = hash(vec2(floor(px.x / one), 4.0));
+		if (abs(d.x) < wide * 1.3 && col < 0.16 + 0.3 * k) c = mix(c, col < 0.08 ? vec3(0.9, 1.0, 0.9) : col < 0.18 ? vec3(0.8, 0.0, 0.9) : vec3(0.0), 0.85);
+		// The liquid runs out, black with a violet edge
+		float ink = r - wide * (0.75 + 0.5 * noise(vec2(turn * 2.5, 3.0)) + 0.18 * noise(vec2(turn * 9.0, 8.0)));
+		c = mix(c, vec3(0.05, 0.0, 0.10), smoothstep(0.020, 0.0, ink) * 0.85);
+		c = mix(c, vec3(0.004), smoothstep(0.004, -0.004, ink));
+		for (int i = 0; i < 11; i++) {
+			float n = float(i), at = n * 0.571 + 0.5 * hash(vec2(n, 6.0)), reach = 0.12 + 0.5 * hash(vec2(n, 9.0));
+			vec2 way = vec2(cos(at), sin(at));
+			float along_ = dot(d, way), off = abs(dot(d, vec2(-way.y, way.x)) + 0.010 * (noise(vec2(along_ * 22.0, n)) - 0.5) * 2.0);
+			if (along_ > 0.0 && along_ < reach) {
+				float l = 1.0 - smoothstep(0.0006, 0.0022, off);
+				c = mix(c, c * 0.5 + vec3(0.30, 0.32, 0.34), l * (1.0 - along_ / reach) * 0.8);
+			}
+		}
+		return c;
+	}
+	if (is(3.0)) {
+		for (int i = 0; i < 30; i++) {
+			float n = float(i); if (k * 31.0 < n) break;
+			vec2 at = floor(vec2(hash(vec2(n, 1.0)), hash(vec2(n, 2.0))) * res);
+			if (all(lessThan(abs(px - at), vec2(one * 0.5 + (hash(vec2(n, 7.0)) < 0.2 ? one : 0.0))))) {
+				float h = hash(vec2(n, 3.0));
+				return h < 0.4 ? vec3(0.0) : h < 0.6 ? vec3(1.0, 0.0, 0.0) : h < 0.8 ? vec3(0.0, 1.0, 0.0) : h < 0.9 ? vec3(0.1, 0.2, 1.0) : vec3(1.0);
+			}
+		}
+		return c;
+	}
+	// A loose cable inside: for moments the rows are read in the wrong place
+	float bad = step(0.62 - 0.22 * k, noise(vec2(t * 2.3, 5.0))) * step(0.35, noise(vec2(t * 17.0, 2.0)));
+	if (bad < 0.5) return c;
+	float q = floor(t * 14.0), y = fract(uv.y + 0.37 * hash(vec2(q, 1.0)));
+	float band = floor(y * 9.0 + 3.0 * hash(vec2(q, 2.0)));
+	c = S(vec2(uv.x + (hash(vec2(band, q)) - 0.5) * 0.09, y));
+	if (hash(vec2(band, q + 3.0)) < 0.25) c = vec3(c.g, c.b, c.r) * 1.3;
+	if (hash(vec2(floor(uv.y * res.y / one), q)) < 0.07) c = vec3(0.9);
+	return c;)" },
 
 { "slip", R"(
 	vec3 c = S(uv); float d = D(uv);

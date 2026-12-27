@@ -74,14 +74,19 @@ public:
 	HDC GetDC() const { return _dc; }
 };
 
+// The fonts of PlainText have their face above the size, and that is in pixels
+constexpr int FaceShift = 16;
+
 static std::unique_ptr<Font_t> MakeFont(int size, float scale)
 {
 	auto font = std::make_unique<Font_t>();
 
-	const int px = static_cast<int>(roundf(size * scale));
+	const int face = size >> FaceShift;
+	const int px = face ? size & ((1 << FaceShift) - 1) : static_cast<int>(roundf(size * scale));
+	static const char *const c_names[] = { "Arial", "Segoe UI", "Segoe UI Semibold", "Segoe UI Light", "Lucida Console", "Trebuchet MS" };
 
 	font->handle = CreateFontA(-px, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_TT_PRECIS,
-		CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, "Arial");
+		CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, c_names[face]);
 
 	font->baseline = static_cast<int>(roundf(px * 0.905f));
 	font->cell_w = px * 3 / 2 + 2;
@@ -92,6 +97,12 @@ static std::unique_ptr<Font_t> MakeFont(int size, float scale)
 	const HDC dc = CreateCompatibleDC(nullptr);
 	const auto before = SelectObject(dc, font->handle);
 	GetCharABCWidthsA(dc, FirstChar, 255, font->widths);
+	if (TEXTMETRICA metric; face && GetTextMetricsA(dc, &metric))
+	{
+		font->baseline = metric.tmAscent;
+		font->cell_h = metric.tmHeight + 2;
+		font->atlas_h = font->cell_h * ((CharCount + AtlasColumns - 1) / AtlasColumns);
+	}
 	SelectObject(dc, before);
 	DeleteDC(dc);
 
@@ -374,6 +385,22 @@ void U::Gfx::Text(float x, float y, const char *text, int size, const Color &c)
 
 	SetColor(c, 1.0f);
 	DrawGlyphs(font, ToPixels(x), ToPixels(y), text, scale);
+}
+
+// Real pixels, but never a bigger font than this: all of its letters are kept
+static int PlainSize(int pixels) { return min(pixels, 72); }
+
+float U::Gfx::PlainWidth(const char *text, int pixels, Face_t face)
+{
+	const int drawn = PlainSize(pixels);
+	return GetPixelWidth(GetFont(face << FaceShift | drawn), text) * static_cast<float>(pixels) / drawn / Scale();
+}
+
+void U::Gfx::PlainText(float x, float y, const char *text, int pixels, const Color &c, Face_t face)
+{
+	const int drawn = PlainSize(pixels);
+	SetColor(c, 1.0f);
+	DrawGlyphs(GetFont(face << FaceShift | drawn), ToPixels(x), ToPixels(y), text, static_cast<float>(pixels) / drawn);
 }
 
 void U::Gfx::SmearText(float x, float y, const char *text, int size, const Color &c)

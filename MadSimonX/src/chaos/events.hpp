@@ -138,6 +138,8 @@ namespace Chaos
 	extern void AddEntityEvents();
 	extern void AddSoundEvents();
 	extern void AddBrokenEvents();
+	extern void AddWindowsEvents();
+	extern void AddArenaEvents();
 	extern void AddFunEvents();
 	extern void AddPartyEvents();
 	extern void AddShowEvents();

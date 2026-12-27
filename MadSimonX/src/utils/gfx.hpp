@@ -108,6 +108,12 @@ namespace U::Gfx
 
 	extern float TextWidth(const char *text, int size);
 	extern void Text(float x, float y, const char *text, int size, const Color &c);
+
+	// Without a shadow, in the letters of Windows. The size is in real pixels.
+	enum Face_t { FACE_GAME, FACE_SYSTEM, FACE_SYSTEM_BOLD, FACE_SYSTEM_LIGHT, FACE_CONSOLE, FACE_MENU };
+	extern float PlainWidth(const char *text, int pixels, Face_t face);
+	extern void PlainText(float x, float y, const char *text, int pixels, const Color &c, Face_t face);
+
 	extern void SmearText(float x, float y, const char *text, int size, const Color &c);
 
 	// The same as a picture of its own, 4 bytes for each pixel from the top down. The

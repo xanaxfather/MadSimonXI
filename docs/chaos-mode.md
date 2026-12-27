@@ -2,7 +2,7 @@
 
 # Chaos mode
 
-Every now and then something random happens. There are **390 events** with **972 variations**. When an event ends, everything it changed goes back to how it was. Running events go on after a level door or a save with the time they have left, but nothing of them gets into the saved game.
+Every now and then something random happens. There are **405 events** with **1007 variations**. When an event ends, everything it changed goes back to how it was. Running events go on after a level door or a save with the time they have left, but nothing of them gets into the saved game.
 
 <img src="images/chaos-mode.jpg" alt="Nine chaos events" width="820">
 
@@ -21,18 +21,18 @@ A banner and a sound tell you what has just happened. The sound differs for good
 | Category | Events |
 |---|---|
 | Screen effects | 35 |
-| Camera | 14 |
-| Lighting | 26 |
-| Movement and time | 40 |
-| Monsters | 36 |
-| Weapons | 20 |
-| Health | 14 |
-| World | 11 |
-| Visitors and things | 24 |
-| Scares and tricks | 29 |
-| Sounds | 27 |
-| Broken game | 36 |
-| Chaos itself | 8 |
+| Camera | 25 |
+| Lighting | 27 |
+| Movement and time | 45 |
+| Monsters | 38 |
+| Weapons | 24 |
+| Health | 16 |
+| World | 30 |
+| Visitors and things | 31 |
+| Scares and tricks | 31 |
+| Sounds | 32 |
+| Broken game | 53 |
+| Chaos itself | 18 |
 
 Events overlap, and 60 pairs have a name of their own.
 

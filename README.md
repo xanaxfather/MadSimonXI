@@ -29,7 +29,7 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 | **[Document search](docs/inventory.md#the-documents)** | Type to search the documents, sort them A to Z, and see which ones are new by a drop of blood in the margin. |
 | **[Player controls](docs/menu.md#player-controls)** | Set HP, adjust walking, sprinting, jump height and player scale, or teleport to your crosshair. |
 | **Screen** | A borderless window, ultrawide and every other resolution in the video options, used without a restart, and a [larger HUD](docs/commands.md) for high resolutions. |
-| **[Chaos mode](docs/chaos-mode.md)** | 390 random events with 972 variations that overlap and combine. |
+| **[Chaos mode](docs/chaos-mode.md)** | 405 random events with 1007 variations that overlap and combine. |
 | **[Spawn menu](docs/menu.md#spawn-menu)** | Weapons, ammunition, monsters and items with rotating 3D previews, search and undo. |
 | **[True god mode](docs/commands.md)** | `god` now also stops the attacks that kill at once, like the grab of the Taller and the Sawer's chainsaw, and stays on while climbing ladders. |
 | **[Outfit screen](docs/outfits.md)** | A new wardrobe with room for [your own hoodies](docs/outfits.md). |

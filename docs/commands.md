@@ -188,12 +188,13 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_better_fire` | 1 by default. Light for shots and fire. |
 | `smn_smooth_gradients` | 1 by default. No stripes and rings in dark gradients. |
 | `smn_wet_surfaces` | 1 by default. How much wet ground shines, up to 2. 0 leaves it dry. |
-| `smn_shiny_materials` | 1 by default. Tiles, metal and wet blood catch the flashlight in their own way. |
+| `smn_shiny_materials` | 1 by default. Tiles and metal catch the flashlight in their own way, and fresh blood mirrors the light around it. |
 | `smn_shine_state` | Shows how many walls shine and how much blood is still wet. |
 | `smn_new_game_plus [level] [map]` | Shows the level of [New Game+](new-game-plus.md), or starts one from 1 to 5. |
 | `smn_ghost` | 0 by default. [Race against your ghost](new-game-plus.md#ghost-races). |
 | `smn_ghost_state` | Shows the run and the best time on this map. |
 | `smn_rain_drops` | 1 by default. Drops on the screen while you look up in the rain. |
+| `smn_better_rain` | 1 by default. Rain as thin lines that fall the right way from every angle, also when you look up. |
 | `smn_wet_state` | Shows how wet the ground is, and whether you stand in the open. |
 | `smn_eyes` | 1 by default. How bright the eyes of monsters shine in the flashlight, up to 2. |
 | `smn_eyes_state` | Shows how many eyes shine right now. |

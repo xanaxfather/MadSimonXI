@@ -1,3 +1,4 @@
+#include "fake.hpp"
 #include "fun_internal.hpp"
 
 #include <cstdio>
@@ -31,39 +32,16 @@ static void DrawLag(const Run_t &r)
 	char text[48];
 	snprintf(text, sizeof(text), "ping %d ms", bad ? r.i[1] : 28 + static_cast<int>(Hash(static_cast<int>(r.t * 3.0f)) % 20));
 
-	const float x = Width() - 200.0f;
-	Rect(x - 10.0f, 14.0f, 190.0f, 54.0f, Color(0, 0, 0), 0.55f);
-	Text(x, 18.0f, text, 18, bad ? Color(255, 70, 60) : Color(110, 230, 110));
-	Text(x, 44.0f, bad ? (r.v ? "Packet loss 87%" : "Connection problem") : "loss 0%  choke 0%", 14, bad ? Color(255, 200, 80) : Dim);
-}
-
-// Low battery
-
-static void DrawBattery(const Run_t &r)
-{
-	if (r.t > 12.0f && r.t < 13.5f)
-	{
-		Rect(0.0f, 0.0f, Width(), Height, Color(0, 0, 0), 1.0f);
-		return;
-	}
-
-	const bool charging = r.t >= 13.5f;
-	const int percent = charging ? 1 : max(1, 5 - static_cast<int>(r.t / 2.6f));
-	if (charging && r.t > 16.5f)
-		return;
-
-	const float w = 330.0f, x = Width() - w - 24.0f, y = Height - 150.0f;
-	Box(x, y, w, 84.0f, Color(32, 32, 36), 0.95f);
-
-	// The battery
-	Outline(x + 16.0f, y + 24.0f, 44.0f, 22.0f, White, 1.0f);
-	Rect(x + 60.0f, y + 30.0f, 4.0f, 10.0f, White, 1.0f);
-	Rect(x + 18.0f, y + 26.0f, 40.0f * percent / 100.0f + 2.0f, 18.0f, charging ? Color(90, 220, 90) : Color(230, 40, 40), 1.0f);
-
-	char text[64];
-	snprintf(text, sizeof(text), charging ? "Plugged in, charging (%d%%)" : "Battery low: %d%% left", percent);
-	Text(x + 78.0f, y + 16.0f, text, 16, White);
-	Text(x + 78.0f, y + 44.0f, charging ? "Phew." : percent > 2 ? "Plug in your PC soon." : "Plug it in. NOW.", 14, Dim);
+	// Like "net_graph 3" of the engine
+	const float px = 1.0f / Scale(), x = Width() - 250.0f * px, y = Height - 130.0f * px;
+	const Color color(229, 229, 178);
+	char line[64];
+	snprintf(line, sizeof(line), "%d fps  %s", bad ? 11 : 58 + static_cast<int>(Hash(static_cast<int>(r.t * 4.0f)) % 5), text);
+	PlainText(x, y, line, 14, color, FACE_MENU);
+	snprintf(line, sizeof(line), "in :  %3d  %.2f k/s", bad ? 0 : 61 + static_cast<int>(Hash(static_cast<int>(r.t * 9.0f)) % 40), bad ? 0.0f : 3.41f);
+	PlainText(x, y + 16.0f * px, line, 14, color, FACE_MENU);
+	snprintf(line, sizeof(line), "loss: %d  choke: %d", bad ? (r.v ? 87 : 34) : 0, bad ? 12 : 0);
+	PlainText(x, y + 32.0f * px, line, 14, color, FACE_MENU);
 }
 
 // Hot potato
@@ -375,80 +353,6 @@ static void DrawFps(const Run_t &r)
 		Text(22.0f, 50.0f, "Graphics: Potato", 16, Color(250, 200, 40));
 }
 
-// Crash to desktop
-
-static void Icon(float x, float y, const char *label, const Color &color, bool selected)
-{
-	if (selected)
-		Rect(x - 14.0f, y - 6.0f, 76.0f, 82.0f, Color(80, 140, 230), 0.45f);
-	Rect(x + 4.0f, y, 40.0f, 40.0f, color, 1.0f);
-	Outline(x + 4.0f, y, 40.0f, 40.0f, Color(0, 0, 0), 0.5f);
-	Text(x + 24.0f - TextWidth(label, 13) / 2.0f, y + 48.0f, label, 13, White);
-}
-
-static void DrawDesktop(const Run_t &r)
-{
-	if (r.t < 0.7f)
-		return;
-
-	if (r.t > 5.2f)
-	{
-		// The game starts again, the slow way.
-		Rect(0.0f, 0.0f, Width(), Height, Color(0, 0, 0), r.t > 8.6f ? Clamp01((r.duration - r.t) / 1.2f) : 1.0f);
-		if (r.t < 8.6f)
-		{
-			SetOpacity(Clamp01((r.t - 5.6f) * 2.0f));
-			Centered("CRY OF FEAR", 300.0f, 48, Color(170, 170, 170), true);
-			Centered(r.t < 7.4f ? "Loading..." : "Loading your progress... (all of it, hopefully)", 380.0f, 16, Dim);
-			SetOpacity(1.0f);
-		}
-		return;
-	}
-
-	// The desktop
-	Rect(0.0f, 0.0f, Width(), Height, Color(0, 80, 130), 1.0f);
-	Rect(0.0f, Height * 0.55f, Width(), Height * 0.45f, Color(0, 100, 150), 1.0f);
-	const bool picked = r.t > 4.7f;
-	Icon(30.0f, 30.0f, "Recycle Bin", Color(170, 190, 200), false);
-	Icon(30.0f, 125.0f, "This PC", Color(90, 160, 230), false);
-	Icon(30.0f, 220.0f, "Cry of Fear", Color(120, 20, 20), picked);
-	Icon(30.0f, 315.0f, "homework", Color(240, 200, 80), false);
-
-	Rect(0.0f, Height - 40.0f, Width(), 40.0f, Color(25, 25, 30), 0.97f);
-	Rect(8.0f, Height - 34.0f, 28.0f, 28.0f, Color(0, 120, 215), 1.0f);
-	char clock[16];
-	const time_t now = time(nullptr);
-	tm local {};
-	localtime_s(&local, &now);
-	strftime(clock, sizeof(clock), "%H:%M", &local);
-	Text(Width() - 70.0f, Height - 30.0f, clock, 15, White);
-
-	// The error, and the mouse that closes it and starts the game again
-	const float w = 450.0f, h = 170.0f, x = (Width() - w) / 2.0f, y = 220.0f;
-	if (r.t > 1.0f && r.t < 3.1f)
-	{
-		SystemWindow(x, y, w, h, "hl.exe");
-		Text(x + 22.0f, y + 50.0f, "hl.exe has stopped working", 18, Color(30, 60, 150));
-		Text(x + 22.0f, y + 82.0f, "A problem caused the program to stop working correctly.", 13, Color(20, 20, 20));
-		Button(x + w - 160.0f, y + h - 44.0f, 140.0f, "Close program", r.t > 2.8f);
-	}
-
-	float cx, cy;
-	if (r.t < 3.1f)
-	{
-		const float k = (r.t - 1.6f) / 1.3f;
-		cx = Toward(Width() * 0.75f, x + w - 90.0f, k);
-		cy = Toward(Height * 0.8f, y + h - 30.0f, k);
-	}
-	else
-	{
-		const float k = (r.t - 3.3f) / 1.2f;
-		cx = Toward(x + w - 90.0f, 52.0f, k);
-		cy = Toward(y + h - 30.0f, 240.0f, k);
-	}
-	Cursor(cx, cy);
-}
-
 // Are you a robot
 
 static const char *const c_steps[] = {
@@ -633,24 +537,6 @@ void Chaos::AddPartyEvents()
 					Freeze();
 			}
 			Draw2D(DrawLag, r);
-		} });
-
-	add({ "lowbattery", "Low Battery", CAT_BROKEN, 17.0f, USES_TINT | USES_HUD | IS_PRANK, { "Laptop mode" },
-		[](Run_t &r)
-		{
-			// The picture gets darker with the battery, then the screen is off for a moment.
-			const float light = r.t < 12.0f ? 1.0f - 0.6f * r.t / 12.0f : Clamp01((r.t - 13.5f) / 1.5f);
-			Tint(light, light, light);
-			if (r.t > 12.0f && r.t < 13.5f)
-				gFrame.hide_hud = true;
-
-			if (r.t < 12.0f && r.Every(3.0f))
-				Sound("common/wpn_hudoff.wav", 0.9f);
-			if (r.t > 12.0f && !r.i[0]++)
-				Sound("items/flashlight1.wav", 1.0f);
-			if (r.t > 13.5f && !r.i[1]++)
-				Sound("common/wpn_hudon.wav", 1.0f);
-			Draw2D(DrawBattery, r);
 		} });
 
 	add({ "hotpotato", "Hot Potato", CAT_MONSTER, 22.0f, NEEDS_MONSTER | IS_NASTY, { "Pass it on" },
@@ -947,41 +833,38 @@ void Chaos::AddPartyEvents()
 			Draw2D(DrawWindUp, r);
 		} });
 
-	add({ "lowfps", "Low FPS", CAT_BROKEN, 14.0f, USES_SCREEN | IS_PRANK, { "Potato PC" },
+	add({ "lowfps", "Low FPS", CAT_BROKEN, 14.0f, USES_SCREEN | IS_PRANK, { "Potato PC", "Frame drops", "Everything new stutters" },
 		[](Run_t &r)
 		{
+			if (r.v)
+			{
+				// Real pauses. In the first the PC gets slower as a whole, in the second it stops
+				// whenever something new comes into view, like games that build their shaders late.
+				if (r.v == 1)
+				{
+					const float slow = Clamp01(min(r.t / 3.0f, r.Left() / 2.0f));
+					Fake::Hang((0.02f + 0.05f * (0.5f + 0.5f * sinf(r.t * 1.3f)) + (Hash(static_cast<int>(r.t * 6.0f)) % 5 ? 0.0f : 0.07f)) * slow);
+					return;
+				}
+				const Vector at = Me()->v.origin;
+				const int turn = static_cast<int>(floorf(Yaw() / 24.0f)), place = static_cast<int>(floorf(at.x / 160.0f)) * 71 + static_cast<int>(floorf(at.y / 160.0f));
+				static std::vector<int> s_known;
+				if (r.first)
+					s_known.clear();
+				const int key = place * 64 + turn;
+				if (std::find(s_known.begin(), s_known.end(), key) == s_known.end())
+				{
+					s_known.push_back(key);
+					Fake::Hang(0.06f + (Hash(key, r.seed) % 100) * 0.0025f);
+				}
+				return;
+			}
 			const float fps = FakeFps(r.t);
 			if (fps < 100.0f && r.t < 7.5f)
 				UseShader("slideshow", 1.0f / fps);
 			if (r.t > 7.5f && r.t < 11.0f)
 				gFrame.wireframe = true;
 			Draw2D(DrawFps, r);
-		} });
-
-	add({ "desktop", "Crash to Desktop", CAT_BROKEN, 10.0f, USES_SCREEN | USES_HUD | USES_KEYS | USES_TIME | USES_SOUND | IS_NASTY | IS_PRANK | IS_SOLO, { "hl.exe" },
-		[](Run_t &r)
-		{
-			gFrame.hide_hud = true;
-			if (r.t < 9.2f)
-			{
-				Freeze();
-				gFrame.timescale = 0.1f;
-			}
-			if (r.t < 0.7f)
-			{
-				UseShader("slideshow", 100.0f);
-				gFrame.sound_mode = SOUND_STUTTER;
-			}
-
-			static const float c_clicks[] = { 3.1f, 4.7f, 4.85f };
-			if (r.i[0] < static_cast<int>(std::size(c_clicks)) && r.t > c_clicks[r.i[0]])
-			{
-				r.i[0]++;
-				Sound("ui/buttonclick.wav", 1.0f);
-			}
-			if (r.t > 8.6f && !r.i[1]++)
-				Sound("inventory/game_start.wav", 0.8f);
-			Draw2D(DrawDesktop, r);
 		} });
 
 	add({ "robot", "Are You a Robot?", CAT_BROKEN, 20.0f, USES_HUD | USES_TIME | IS_PRANK, { "Verification" },

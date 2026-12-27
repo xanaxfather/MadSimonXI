@@ -136,6 +136,7 @@
     <ClCompile Include="..\src\picture\picture.cpp" />
     <ClCompile Include="..\src\picture\water.cpp" />
     <ClCompile Include="..\src\picture\wet.cpp" />
+    <ClCompile Include="..\src\picture\rain.cpp" />
     <ClCompile Include="..\src\picture\lens.cpp" />
     <ClCompile Include="..\src\picture\polish.cpp" />
     <ClCompile Include="..\src\picture\resolution.cpp" />
@@ -225,6 +226,9 @@
     <ClCompile Include="..\src\items\custom_items.cpp" />
     <ClCompile Include="..\src\chaos\chaos.cpp" />
     <ClCompile Include="..\src\chaos\events_broken.cpp" />
+    <ClCompile Include="..\src\chaos\fake.cpp" />
+    <ClCompile Include="..\src\chaos\events_arena.cpp" />
+    <ClCompile Include="..\src\chaos\events_windows.cpp" />
     <ClCompile Include="..\src\chaos\events_fun.cpp" />
     <ClCompile Include="..\src\chaos\events_party.cpp" />
     <ClCompile Include="..\src\chaos\events_show.cpp" />

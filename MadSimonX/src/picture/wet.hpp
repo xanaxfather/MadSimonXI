@@ -16,5 +16,6 @@ namespace Wet
 	extern void Frame(const ref_params_s *view);
 	extern void Draw(); // When the solid things are drawn, before water and smoke
 	extern void DrawDrops(); // Before the HUD
+	extern bool IsOpen(const Vector &at); // Whether rain gets there. No if it is not known
 	extern bool Ready(); // Makes the shader of the drops
 }

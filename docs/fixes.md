@@ -195,6 +195,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | With Better Water off, a white outline followed Simon, the boat and the oars. Fog now stops at the surface drawn by the original water effect | own |
 | Looking back down the dock toward the trees made ambient occlusion more expensive. Smoothing the shadows now takes fewer samples and half the texture memory | own |
 | In the rain, Simon's hood and sleeves shone like a wet floor. Only the ground gets wet now | own |
+| Raindrops turned into wide flat wedges when Simon looked up, and right above him there were hardly any | own |
 | The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
 | A shot no longer waits for a song that is being loaded | own |
 | Finished effects of shots, blood and smoke were kept until the next map. Long fights made every frame a little slower | B189 |

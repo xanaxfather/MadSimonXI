@@ -64,6 +64,7 @@ namespace
 	struct Drop_t
 	{
 		float x, y, size, speed, born, life, turn;
+		float stretch, trail; // Trail: how far until it leaves a small one behind
 	};
 	std::vector<Drop_t> gOnScreen;
 	float gNextDrop;
@@ -256,26 +257,45 @@ void main()
 
 	const char *c_drop_corner = R"(
 varying vec2 uv;
-varying vec3 at;
-void main() { uv = gl_Vertex.xy; at = vec3(gl_MultiTexCoord0.xy, gl_Color.a); gl_Position = vec4(gl_Vertex.xy * 2.0 - 1.0, 0.0, 1.0); }
+varying vec4 at; // Place in the drop, how much of it is there, a number of its own
+varying float longer;
+void main()
+{
+	uv = gl_Vertex.xy;
+	at = vec4(gl_MultiTexCoord0.xy, gl_Color.a, gl_Color.r * 40.0);
+	longer = gl_Color.g;
+	gl_Position = vec4(gl_Vertex.xy * 2.0 - 1.0, 0.0, 1.0);
+}
 )";
 
-	// Water on glass turns what is behind it upside down
+	// Water on glass shows the picture upside down, small and a bit out of focus, as it is
+	// close to the eye. No drop is round, and one that runs down is thinner at the top.
 	const char *c_drop = R"(
 varying vec2 uv;
-varying vec3 at;
+varying vec4 at;
+varying float longer;
 void main()
 {
 	vec2 p = at.xy;
-	p.y *= 1.0 - 0.22 * p.y;
-	float d = length(p) + 0.07 * sin(atan(p.y, p.x) * 3.0);
-	float shape = 1.0 - smoothstep(0.62, 0.95, d);
-	if (shape <= 0.0) discard;
-	vec2 bend = -p * (0.35 + d * d) * vec2(lens.x / lens.y, 1.0) * 0.11;
-	vec3 color = texture2D(scene, clamp(uv + bend, frame.xy, 1.0 - frame.xy)).rgb;
-	color *= 1.0 - 0.35 * smoothstep(0.45, 0.95, d) * step(p.y, 0.3);
-	color += (color * 0.8 + 0.035) * (1.0 - smoothstep(0.0, 0.32, length(p - vec2(-0.25, 0.4)))) + 0.012 * smoothstep(0.4, 0.9, d);
-	gl_FragColor = vec4(color, shape * at.z);
+	p.x *= 1.0 + longer * 1.3 * smoothstep(-0.3, 1.0, p.y);
+	float turn = atan(p.y, p.x), s = at.w;
+	float r = length(p) * (1.13 + 0.09 * sin(turn * 2.0 + s) + 0.06 * sin(turn * 3.0 + s * 2.3) + 0.035 * sin(turn * 5.0 + s * 4.1));
+	if (r >= 1.0) discard;
+
+	vec2 wide = vec2(lens.x / lens.y, 1.0);
+	vec2 to = uv - p * (0.085 + 0.13 * r * r * r) * wide;
+	vec2 soft = vec2(0.0045, 0.0045) * wide;
+	vec3 color = texture2D(scene, clamp(to, frame.xy, 1.0 - frame.xy)).rgb * 0.28;
+	color += texture2D(scene, clamp(to + soft, frame.xy, 1.0 - frame.xy)).rgb * 0.18;
+	color += texture2D(scene, clamp(to - soft, frame.xy, 1.0 - frame.xy)).rgb * 0.18;
+	color += texture2D(scene, clamp(to + vec2(soft.x, -soft.y), frame.xy, 1.0 - frame.xy)).rgb * 0.18;
+	color += texture2D(scene, clamp(to + vec2(-soft.x, soft.y), frame.xy, 1.0 - frame.xy)).rgb * 0.18;
+
+	// The upper rim is dark, and light from above gathers in the lower one
+	float rim = smoothstep(0.5, 1.0, r);
+	color *= 1.0 - rim * (0.20 + 0.16 * p.y);
+	color *= 1.0 + 0.22 * smoothstep(0.35, 0.75, r) * (1.0 - smoothstep(0.75, 1.0, r)) * smoothstep(0.1, 0.9, -p.y);
+	gl_FragColor = vec4(color, (1.0 - smoothstep(0.72, 1.0, r)) * at.z);
 }
 )";
 
@@ -403,33 +423,68 @@ void main()
 		}
 	}
 
-	bool IsInRain()
-	{
-		if (gSquares.empty())
-			return false;
-		const int x = int(floorf(gEyes.x / CELL)), y = int(floorf(gEyes.y / CELL)), slot = Wrap(y) * GRID + Wrap(x);
-		const auto &square = gSquares[slot];
-		return square.is_known && square.x == x && square.y == y && gHeights[slot * 4] / 65535.0f * 16384.0f - 8192.0f < gEyes.z;
-	}
+	bool IsInRain() { return Wet::IsOpen(gEyes); }
 
 	void UpdateDrops(const ref_params_t *view, float passed)
 	{
-		std::erase_if(gOnScreen, [](const Drop_t &drop) { return gTime - drop.born > drop.life || gTime < drop.born || drop.y < -0.1f; });
-		for (auto &drop : gOnScreen)
-			// They stop and go
-			drop.y -= drop.speed * passed * max(0.0f, sinf(gTime * 1.7f + drop.turn) + 0.35f);
-
+		const auto random = G::Engine.pfnRandomFloat;
 		const float above = -view->viewangles[0]; // Degrees
-		if (!gDrops || gDrops->value <= 0.0f || gIsSnow || !gRain->drips || above < 12.0f || !IsInRain())
-			return;
 
-		if (gTime < gNextDrop && gNextDrop - gTime < 1.0f)
+		// They run down as far as the picture stands upright. Looking straight up they stay
+		// where they are.
+		const float upright = cosf(std::clamp(above, 0.0f, 90.0f) * 0.0174533f);
+
+		std::erase_if(gOnScreen, [](const Drop_t &drop) { return gTime - drop.born > drop.life || gTime < drop.born || drop.y < -0.1f || drop.size < 0.0012f; });
+
+		static std::vector<Drop_t> s_left;
+		s_left.clear();
+		for (auto &drop : gOnScreen)
+		{
+			// Only the heavy ones move, and they stop and go
+			const float speed = drop.speed * upright * upright * std::clamp(sinf(gTime * 1.3f + drop.turn) * 1.6f + 0.2f, 0.0f, 1.0f);
+			drop.stretch += (min(speed * 6.0f, 0.85f) - drop.stretch) * min(passed * 5.0f, 1.0f);
+			if (speed <= 0.001f)
+				continue;
+
+			drop.y -= speed * passed;
+			drop.x += sinf(drop.y * 31.0f + drop.turn) * speed * passed * 0.12f;
+			drop.trail -= speed * passed;
+			if (drop.trail <= 0.0f)
+			{
+				drop.trail = random(0.018f, 0.05f);
+				drop.size *= 0.975f;
+				if (gOnScreen.size() + s_left.size() < 130)
+					s_left.push_back({ drop.x + random(-0.001f, 0.001f), drop.y + drop.size, drop.size * random(0.16f, 0.36f), 0.0f, gTime - 0.2f, random(1.2f, 3.0f), random(0.0f, 6.28f), 0.0f, 1.0f });
+			}
+			// It takes the small ones in its way along
+			for (auto &other : gOnScreen)
+				if (&other != &drop && other.size < drop.size && fabsf(other.x - drop.x) < drop.size * 0.6f && fabsf(other.y - drop.y) < drop.size)
+				{
+					drop.size = min(drop.size + other.size * 0.08f, 0.02f);
+					other.size = 0.0f;
+				}
+		}
+		gOnScreen.insert(gOnScreen.end(), s_left.begin(), s_left.end());
+
+		if (!gDrops || gDrops->value <= 0.0f || gIsSnow || !gRain->drips || above < 12.0f || !IsInRain())
+		{
+			gNextDrop = gTime;
 			return;
-		const float much = std::clamp((above - 12.0f) / 50.0f, 0.0f, 1.0f) * std::clamp(gRain->drips / 6000.0f, 0.35f, 1.0f);
-		gNextDrop = gTime + G::Engine.pfnRandomFloat(0.5f, 1.4f) * (0.4f - 0.31f * much);
-		if (gOnScreen.size() < 40)
-			gOnScreen.push_back({ G::Engine.pfnRandomFloat(0.02f, 0.98f), G::Engine.pfnRandomFloat(0.1f, 1.0f), powf(G::Engine.pfnRandomFloat(0.12f, 1.0f), 2.0f) * 0.024f + 0.007f,
-				G::Engine.pfnRandomFloat(0.0f, 0.09f), gTime, G::Engine.pfnRandomFloat(1.8f, 4.5f), G::Engine.pfnRandomFloat(0.0f, 6.28f) });
+		}
+
+		const float much = std::clamp((above - 12.0f) / 50.0f, 0.0f, 1.0f) * std::clamp(gRain->drips / 3000.0f, 0.4f, 1.0f);
+		if (gNextDrop > gTime + 1.0f || gNextDrop < gTime - 0.3f)
+			gNextDrop = gTime;
+		for (; gNextDrop <= gTime; gNextDrop += random(0.5f, 1.5f) / (2.0f + 30.0f * much))
+		{
+			if (gOnScreen.size() >= 100)
+				continue;
+			// Many fine ones, a few middle ones, and now and then a heavy one
+			const float kind = random(0.0f, 1.0f);
+			const float size = kind < 0.74f ? random(0.0020f, 0.0048f) : kind < 0.95f ? random(0.005f, 0.010f) : random(0.011f, 0.017f);
+			gOnScreen.push_back({ random(0.0f, 1.0f), random(0.0f, 1.0f), size, size > 0.0085f ? random(0.08f, 0.30f) : 0.0f,
+				gTime, size < 0.005f ? random(1.2f, 3.0f) : random(2.5f, 5.5f), random(0.0f, 6.28f), 0.0f, random(0.01f, 0.04f) });
+		}
 	}
 }
 
@@ -610,6 +665,15 @@ bool Wet::Ready()
 	return gDropProgram != 0;
 }
 
+bool Wet::IsOpen(const Vector &at)
+{
+	if (gSquares.empty())
+		return false;
+	const int x = int(floorf(at.x / CELL)), y = int(floorf(at.y / CELL)), slot = Wrap(y) * GRID + Wrap(x);
+	const auto &square = gSquares[slot];
+	return square.is_known && square.x == x && square.y == y && gHeights[slot * 4] / 65535.0f * 16384.0f - 8192.0f < at.z;
+}
+
 void Wet::DrawDrops()
 {
 	if (gOnScreen.empty() || !U::Gfx::IsReady() || !HasGl())
@@ -641,9 +705,11 @@ void Wet::DrawDrops()
 	draw.Begin(GL_QUADS);
 	for (const auto &drop : gOnScreen)
 	{
-		const float age = gTime - drop.born, alpha = min(age / 0.08f, 1.0f) * std::clamp((drop.life - age) / 0.9f, 0.0f, 1.0f);
-		draw.Color4ub(255, 255, 255, BYTE(alpha * 235.0f));
-		const float w = drop.size * wide, h = drop.size * 1.15f;
+		const float age = gTime - drop.born, left = std::clamp((drop.life - age) / (drop.life * 0.35f), 0.0f, 1.0f);
+		// It lands wide and pulls itself together, and later dries away
+		const float landed = std::clamp(age / 0.12f, 0.0f, 1.0f), size = drop.size * (1.55f - 0.55f * landed) * (0.6f + 0.4f * left);
+		draw.Color4ub(BYTE(drop.turn * 40.0f), BYTE(drop.stretch * 255.0f), 0, BYTE((0.45f + 0.55f * landed) * left * 250.0f));
+		const float w = size * wide * 1.1f, h = size * (1.1f + drop.stretch * 0.9f);
 		for (const auto [x, y] : { std::pair(-1, -1), std::pair(1, -1), std::pair(1, 1), std::pair(-1, 1) })
 		{
 			draw.TexCoord2f(float(x), float(y));

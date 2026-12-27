@@ -21,6 +21,7 @@ static const char c_options[] =
 	"\"smn_antialiasing\" { \"Smooth edges (antialiasing)\" { BOOL } { \"1\" } }"
 	"\"smn_wet_surfaces\" { \"Wet ground in rain and snow\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"1.6\" } { \"1\" } }"
 	"\"smn_shiny_materials\" { \"Shiny materials and wet blood\" { BOOL } { \"1\" } }"
+	"\"smn_better_rain\" { \"Better rain\" { BOOL } { \"1\" } }"
 	"\"smn_rain_drops\" { \"Rain drops on the screen\" { BOOL } { \"1\" } }"
 	"\"smn_eyes\" { \"Eyes in the dark\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"2\" } { \"1\" } }"
 	"\"smn_light_shafts\" { \"Light shafts\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"2\" } { \"1\" } }"

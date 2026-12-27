@@ -34,57 +34,6 @@ static void DrawBlack(float a)
 	U::Gfx::Rect(0.0f, 0.0f, U::Gfx::Width(), U::Gfx::Height, Color(0, 0, 0), std::clamp(a, 0.0f, 1.0f));
 }
 
-static void DrawDeath(const Run_t &r)
-{
-	using namespace U::Gfx;
-
-	if (r.v == 0)
-	{
-		Rect(0.0f, 0.0f, Width(), Height, Color(70, 0, 0), std::clamp(r.t * 1.5f, 0.0f, 0.75f));
-		DrawBlack((r.t - 0.8f) * 0.8f);
-		if (r.t > 1.4f)
-			SmearText(Width() / 2.0f - TextWidth("YOU DIED", 64) / 2.0f, 300.0f, "YOU DIED", 64, Red);
-	}
-	else
-	{
-		DrawBlack(1.0f);
-		Text(60.0f, 610.0f, "LOADING...", 26, Normal);
-		Rect(60.0f, 650.0f, Width() - 120.0f, 3.0f, Color(70, 68, 64), 1.0f);
-		// Never quite gets there
-		Rect(60.0f, 650.0f, (Width() - 120.0f) * (1.0f - expf(-r.t * 0.9f)) * 0.99f, 3.0f, Color(200, 196, 188), 1.0f);
-	}
-}
-
-static void DrawCrash(const Run_t &r)
-{
-	using namespace U::Gfx;
-
-	if (r.v == 2)
-	{
-		Rect(0.0f, 0.0f, Width(), Height, Color(0, 80, 160), 1.0f);
-		Text(110.0f, 130.0f, ":(", 110, White);
-		Text(110.0f, 310.0f, "Simon ran into a problem and needs to restart.", 28, White);
-		Text(110.0f, 350.0f, "We are just collecting some memories, and then we will restart for you.", 20, White);
-		const std::string part = std::to_string(static_cast<int>(min(r.t / r.duration * 110.0f, 100.0f))) + "% complete";
-		Text(110.0f, 410.0f, part.c_str(), 24, White);
-		Text(110.0f, 600.0f, "Stop code: YOU_SHOULD_NOT_HAVE_COME_HERE", 16, White);
-		return;
-	}
-
-	if (r.v == 1 && r.t > 1.0f)
-	{
-		const float x = Width() / 2.0f - 230.0f, y = 270.0f;
-		Rect(x, y, 460.0f, 160.0f, Color(240, 240, 240), 1.0f);
-		Outline(x, y, 460.0f, 160.0f, Color(90, 90, 90), 1.0f);
-		Text(x + 16.0f, y + 12.0f, "Cry of Fear has stopped working", 17, Color(0, 60, 140));
-		Text(x + 16.0f, y + 48.0f, "A problem caused the program to stop working", 14, Color(30, 30, 30));
-		Text(x + 16.0f, y + 68.0f, "correctly. It is standing right behind you.", 14, Color(30, 30, 30));
-		Rect(x + 320.0f, y + 116.0f, 124.0f, 28.0f, Color(222, 222, 222), 1.0f);
-		Outline(x + 320.0f, y + 116.0f, 124.0f, 28.0f, Color(120, 120, 120), 1.0f);
-		Text(x + 332.0f, y + 121.0f, "Turn around", 14, Color(20, 20, 20));
-	}
-}
-
 static const char *const c_useless[] = { "Walked three steps", "Looked at a wall", "Still alive", "Owns a phone", "Opened a door once", "Breathing", "Found the floor" };
 static const char *const c_insulting[] = { "Missed every shot", "Scared of a door", "Ran from nothing", "Lost in a corridor", "Reloaded a full gun", "Screamed at a shadow" };
 
@@ -472,27 +421,6 @@ void Chaos::AddScareEvents()
 		} });
 
 	// Tricks
-
-	add({ "fakedeath", "Game Over", CAT_BROKEN, 5, USES_HUD | IS_NASTY | IS_PRANK | IS_SOLO, { "You died", "Loading" },
-		[](Run_t &r)
-		{
-			if (r.first)
-				Sound(r.v ? "inventory/server_click.wav" : "player/heartbeat_death.wav");
-			gFrame.hide_hud = true;
-			Draw2D(DrawDeath, r);
-			if (r.last)
-				Caption("Just kidding", 2.5f, 30);
-		} });
-
-	add({ "fakecrash", "It Is Not a Bug", CAT_BROKEN, 5, USES_SCREEN | USES_HUD | IS_NASTY | IS_PRANK | IS_SOLO, { "Frozen", "Stopped working", "Blue screen" },
-		[](Run_t &r)
-		{
-			UseShader("slideshow", 60.0f);
-			gFrame.hide_hud = r.v == 2;
-			Draw2D(DrawCrash, r);
-			if (r.last)
-				Caption("Gotcha", 2.0f, 30);
-		} });
 
 	add({ "achievements", "Achievement Unlocked", CAT_SCARE, 22, 0, { "Useless", "Insulting" },
 		[](Run_t &r)

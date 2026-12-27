@@ -141,6 +141,9 @@
     <ClCompile Include="..\src\picture\water.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\picture\rain.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\wet.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
@@ -424,6 +427,15 @@
       <Filter>src\chaos</Filter>
     </ClCompile>
     <ClCompile Include="..\src\chaos\events_broken.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_windows.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_arena.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\fake.cpp">
       <Filter>src\chaos</Filter>
     </ClCompile>
     <ClCompile Include="..\src\chaos\events_fun.cpp">

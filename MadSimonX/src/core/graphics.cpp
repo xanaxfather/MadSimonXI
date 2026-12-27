@@ -45,6 +45,7 @@ static const Option_t c_options[] =
 	{ "smn_better_fire", { 1, 1, 1, 1 }, true },
 	{ "smn_smooth_gradients", { 1, 1, 1, 1 }, true },
 	{ "smn_wet_surfaces", { 0, 0, 1, 1 }, true },
+	{ "smn_better_rain", { 1, 1, 1, 1 }, true },
 	{ "smn_rain_drops", { 0, 1, 1, 1 }, true },
 	{ "smn_eyes", { 1, 1, 1, 1 }, true },
 	{ "smn_shiny_materials", { 0, 0, 1, 1 }, true },

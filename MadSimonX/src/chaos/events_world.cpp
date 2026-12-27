@@ -4,6 +4,7 @@
 #include <gl/GL.h>
 
 #include "common/simon.h"
+#include "picture/rain.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
@@ -59,7 +60,7 @@ void Chaos::DrawWeather()
 	static const Look_t c_looks[] =
 	{
 		{},
-		{ 0.65f, 0.72f, 0.82f, 0.50f, 620.0f, 30.0f, 0.0f, 0.0f },  // Rain
+		{ 0.95f, 1.00f, 1.08f, 0.60f, 760.0f, 28.0f, 0.0f, 0.0f },  // Rain
 		{ 0.95f, 0.97f, 1.00f, 1.00f, 62.0f, 0.0f, 16.0f, 1.7f },   // Snow
 		{ 0.62f, 0.02f, 0.02f, 0.90f, 520.0f, 24.0f, 0.0f, 0.0f },  // Blood
 		{ 1.00f, 0.48f, 0.08f, 1.00f, -70.0f, 0.0f, 22.0f, 1.1f },  // Embers
@@ -67,20 +68,16 @@ void Chaos::DrawWeather()
 	};
 	const Look_t &look = c_looks[kind];
 
-	constexpr float Box = 620.0f, High = 320.0f;
-	const int count = static_cast<int>((look.size > 0.0f ? 4200 : 3400) * std::clamp(gFrame.weather_strength, 0.0f, 1.5f));
+	const bool is_line = look.size <= 0.0f;
+	constexpr float Box = 620.0f;
+	const float high = is_line ? 640.0f : 420.0f;
+	const int count = static_cast<int>((is_line ? 5200 : 5000) * std::clamp(gFrame.weather_strength, 0.0f, 1.5f));
 	const float time = G::Engine.GetClientTime();
-	const Vector eyes = Eyes(), right = Right(), ahead = FlatForward();
+	const Vector eyes = Eyes();
 
-	auto &&gl = U::Gfx::gl;
-	gl.PushAttrib(GL_ALL_ATTRIB_BITS);
-	gl.Disable(GL_TEXTURE_2D);
-	gl.Disable(GL_ALPHA_TEST);
-	gl.Disable(GL_CULL_FACE);
-	gl.Enable(GL_BLEND);
-	gl.BlendFunc(GL_SRC_ALPHA, kind == WEATHER_EMBERS ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
-	gl.DepthMask(GL_FALSE);
-	gl.Begin(GL_QUADS);
+	// Water shows the light around it, blood too. Snow and embers are bright by themselves.
+	const float light = is_line ? (Rain::Light() * 1.7f + 0.1f) : 1.0f;
+	Rain::Begin(look.r * light, look.g * light, look.b * light, kind == WEATHER_EMBERS);
 
 	// A number from 0 to 1 out of the drop's own number
 	auto hash = [](unsigned n)
@@ -89,54 +86,37 @@ void Chaos::DrawWeather()
 			return static_cast<float>((n * (n * n * 15731u + 789221u) + 1376312589u) & 0x7FFFFFFFu) / 2147483648.0f;
 		};
 	// Keeps it in the box around the player
-	auto wrap = [](float x, float center, float size) { return center + (x - center) - size * floorf((x - center) / size + 0.5f); };
+	auto wrap = [](float x, float center, float size) { return x - size * floorf((x - center) / size + 0.5f); };
 
 	for (int i = 0; i < count; i++)
 	{
 		const float h1 = hash(i * 4 + 1), h2 = hash(i * 4 + 2), h3 = hash(i * 4 + 3), h4 = hash(i * 4 + 4);
 
-		float x = wrap(h1 * Box, eyes.x, Box), y = wrap(h2 * Box, eyes.y, Box);
-		const float z = wrap(h3 * High - time * look.speed * (0.75f + h4 * 0.5f), eyes.z + 40.0f, High);
-		x += sinf(time * (0.6f + h4) + h1 * 20.0f) * look.sway;
-		y += cosf(time * (0.5f + h3) + h2 * 20.0f) * look.sway;
-
-		const float dx = x - eyes.x, dy = y - eyes.y, dist = sqrtf(dx * dx + dy * dy);
-		if (!gFrame.thirdperson && dx * ahead.x + dy * ahead.y < -40.0f)
+		Vector at(wrap(h1 * Box, eyes.x, Box), wrap(h2 * Box, eyes.y, Box), wrap(h3 * high - time * look.speed * (0.75f + h4 * 0.5f), eyes.z + 40.0f, high));
+		at.x += sinf(time * (0.6f + h4) + h1 * 20.0f) * look.sway;
+		at.y += cosf(time * (0.5f + h3) + h2 * 20.0f) * look.sway;
+		if (Rain::IsBehind(at, 40.0f))
 			continue;
 
-		const float a = look.a * std::clamp(1.0f - dist / (Box * 0.5f), 0.0f, 1.0f) * std::clamp((dist - (look.size > 0.0f ? 30.0f : 12.0f)) / 30.0f, 0.0f, 1.0f);
-		if (a <= 0.02f)
+		// Nothing begins or ends at the walls, the floor and the lid of the box
+		const float dist = (at - eyes).Length();
+		const float edge = std::clamp((Box * 0.5f - (at - eyes).Length2D()) / 160.0f, 0.0f, 1.0f) * std::clamp((high * 0.5f - fabsf(at.z - eyes.z - 40.0f)) / 90.0f, 0.0f, 1.0f);
+		if (edge <= 0.02f)
 			continue;
+
+		if (is_line)
+		{
+			Rain::Streak(at, Vector(look.speed * 0.04f, 0.0f, -look.speed), look.length, look.a * edge);
+			continue;
+		}
 
 		const float blink = kind == WEATHER_EMBERS ? 0.6f + 0.4f * sinf(time * 9.0f + h1 * 60.0f) : 1.0f;
-		gl.Color4ub(static_cast<GLubyte>(look.r * 255.0f), static_cast<GLubyte>(look.g * 255.0f), static_cast<GLubyte>(look.b * 255.0f), static_cast<GLubyte>(a * blink * 255.0f));
-
-		if (look.size <= 0.0f)
-		{
-			constexpr float Thick = 0.12f;
-			gl.Vertex3f(x - right.x * Thick, y - right.y * Thick, z);
-			gl.Vertex3f(x + right.x * Thick, y + right.y * Thick, z);
-			gl.Vertex3f(x + right.x * Thick + 1.2f, y + right.y * Thick, z - look.length);
-			gl.Vertex3f(x - right.x * Thick + 1.2f, y - right.y * Thick, z - look.length);
-			continue;
-		}
-
-		// Round, and soft at the edge: eight points around the middle, as four quads
-		static const float c_round[8][2] = { { 1, 0 }, { 0.707f, 0.707f }, { 0, 1 }, { -0.707f, 0.707f }, { -1, 0 }, { -0.707f, -0.707f }, { 0, -1 }, { 0.707f, -0.707f } };
-		const float s = look.size * (0.6f + h4 * 0.9f) * 1.5f;
-		const GLubyte red = static_cast<GLubyte>(look.r * 255.0f), green = static_cast<GLubyte>(look.g * 255.0f), blue = static_cast<GLubyte>(look.b * 255.0f);
-		for (int j = 0; j < 8; j += 2)
-		{
-			gl.Color4ub(red, green, blue, static_cast<GLubyte>(a * blink * 255.0f));
-			gl.Vertex3f(x, y, z);
-			gl.Color4ub(red, green, blue, 0);
-			for (int k = j; k <= j + 2; k++)
-				gl.Vertex3f(x + right.x * s * c_round[k & 7][0], y + right.y * s * c_round[k & 7][0], z + s * c_round[k & 7][1]);
-		}
+		const float a = look.a * edge * blink * std::clamp((dist - 30.0f) / 30.0f, 0.0f, 1.0f);
+		if (a > 0.02f)
+			Rain::Flake(at, look.size * (0.6f + h4 * 0.9f) * 1.5f, a);
 	}
 
-	gl.End();
-	gl.PopAttrib();
+	Rain::End();
 }
 
 // HUD

@@ -4,6 +4,7 @@
 #include "eyes.hpp"
 #include "shine.hpp"
 #include "flames.hpp"
+#include "rain.hpp"
 #include "wet.hpp"
 
 #include "common/settings.hpp"
@@ -46,6 +47,7 @@ void Picture::Register()
 	Flames::Register();
 	Eyes::Register();
 	Wet::Register();
+	Rain::Register();
 	Shine::Register();
 	G::Engine.pfnAddCommand("smn_picture_times", PictureTimes_f);
 }
@@ -877,5 +879,6 @@ bool Picture::Install()
 	Fixes::Check("light of fire", Flames::Install(client));
 	Fixes::Check("gray of the night vision", InstallPolish());
 	Fixes::Check("wet surfaces", Wet::Install(client));
+	Fixes::Check("better rain", Rain::Install(client));
 	return InstallGrain() && ok;
 }
