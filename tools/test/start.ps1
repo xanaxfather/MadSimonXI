@@ -1,5 +1,5 @@
 # Puts the build into the test copy and starts it. Run it in a terminal tab of the
-# app, see "Authentication error" in CLAUDE.md.
+# app.
 param([string]$more = '', [string]$size = '-windowed -w 1280 -h 720')
 
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path

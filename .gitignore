@@ -461,3 +461,8 @@ appversion.h
 
 # Ignore microsoft folder
 microsoft/
+
+# Personal instructions, stay on this PC
+CLAUDE.md
+CLAUDE.local.md
+.claude/
