@@ -105,6 +105,8 @@ All comparisons are under [picture options](docs/world-camera.md#comparison).
 
 Most of the bug fixes are based on [ReCoF](https://github.com/caixax/ReCoF) and [DeCoF](https://github.com/caixax/DeCoF) by caixax, under the [MIT License](MadSimonXI/src/fixes/LICENSE).
 
+The fonts in `assets/cryoffear/madsimon/fonts` are Public Sans and IBM Plex Mono, under the SIL Open Font License that is beside them.
+
 The custom monsters and weapon sounds in `assets/cryoffear/madsimon/skins/arielkruger` are from the [Modding Pack](https://www.moddb.com/mods/modding-pack) by ArielKruger on ModDB, which collects the work of several authors. The credit for the skins and models belongs to their original creators. They are not covered by the license of this project.
 
 The original MadSimonX is by Aleksandr Belkin ([kohtep](https://github.com/kohtep)), under the [BSD 2-Clause License](LICENSE), which also covers this project. Third-party code: [HDE](MadSimonXI/vendor/hde/LICENSE) by Vyacheslav Patkov and the [Half-Life SDK](MadSimonXI/vendor/hlsdk/LICENSE) by Valve, each under its own license.

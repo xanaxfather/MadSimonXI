@@ -31,7 +31,7 @@ If nothing shows up on your profile, look at **Status** below the card. If it sa
 - **Button to the shop** leads to Cry of Fear on Steam. Discord shows buttons to others, not to yourself.
 - **Hide places** leaves out names, chapters and pictures of maps, for friends who still want to play the game.
 
-The options are the same in both [menu styles](menu.md#style). Only the preview looks different. In Glass the card looks like the one on Discord, with its controller before the time. Discord draws the real card itself, in its own font.
+The options are the same in both [menu styles](menu.md#style). Only the preview looks different. In Glass the card looks like the one on Discord, with its controller before the time. Its fonts are the closest free ones, in `madsimon/fonts`: Discord draws the real card itself, in its own font.
 
 <img src="images/discord-default.png" alt="The same page in the default style" width="560">
 
