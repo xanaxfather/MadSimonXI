@@ -206,7 +206,7 @@ edict_t *Chaos::SpawnNear(const char *classname, Where where, float near_dist, f
 	if (ent)
 	{
 		G::Engine.pEfxAPI->R_TeleportSplash(spot);
-		Session::Note("  %s appears, %.0f away", classname, (spot - Me()->v.origin).Length());
+		Session::Note(Session::EVENT, "%s appears, %.0f away", classname, (spot - Me()->v.origin).Length());
 	}
 
 	return ent;

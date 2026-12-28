@@ -356,7 +356,7 @@ static void Announce(const Event_t &e, int variant)
 	if (gIsQuiet)
 		return;
 
-	Session::Note("Name shown: %s", NameOf(static_cast<int>(&e - Events().data()), variant).c_str());
+	Session::Note(Session::EVENT, "Name shown: %s", NameOf(static_cast<int>(&e - Events().data()), variant).c_str());
 
 	const bool nice = (e.flags & IS_NICE) != 0;
 	if (gRules.mystery == 1 && e.category != CAT_META)
@@ -394,7 +394,7 @@ static void Finish(Run_t &run)
 		return;
 
 	run.last = true;
-	Session::Note(gIsQuiet ? "Chaos: %s pauses for the saved game after %.0f s" : "Chaos: %s is over after %.0f s", run.event->id, run.t + run.gone);
+	Session::Note(Session::EVENT, gIsQuiet ? "Chaos: %s pauses for the saved game after %.0f s" : "Chaos: %s is over after %.0f s", run.event->id, run.t + run.gone);
 	if (Me() && Player())
 	{
 		// What it asks for now is not a part of the frame anymore.
@@ -998,7 +998,7 @@ void Chaos::Update()
 	std::erase_if(gBanners, [](auto &&b)
 		{
 			if (b.waited > 60.0f)
-				Session::Note("Nobody ever saw the name %s", b.name.c_str());
+				Session::Note(Session::WARN, "Nobody ever saw the name of the event %s", b.name.c_str());
 			return b.age > BannerTime || b.waited > 60.0f;
 		});
 

@@ -39,6 +39,21 @@ Files named `*_internal.hpp` are only for the files of the same part.
 
 `tools/test` builds the DLL, starts a copy of the game with it and checks things in it. [CLAUDE.md](../CLAUDE.md) explains how, and how to use DeCoF and ReCoF. `python tools/crash/names.py <report.txt>` puts the names of functions into a crash report, out of DeCoF and the map file of the same build. `tools/skins` makes the files for [skins and sounds](skins-and-sounds.md#from-a-mod-that-replaces-files) out of other mods.
 
+### Finding a bug
+
+`python tools/log.py` reads the session log of the Steam game. Without anything else it shows the build, the computer, everything that went wrong in the last session, and what happened around each mark (F8).
+
+| Option | Shows |
+|---|---|
+| `--html` | A page in the browser with filters, a search and the pictures of the marks |
+| `--around 18:03` | The minute before and after, for example to go with a video |
+| `--kind WARN,GAME` | Only these kinds of lines |
+| `--all` | Everything |
+| `--back 1` | The session before |
+| `--test` | The log of the test copy |
+
+Each line is `time  KIND  text`. The kinds are `MAP`, `EVENT` (Chaos mode), `SCENE` (cutscenes), `SCREEN` (inventory and notes), `HAND`, `HURT`, `DEATH`, `OPTION`, `MINUTE` (frame rate, memory), `HITCH` (over 100 ms), `GAME` (what the game complains about), `WARN`, `MARK`, `PICTURE` and `END`. A session without `END` crashed, hung or was stopped by force. In code, `Session::Note` adds a line.
+
 ### Weapon blood textures
 
 The DLL embeds `MadSimonX/resources/blood.gray` as `BLOOD_MASK`. Keep it at 512 × 512 pixels with one byte per pixel and no file header. Players only need the DLL for this effect.

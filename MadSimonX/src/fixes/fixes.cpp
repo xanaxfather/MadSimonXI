@@ -28,6 +28,11 @@ void Fixes::Install()
 	FreeProcessor();
 }
 
+std::string Fixes::Problems()
+{
+	return gFailed.empty() ? "" : gFailed.substr(1);
+}
+
 void Fixes::PrintProblems()
 {
 	if (!gFailed.empty())

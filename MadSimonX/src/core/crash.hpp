@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "fixes/patch.hpp"
 
 //
@@ -16,6 +18,8 @@ namespace Crash
 
 	extern void Register();
 	extern void Update(); // Every frame
+
+	extern std::string Computer(); // Graphics card, processor and Windows
 
 	// Something that may explain a crash a moment later. The report shows the last ones.
 	extern void Note(const char *format, ...);

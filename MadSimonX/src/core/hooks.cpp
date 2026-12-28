@@ -377,6 +377,7 @@ static void hkShutdown()
 {
 	Quality::Shutdown();
 	G::Client.pShutdown();
+	Session::End();
 	TextLog::Flush();
 }
 
@@ -607,7 +608,7 @@ static int hkRestoreEntity(edict_t *ent, SAVERESTOREDATA *data, int global)
 
 static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 {
-	Crash::Note("Map loaded, %d objects", count);
+	Crash::Note("%s loaded, %d objects", STRING((*P::gGlobals)->mapname), count);
 	G::EntityInterface.pfnServerActivate(edicts, count, max_clients);
 
 	NewGamePlus::OnMapStart();

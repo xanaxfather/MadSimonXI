@@ -13,6 +13,7 @@
 #include "common/settings.hpp"
 #include "core/quality.hpp"
 #include "core/sync.hpp"
+#include "common/session_log.hpp"
 #include "core/text_log.hpp"
 #include "picture/picture.hpp"
 #include "picture/thrift.hpp"
@@ -210,6 +211,8 @@ static void Finish(const Note_t &note)
 	for (size_t i = 0; i < note.loaded.size() && i < 6; i++)
 		text += Format("  Loaded: %s, %.1f ms\n", note.loaded[i].name.c_str(), note.loaded[i].ms);
 	Write(text);
+	if (note.ms >= 100.0f)
+		Session::Note(Session::HITCH, "%.0f ms. %s%s%s", note.ms, reason.c_str(), note.loaded.empty() ? "" : " ", note.loaded.empty() ? "" : note.loaded[0].name.c_str());
 }
 
 static std::string Where()

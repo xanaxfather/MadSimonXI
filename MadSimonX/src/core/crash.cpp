@@ -780,6 +780,7 @@ namespace
 		for (const char *c = text; *c; c++)
 			gConsole[gConsoleAt++ % sizeof(gConsole)] = *c;
 		orgConPrintf("%s", text);
+		Session::OnConsole(text);
 	}
 
 	//
@@ -941,6 +942,11 @@ void Crash::Update()
 		gState.health = simon->v.health;
 }
 
+std::string Crash::Computer()
+{
+	return std::string(gCard[0] ? gCard : "unknown graphics card") + "; " + gProcessor + "; Windows " + gWindows;
+}
+
 void Crash::Note(const char *format, ...)
 {
 	auto &note = gNotes[gNoteCount % _countof(gNotes)];
@@ -950,5 +956,5 @@ void Crash::Note(const char *format, ...)
 	va_end(args);
 	note.time = GetTickCount();
 	gNoteCount++;
-	Session::Note("%s", note.text);
+	Session::Note(!strncmp(note.text, "Chaos", 5) ? Session::EVENT : Session::MAP, "%s", note.text);
 }

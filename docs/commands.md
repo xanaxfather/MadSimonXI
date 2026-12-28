@@ -217,6 +217,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_background_speed` | 0 by default. 1: full speed while another window is in front. |
 | `smn_stutter_log`, `smn_stutters` | 1 by default. Writes each long frame and its reason to `cryoffear/madsimon_stutters.txt`. `smn_stutters` counts them since the start. |
 | `smn_session_log` | 1 by default. Writes what happens and when into `cryoffear/madsimon_session.txt`, see [Speed](menu.md#speed). |
+| `smn_log` | Prints the last 40 lines of the session log into the console. |
 | `smn_mark [words]`, `smn_mark_key` | Writes everything about this moment into the session log, with your words, and takes a picture. The key for it is a Windows key code: `119` F8 (default), `0` none. |
 | `smn_lamps` | Lists the lamps that shine right now, how strong their shadows are, and what throws shadows. |
 | `smn_less_input_delay` | 1 by default. Reads the mouse just before the picture is needed. Only while the game is in front; 2 always, for tests. Where the graphics card is almost too slow, it keeps one frame in reserve. |

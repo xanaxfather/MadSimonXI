@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 //
 // Bugs of the game that are fixed while it runs. Most were found, and first fixed,
 // by caixax for ReCoF (https://github.com/caixax/ReCoF, MIT License). The numbers
@@ -40,6 +42,7 @@ namespace Fixes
 
 	// Shows which fixes do not fit this copy of the game.
 	void PrintProblems();
+	std::string Problems(); // The names of those that do not fit, empty if all do
 
 	// For the files in this folder.
 	void InstallServer();
