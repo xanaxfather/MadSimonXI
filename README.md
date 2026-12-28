@@ -21,9 +21,9 @@ Mad Simon XI is the continuation of [MadSimonX](https://github.com/kohtep/MadSim
 
 ## Quick start
 
-1. [Build the DLL](docs/development.md#building). It comes out as `CrashRpt.dll`.
-2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Merge [assets/cryoffear](assets/cryoffear) into `Cry of Fear\cryoffear`. It has the monster pack, the Medkit, the Striped hoodie and the pictures that some options need.
+1. Download the zip of the [latest release](https://github.com/xanaxfather/MadSimonXI/releases/latest).
+2. In Steam, right-click Cry of Fear and choose **Manage → Browse local files**.
+3. Extract the zip into that folder, next to `cof.exe`. Merge the folders.
 4. Start the game and press **Insert**. Find **Medkit** under **Spawn → Items**.
 
 > [!IMPORTANT]

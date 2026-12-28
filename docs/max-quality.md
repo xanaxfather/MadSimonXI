@@ -4,7 +4,7 @@
 
 <img src="images/launcher.jpg" alt="The launcher with its rows Graphics, Window and Unlockables" width="640">
 
-Build it along with the DLL and copy `Mad Simon XI Launcher.exe` next to `cof.exe`. It needs the Mad Simon XI DLL and starts Steam if it has to. Use the mouse, or the arrow keys and Enter. It remembers what you chose for the picture and the window.
+It comes with the [release](installation.md) and belongs next to `cof.exe`. It needs the Mad Simon XI DLL and starts Steam if it has to. Use the mouse, or the arrow keys and Enter. It remembers what you chose for the picture and the window.
 
 An antivirus may distrust a program that nobody else has. Ours stopped an early version. If yours does, build it yourself from [its source](../launcher/src), or do without it: the presets are in the menu of the tool as well.
 

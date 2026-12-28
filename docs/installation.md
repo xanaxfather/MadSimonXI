@@ -4,14 +4,18 @@
 
 ## Install
 
-1. [Build](development.md#building) `CrashRpt.dll`.
-2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the monster pack, the Medkit, the Striped hoodie, the inventory pictures of the Pickaxe and Simon's arms for it and the pictures of the map browser, and replaces none of the game's files.
+1. Close the game and download the zip of the [latest release](https://github.com/xanaxfather/MadSimonXI/releases/latest).
+2. In Steam, right-click Cry of Fear and choose **Manage → Browse local files**.
+3. Extract the zip into that folder, so that `Mad Simon XI Launcher.exe` is next to `cof.exe`. Merge the folders. It adds `CrashRpt.dll`, the monster pack, the Medkit, the Striped hoodie, the inventory pictures of the Pickaxe and Simon's arms for it and the pictures of the map browser, and replaces none of the game's files.
 4. Start the game. The window title now says **Mad Simon XI**.
 
 The game loads a file with this name by itself, so nothing else has to be changed.
 
-The build also makes `Mad Simon XI Launcher.exe`. Copy it next to `cof.exe` to choose the picture, the window and the unlockables before the game starts. See [the launcher](max-quality.md).
+Start `Mad Simon XI Launcher.exe` instead of the game to choose the picture, the window and the unlockables before the game starts. See [the launcher](max-quality.md).
+
+To update, extract the new zip over the old files. Your settings stay.
+
+To build it yourself, see [Building](development.md#building). Then copy `CrashRpt.dll` into `cryoffear\cl_dlls`, the contents of [assets/cryoffear](../assets/cryoffear) into `cryoffear`, and the launcher next to `cof.exe`.
 
 ## Remove
 
