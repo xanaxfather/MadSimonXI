@@ -21,6 +21,7 @@ namespace Discord
 	extern State_t State();
 	extern std::string User(); // Whose profile it is
 	extern std::string Problem(); // What Discord has said
+	extern std::string Confirmed(); // Both lines, as Discord has answered them
 
 	// Pictures that the application has, uploaded in Discord's developer portal
 	extern bool KnowsPictures();

@@ -49,6 +49,19 @@ namespace World
 	extern const std::vector<Chapter_t> &Chapters(); // Only the ones that are installed
 	extern std::string PictureOf(const std::string &map);
 	extern void TakePicture(); // Before the HUD is drawn
+
+	// campaigns.cpp
+
+	struct Story_t
+	{
+		std::string campaign;	// Empty in the one of the game
+		std::string chapter;	// As the map or one before it shows it
+		bool begins_chapter = false;
+		bool is_known = false;	// Part of the game or of a campaign
+		std::vector<std::string> leads_to;
+	};
+
+	extern const Story_t *StoryOf(const std::string &map); // Null until all maps are read
 }
 
 namespace Camera

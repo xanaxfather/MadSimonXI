@@ -1274,7 +1274,7 @@ static void AddPresence()
 		[change] { change(1); }, change });
 
 	AddSection("Text", "What the two lines say.");
-	AddChoice("First line", "smn_presence_line1", pieces, "The bold one.");
+	AddChoice("First line", "smn_presence_line1", pieces, "Below the name of the game.");
 	AddChoice("First line, second part", "smn_presence_line1_more", pieces, "Follows on the same line.");
 	AddChoice("Second line", "smn_presence_line2", pieces, "The one below it.");
 	AddChoice("Second line, second part", "smn_presence_line2_more", pieces, "Follows on the same line.");

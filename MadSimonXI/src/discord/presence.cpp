@@ -48,8 +48,19 @@ static struct
 
 static Card_t gCard;
 
+// What is on the card, and if it has arrived
+static void Status_f()
+{
+	const auto problem = Discord::Problem(), confirmed = Discord::Confirmed();
+	G::Engine.Con_Printf("%s\nCard: %s | %s\nOn the picture: %s\n", Presence::Status().c_str(), gCard.first.c_str(), gCard.second.c_str(), gCard.tip.c_str());
+	G::Engine.Con_Printf("Discord shows: %s\n", confirmed.empty() ? "nothing yet" : confirmed.c_str());
+	if (!problem.empty())
+		G::Engine.Con_Printf("Discord says: %s\n", problem.c_str());
+}
+
 void Presence::Register()
 {
+	G::Engine.pfnAddCommand(const_cast<char *>("smn_presence_info"), Status_f);
 	gOn = Settings::Register("smn_presence", "0");
 	gPieces[0] = Settings::Register("smn_presence_line1", "1");
 	gPieces[1] = Settings::Register("smn_presence_line1_more", "0");
@@ -110,14 +121,6 @@ static void CountStats()
 // The pieces
 //
 
-static const World::Chapter_t *ChapterOf(const std::string &map)
-{
-	for (auto &&chapter : World::Chapters())
-		if (map == chapter.map)
-			return &chapter;
-	return nullptr;
-}
-
 static const char *PlaceOf(const std::string &map)
 {
 	for (auto &&known : World::Maps())
@@ -126,12 +129,19 @@ static const char *PlaceOf(const std::string &map)
 	return "";
 }
 
+static std::string CampaignOf(const std::string &map)
+{
+	const auto story = World::StoryOf(map);
+	return story ? story->campaign : "";
+}
+
 static std::string ReadableMap(const std::string &map)
 {
+	// The maps of a campaign have names like "c_ec9bc", which tell nobody anything
+	if (const auto campaign = CampaignOf(map); !campaign.empty())
+		return campaign;
 	if (const std::string place = PlaceOf(map); !place.empty())
 		return place;
-	if (auto chapter = ChapterOf(map))
-		return chapter->campaign;
 
 	std::string name = map.starts_with("c_") ? map.substr(2) : map;
 	std::replace(name.begin(), name.end(), '_', ' ');
@@ -140,24 +150,28 @@ static std::string ReadableMap(const std::string &map)
 	return name;
 }
 
-// The last chapter that began. The maps in between don't say which one they belong to.
 static std::string Chapter(const std::string &map)
 {
 	static std::string last_map, title;
+	const auto story = World::StoryOf(map);
+	if (!story)
+		return "";
+
 	if (map != last_map)
 	{
+		// Some maps are in more than one chapter. Who walks into one is still in the same.
+		const auto last = World::StoryOf(last_map);
+		const bool is_walked = last && std::find(last->leads_to.begin(), last->leads_to.end(), map) != last->leads_to.end();
+		if (story->begins_chapter || !is_walked || title.empty())
+			title = story->chapter;
 		last_map = map;
-		if (auto chapter = ChapterOf(map))
-		{
-			std::string name = chapter->name;
-			if (name.size() > 3 && isdigit(static_cast<unsigned char>(name[0])) && name[1] == '.')
-				name = "Chapter " + name.substr(0, 1) + ": " + name.substr(3);
-			title = strcmp(chapter->campaign, "Cry of Fear") ? std::string(chapter->campaign) + ", " + name : name;
-		}
-		else if (map.starts_with("c_doc_"))
-			title = "Doctor mode";
 	}
-	return title;
+	if (title.empty())
+		return story->campaign.empty() && map.starts_with("c_doc_") ? "Doctor mode" : "";
+
+	// The name of the campaign, unless the card has it already
+	const bool has_place = std::any_of(std::begin(gPieces), std::end(gPieces), [](auto piece) { return static_cast<int>(piece->value) == PIECE_PLACE; });
+	return story->campaign.empty() || has_place ? title : story->campaign + ", " + title;
 }
 
 static std::string Mode(const std::string &map)
@@ -172,10 +186,12 @@ static std::string Mode(const std::string &map)
 		return level > 1 ? "New Game Plus " + std::to_string(level) : "New Game Plus";
 	if (G::Engine.pfnGetCvarFloat(const_cast<char *>("smn_ghost")) > 0.0f)
 		return "Racing a ghost";
-	if (map.starts_with("c_doc_") && !map.starts_with("c_doc_hallo"))
+	if (!CampaignOf(map).empty())
+		return "Custom campaign";
+	if (map.starts_with("c_doc_"))
 		return "Doctor mode";
-	auto chapter = ChapterOf(map);
-	return chapter && strcmp(chapter->campaign, "Cry of Fear") ? "Custom campaign" : "Story";
+	const auto story = World::StoryOf(map);
+	return story && !story->is_known && !*PlaceOf(map) ? "Custom map" : "Story";
 }
 
 static std::string Weapon()

@@ -273,6 +273,9 @@
     <ClCompile Include="..\src\world\highlight.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\world\campaigns.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\world\maps.cpp">
       <Filter>src\world</Filter>
     </ClCompile>

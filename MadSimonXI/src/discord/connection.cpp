@@ -23,7 +23,7 @@ struct Shared_t
 {
 	std::mutex lock;
 	std::condition_variable changed;
-	std::string wanted, user, problem;
+	std::string wanted, user, problem, confirmed;
 	std::string name, icon; // Of the application
 	std::set<std::string> pictures;
 	bool knows_pictures = false, is_started = false;
@@ -256,6 +256,7 @@ static void Work()
 			if (shared.user.empty())
 				shared.user = Find(answer, "username");
 			shared.problem.clear();
+			shared.confirmed.clear();
 			shared.state = Discord::STATE_CONNECTED;
 			sent = GetTickCount() - 60000;
 		}
@@ -288,6 +289,13 @@ static void Work()
 			{
 				std::lock_guard guard(shared.lock);
 				shared.problem = Find(answer, "message");
+				shared.confirmed.clear();
+			}
+			else if (answer.find("\"SET_ACTIVITY\"") != std::string::npos)
+			{
+				std::lock_guard guard(shared.lock);
+				shared.problem.clear();
+				shared.confirmed = Find(answer, "details") + " | " + Find(answer, "state");
 			}
 			op = OP_FRAME;
 		}
@@ -314,6 +322,12 @@ std::string Discord::User()
 {
 	std::lock_guard guard(Shared().lock);
 	return Shared().user;
+}
+
+std::string Discord::Confirmed()
+{
+	std::lock_guard guard(Shared().lock);
+	return Shared().state == Discord::STATE_CONNECTED ? Shared().confirmed : "";
 }
 
 std::string Discord::Problem()

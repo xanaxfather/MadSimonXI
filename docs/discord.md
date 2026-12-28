@@ -29,6 +29,7 @@ If nothing shows up on your profile, look at **Status** below the card. If it sa
 - **Next to your name** is what the list of friends shows.
 - **Picture** and **Small picture**: the map or the cover, and in its corner your health or the game mode. **Text on the picture** appears when somebody points at it.
 - **Button to the shop** leads to Cry of Fear on Steam. Discord shows buttons to others, not to yourself.
+- **Custom campaigns** work by themselves, also ones that you install later. **Map** shows the name of the campaign as in the menu of the game, and **Chapter** the title that its maps show. A map without a campaign shows its own name.
 - **Hide places** leaves out names, chapters and pictures of maps, for friends who still want to play the game.
 
 The options are the same in both [menu styles](menu.md#style). Only the preview looks different. In Glass the card looks like the one on Discord, with its controller before the time. Its fonts are the closest free ones, in `madsimon/fonts`: Discord draws the real card itself, in its own font.
@@ -55,3 +56,4 @@ The mod notices them by itself at the next start of the game.
 | `smn_presence_badge` | 0 none, 1 health, 2 game mode |
 | `smn_presence_status` | Next to your name: 0 the game, 1 the first line |
 | `smn_presence_button`, `smn_presence_no_spoilers` | 1 is on |
+| `smn_presence_info` | Shows in the console what is on the card, and what Discord has confirmed |

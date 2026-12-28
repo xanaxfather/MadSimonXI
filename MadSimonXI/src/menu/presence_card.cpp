@@ -20,7 +20,7 @@ static std::string Clock(long long since)
 {
 	const long long s = max(0ll, time(nullptr) - since);
 	char text[32];
-	s >= 3600 ? sprintf_s(text, "%lld:%02lld:%02lld", s / 3600, s / 60 % 60, s % 60) : sprintf_s(text, "%02lld:%02lld", s / 60, s % 60);
+	s >= 3600 ? sprintf_s(text, "%lld:%02lld:%02lld", s / 3600, s / 60 % 60, s % 60) : sprintf_s(text, "%lld:%02lld", s / 60, s % 60);
 	return text;
 }
 
@@ -54,7 +54,7 @@ static Color Blend(const Color &from, const Color &to, float t)
 	return Color(part(from.r, to.r), part(from.g, to.g), part(from.b, to.b));
 }
 
-static const Color Sheet(50, 48, 48), Letters(255, 255, 255), Second(203, 205, 210), Quiet(158, 160, 168), Green(130, 193, 142);
+static const Color Sheet(50, 48, 48), Letters(255, 255, 255), Second(236, 236, 238), Quiet(158, 160, 168), Green(130, 193, 142);
 
 static void SwapText(Swap_t &swap, const std::string &text, float x, float y, float size, const Color &c, int face, float width)
 {
@@ -75,7 +75,7 @@ static void DrawMarquee(const Presence::Card_t &card, float x, float y, float wi
 	RoundOutline(x, y, width, height, 11.0f, Color(255, 255, 255), 0.09f);
 
 	const bool has_art = !card.picture.empty();
-	FaceText(x + Pad, y + 10.0f, "Playing " + card.app, 12.0f, Letters, FACE_CARD, width - Pad * 2.0f);
+	FaceText(x + Pad, y + 10.0f, "Playing", 12.0f, Letters, FACE_CARD);
 
 	const float top = y + 34.0f, tx = x + Pad + (has_art ? Art + 11.0f : 0.0f), tw = x + width - Pad - tx;
 	if (has_art)
@@ -94,18 +94,22 @@ static void DrawMarquee(const Presence::Card_t &card, float x, float y, float wi
 		}
 	}
 
-	// In the middle beside the picture, however many lines there are
-	const int lines = !card.first.empty() + !card.second.empty() + !!card.since;
-	float line = top + Art / 2.0f - lines * 10.5f;
+	// In the middle beside the picture, however many lines there are. The name is
+	// always the bold one, that is up to Discord.
+	constexpr float Step = 18.0f;
+	const int lines = 1 + !card.first.empty() + !card.second.empty() + !!card.since;
+	float line = top + Art / 2.0f - lines * Step / 2.0f;
+	FaceText(tx, line, card.app, 13.5f, Letters, FACE_CARD_BOLD, tw);
+	line += Step;
 	if (!card.first.empty())
 	{
-		SwapText(first, card.first, tx, line, 14.0f, Letters, FACE_CARD_BOLD, tw);
-		line += 21.0f;
+		SwapText(first, card.first, tx, line, 12.5f, Second, FACE_CARD, tw);
+		line += Step;
 	}
 	if (!card.second.empty())
 	{
 		SwapText(second, card.second, tx, line, 12.5f, Second, FACE_CARD, tw);
-		line += 21.0f;
+		line += Step;
 	}
 	if (card.since)
 	{
