@@ -7,11 +7,11 @@
 #include <vector>
 
 #include "common/settings.hpp"
-#include "core/global.hpp"
-#include "core/quality.hpp"
+#include "global.hpp"
+#include "quality.hpp"
 #include "picture/picture.hpp"
-#include "picture/thrift.hpp"
-#include "speed/pace.hpp"
+#include "picture/auto_quality.hpp"
+#include "speed/frame_pacing.hpp"
 #include "utils/app_utils.hpp"
 
 enum { LOW, MEDIUM, HIGH, ULTRA, COUNT };

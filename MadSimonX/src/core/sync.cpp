@@ -6,7 +6,8 @@
 #include <Windows.h>
 
 #include "common/settings.hpp"
-#include "core/global.hpp"
+#include "global.hpp"
+#include "utils/clock.hpp"
 #include "utils/gfx.hpp"
 
 using namespace Sync;
@@ -14,14 +15,6 @@ using namespace Sync;
 static cvar_t *gTold;
 static State_t gState;
 static bool gIsOff;
-
-static double Now()
-{
-	LARGE_INTEGER now, frequency;
-	QueryPerformanceFrequency(&frequency);
-	QueryPerformanceCounter(&now);
-	return static_cast<double>(now.QuadPart) / frequency.QuadPart;
-}
 
 void Sync::Register()
 {
@@ -42,7 +35,7 @@ bool Sync::Look(float rate, bool can_look)
 	if (tries >= TRIES || rate < 20.0f)
 		return false;
 
-	const double now = Now();
+	const double now = U::Clock::Seconds();
 	if (!can_look || now < next)
 	{
 		if (!can_look)
@@ -114,7 +107,7 @@ void Sync::Draw()
 	const auto state = State();
 	if (state != FORCED_ON || !gTold)
 		return;
-	const double now = Now();
+	const double now = U::Clock::Seconds();
 	if (since == 0.0)
 	{
 		if (gTold->value == static_cast<float>(state))

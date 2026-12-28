@@ -3,8 +3,9 @@
 #include <algorithm>
 #include <map>
 
-#include "common/session_log.hpp"
+#include "log/session_log.hpp"
 #include "utils/ent_utils.hpp"
+#include "utils/file_utils.hpp"
 
 using namespace Chaos;
 
@@ -358,7 +359,7 @@ namespace Chaos
 
 		for (auto model : c_models)
 		{
-			if (count(models) < Limit - 48 && GetFileAttributesA((std::string(G::Engine.pfnGetGameDirectory()) + "/" + model).c_str()) != INVALID_FILE_ATTRIBUTES)
+			if (count(models) < Limit - 48 && GetFileAttributesA((U::File::InMod(model)).c_str()) != INVALID_FILE_ATTRIBUTES)
 				G::Server.pfnPrecacheModel(const_cast<char *>(model));
 		}
 
@@ -414,4 +415,14 @@ bool Chaos::FindSpot(Vector &out, Where where, float near_dist, float far_dist)
 	}
 
 	return false;
+}
+
+void Chaos::HurtMonstersAround(const Vector &at, float radius, float damage)
+{
+	for (auto ent : Monsters(4000.0f))
+	{
+		const float dist = (Middle(ent) - at).Length();
+		if (dist < radius)
+			HurtMonster(ent, damage * (1.0f - 0.6f * dist / radius));
+	}
 }

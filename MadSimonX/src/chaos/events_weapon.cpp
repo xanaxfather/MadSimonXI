@@ -19,27 +19,17 @@ static edict_t *Hit(TraceResult *tr)
 	return Shots() && Aim(tr) && tr->pHit && IsMonster(tr->pHit) ? tr->pHit : nullptr;
 }
 
-static Vector Middle(const edict_t *ent)
-{
-	return (ent->v.absmin + ent->v.absmax) * 0.5f;
-}
-
 // Where the bullets seem to come from.
 static Vector Muzzle()
 {
 	return Eyes() + Forward() * 22.0f + Right() * 7.0f - Vector(0.0f, 0.0f, 8.0f);
 }
 
-static void Blast(const Vector &at, float radius, float damage, float scale)
+static void ShellBlast(const Vector &at, float radius, float damage, float scale)
 {
 	Explosion(at, scale);
 
-	for (auto ent : Monsters(4000.0f))
-	{
-		const float dist = (Middle(ent) - at).Length();
-		if (dist < radius)
-			HurtMonster(ent, damage * (1.0f - 0.6f * dist / radius));
-	}
+	HurtMonstersAround(at, radius, damage);
 
 	const float dist = (Me()->v.origin - at).Length();
 	if (dist < radius * 0.8f)
@@ -118,7 +108,7 @@ void Chaos::AddWeaponEvents()
 			if (Shots() && Aim(&tr))
 			{
 				if (r.v < 2)
-					Blast(tr.vecEndPos, r.v ? 230.0f : 120.0f, r.v ? 110.0f : 35.0f, r.v ? 2.4f : 1.0f);
+					ShellBlast(tr.vecEndPos, r.v ? 230.0f : 120.0f, r.v ? 110.0f : 35.0f, r.v ? 2.4f : 1.0f);
 				else
 				{
 					r.p[0] = tr.vecEndPos;
@@ -132,7 +122,7 @@ void Chaos::AddWeaponEvents()
 				if (r.t >= r.f[0])
 				{
 					r.f[0] = 0.0f;
-					Blast(r.p[0], 230.0f, 120.0f, 2.4f);
+					ShellBlast(r.p[0], 230.0f, 120.0f, 2.4f);
 				}
 			}
 		} });

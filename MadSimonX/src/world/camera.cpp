@@ -1,4 +1,5 @@
 #include "world_internal.hpp"
+#include "utils/clock.hpp"
 #include "utils/rendering.hpp"
 
 #include <algorithm>
@@ -142,14 +143,10 @@ void Camera::AfterCreateMove(usercmd_t *cmd)
 
 static void Fly(ref_params_t *params)
 {
-	static LARGE_INTEGER s_frequency, s_last;
-	if (!s_frequency.QuadPart)
-		QueryPerformanceFrequency(&s_frequency);
-
 	// Real time, or slow motion would make the camera slow as well.
-	LARGE_INTEGER now;
-	QueryPerformanceCounter(&now);
-	const float dt = min(static_cast<float>(now.QuadPart - s_last.QuadPart) / s_frequency.QuadPart, 0.1f);
+	static double s_last;
+	const double now = U::Clock::Seconds();
+	const float dt = min(static_cast<float>(now - s_last), 0.1f);
 	s_last = now;
 
 	Vector angles;

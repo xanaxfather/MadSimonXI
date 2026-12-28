@@ -76,7 +76,11 @@ This is a revamp and continuation of [MadSimonX](https://github.com/kohtep/MadSi
 
 More comparisons are under [picture options](docs/world-camera.md#comparison).
 
-<p align="center"><img src="docs/images/comfort.jpg" alt="The six additions with their names: document search, marks on the scissor halves, the smoke trail with a pickup note, the compass, a remembered locked door and god mode against the Sawer" width="820"></p>
+<p align="center"><img src="docs/images/smoke-trail.gif" alt="Walking down a hallway while wisps of red smoke lead around the corner" width="406"> <img src="docs/images/compass.gif" alt="The compass at the top of the screen: its mark moves to the side as Simon looks around, and the distance counts down as he walks" width="406"><br><sub>The save reminder shows the way to the nearest tape recorder: as a smoke trail or a compass</sub></p>
+
+<p align="center"><img src="docs/images/god-mode.gif" alt="The Sawer attacks Simon twice: without god mode he dies, with it he stands through every swing" width="820"><br><sub>God mode survives the Sawer</sub></p>
+
+<p align="center"><img src="docs/images/comfort.jpg" alt="Document search, marks on the scissor halves, and a remembered locked door" width="820"><br><sub>Small additions that make the game easier to read and use</sub></p>
 
 <p align="center"><img src="docs/images/spawn-preview.gif" alt="The Spawn tab with a turning 3D preview of a Glock, a Slower and the Sawrunner" width="720"></p>
 

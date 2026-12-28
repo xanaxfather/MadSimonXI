@@ -8,11 +8,12 @@
 #include <utility>
 
 #include "common/comfort.hpp"
-#include "common/eventlog.hpp"
+#include "log/event_log.hpp"
 #include "common/hud_size.hpp"
-#include "common/session_log.hpp"
-#include "core/crash.hpp"
+#include "log/session_log.hpp"
+#include "log/crash.hpp"
 
+#include "utils/clock.hpp"
 #include "world/world.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
@@ -743,16 +744,10 @@ static float gFrameSum, gFrameWorst;
 
 static float RealFrameTime()
 {
-	static LARGE_INTEGER s_freq, s_last;
-	if (!s_freq.QuadPart)
-		QueryPerformanceFrequency(&s_freq);
+	const double now = U::Clock::Seconds();
+	static double s_last = now;
 
-	LARGE_INTEGER now;
-	QueryPerformanceCounter(&now);
-	if (!s_last.QuadPart)
-		s_last = now;
-
-	const float passed = static_cast<float>(now.QuadPart - s_last.QuadPart) / static_cast<float>(s_freq.QuadPart);
+	const float passed = static_cast<float>(now - s_last);
 	s_last = now;
 
 	gFrameCount++;

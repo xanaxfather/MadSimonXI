@@ -17,11 +17,6 @@ static ModelFx_t &Look()
 	return gFrame.models;
 }
 
-static Vector Middle(const edict_t *ent)
-{
-	return (ent->v.absmin + ent->v.absmax) * 0.5f;
-}
-
 static bool IsSeen(const edict_t *ent)
 {
 	const Vector eyes = Eyes(), to = Middle(ent) - eyes;

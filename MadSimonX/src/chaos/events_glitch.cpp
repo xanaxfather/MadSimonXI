@@ -23,12 +23,7 @@ static float Ease(const Run_t &r, float seconds = 0.8f)
 
 static bool Place(const Vector &at, float &x, float &y)
 {
-	float screen[3] = {};
-	if (!U::Draw::ToScreen(at, screen))
-		return false;
-	x = screen[0] / ScreenScale();
-	y = screen[1] / ScreenScale();
-	return x > -100.0f && x < Width() + 100.0f && y > 0.0f && y < Height;
+	return ToPage(at, x, y) && x > -100.0f && x < Width() + 100.0f && y > 0.0f && y < Height;
 }
 
 // Debug build

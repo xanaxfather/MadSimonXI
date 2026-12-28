@@ -1,6 +1,6 @@
 #include "comfort.hpp"
 
-#include "common/settings.hpp"
+#include "settings.hpp"
 #include "fixes/patch.hpp"
 #include "inventory/inventory.hpp"
 #include "utils/gfx.hpp"
@@ -58,12 +58,6 @@ void Comfort::Register()
 static void *Viewport()
 {
 	return gClient ? *reinterpret_cast<void **>(gClient + 0x1B2600) : nullptr;
-}
-
-static const char *ReadText(const char *key, const char *script)
-{
-	auto value = reinterpret_cast<char *(__thiscall *)(void *, const char *, const char *)>(gClient + 0x6EE90)(gClient + 0x18A0C0, key, script);
-	return value ? value : "";
 }
 
 //
@@ -219,7 +213,7 @@ static void AddNote(const std::string &script, const std::string &name, int amou
 	if (!Comfort::IsOn(Comfort::PICKUP_NOTES) || Comfort::IsQuiet())
 		return;
 
-	std::string picture = ReadText("inventory_picture", script.c_str());
+	std::string picture = Inventory::ItemText("inventory_picture", script.c_str());
 	if (picture.size() < 2)
 		picture.clear();
 
@@ -258,7 +252,7 @@ void Comfort::NoteAmmo(const char *ammo, int amount, const char *script)
 		item = std::string("inventoryitems/weapons/weapon_") + weapon + ".txt";
 	}
 
-	std::string nice = ReadText("nice_name", item.c_str());
+	std::string nice = Inventory::ItemText("nice_name", item.c_str());
 	if (nice.size() < 2)
 		nice = name;
 
@@ -280,7 +274,7 @@ static int __cdecl hkInventoryMessage(const char *name, int size, void *buffer)
 
 		if (after + 1 < bytes + size && !after[1] && script.size() > 1)
 		{
-			const std::string nice = ReadText("nice_name", script.c_str());
+			const std::string nice = Inventory::ItemText("nice_name", script.c_str());
 			const int rounds = nice.size() > 1 ? Inventory::LoadedRounds(script) : -1;
 			if (nice.size() > 1)
 				AddNote(script, nice, max(rounds, 0), rounds > 0 ? " rounds" : "");

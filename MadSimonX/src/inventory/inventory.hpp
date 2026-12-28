@@ -31,6 +31,9 @@ namespace Inventory
 	extern bool KeepsQuestItems();
 	extern bool HasBackpack();
 
+	// A line of the file of an item, like its name. Never null.
+	extern const char *ItemText(const char *key, const char *script);
+
 	// Loaded rounds of a gun that the player has, or -1.
 	extern int LoadedRounds(const std::string &script);
 

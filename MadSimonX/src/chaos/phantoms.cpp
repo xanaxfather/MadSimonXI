@@ -112,7 +112,7 @@ void Chaos::Phantom(int slot, const char *model, const Vector &origin, const Vec
 	}
 
 	// The light of a model is taken from below its origin: one that is in the
-	// floor would be black. It is only drawn lower then, see models.cpp.
+	// floor would be black. It is only drawn lower then, see monster_looks.cpp.
 	const Vector me = Me()->v.origin;
 	const float floor = me.z - 34.0f;
 	p.drop = (origin - me).Length2D() < 80.0f ? std::clamp(floor - origin.z, 0.0f, 60.0f) : 0.0f;

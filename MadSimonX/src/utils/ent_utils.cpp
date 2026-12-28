@@ -4,10 +4,10 @@
 #include <map>
 #include <string>
 
-#include "common/entedit.hpp"
+#include "entities/entity_editor.hpp"
 #include "common/simon.h"
 
-#include "utils/mem_utils.hpp"
+#include "mem_utils.hpp"
 
 // The engine owns these structures, ours have to match its layout.
 static_assert(sizeof(edict_t) == 0x32C && offsetof(edict_t, v) == 0x80);

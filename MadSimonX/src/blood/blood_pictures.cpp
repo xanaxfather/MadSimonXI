@@ -1,5 +1,5 @@
 #include "blood_internal.hpp"
-#include "common/weapons.hpp"
+#include "player/weapons.hpp"
 #include "blood_paint.hpp"
 
 #include "fixes/patch.hpp"

@@ -15,17 +15,6 @@ using namespace Chaos;
 
 constexpr float Degrees = 57.2958f;
 
-template <size_t N>
-static const char *Any(const char *const (&list)[N])
-{
-	return list[RandomInt(0, static_cast<int>(N) - 1)];
-}
-
-static float YawTo(const Vector &from, const Vector &to)
-{
-	return atan2f(to.y - from.y, to.x - from.x) * Degrees;
-}
-
 static Vector Flat(float yaw)
 {
 	return Vector(cosf(yaw / Degrees), sinf(yaw / Degrees), 0.0f);

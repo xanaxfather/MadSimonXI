@@ -1,6 +1,6 @@
 #pragma once
 
-#include "items/custom_items.hpp"
+#include "custom_items.hpp"
 
 namespace Items
 {

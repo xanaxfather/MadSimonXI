@@ -2,7 +2,8 @@
 
 #include "items/item_files.hpp"
 
-#include "utils/ent_utils.hpp"
+#include "ent_utils.hpp"
+#include "utils/file_utils.hpp"
 
 #include <algorithm>
 #include <deque>
@@ -179,7 +180,7 @@ const KindInfo_t &U::Catalog::Kind(int kind)
 
 static bool HasFile(const char *name)
 {
-	return GetFileAttributesA((std::string(G::Engine.pfnGetGameDirectory()) + "/" + name).c_str()) != INVALID_FILE_ATTRIBUTES;
+	return GetFileAttributesA((U::File::InMod(name)).c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
 static void SetPictures(Entry_t &entry, std::string script = {})

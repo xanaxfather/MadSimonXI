@@ -9,22 +9,11 @@ using namespace Chaos;
 
 static float Speed() { return Me()->v.velocity.Length2D(); }
 
-static float YawTo(const Vector &from, const Vector &to)
-{
-	return atan2f(to.y - from.y, to.x - from.x) * 57.2958f;
-}
-
 // A place behind the player, on the same floor.
 static Vector Behind(float dist)
 {
 	const Vector eyes = Eyes();
 	return Trace(eyes, eyes - FlatForward() * dist);
-}
-
-template <size_t N>
-static const char *Any(const char *const (&list)[N])
-{
-	return list[RandomInt(0, static_cast<int>(N) - 1)];
 }
 
 // HUD

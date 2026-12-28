@@ -10,6 +10,7 @@
 #include "common/ui.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
+#include "utils/text_utils.hpp"
 
 using namespace World;
 
@@ -121,7 +122,7 @@ const std::vector<Map_t> &World::Maps()
 
 		// These are the menus of the game.
 		std::string name = file.path().stem().string();
-		std::transform(name.begin(), name.end(), name.begin(), [](char c) { return static_cast<char>(tolower(c)); });
+		name = U::Text::Lower(std::move(name));
 		if (name == "c_game_menu1" || name == "c_loadgame" || name == "c_difficulty_settings")
 			continue;
 
@@ -212,7 +213,7 @@ void World::TakePicture()
 	gPictureAt = 0.0f;
 
 	std::string map = U::Ent::Str((*P::gGlobals)->mapname);
-	std::transform(map.begin(), map.end(), map.begin(), [](char c) { return static_cast<char>(tolower(c)); });
+	map = U::Text::Lower(std::move(map));
 	if (map.empty() || !PictureOf(map).empty())
 		return;
 

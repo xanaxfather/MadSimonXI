@@ -1,6 +1,7 @@
 #include "blood_paint.hpp"
 
 #include "core/global.hpp"
+#include "utils/text_utils.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -70,13 +71,6 @@ static Vec3 Transform(const Matrix_t &m, const float *v)
 	return out;
 }
 
-static std::string Lower(const char *text)
-{
-	std::string result = text;
-	std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
-	return result;
-}
-
 static bool Has(const std::string &text, std::initializer_list<const char *> parts)
 {
 	return std::any_of(parts.begin(), parts.end(), [&](const char *part) { return text.find(part) != text.npos; });
@@ -84,7 +78,7 @@ static bool Has(const std::string &text, std::initializer_list<const char *> par
 
 TextureKind_t Blood::KindOf(const char *texture)
 {
-	const std::string name = Lower(texture);
+	const std::string name = U::Text::Lower(texture);
 
 	if (Has(name, { "handle" }))
 		return TEXTURE_WEAPON;
@@ -124,7 +118,7 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 	for (int i = 0; i < header->numseq && !anims; i++)
 	{
 		if (!sequences[i].seqgroup && memchr(sequences[i].label, 0, sizeof(sequences[i].label)) &&
-			fits(sequences[i].animindex, header->numbones, sizeof(mstudioanim_t)) && Has(Lower(sequences[i].label), { "idle" }))
+			fits(sequences[i].animindex, header->numbones, sizeof(mstudioanim_t)) && Has(U::Text::Lower(sequences[i].label), { "idle" }))
 			anims = reinterpret_cast<const mstudioanim_t *>(base + sequences[i].animindex);
 	}
 
@@ -155,7 +149,7 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 
 	// The triangles
 	auto shape = std::make_shared<Shape_t>();
-	const std::string lower = Lower(name.c_str());
+	const std::string lower = U::Text::Lower(name);
 	shape->pickup = !is_preview && Has(lower, { "/w_" });
 	shape->pickaxe = Has(lower, { "pickaxe" });
 	shape->has_two_ends = Has(lower, { "nightstick" });
@@ -170,11 +164,11 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 			return nullptr;
 		shape->kinds.push_back(KindOf(textures[i].name));
 		auto layout = Layout::Projected;
-		if (!is_preview && Has(lower, { "sledgeshovel" }) && Lower(textures[i].name) == "shovel.bmp")
+		if (!is_preview && Has(lower, { "sledgeshovel" }) && U::Text::Lower(textures[i].name) == "shovel.bmp")
 			layout = Layout::Shovel;
 		if (!shape->pickup && !is_preview)
 		{
-			const auto file = Lower(textures[i].name);
+			const auto file = U::Text::Lower(textures[i].name);
 			// "pickaxe" contains "axe", but it has no axe texture
 			if (file == "skin.bmp" && Has(lower, { "axe" }) && !shape->pickaxe) layout = Layout::Axe;
 			if (file == "tex1.bmp" && Has(lower, { "branch" })) layout = Layout::Branch;

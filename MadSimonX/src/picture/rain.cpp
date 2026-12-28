@@ -1,6 +1,6 @@
 #include "rain.hpp"
 #include "picture_internal.hpp"
-#include "wet.hpp"
+#include "wet_ground.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -33,7 +33,7 @@ namespace
 		Drip_t drip;
 	};
 
-	// The rain of the game, see wet.cpp
+	// The rain of the game, see wet_ground.cpp
 	struct Weather_t
 	{
 		int drips;

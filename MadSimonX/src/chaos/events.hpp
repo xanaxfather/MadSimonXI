@@ -6,7 +6,7 @@
 #include "core/global.hpp"
 #include "utils/catalog.hpp"
 
-#include "chaos/chaos.hpp"
+#include "chaos.hpp"
 
 //
 // What the events are made of.
@@ -350,6 +350,7 @@ namespace Chaos
 	extern bool IsBossName(const char *classname);
 	extern std::vector<edict_t *> Monsters(float range = 2500.0f); // The nearest goes first
 	extern void HurtMonster(edict_t *ent, float damage);
+	extern void HurtMonstersAround(const Vector &at, float radius, float damage); // Less with the distance
 
 	enum class Where { Anywhere, Behind, Front, Far };
 	extern bool FindSpot(Vector &out, Where where, float near_dist = 120.0f, float far_dist = 350.0f);
@@ -367,8 +368,13 @@ namespace Chaos
 	extern float Now(); // Server time
 	extern float Random(float low, float high);
 	extern int RandomInt(int low, int high); // Both included
+	template <size_t N>
+	const char *Any(const char *const (&list)[N]) { return list[RandomInt(0, static_cast<int>(N) - 1)]; }
 	extern Vector RandomDir();
 	extern Vector Trace(const Vector &from, const Vector &to);
+	extern float YawTo(const Vector &from, const Vector &to); // In degrees
+	extern Vector Middle(const edict_t *ent);
+	extern void Toss(edict_t *ent, const Vector &velocity); // Lets go of the ground first
 	extern float FloorBelow(const Vector &from);
 	extern Vector OnWall(float range); // A random point of the surroundings
 
@@ -418,6 +424,7 @@ namespace Chaos
 
 	extern void Caption(const char *text, float seconds = 3.0f, int size = 22, float x = -1.0f, float y = -1.0f);
 	extern float ScreenScale(); // Real pixels in one of 720
+	extern bool ToPage(const Vector &at, float &x, float &y); // Where a place in the world is on the screen, false if behind
 	extern Color Hue(float turn, float brightness = 1.0f); // A color of the rainbow, 'turn' wraps at 1
 	extern void Draw2D(void (*draw)(const Run_t &r), const Run_t &r); // Called after the HUD, with U::Gfx ready
 

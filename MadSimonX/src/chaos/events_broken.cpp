@@ -1,13 +1,16 @@
-#include "fake.hpp"
+#include "fake_windows.hpp"
 #include "fun_internal.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
+#include "utils/text_utils.hpp"
 
 #include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <deque>
+
+using U::Text::Format;
 
 using namespace Chaos;
 using namespace Chaos::Fun;
@@ -19,16 +22,6 @@ using namespace Chaos::Fun;
 // Most of it is meant to be believed, with the screens and the words of the game and its
 // engine. Only a few are silly. What Windows and the PC do is in events_windows.cpp.
 //
-
-static std::string Format(const char *format, ...)
-{
-	char text[256];
-	va_list args;
-	va_start(args, format);
-	vsnprintf(text, sizeof(text), format, args);
-	va_end(args);
-	return text;
-}
 
 static void Black(float a = 1.0f) { Rect(0.0f, 0.0f, Width(), Height, Color(0, 0, 0), std::clamp(a, 0.0f, 1.0f)); }
 

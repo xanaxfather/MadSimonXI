@@ -6,6 +6,8 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 
 `noclip`, `god` and `notarget` work as well. With `god` nothing can kill Simon: not the grab of the Taller, the Sawer's chainsaw, the book Simon's sledgehammer or a saw, and god mode stays on while climbing ladders. `kill` and the weapons that end it yourself still work.
 
+<img src="images/god-mode.gif" alt="The Sawer attacks Simon twice: without god mode he dies, with it he stands through every swing" width="820">
+
 ## Player
 
 | Command | What it does |

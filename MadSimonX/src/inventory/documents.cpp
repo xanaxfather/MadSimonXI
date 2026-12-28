@@ -3,6 +3,7 @@
 
 #include "common/comfort.hpp"
 #include "common/settings.hpp"
+#include "utils/text_utils.hpp"
 
 #include <algorithm>
 #include <map>
@@ -14,6 +15,7 @@
 //
 
 using namespace Inventory;
+using Fixes::Virtual;
 
 constexpr int Documents = 16;
 constexpr int RowHeight = 30;
@@ -50,12 +52,6 @@ namespace
 }
 
 static Row_t gRows[Documents + 1]; // As the game had them
-
-template <typename Result_t = void, typename... Args_t>
-static Result_t CallPanel(void *panel, int index, Args_t... args)
-{
-	return (*static_cast<Result_t(__thiscall ***)(void *, Args_t...)>(panel))[index](panel, args...);
-}
 
 static void *Screen()
 {
@@ -96,12 +92,6 @@ namespace
 	};
 }
 
-static std::string Lower(std::string text)
-{
-	std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
-	return text;
-}
-
 static const Text_t &TextOf(int i)
 {
 	static std::map<std::string, Text_t> s_texts;
@@ -121,7 +111,7 @@ static const Text_t &TextOf(int i)
 		G::Engine.COM_FreeFile(bytes);
 
 		text.title = all.substr(0, all.find_first_of("\r\n"));
-		text.words = Lower(all);
+		text.words = U::Text::Lower(all);
 	}
 
 	// Codes have no file: the game calls them "nerds".
@@ -130,7 +120,7 @@ static const Text_t &TextOf(int i)
 		auto name = label.substr(label.find_last_of("/\\") + 1);
 		name = name.substr(0, name.find('.'));
 		text.title = file == "nerds" || name == "nerds" || name.empty() ? "Code" : name;
-		text.words = Lower(text.title);
+		text.words = U::Text::Lower(text.title);
 	}
 
 	return text;
@@ -145,7 +135,7 @@ static bool IsHidden(void *screen, int i)
 static std::vector<int> Order(void *screen)
 {
 	std::vector<int> order;
-	const auto query = Lower(gQuery);
+	const auto query = U::Text::Lower(gQuery);
 
 	for (int i = 1; i <= Documents; i++)
 	{
@@ -153,7 +143,7 @@ static std::vector<int> Order(void *screen)
 			order.push_back(i);
 	}
 
-	const auto title = [screen](int i) { return IsHidden(screen, i) ? std::string("~") : Lower(TextOf(i).title); };
+	const auto title = [screen](int i) { return IsHidden(screen, i) ? std::string("~") : U::Text::Lower(TextOf(i).title); };
 	if (gOrder && gOrder->value != 0.0f)
 		std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return title(a) < title(b); });
 
@@ -168,21 +158,21 @@ static void ShowRow(void *screen, int i, int y, bool is_shown)
 		return;
 
 	int x, old_y;
-	CallPanel(note, GetPos, &x, &old_y);
-	CallPanel(note, SetPos, x, y);
-	CallPanel(note, SetVisible, is_shown);
+	Virtual(note, GetPos, &x, &old_y);
+	Virtual(note, SetPos, x, y);
+	Virtual(note, SetVisible, is_shown);
 
-	CallPanel(button, GetPos, &x, &old_y);
-	CallPanel(button, SetPos, x, y);
-	CallPanel(button, SetVisible, is_shown);
+	Virtual(button, GetPos, &x, &old_y);
+	Virtual(button, SetPos, x, y);
+	Virtual(button, SetVisible, is_shown);
 
 	for (int d = 0; d < 4; d++)
 	{
 		if (auto digit = Part(screen, ScreenDigits[d], i))
 		{
-			CallPanel(digit, GetPos, &x, &old_y);
-			CallPanel(digit, SetPos, x, y);
-			CallPanel(digit, SetVisible, is_shown && gRows[i].digits[d]);
+			Virtual(digit, GetPos, &x, &old_y);
+			Virtual(digit, SetPos, x, y);
+			Virtual(digit, SetVisible, is_shown && gRows[i].digits[d]);
 		}
 	}
 }
@@ -219,7 +209,7 @@ static void Layout(void *screen)
 		if (gNewLabels[i] && is_shown && gNew[i])
 			ShowDrop(gNewLabels[i], left + 30, top + place * RowHeight + RowHeight / 2);
 		else if (gNewLabels[i])
-			CallPanel(gNewLabels[i], SetVisible, false);
+			Virtual(gNewLabels[i], SetVisible, false);
 	}
 
 	// Center the whole toolbar on the notebook, independent of the text
@@ -228,11 +218,11 @@ static void Layout(void *screen)
 		return;
 	const int y = top - LabelsAbove;
 	int width, unused;
-	CallPanel(panel, GetSize, &width, &unused);
+	Virtual(panel, GetSize, &width, &unused);
 	auto measure = [&](void *label, const std::string &text, unsigned ink) {
 		ShowTextLabel(label, text, TextSize, 0, y, false, ink);
 		int w;
-		CallPanel(label, GetSize, &w, &unused);
+		Virtual(label, GetSize, &w, &unused);
 		return w;
 	};
 	constexpr int gap = 6, groups = 32, paper = 480;
@@ -249,17 +239,17 @@ static void Layout(void *screen)
 	}
 
 	int x = (width - fixed - value) / 2;
-	CallPanel(gSearchKey, SetPos, x, y);
+	Virtual(gSearchKey, SetPos, x, y);
 	x += search + gap;
-	CallPanel(gSearch, SetPos, x, y);
+	Virtual(gSearch, SetPos, x, y);
 	x += value + groups;
-	CallPanel(gSortKey, SetPos, x, y);
-	CallPanel(gSortText, SetPos, x + tab + gap, y);
+	Virtual(gSortKey, SetPos, x, y);
+	Virtual(gSortText, SetPos, x + tab + gap, y);
 	if (gSort)
 	{
-		CallPanel(gSort, SetPos, x, y - 4);
-		CallPanel(gSort, SetSize, tab + gap + sort, 22);
-		CallPanel(gSort, SetVisible, true);
+		Virtual(gSort, SetPos, x, y - 4);
+		Virtual(gSort, SetSize, tab + gap + sort, 22);
+		Virtual(gSort, SetVisible, true);
 	}
 }
 
@@ -269,14 +259,14 @@ static void Restore(void *screen)
 	{
 		ShowRow(screen, i, gRows[i].y, IsThere(i));
 		if (auto button = Part(screen, ScreenButtons, i))
-			CallPanel(button, SetVisible, true); // The game never hides them
+			Virtual(button, SetVisible, true); // The game never hides them
 		if (gNewLabels[i])
-			CallPanel(gNewLabels[i], SetVisible, false);
+			Virtual(gNewLabels[i], SetVisible, false);
 	}
 
 	for (auto label : { gSearchKey, gSearch, gSortKey, gSortText, gSort })
 		if (label)
-			CallPanel(label, SetVisible, false);
+			Virtual(label, SetVisible, false);
 }
 
 static void(__fastcall *orgSetVisible)(void *, int, bool);
@@ -305,11 +295,11 @@ static void __fastcall hkSetVisible(void *screen, int, bool is_visible)
 		{
 			int x;
 			if (auto note = Part(screen, ScreenNotes, i))
-				CallPanel(note, GetPos, &x, &gRows[i].y);
+				Virtual(note, GetPos, &x, &gRows[i].y);
 			for (int d = 0; d < 4; d++)
 			{
 				auto digit = Part(screen, ScreenDigits[d], i);
-				gRows[i].digits[d] = digit && CallPanel<bool>(digit, IsVisible);
+				gRows[i].digits[d] = digit && Virtual<bool>(digit, IsVisible);
 			}
 		}
 
@@ -332,7 +322,7 @@ void Inventory::ToggleDocumentOrder()
 bool Inventory::DocumentsInput(UINT msg, WPARAM wParam)
 {
 	auto screen = gIsOpen ? Screen() : nullptr;
-	if (!screen || !CallPanel<bool>(screen, IsVisible))
+	if (!screen || !Virtual<bool>(screen, IsVisible))
 		return false;
 
 	if (msg == WM_KEYDOWN && wParam == VK_TAB)

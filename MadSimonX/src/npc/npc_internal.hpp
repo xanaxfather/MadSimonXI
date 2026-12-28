@@ -115,6 +115,6 @@ namespace Npc
 	extern void FlyPossessed(edict_t *ent, const Orders_t &orders, float speed);
 	extern const char *BossKeys();
 
-	// scares.cpp
+	// jumpscares.cpp
 	extern bool InstallScares(const Fixes::Module &server);
 }

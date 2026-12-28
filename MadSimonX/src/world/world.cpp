@@ -1,5 +1,5 @@
 #include "world_internal.hpp"
-#include "newgameplus.hpp"
+#include "new_game_plus.hpp"
 
 #include <algorithm>
 #include <map>

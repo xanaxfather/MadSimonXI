@@ -1,5 +1,6 @@
-#include "fake.hpp"
+#include "fake_windows.hpp"
 #include "fun_internal.hpp"
+#include "utils/file_utils.hpp"
 
 #include <Windows.h>
 
@@ -267,7 +268,7 @@ static const std::vector<std::string> &Files()
 		{
 			WIN32_FIND_DATAA found;
 			const std::string where = part;
-			const HANDLE search = FindFirstFileA((std::string(G::Engine.pfnGetGameDirectory()) + "\\" + where).c_str(), &found);
+			const HANDLE search = FindFirstFileA((U::File::InMod(where)).c_str(), &found);
 			if (search == INVALID_HANDLE_VALUE)
 				continue;
 			do

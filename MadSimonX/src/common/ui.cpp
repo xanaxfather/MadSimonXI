@@ -2,8 +2,8 @@
 
 #include <algorithm>
 
-#include "common/menu.hpp"
-#include "common/outfits.hpp"
+#include "menu/menu.hpp"
+#include "menu/outfits.hpp"
 
 #include "utils/gfx.hpp"
 

@@ -2,21 +2,21 @@
 
 #include "hooks.hpp"
 
-#include "core/global.hpp"
-#include "core/crash.hpp"
-#include "core/graphics.hpp"
-#include "core/quality.hpp"
-#include "core/text_log.hpp"
-#include "speed/graph.hpp"
-#include "speed/pace.hpp"
+#include "global.hpp"
+#include "log/crash.hpp"
+#include "graphics.hpp"
+#include "quality.hpp"
+#include "log/text_log.hpp"
+#include "speed/frame_graph.hpp"
+#include "speed/frame_pacing.hpp"
 
 #include "common/simon.h"
-#include "common/weapons.hpp"
+#include "player/weapons.hpp"
 #include "npc/npc.hpp"
-#include "picture/flames.hpp"
+#include "picture/fire_light.hpp"
 #include "picture/picture.hpp"
 #include "skins/skins.hpp"
-#include "common/concmds.hpp"
+#include "common/console_commands.hpp"
 
 #include "blood/blood.hpp"
 #include "inventory/inventory.hpp"
@@ -26,13 +26,14 @@
 
 #include "items/custom_items.hpp"
 
+#include "utils/clock.hpp"
 #include "utils/rendering.hpp"
 #include "utils/gfx.hpp"
-#include "picture/eyes.hpp"
-#include "picture/shine.hpp"
-#include "picture/wet.hpp"
-#include "world/ghost.hpp"
-#include "world/newgameplus.hpp"
+#include "picture/glowing_eyes.hpp"
+#include "picture/materials.hpp"
+#include "picture/wet_ground.hpp"
+#include "world/ghost_races.hpp"
+#include "world/new_game_plus.hpp"
 #include "speed/speed.hpp"
 #include "world/world.hpp"
 #include "utils/ent_utils.hpp"
@@ -42,33 +43,33 @@
 #include "utils/mem_utils.hpp"
 #include "fixes/patch.hpp"
 #include "feel/feel.hpp"
-#include "feel/pad.hpp"
+#include "feel/controller.hpp"
 
 #include "utils/file_utils.hpp"
 #include "utils/console_utils.hpp"
 
-#include "common/precache.hpp"
-#include "common/rawinput.hpp"
+#include "entities/precache.hpp"
+#include "player/raw_input.hpp"
 
-#include "common/god.hpp"
-#include "common/lockeddoors.hpp"
-#include "common/savehint.hpp"
-#include "common/session_log.hpp"
+#include "player/god_mode.hpp"
+#include "player/locked_doors.hpp"
+#include "player/save_reminder.hpp"
+#include "log/session_log.hpp"
 #include "common/comfort.hpp"
 #include "common/hud_size.hpp"
-#include "common/doors.hpp"
-#include "common/entedit.hpp"
-#include "common/entinfo.hpp"
-#include "common/eventlog.hpp"
-#include "common/game_options.hpp"
-#include "common/menu.hpp"
-#include "common/movement.hpp"
-#include "core/sync.hpp"
-#include "speed/stutter_log.hpp"
-#include "common/outfits.hpp"
+#include "player/door_skip.hpp"
+#include "entities/entity_editor.hpp"
+#include "entities/entity_info.hpp"
+#include "log/event_log.hpp"
+#include "menu/game_options.hpp"
+#include "menu/menu.hpp"
+#include "player/movement.hpp"
+#include "sync.hpp"
+#include "log/stutter_log.hpp"
+#include "menu/outfits.hpp"
 #include "common/settings.hpp"
 #include "common/ui.hpp"
-#include "common/viewer.hpp"
+#include "entities/trigger_viewer.hpp"
 
 extern void ApplyHooks();
 
@@ -183,13 +184,7 @@ static bool HoldsFrames(float rate, bool is_new, bool &is_slow)
 	static bool was_slow;
 	static int state, frames, slow;
 	static double start, wait;
-	static LARGE_INTEGER frequency;
-
-	LARGE_INTEGER count;
-	if (!frequency.QuadPart)
-		QueryPerformanceFrequency(&frequency);
-	QueryPerformanceCounter(&count);
-	const double now = double(count.QuadPart) / frequency.QuadPart;
+	const double now = U::Clock::Seconds();
 
 	const auto enter = [&](int next) { state = next; start = now; frames = 0; };
 	if (is_new)

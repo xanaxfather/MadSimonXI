@@ -12,6 +12,7 @@
 #include "utils/rendering.hpp"
 
 using Fixes::Member;
+using Fixes::Virtual;
 
 static cvar_t *gSize;
 static BYTE *gClient;
@@ -47,12 +48,6 @@ static void Grow(float size, float x, float y)
 
 // Bars, hints, messages and timers are panels in one large panel. Each one grows from the
 // edge or the middle of the screen where it is, so it stays there.
-
-template <typename T, typename... Args>
-static T Virtual(void *object, int index, Args... args)
-{
-	return reinterpret_cast<T(__thiscall *)(void *, Args...)>((*static_cast<void ***>(object))[index])(object, args...);
-}
 
 static float Anchor(int pos, int size, int full)
 {

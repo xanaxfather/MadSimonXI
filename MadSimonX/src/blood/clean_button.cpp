@@ -12,6 +12,7 @@
 //
 
 using Fixes::Member;
+using Fixes::Virtual;
 
 constexpr int RowHeight = 42, MenuWidth = 126, MenuRows = 5;
 constexpr int CommandClean = 57; // The first one that the game does not use
@@ -34,12 +35,6 @@ static void *(*orgLoadTGA)(const char *name);
 static void(__fastcall *orgSelectItem)(void *, int, int slot);
 static void(__fastcall *orgActionSignal)(void *, int, int command);
 static void(__fastcall *orgSolve)(void *);
-
-template <typename Result_t = void, typename... Args_t>
-static Result_t CallPanel(void *panel, int index, Args_t... args)
-{
-	return (*static_cast<Result_t(__thiscall ***)(void *, Args_t...)>(panel))[index](panel, args...);
-}
 
 // The picture
 
@@ -223,9 +218,9 @@ static void *MakeButton(void *inventory)
 	signal[2] = reinterpret_cast<void *>(CommandClean);
 
 	// It belongs to the picture of the menu, and comes and goes with it.
-	CallPanel(button, SetPanelParent, Member<void *>(inventory, InventoryMenu));
-	CallPanel(button, AddActionSignal, signal);
-	CallPanel(button, SetAlignment, 4);
+	Virtual(button, SetPanelParent, Member<void *>(inventory, InventoryMenu));
+	Virtual(button, AddActionSignal, signal);
+	Virtual(button, SetAlignment, 4);
 
 	return button;
 }
@@ -245,20 +240,20 @@ static void FitMenu(void *inventory, void *menu, int rows)
 {
 	constexpr int GetSize = 3;
 	int x, y, width, height;
-	CallPanel(menu, GetPos, &x, &y);
-	CallPanel(Member<void *>(inventory, InventoryPicture), GetSize, &width, &height);
+	Virtual(menu, GetPos, &x, &y);
+	Virtual(Member<void *>(inventory, InventoryPicture), GetSize, &width, &height);
 	if (width < MenuWidth || height < rows * RowHeight)
 		return;
 	const int dx = std::clamp(x, 6, max(6, width - MenuWidth - 8)) - x;
 	const int dy = std::clamp(y, 6, max(6, height - rows * RowHeight - 12)) - y;
 	if (!dx && !dy)
 		return;
-	CallPanel(menu, SetPos, x + dx, y + dy);
+	Virtual(menu, SetPos, x + dx, y + dy);
 	auto buttons = &Member<void *>(inventory, InventoryButtons);
 	for (int i = 0; i < ButtonCount; ++i)
 	{
-		CallPanel(buttons[i], GetPos, &x, &y);
-		CallPanel(buttons[i], SetPos, x + dx, y + dy);
+		Virtual(buttons[i], GetPos, &x, &y);
+		Virtual(buttons[i], SetPos, x + dx, y + dy);
 	}
 }
 
@@ -267,7 +262,7 @@ static void __fastcall hkSelectItem(void *inventory, int, int slot)
 	orgSelectItem(inventory, 0, slot);
 
 	auto menu = Member<void *>(inventory, InventoryMenu);
-	const bool is_open = CallPanel<bool>(menu, IsVisible) && Member<int>(inventory, InventorySelected) == slot;
+	const bool is_open = Virtual<bool>(menu, IsVisible) && Member<int>(inventory, InventorySelected) == slot;
 
 	if (!is_open)
 		return;
@@ -282,29 +277,29 @@ static void __fastcall hkSelectItem(void *inventory, int, int slot)
 	}
 
 	if (gButton)
-		CallPanel(gButton, SetVisible, is_melee);
+		Virtual(gButton, SetVisible, is_melee);
 	if (!gButton || !is_melee)
 	{
 		auto buttons = &Member<void *>(inventory, InventoryButtons);
-		FitMenu(inventory, menu, CallPanel<bool>(buttons[3], IsVisible) ? MenuRows : 3);
+		FitMenu(inventory, menu, Virtual<bool>(buttons[3], IsVisible) ? MenuRows : 3);
 		return;
 	}
 
 	// The game puts everything in its place each time, so this only has to make room.
-	CallPanel(menu, SetImage, gImage);
+	Virtual(menu, SetImage, gImage);
 
 	auto buttons = &Member<void *>(inventory, InventoryButtons);
 	for (int i = 2; i < ButtonCount; i++)
 	{
 		int x, y;
-		CallPanel(buttons[i], GetPos, &x, &y);
-		CallPanel(buttons[i], SetPos, x, y + RowHeight);
+		Virtual(buttons[i], GetPos, &x, &y);
+		Virtual(buttons[i], SetPos, x, y + RowHeight);
 	}
 
 	int x, y, menu_x, menu_y;
-	CallPanel(buttons[1], GetPos, &x, &y);
-	CallPanel(menu, GetPos, &menu_x, &menu_y);
-	CallPanel(gButton, SetPos, x - menu_x, y - menu_y + RowHeight);
+	Virtual(buttons[1], GetPos, &x, &y);
+	Virtual(menu, GetPos, &menu_x, &menu_y);
+	Virtual(gButton, SetPos, x - menu_x, y - menu_y + RowHeight);
 	FitMenu(inventory, menu, MenuRows + 1);
 }
 
@@ -327,17 +322,17 @@ static void __fastcall hkActionSignal(void *inventory, int, int command)
 	if (!held || !is_dirty)
 		G::Engine.pfnPlaySoundByName(const_cast<char *>(is_dirty ? "weapons/sleeve_generic1.wav" : "inventory/inventory_no.wav"), 1.0f);
 
-	CallPanel(Member<void *>(inventory, InventoryMenu), SetVisible, false);
+	Virtual(Member<void *>(inventory, InventoryMenu), SetVisible, false);
 	for (int i = 0; i < ButtonCount; i++)
-		CallPanel((&Member<void *>(inventory, InventoryButtons))[i], SetVisible, false);
+		Virtual((&Member<void *>(inventory, InventoryButtons))[i], SetVisible, false);
 }
 
 // The menu closes as soon as the mouse is pressed anywhere but on its own buttons,
 // so one of them lends its place while the mouse is on this one.
 static void __fastcall hkSolve(void *inventory)
 {
-	const bool is_armed = gButton && CallPanel<bool>(Member<void *>(inventory, InventoryMenu), IsVisible)
-		&& CallPanel<bool>(gButton, IsVisible) && CallPanel<bool>(gButton, IsArmed);
+	const bool is_armed = gButton && Virtual<bool>(Member<void *>(inventory, InventoryMenu), IsVisible)
+		&& Virtual<bool>(gButton, IsVisible) && Virtual<bool>(gButton, IsArmed);
 
 	auto &place = Member<void *>(inventory, InventoryButtons);
 	const auto old = place;

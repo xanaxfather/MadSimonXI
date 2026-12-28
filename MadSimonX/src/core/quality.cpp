@@ -1,11 +1,11 @@
 #include "quality.hpp"
-#include "common/menu.hpp"
+#include "menu/menu.hpp"
 #include "common/settings.hpp"
 #include "picture/picture.hpp"
-#include "picture/thrift.hpp"
-#include "speed/graph.hpp"
-#include "speed/pace.hpp"
-#include "speed/stutter_log.hpp"
+#include "picture/auto_quality.hpp"
+#include "speed/frame_graph.hpp"
+#include "speed/frame_pacing.hpp"
+#include "log/stutter_log.hpp"
 #include "speed/speed.hpp"
 #include "utils/gfx.hpp"
 
@@ -18,7 +18,7 @@
 #include <Windows.h>
 #include <gl/GL.h>
 
-#include "core/global.hpp"
+#include "global.hpp"
 
 #include "utils/app_utils.hpp"
 #include "utils/mem_utils.hpp"

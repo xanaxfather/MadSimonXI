@@ -4,17 +4,18 @@
 #include <string>
 #include <utility>
 
-#include "common/ladders.hpp"
-#include "common/movement.hpp"
+#include "player/ladders.hpp"
+#include "player/movement.hpp"
 
 #include "core/global.hpp"
 
-#include "fixes/patch.hpp"
+#include "patch.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
 
 using Fixes::Member;
+using Fixes::Vars;
 
 //
 // Bugs that only show when several people play together. They are fixed on the
@@ -29,11 +30,6 @@ static BYTE *gClient;
 static bool IsMultiplayer()
 {
 	return (*P::gGlobals)->maxClients > 1;
-}
-
-static entvars_t *Vars(void *entity)
-{
-	return Member<entvars_t *>(entity, 0x4);
 }
 
 static edict_t *Edict(void *entity)

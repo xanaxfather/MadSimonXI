@@ -171,6 +171,6 @@ namespace Inventory
 	extern void ToggleDocumentOrder();
 	extern bool InstallDocuments();
 
-	// quickheal.cpp
+	// quick_heal.cpp
 	extern void QuickHeal(void *player);
 }

@@ -2,13 +2,14 @@
 
 #include "picture.hpp"
 #include "fixes/patch.hpp"
+#include "utils/shader_functions.hpp"
 
 #include <GL/gl.h>
 #include <initializer_list>
 
 namespace Picture
 {
-	struct Gl_t
+	struct Gl_t : ShaderFunctions_t
 	{
 		decltype(&::glCopyTexImage2D) CopyTexImage2D;
 		decltype(&::glCopyTexSubImage2D) CopyTexSubImage2D;
@@ -23,28 +24,11 @@ namespace Picture
 		decltype(&::glPopMatrix) PopMatrix;
 		decltype(&::glTexParameterf) TexParameterf;
 
-		GLuint(APIENTRY *CreateShader)(GLenum);
-		void(APIENTRY *ShaderSource)(GLuint, GLsizei, const char *const *, const GLint *);
-		void(APIENTRY *CompileShader)(GLuint);
-		void(APIENTRY *GetShaderiv)(GLuint, GLenum, GLint *);
-		void(APIENTRY *GetShaderInfoLog)(GLuint, GLsizei, GLsizei *, char *);
-		void(APIENTRY *DeleteShader)(GLuint);
-		GLuint(APIENTRY *CreateProgram)();
-		void(APIENTRY *AttachShader)(GLuint, GLuint);
-		void(APIENTRY *LinkProgram)(GLuint);
-		void(APIENTRY *GetProgramiv)(GLuint, GLenum, GLint *);
-		void(APIENTRY *UseProgram)(GLuint);
-		GLint(APIENTRY *GetUniformLocation)(GLuint, const char *);
-		void(APIENTRY *Uniform1i)(GLint, GLint);
 		void(APIENTRY *BlendEquation)(GLenum);
 		void(APIENTRY *GenQueries)(GLsizei, GLuint *);
 		void(APIENTRY *BeginQuery)(GLenum, GLuint);
 		void(APIENTRY *EndQuery)(GLenum);
 		void(APIENTRY *GetQueryObjectuiv)(GLuint, GLenum, GLuint *);
-		void(APIENTRY *Uniform1f)(GLint, GLfloat);
-		void(APIENTRY *Uniform2f)(GLint, GLfloat, GLfloat);
-		void(APIENTRY *Uniform3f)(GLint, GLfloat, GLfloat, GLfloat);
-		void(APIENTRY *Uniform4fv)(GLint, GLsizei, const GLfloat *);
 		void(APIENTRY *GenFramebuffers)(GLsizei, GLuint *);
 		void(APIENTRY *BindFramebuffer)(GLenum, GLuint);
 		void(APIENTRY *FramebufferTexture2D)(GLenum, GLenum, GLenum, GLuint, GLint);
@@ -102,6 +86,8 @@ namespace Picture
 	};
 
 	extern View_t GetView();
+	extern void ReadFog(float (&fog)[4]); // Kind (0 none, 1 linear, 2 and 3 exponential), density, start, end
+	extern void DrawFlat(); // Over the whole picture: no depth, blending or cutting. After PushAttrib
 	extern void Prepare(Copy_t copy, const View_t &view);
 	extern void PrepareWorld(const View_t &view); // The color, as it was when the world was complete. Once in each frame
 	extern void Bind(int unit, Copy_t copy);
@@ -122,7 +108,7 @@ namespace Picture
 	extern const char *c_common;
 	extern void SetView(GLuint program, const View_t &view);
 
-	// The far surroundings in all directions, for reflections. See around.cpp
+	// The far surroundings in all directions, for reflections. See surroundings.cpp
 	extern const char *c_look_around;
 	extern void ResetAround(); // A new map
 	extern void StartAround(); // A new frame

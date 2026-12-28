@@ -1,4 +1,5 @@
 #include "chaos_internal.hpp"
+#include "utils/file_utils.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -38,7 +39,7 @@ int gOften[MaxCategories]; // -1 is rarely, 1 is often
 
 static std::string SettingsPath()
 {
-	return std::string(G::Engine.pfnGetGameDirectory()) + "\\madsimon_chaos.txt";
+	return U::File::InMod("madsimon_chaos.txt");
 }
 
 static std::string DescribeSettings()

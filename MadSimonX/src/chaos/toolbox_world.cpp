@@ -5,6 +5,7 @@
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
+#include "utils/rendering.hpp"
 
 using namespace Chaos;
 
@@ -213,4 +214,32 @@ void Chaos::Spark(const Vector &at, const Vector &velocity, const Color &color, 
 	efx->R_GetPackedColor(&p->packedColor, p->color);
 	p->type = falls ? pt_grav : pt_static;
 	p->die = G::Engine.GetClientTime() + life;
+}
+
+float Chaos::YawTo(const Vector &from, const Vector &to)
+{
+	return atan2f(to.y - from.y, to.x - from.x) * 57.2958f;
+}
+
+Vector Chaos::Middle(const edict_t *ent)
+{
+	return (ent->v.absmin + ent->v.absmax) * 0.5f;
+}
+
+void Chaos::Toss(edict_t *ent, const Vector &velocity)
+{
+	ent->v.flags &= ~FL_ONGROUND;
+	ent->v.groundentity = nullptr;
+	G::Server.pfnSetOrigin(ent, ent->v.origin + Vector(0.0f, 0.0f, 2.0f));
+	ent->v.velocity = velocity;
+}
+
+bool Chaos::ToPage(const Vector &at, float &x, float &y)
+{
+	float screen[3] = {};
+	if (!U::Draw::ToScreen(at, screen))
+		return false;
+	x = screen[0] / ScreenScale();
+	y = screen[1] / ScreenScale();
+	return true;
 }

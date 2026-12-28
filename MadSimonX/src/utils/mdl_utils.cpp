@@ -1,6 +1,6 @@
 #include "mdl_utils.hpp"
 
-#include "utils/mem_utils.hpp"
+#include "mem_utils.hpp"
 
 #define NAMESPACE_BEGIN namespace U::Memory {
 #define NAMESPACE_END }

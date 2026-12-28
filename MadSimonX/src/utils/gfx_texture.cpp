@@ -1,6 +1,7 @@
 #include "gfx_internal.hpp"
 #include "pickup.hpp"
 #include "rendering.hpp"
+#include "utils/file_utils.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -61,7 +62,7 @@ void U::Gfx::DrawTexture(const Texture_t &tex, float x, float y, float w, float 
 
 bool U::Gfx::LoadArt(Texture_t &tex, const char *path, int left, int top, int w, int h)
 {
-	const std::string full_path = std::string(G::Engine.pfnGetGameDirectory()) + '\\' + path;
+	const std::string full_path = U::File::InMod(path);
 
 	FILE *f = fopen(full_path.c_str(), "rb");
 	if (!f)
@@ -120,7 +121,7 @@ bool U::Gfx::LoadArt(Texture_t &tex, const char *path, int left, int top, int w,
 // Windows reads every other format.
 static void LoadPhoto(Texture_t &tex, const std::string &path)
 {
-	const std::string full = std::string(G::Engine.pfnGetGameDirectory()) + '\\' + path;
+	const std::string full = U::File::InMod(path);
 	const std::wstring name(full.begin(), full.end());
 
 	const bool is_started = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));

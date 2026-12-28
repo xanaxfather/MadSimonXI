@@ -9,6 +9,7 @@
 
 using Fixes::Check;
 using Fixes::Member;
+using Fixes::Vars;
 
 //
 // Everything about the rules of the game, in hl.dll.
@@ -20,11 +21,6 @@ template <typename T = void>
 static T *ServerAt(uintptr_t offset)
 {
 	return reinterpret_cast<T *>(gServer + offset);
-}
-
-static entvars_t *Vars(void *entity)
-{
-	return Member<entvars_t *>(entity, 0x4);
 }
 
 static bool IsPlayer(void *entity)

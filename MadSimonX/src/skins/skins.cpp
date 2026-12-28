@@ -1,5 +1,5 @@
 #include "skins_internal.hpp"
-#include "acoustics.hpp"
+#include "echo.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -16,6 +16,7 @@
 #include "common/settings.hpp"
 
 #include "utils/ent_utils.hpp"
+#include "utils/file_utils.hpp"
 
 using namespace Skins;
 
@@ -152,7 +153,7 @@ static std::unordered_map<std::string, std::vector<Custom_t>> gCustoms;
 
 static std::string DiskPath(const std::string &file)
 {
-	return std::string(G::Engine.pfnGetGameDirectory()) + "/" + PathTo(file);
+	return U::File::InMod(PathTo(file));
 }
 
 namespace
@@ -225,7 +226,7 @@ static void FindCustoms()
 {
 	gCustoms.clear();
 
-	std::ifstream list(std::string(G::Engine.pfnGetGameDirectory()) + "/" + PathTo("variants.txt"));
+	std::ifstream list(U::File::InMod(PathTo("variants.txt")));
 	for (std::string line; std::getline(list, line);)
 	{
 		line = Tidy(line.substr(0, line.find('#')).c_str());

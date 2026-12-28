@@ -1,4 +1,5 @@
 #include "settings.hpp"
+#include "utils/file_utils.hpp"
 
 #include <fstream>
 #include <map>
@@ -17,7 +18,7 @@ static std::vector<Setting_t> gSettings;
 
 static std::string Path()
 {
-	return std::string(G::Engine.pfnGetGameDirectory()) + "\\madsimon_settings.txt";
+	return U::File::InMod("madsimon_settings.txt");
 }
 
 // The engine keeps the pointers, so the texts have to stay.

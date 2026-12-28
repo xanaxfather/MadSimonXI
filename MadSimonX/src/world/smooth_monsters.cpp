@@ -6,7 +6,7 @@
 #include <unordered_map>
 
 #include "common/settings.hpp"
-#include "picture/eyes.hpp"
+#include "picture/glowing_eyes.hpp"
 #include "feel/feel.hpp"
 #include "fixes/patch.hpp"
 

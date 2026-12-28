@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "common/simon.h"
-#include "common/weapons.hpp"
+#include "player/weapons.hpp"
 
 #include "utils/ent_utils.hpp"
 

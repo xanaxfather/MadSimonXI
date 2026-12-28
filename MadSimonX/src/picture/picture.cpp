@@ -1,19 +1,20 @@
 #include "picture_internal.hpp"
 
-#include "air.hpp"
-#include "eyes.hpp"
-#include "shine.hpp"
-#include "flames.hpp"
+#include "light_shafts.hpp"
+#include "glowing_eyes.hpp"
+#include "materials.hpp"
+#include "fire_light.hpp"
 #include "rain.hpp"
-#include "wet.hpp"
+#include "utils/clock.hpp"
+#include "wet_ground.hpp"
 
 #include "common/settings.hpp"
 #include "core/quality.hpp"
 #include "fixes/fixes.hpp"
-#include "picture/thrift.hpp"
-#include "speed/pace.hpp"
+#include "auto_quality.hpp"
+#include "speed/frame_pacing.hpp"
 #include "speed/speed.hpp"
-#include "speed/stutter_log.hpp"
+#include "log/stutter_log.hpp"
 #include "utils/gfx.hpp"
 
 #include <algorithm>
@@ -80,16 +81,6 @@ static LONGLONG gLiveStart;
 static Picture::Costs_t gLive;
 
 static const char *gCosting; // One at a time, so a part inside of another one interrupts it
-
-static double Milliseconds(LONGLONG since)
-{
-	static LARGE_INTEGER frequency;
-	LARGE_INTEGER now;
-	if (!frequency.QuadPart)
-		QueryPerformanceFrequency(&frequency);
-	QueryPerformanceCounter(&now);
-	return (now.QuadPart - since) * 1000.0 / frequency.QuadPart;
-}
 
 static void StartCost(const char *name)
 {
@@ -242,17 +233,13 @@ void Picture::StartFrame(bool is_wanted)
 	Quality::TouchWindow();
 	EndCost();
 
-	LARGE_INTEGER now;
-	QueryPerformanceCounter(&now);
-	gLiveStart = now.QuadPart;
+	gLiveStart = U::Clock::Ticks();
 	StartCost("game");
 }
 
 void Picture::BeginWork()
 {
-	LARGE_INTEGER now;
-	QueryPerformanceCounter(&now);
-	gLiveStart = now.QuadPart;
+	gLiveStart = U::Clock::Ticks();
 }
 
 void Picture::EndFrame()
@@ -260,7 +247,7 @@ void Picture::EndFrame()
 	if (!std::exchange(gIsLive, false))
 		return;
 	EndCost();
-	gSlots[gSlot].cpu = static_cast<float>(Milliseconds(gLiveStart));
+	gSlots[gSlot].cpu = U::Clock::Milliseconds(U::Clock::Ticks() - gLiveStart);
 	gSlots[gSlot].is_asked = true;
 }
 
@@ -881,4 +868,29 @@ bool Picture::Install()
 	Fixes::Check("wet surfaces", Wet::Install(client));
 	Fixes::Check("better rain", Rain::Install(client));
 	return InstallGrain() && ok;
+}
+
+void Picture::ReadFog(float (&fog)[4])
+{
+	std::fill(std::begin(fog), std::end(fog), 0.0f);
+	if (gl.IsEnabled(GL_FOG))
+	{
+		GLint kind = 0;
+		gl.GetIntegerv(GL_FOG_MODE, &kind);
+		fog[0] = kind == GL_LINEAR ? 1.0f : kind == GL_EXP ? 2.0f : 3.0f;
+		gl.GetFloatv(GL_FOG_DENSITY, &fog[1]);
+		gl.GetFloatv(GL_FOG_START, &fog[2]);
+		gl.GetFloatv(GL_FOG_END, &fog[3]);
+	}
+}
+
+void Picture::DrawFlat()
+{
+	const auto &draw = U::Gfx::gl;
+	draw.Disable(GL_DEPTH_TEST);
+	draw.Disable(GL_CULL_FACE);
+	draw.Disable(GL_ALPHA_TEST);
+	draw.Disable(GL_BLEND);
+	draw.Disable(GL_SCISSOR_TEST);
+	draw.DepthMask(GL_FALSE);
 }

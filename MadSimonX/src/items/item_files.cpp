@@ -1,4 +1,4 @@
-#include "items/item_files.hpp"
+#include "item_files.hpp"
 
 #include "inventory/inventory.hpp"
 
@@ -168,7 +168,7 @@ std::vector<Item_t> Items::ReadFiles()
 {
 	std::vector<Item_t> items;
 
-	const std::string folder = std::string(G::Engine.pfnGetGameDirectory()) + "\\madsimon\\items\\";
+	const std::string folder = U::File::InMod("madsimon\\items\\");
 
 	WIN32_FIND_DATAA found;
 	HANDLE search = FindFirstFileA((folder + "*.txt").c_str(), &found);

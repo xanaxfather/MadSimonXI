@@ -1,10 +1,10 @@
 #include "picture_internal.hpp"
-#include "thrift.hpp"
+#include "auto_quality.hpp"
 
 #include "chaos/events.hpp"
 #include "core/global.hpp"
 #include "speed/speed.hpp"
-#include "speed/stutter_log.hpp"
+#include "log/stutter_log.hpp"
 #include "utils/gfx.hpp"
 
 using namespace Picture;

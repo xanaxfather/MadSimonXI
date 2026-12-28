@@ -14,6 +14,7 @@
 #include "patch.hpp"
 
 using Fixes::Member;
+using Fixes::Virtual;
 
 //
 // A new screen size or window mode closed the whole engine and started it again, which
@@ -23,12 +24,6 @@ using Fixes::Member;
 //
 
 static BYTE *gEngine, *gClient;
-
-template <typename T, typename... Args>
-static T Virtual(void *object, int index, Args... args)
-{
-	return reinterpret_cast<T(__thiscall *)(void *, Args...)>((*static_cast<void ***>(object))[index])(object, args...);
-}
 
 struct Mode_t
 {

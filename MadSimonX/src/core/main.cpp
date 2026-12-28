@@ -1,11 +1,11 @@
 #include <Windows.h>
 
-#include "core/global.hpp"
-#include "core/hooks.hpp"
-#include "core/quality.hpp"
+#include "global.hpp"
+#include "hooks.hpp"
+#include "quality.hpp"
 
-#include "common/concmds.hpp"
-#include "common/rawinput.hpp"
+#include "common/console_commands.hpp"
+#include "player/raw_input.hpp"
 
 #include "utils/mem_utils.hpp"
 

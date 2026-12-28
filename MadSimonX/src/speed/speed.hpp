@@ -31,7 +31,7 @@ namespace Speed
 	// The models and walls of the last map are gone.
 	extern void OnNewMap();
 
-	// The flashlight throws shadows, see lamp_shadow.cpp
+	// The flashlight throws shadows, see shadows.cpp
 	extern bool HasLampShadows();
 	extern std::string DescribeLamps(); // One line for each, for smn_lamps and the session log
 

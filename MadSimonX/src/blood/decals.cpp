@@ -2,7 +2,7 @@
 
 #include "common/settings.hpp"
 #include "fixes/patch.hpp"
-#include "picture/shine.hpp"
+#include "picture/materials.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -3,7 +3,7 @@
 #include "shared/build_number.h"
 
 #include "utils/nprintf.hpp"
-#include "common/concmds.hpp"
+#include "console_commands.hpp"
 
 using namespace G;
 

@@ -1,7 +1,7 @@
 #include "blood_internal.hpp"
 
 #include "common/settings.hpp"
-#include "common/outfits.hpp"
+#include "menu/outfits.hpp"
 #include "inventory/inventory.hpp"
 #include "inventory/inventory_internal.hpp"
 

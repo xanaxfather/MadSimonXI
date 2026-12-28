@@ -1,6 +1,6 @@
-#include "items/custom_items.hpp"
+#include "custom_items.hpp"
 
-#include "items/item_files.hpp"
+#include "item_files.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "utils/gfx.hpp"
+#include "gfx.hpp"
 
 // What the files of the drawing code share with each other.
 namespace U::Gfx

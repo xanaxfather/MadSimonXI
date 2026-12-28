@@ -1,6 +1,6 @@
 #include "speed_internal.hpp"
 
-#include "pace.hpp"
+#include "frame_pacing.hpp"
 
 #include <algorithm>
 #include <map>
@@ -8,7 +8,8 @@
 #include <vector>
 
 #include "common/settings.hpp"
-#include "speed/stutter_log.hpp"
+#include "log/stutter_log.hpp"
+#include "utils/clock.hpp"
 
 using namespace Speed;
 
@@ -186,20 +187,13 @@ static LONGLONG gStart, gLast, gParts[PART_COUNT];
 static std::vector<float> gLong; // Of each frame, in ms
 static Counts_t gTotal;
 
-static LONGLONG Now()
-{
-	LARGE_INTEGER now;
-	QueryPerformanceCounter(&now);
-	return now.QuadPart;
-}
-
 Timer::Timer(Part_t part)
-	: mPart(part), mStart(gFramesLeft ? Now() : 0) {}
+	: mPart(part), mStart(gFramesLeft ? U::Clock::Ticks() : 0) {}
 
 Timer::~Timer()
 {
 	if (mStart)
-		gParts[mPart] += Now() - mStart;
+		gParts[mPart] += U::Clock::Ticks() - mStart;
 }
 
 void Speed::CountFrame()
@@ -209,7 +203,7 @@ void Speed::CountFrame()
 	{
 		if (!gStart)
 		{
-			gStart = gLast = Now();
+			gStart = gLast = U::Clock::Ticks();
 			gLong.clear();
 			gLong.reserve(gFrames);
 			std::fill_n(gParts, static_cast<int>(PART_COUNT), 0);
@@ -217,14 +211,8 @@ void Speed::CountFrame()
 		}
 		else
 		{
-			static const double s_ms = []
-			{
-				LARGE_INTEGER frequency;
-				QueryPerformanceFrequency(&frequency);
-				return 1000.0 / frequency.QuadPart;
-			}();
-			const LONGLONG now = Now();
-			gLong.push_back(static_cast<float>((now - gLast) * s_ms));
+			const LONGLONG now = U::Clock::Ticks();
+			gLong.push_back(U::Clock::Milliseconds(now - gLast));
 			gLast = now;
 
 			gTotal.polygons += gCounts.polygons;
@@ -236,12 +224,9 @@ void Speed::CountFrame()
 
 			if (!--gFramesLeft)
 			{
-				LARGE_INTEGER frequency;
-				QueryPerformanceFrequency(&frequency);
-
 				const float count = static_cast<float>(gFrames);
-				auto ms = [&](LONGLONG ticks) { return static_cast<float>(ticks * 1000.0 / frequency.QuadPart / gFrames); };
-				const float frame = ms(Now() - gStart);
+				auto ms = [&](LONGLONG ticks) { return U::Clock::Milliseconds(ticks) / gFrames; };
+				const float frame = ms(U::Clock::Ticks() - gStart);
 
 				Stutter::PrintParts();
 				Pace::PrintState();

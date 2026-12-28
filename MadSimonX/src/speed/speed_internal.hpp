@@ -131,13 +131,13 @@ namespace Speed
 	extern bool InstallLookups(const Fixes::Module &engine);
 	extern void ResetModels();
 
-	// Smaller versions of the pictures of props, see small_pictures.cpp
+	// Smaller versions of the pictures of props, see mipmaps.cpp
 	extern void RegisterSmallPictures();
 	extern void StartSmallPictures(); // Before each frame
 	extern void UseSmallPicture(GLuint name, bool has_holes);
 	extern void ForgetSmallPictures();
 
-	// Shadows of the flashlight, see lamp_shadow.cpp
+	// Shadows of the flashlight, see shadows.cpp
 	extern void RegisterLampShadow();
 	extern void ResetLampShadow();
 	extern void ForgetCasters(); // Their buffers are about to go

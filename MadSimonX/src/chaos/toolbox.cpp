@@ -124,7 +124,7 @@ void Chaos::HoldFloat(float *where, float value)
 void Chaos::HoldLight(const char *pattern)
 {
 	// The game draws the world with its own renderer, which does not know about
-	// light styles, so this is done on the finished picture. See fx.cpp.
+	// light styles, so this is done on the finished picture. See screen_effects.cpp.
 	gFrame.ambient = (*pattern - 'a') / 12.0f;
 }
 

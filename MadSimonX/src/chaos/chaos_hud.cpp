@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 
-#include "common/menu.hpp"
+#include "menu/menu.hpp"
 
 #include "utils/gfx.hpp"
 

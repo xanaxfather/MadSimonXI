@@ -24,14 +24,6 @@ static Color Times(const Color &c, float k) { return Color(min(static_cast<int>(
 static Vector Feet() { return Me()->v.origin - Vector(0.0f, 0.0f, (Me()->v.flags & FL_DUCKING) ? 18.0f : 36.0f); }
 static Vector OnFloor(const Vector &at) { return Vector(at.x, at.y, FloorBelow(at) + 1.5f); }
 
-static void Toss(edict_t *ent, const Vector &velocity)
-{
-	ent->v.flags &= ~FL_ONGROUND;
-	ent->v.groundentity = nullptr;
-	G::Server.pfnSetOrigin(ent, ent->v.origin + Vector(0.0f, 0.0f, 2.0f));
-	ent->v.velocity = velocity;
-}
-
 // Never faster than this while on the ground
 static void SlowDown(float limit)
 {

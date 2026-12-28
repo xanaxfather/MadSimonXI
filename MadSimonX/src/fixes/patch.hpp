@@ -66,10 +66,23 @@ namespace Fixes
 		BYTE *mBase;
 	};
 
+	// A virtual function of an object of the game, by its place in the table
+	template <typename Result_t = void, typename... Args_t>
+	Result_t Virtual(void *object, int index, Args_t... args)
+	{
+		return (*static_cast<Result_t(__thiscall ***)(void *, Args_t...)>(object))[index](object, args...);
+	}
+
 	// A member of an object of the game.
 	template <typename T>
 	T &Member(void *object, uintptr_t offset)
 	{
 		return *reinterpret_cast<T *>(static_cast<BYTE *>(object) + offset);
 	}
+	// pev of an entity of the server
+	inline entvars_t *Vars(void *entity)
+	{
+		return Member<entvars_t *>(entity, 0x4);
+	}
+
 }

@@ -1,7 +1,7 @@
 #include "skins_internal.hpp"
 #include "common/comfort.hpp"
-#include "steps.hpp"
-#include "acoustics.hpp"
+#include "footsteps.hpp"
+#include "echo.hpp"
 #include "fixes/fixes.hpp"
 
 #include <algorithm>
@@ -13,6 +13,7 @@
 #include "utils/ent_utils.hpp"
 
 using namespace Skins;
+using Fixes::Virtual;
 
 //
 // The sounds of the engine. The server only says "this enemy plays sound number 12",
@@ -405,12 +406,6 @@ struct MusicPlayer_t
 	int is_playing;
 	int is_paused;
 };
-
-template <typename T, typename... Args>
-static T Virtual(void *object, int index, Args... args)
-{
-	return reinterpret_cast<T(__thiscall *)(void *, Args...)>((*static_cast<void ***>(object))[index])(object, args...);
-}
 
 // The songs that are ready
 static void StartSongs(BYTE *client)

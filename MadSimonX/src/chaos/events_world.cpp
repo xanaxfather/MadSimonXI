@@ -13,29 +13,11 @@
 
 using namespace Chaos;
 
-static Vector Middle(const edict_t *ent)
-{
-	return (ent->v.absmin + ent->v.absmax) * 0.5f;
-}
-
-static void Toss(edict_t *ent, const Vector &velocity)
-{
-	ent->v.flags &= ~FL_ONGROUND;
-	ent->v.groundentity = nullptr;
-	G::Server.pfnSetOrigin(ent, ent->v.origin + Vector(0.0f, 0.0f, 2.0f));
-	ent->v.velocity = velocity;
-}
-
-static void Blast(const Vector &at, float radius, float damage, float scale)
+static void BombBlast(const Vector &at, float radius, float damage, float scale)
 {
 	Explosion(at, scale);
 
-	for (auto ent : Monsters(4000.0f))
-	{
-		const float dist = (Middle(ent) - at).Length();
-		if (dist < radius)
-			HurtMonster(ent, damage * (1.0f - 0.6f * dist / radius));
-	}
+	HurtMonstersAround(at, radius, damage);
 
 	const Vector to = Me()->v.origin - at;
 	const float dist = to.Length();
@@ -335,7 +317,7 @@ void Chaos::AddWorldEvents()
 			if (r.f[0] > 0.0f && r.t >= r.f[0])
 			{
 				r.f[0] = 0.0f;
-				Blast(r.p[0], 210.0f, 70.0f, 3.0f);
+				BombBlast(r.p[0], 210.0f, 70.0f, 3.0f);
 			}
 			else if (r.f[0] > 0.0f)
 				Light(85, r.p[0], 160.0f, fmodf(r.t, 0.16f) < 0.08f ? Color(255, 20, 10) : Color(60, 0, 0));
@@ -370,7 +352,7 @@ void Chaos::AddWorldEvents()
 				for (int i = 0; i < 40; i++)
 					Spark(top + (r.p[0] - top) * Random(0.0f, 1.0f), RandomDir() * 45.0f, Color(255, 140 + RandomInt(0, 80), 40), Random(0.4f, 1.2f), true);
 				Light(86 + RandomInt(0, 2), r.p[0] + Vector(0.0f, 0.0f, 20.0f), 380.0f, Color(255, 120, 30), 0.7f);
-				Blast(r.p[0] + Vector(0.0f, 0.0f, 10.0f), 150.0f, 45.0f, 1.8f);
+				BombBlast(r.p[0] + Vector(0.0f, 0.0f, 10.0f), 150.0f, 45.0f, 1.8f);
 			}
 			Tint(1.15f, 0.9f, 0.75f);
 		} });

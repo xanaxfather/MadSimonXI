@@ -17,6 +17,7 @@
 //
 
 using namespace Inventory;
+using Fixes::Virtual;
 
 constexpr int CommandPrev = 58, CommandNext = 59; // After "CLEAN"
 constexpr int CommandCombine = 51, CommandDrop = 52, CommandDual = 53, CommandQuickFirst = 54;
@@ -45,12 +46,6 @@ static int gShownPage = -1;
 
 static void(__fastcall *orgSelectItem)(void *, int, int slot);
 static void(__fastcall *orgActionSignal)(void *, int, int command);
-
-template <typename Result_t = void, typename... Args_t>
-static Result_t CallPanel(void *panel, int index, Args_t... args)
-{
-	return (*static_cast<Result_t(__thiscall ***)(void *, Args_t...)>(panel))[index](panel, args...);
-}
 
 static void *Allocate(size_t size)
 {
@@ -244,8 +239,8 @@ static void *MakeLabel(void *parent)
 	construct(label, "", 0, 0, 1, 1);
 	background(label, false);
 	MakeSeeThrough(label);
-	CallPanel(label, SetPanelParent, parent);
-	CallPanel(label, SetVisible, false);
+	Virtual(label, SetPanelParent, parent);
+	Virtual(label, SetVisible, false);
 
 	return label;
 }
@@ -255,10 +250,10 @@ static void ShowText(void *label, const std::string &text, int size, int x, int 
 {
 	const auto &picture = PictureOf(text, size, ink);
 
-	CallPanel(label, SetImage, picture.image);
-	CallPanel(label, SetSize, picture.w, picture.h);
-	CallPanel(label, SetPos, is_centered ? x - picture.w / 2 : x - picture.w, y);
-	CallPanel(label, SetVisible, true);
+	Virtual(label, SetImage, picture.image);
+	Virtual(label, SetSize, picture.w, picture.h);
+	Virtual(label, SetPos, is_centered ? x - picture.w / 2 : x - picture.w, y);
+	Virtual(label, SetVisible, true);
 }
 
 // The same steps as in the game, with the colors of one of its own buttons
@@ -280,9 +275,9 @@ static void *MakeButton(void *inventory, int w, int h, int command, void *parent
 	signal[1] = inventory;
 	signal[2] = reinterpret_cast<void *>(command);
 
-	CallPanel(button, SetPanelParent, parent ? parent : Member<void *>(inventory, PanelPicture));
-	CallPanel(button, AddActionSignal, signal);
-	CallPanel(button, SetVisible, false);
+	Virtual(button, SetPanelParent, parent ? parent : Member<void *>(inventory, PanelPicture));
+	Virtual(button, AddActionSignal, signal);
+	Virtual(button, SetVisible, false);
 
 	return button;
 }
@@ -293,7 +288,7 @@ static void *ShownInventory()
 	auto viewport = gClient ? *reinterpret_cast<void **>(gClient + 0x1B2600) : nullptr;
 	auto inventory = viewport ? Member<void *>(viewport, 0x1404) : nullptr;
 
-	return inventory && CallPanel<bool>(inventory, IsVisible) ? inventory : nullptr;
+	return inventory && Virtual<bool>(inventory, IsVisible) ? inventory : nullptr;
 }
 
 bool Inventory::IsPanelOpen()
@@ -303,9 +298,9 @@ bool Inventory::IsPanelOpen()
 
 static void CloseMenu(void *inventory)
 {
-	CallPanel(Member<void *>(inventory, PanelMenu), SetVisible, false);
+	Virtual(Member<void *>(inventory, PanelMenu), SetVisible, false);
 	for (int i = 0; i < MenuButtonCount; i++)
-		CallPanel((&Member<void *>(inventory, PanelMenuButtons))[i], SetVisible, false);
+		Virtual((&Member<void *>(inventory, PanelMenuButtons))[i], SetVisible, false);
 }
 
 static char *SlotText(int slot)
@@ -363,12 +358,6 @@ static char *__fastcall hkCheckItem(void *hud, int, const char *key, const char 
 		it = s_answers.emplace(question, answer ? answer : "").first;
 	}
 	return it->second.data();
-}
-
-static const char *ReadText(const char *key, const char *script)
-{
-	auto value = reinterpret_cast<char *(__thiscall *)(void *, const char *, const char *)>(gClient + 0x6EE90)(gHud, key, script);
-	return value ? value : "";
 }
 
 // The functions of VGUI that tell whether a button is held down
@@ -429,7 +418,7 @@ static void __fastcall hkSelectItem(void *inventory, int, int slot)
 	const std::string to = SlotText(slot);
 	const char *key = is_dual ? "classname" : "combined_result";
 
-	if (strlen(ReadText(key, to.c_str())) > 1 && strlen(ReadText(key, from.c_str())) > 1)
+	if (strlen(ItemText(key, to.c_str())) > 1 && strlen(ItemText(key, from.c_str())) > 1)
 	{
 		char text[64];
 		sprintf_s(text, "smn_inventory_pair %s %i %i %i %i\n", is_dual ? "dual" : "combine", gPendingPage + 1, first, gState.open + 1, slot);
@@ -439,7 +428,7 @@ static void __fastcall hkSelectItem(void *inventory, int, int slot)
 		G::Engine.pfnPlaySoundByName(const_cast<char *>("inventory/inventory_no.wav"), 1.0f);
 
 	dual = combine = 0;
-	CallPanel(Member<void *>(inventory, PanelFrame), SetVisible, false);
+	Virtual(Member<void *>(inventory, PanelFrame), SetVisible, false);
 }
 
 bool Inventory::ProcessInput(UINT msg, WPARAM wParam, LPARAM flags)
@@ -451,11 +440,11 @@ bool Inventory::ProcessInput(UINT msg, WPARAM wParam, LPARAM flags)
 	if (msg == WM_KEYDOWN && index >= 0)
 	{
 		auto inventory = ShownInventory();
-		if (!inventory || !CallPanel<bool>(Member<void *>(inventory, PanelMenu), IsVisible))
+		if (!inventory || !Virtual<bool>(Member<void *>(inventory, PanelMenu), IsVisible))
 			return false;
 		auto button = (&Member<void *>(inventory, PanelMenuButtons))[4 + index];
 		const int selected = Member<int>(inventory, PanelSelected);
-		if (!button || !CallPanel<bool>(button, IsVisible) || selected < 1 || selected > PageSize)
+		if (!button || !Virtual<bool>(button, IsVisible) || selected < 1 || selected > PageSize)
 			return false;
 		if (!(flags & (1L << 30)))
 			hkActionSignal(inventory, 0, CommandQuickFirst + index);
@@ -487,9 +476,15 @@ static void UpdateQuickPictures(void *inventory)
 
 		strncpy_s(text, 0x80, script.c_str(), _TRUNCATE);
 
-		auto picture = script.empty() ? nullptr : reinterpret_cast<void *(__cdecl *)(const char *)>(gClient + 0x8640)(ReadText("inventory_picture", text));
-		CallPanel((&Member<void *>(inventory, PanelImages))[c_images[i]], SetImage, picture);
+		auto picture = script.empty() ? nullptr : reinterpret_cast<void *(__cdecl *)(const char *)>(gClient + 0x8640)(ItemText("inventory_picture", text));
+		Virtual((&Member<void *>(inventory, PanelImages))[c_images[i]], SetImage, picture);
 	}
+}
+
+const char *Inventory::ItemText(const char *key, const char *script)
+{
+	auto value = reinterpret_cast<char *(__thiscall *)(void *, const char *, const char *)>(gClient + 0x6EE90)(gClient + 0x18A0C0, key, script);
+	return value ? value : "";
 }
 
 int Inventory::RoundsIn(void *player, const std::string &script)
@@ -603,9 +598,9 @@ static const Names_t &NamesOf(const std::string &script)
 			std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
 			return text;
 		};
-		it->second.with = lower(ReadText("combined_with", script.c_str()));
-		it->second.map = lower(ReadText("map_name", script.c_str()));
-		it->second.nice = lower(ReadText("nice_name", script.c_str()));
+		it->second.with = lower(ItemText("combined_with", script.c_str()));
+		it->second.map = lower(ItemText("map_name", script.c_str()));
+		it->second.nice = lower(ItemText("nice_name", script.c_str()));
 	}
 	return it->second;
 }
@@ -695,18 +690,18 @@ static void UpdateLinks(void *inventory, void *player)
 			continue;
 		if (!is_shown)
 		{
-			CallPanel(link, SetVisible, false);
+			Virtual(link, SetVisible, false);
 			continue;
 		}
 
 		int x = 0, y = 0;
-		CallPanel((&Member<void *>(inventory, PanelItemButtons))[i], GetPos, &x, &y);
+		Virtual((&Member<void *>(inventory, PanelItemButtons))[i], GetPos, &x, &y);
 		const auto &picture = LinkPicture(is_bright);
-		CallPanel(link, SetImage, picture.image);
-		CallPanel(link, SetSize, picture.w, picture.h);
+		Virtual(link, SetImage, picture.image);
+		Virtual(link, SetSize, picture.w, picture.h);
 		// The top left corner: the counts are at the bottom right
-		CallPanel(link, SetPos, x + 4, y + 4);
-		CallPanel(link, SetVisible, true);
+		Virtual(link, SetPos, x + 4, y + 4);
+		Virtual(link, SetVisible, true);
 	}
 }
 
@@ -714,7 +709,7 @@ static void UpdateLinks(void *inventory, void *player)
 static void HideBehindMenu(void *inventory)
 {
 	const auto menu = Member<void *>(inventory, PanelMenu);
-	if (!menu || !CallPanel<bool>(menu, IsVisible))
+	if (!menu || !Virtual<bool>(menu, IsVisible))
 		return;
 
 	struct Area_t
@@ -725,22 +720,22 @@ static void HideBehindMenu(void *inventory)
 	const auto area_of = [](void *panel)
 	{
 		Area_t area;
-		CallPanel(panel, GetPos, &area.x, &area.y);
-		CallPanel(panel, GetSize, &area.w, &area.h);
+		Virtual(panel, GetPos, &area.x, &area.y);
+		Virtual(panel, GetSize, &area.w, &area.h);
 		return area;
 	};
 
 	Area_t covers[MenuButtonCount + 1] = { area_of(menu) };
 	for (int i = 0; i < MenuButtonCount; i++)
-		if (const auto button = (&Member<void *>(inventory, PanelMenuButtons))[i]; button && CallPanel<bool>(button, IsVisible))
+		if (const auto button = (&Member<void *>(inventory, PanelMenuButtons))[i]; button && Virtual<bool>(button, IsVisible))
 			covers[i + 1] = area_of(button);
 
 	constexpr int SOFT = 4; // The edge of the letters, which may lie under the menu
 	for (const auto &labels : { gAmounts, gGauges, gLinks })
 		for (int i = 0; i < PageSize; i++)
-			if (const auto label = labels[i]; label && CallPanel<bool>(label, IsVisible))
+			if (const auto label = labels[i]; label && Virtual<bool>(label, IsVisible))
 				if (auto area = area_of(label); area.x += SOFT, area.y += SOFT, area.w -= 2 * SOFT, area.h -= 2 * SOFT, std::any_of(std::begin(covers), std::end(covers), [&](const Area_t &c) { return c.w > 0 && area.Touches(c); }))
-					CallPanel(label, SetVisible, false);
+					Virtual(label, SetVisible, false);
 }
 
 static void UpdateAmounts(void *inventory, void *player)
@@ -761,22 +756,22 @@ static void UpdateAmounts(void *inventory, void *player)
 
 		int x = 0, y = 0;
 		if ((!text.empty() && label) || (is_gauge && gauge))
-			CallPanel((&Member<void *>(inventory, PanelItemButtons))[i], GetPos, &x, &y);
+			Virtual((&Member<void *>(inventory, PanelItemButtons))[i], GetPos, &x, &y);
 
 		if (label && text.empty())
-			CallPanel(label, SetVisible, false);
+			Virtual(label, SetVisible, false);
 		else if (label)
 			ShowText(label, text, AmountSize, x + SlotSize - 1, y + SlotSize - AmountSize * 5 / 4 - 4, false);
 
 		if (gauge && !is_gauge)
-			CallPanel(gauge, SetVisible, false);
+			Virtual(gauge, SetVisible, false);
 		else if (gauge)
 		{
 			const auto &picture = GaugePicture(CountOf(player, script));
-			CallPanel(gauge, SetImage, picture.image);
-			CallPanel(gauge, SetSize, picture.w, picture.h);
-			CallPanel(gauge, SetPos, x + 8, y + SlotSize - picture.h - 8);
-			CallPanel(gauge, SetVisible, true);
+			Virtual(gauge, SetImage, picture.image);
+			Virtual(gauge, SetSize, picture.w, picture.h);
+			Virtual(gauge, SetPos, x + 8, y + SlotSize - picture.h - 8);
+			Virtual(gauge, SetVisible, true);
 		}
 	}
 }
@@ -841,20 +836,20 @@ static void UpdatePages(void *inventory, int count)
 	if (count < 2)
 	{
 		for (auto part : { gPrev, gNext, gPrevText, gNextText, gNumber, gDots })
-			CallPanel(part, SetVisible, false);
+			Virtual(part, SetVisible, false);
 		return;
 	}
 
 	int x, y;
-	CallPanel((&Member<void *>(inventory, PanelItemButtons))[2], GetPos, &x, &y);
+	Virtual((&Member<void *>(inventory, PanelItemButtons))[2], GetPos, &x, &y);
 
 	const int right = x + SlotSize, next = right - Width, prev = next - NumberWidth - Width;
 	y -= Height + 5;
 
-	CallPanel(gPrev, SetPos, prev, y);
-	CallPanel(gNext, SetPos, next, y);
-	CallPanel(gPrev, SetVisible, true);
-	CallPanel(gNext, SetVisible, true);
+	Virtual(gPrev, SetPos, prev, y);
+	Virtual(gNext, SetPos, next, y);
+	Virtual(gPrev, SetVisible, true);
+	Virtual(gNext, SetVisible, true);
 
 	const int text_y = y + (Height - NumberSize * 5 / 4) / 2;
 	ShowText(gPrevText, "<", NumberSize, prev + Width / 2, text_y, true);
@@ -865,15 +860,15 @@ static void UpdatePages(void *inventory, int count)
 	if (Comfort::IsOn(Comfort::PAGE_DOTS) && count <= MaxDots)
 	{
 		const auto &picture = DotsPicture(gState.open, count);
-		CallPanel(gNumber, SetVisible, false);
-		CallPanel(gDots, SetImage, picture.image);
-		CallPanel(gDots, SetSize, picture.w, picture.h);
-		CallPanel(gDots, SetPos, next - NumberWidth / 2 - picture.w / 2, y + (Height - picture.h) / 2);
-		CallPanel(gDots, SetVisible, true);
+		Virtual(gNumber, SetVisible, false);
+		Virtual(gDots, SetImage, picture.image);
+		Virtual(gDots, SetSize, picture.w, picture.h);
+		Virtual(gDots, SetPos, next - NumberWidth / 2 - picture.w / 2, y + (Height - picture.h) / 2);
+		Virtual(gDots, SetVisible, true);
 		return;
 	}
 
-	CallPanel(gDots, SetVisible, false);
+	Virtual(gDots, SetVisible, false);
 	ShowText(gNumber, "PAGE " + std::to_string(gState.open + 1) + " / " + std::to_string(count), NumberSize, next - NumberWidth / 2, text_y, true);
 }
 
@@ -908,14 +903,14 @@ static void UpdateHold(void *inventory)
 	static ULONGLONG s_start;
 
 	auto button = (&Member<void *>(inventory, PanelMenuButtons))[CommandDrop - 50];
-	const bool is_held = Comfort::IsOn(Comfort::HOLD_TO_DROP) && CanHold() && button && CallPanel<bool>(button, IsVisible)
+	const bool is_held = Comfort::IsOn(Comfort::HOLD_TO_DROP) && CanHold() && button && Virtual<bool>(button, IsVisible)
 		&& gIsMouseDown(gGetApp(), 0, button); // MOUSE_LEFT, on this button
 
 	if (!is_held)
 	{
 		s_start = 0;
 		if (gHoldFill)
-			CallPanel(gHoldFill, SetVisible, false);
+			Virtual(gHoldFill, SetVisible, false);
 		return;
 	}
 
@@ -928,7 +923,7 @@ static void UpdateHold(void *inventory)
 		s_start = 0;
 		gSetArmed(button, false);
 		if (gHoldFill)
-			CallPanel(gHoldFill, SetVisible, false);
+			Virtual(gHoldFill, SetVisible, false);
 		orgActionSignal(inventory, 0, CommandDrop);
 		return;
 	}
@@ -940,14 +935,14 @@ static void UpdateHold(void *inventory)
 		return;
 
 	int x, y, w, h;
-	CallPanel(button, GetPos, &x, &y);
-	CallPanel(button, GetSize, &w, &h);
+	Virtual(button, GetPos, &x, &y);
+	Virtual(button, GetSize, &w, &h);
 
 	const auto &picture = FillPicture(w, h, static_cast<int>((now - s_start) * HoldSteps / HoldTime) + 1);
-	CallPanel(gHoldFill, SetImage, picture.image);
-	CallPanel(gHoldFill, SetSize, picture.w, picture.h);
-	CallPanel(gHoldFill, SetPos, x, y);
-	CallPanel(gHoldFill, SetVisible, true);
+	Virtual(gHoldFill, SetImage, picture.image);
+	Virtual(gHoldFill, SetSize, picture.w, picture.h);
+	Virtual(gHoldFill, SetPos, x, y);
+	Virtual(gHoldFill, SetVisible, true);
 }
 
 void Inventory::UpdatePanel()
@@ -978,7 +973,7 @@ void Inventory::UpdatePanel()
 
 	// The frame around the first item of two stays with it.
 	if (gPendingPage >= 0 && (Member<int>(inventory, PanelDual) || Member<int>(inventory, PanelCombine)) && count > 1)
-		CallPanel(Member<void *>(inventory, PanelFrame), SetVisible, gPendingPage == gState.open);
+		Virtual(Member<void *>(inventory, PanelFrame), SetVisible, gPendingPage == gState.open);
 }
 
 bool Inventory::InstallPanel()
@@ -1073,8 +1068,8 @@ void Inventory::ShowDrop(void *label, int x, int y)
 		}
 	});
 
-	CallPanel(label, SetImage, picture.image);
-	CallPanel(label, SetSize, picture.w, picture.h);
-	CallPanel(label, SetPos, x - Size / 2, y - Size / 2);
-	CallPanel(label, SetVisible, true);
+	Virtual(label, SetImage, picture.image);
+	Virtual(label, SetSize, picture.w, picture.h);
+	Virtual(label, SetPos, x - Size / 2, y - Size / 2);
+	Virtual(label, SetVisible, true);
 }

@@ -76,7 +76,7 @@ A saved game with several pages also opens without the tool, but then shows only
 
 Small additions that look like part of the game. Each one is an option under **Options → Gameplay** in the game's own menu, and off it leaves the game as it was.
 
-<img src="images/comfort.jpg" alt="The six additions with their names: document search, marks on the scissor halves, the smoke trail with a pickup note, the compass, a remembered locked door and god mode against the Sawer" width="820">
+<img src="images/comfort.jpg" alt="Document search, marks on the scissor halves, and a remembered locked door" width="820">
 
 | Option | What it does | Default |
 |---|---|---|
@@ -110,6 +110,8 @@ After some time of play without saving, Simon says that he hasn't saved in a whi
 | **Red smoke trail** | Wisps of red smoke drift along the way, like the path to the trader in Killing Floor. They follow the paths that the monsters of the map walk on, and go straight on where those end. |
 | **Simon's words** | A thought in the game's own line of messages, like "There was a tape recorder up ahead, downstairs." |
 | **Compass** | A thin line at the top of the screen with a mark for the way to go and the distance in meters. At its ends, the mark pulses and points to the side. |
+
+<img src="images/smoke-trail.gif" alt="Walking down a hallway while wisps of red smoke lead around the corner" width="406"> <img src="images/compass.gif" alt="The compass at the top of the screen: its mark moves to the side as Simon looks around, and the distance counts down as he walks" width="406">
 
 `smn_save_hint` shows the hint at once and prints how far it is.
 

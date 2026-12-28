@@ -18,7 +18,6 @@ static const T &Pick(const T (&list)[N], unsigned index) { return list[index % N
 
 static unsigned Seed(const Run_t &r) { return static_cast<unsigned>(r.seed); }
 static float FlatDistance(const Vector &a, const Vector &b) { return Vector(a.x - b.x, a.y - b.y, 0.0f).Length(); }
-static float YawTo(const Vector &from, const Vector &to) { return atan2f(to.y - from.y, to.x - from.x) * 57.29578f; }
 static float Speed() { return Me()->v.velocity.Length2D(); }
 
 static Vector Feet()
@@ -48,20 +47,10 @@ static Vector DistantFloor(float dist)
 	return best;
 }
 
-static bool Place(const Vector &at, float &x, float &y)
-{
-	float screen[3] = {};
-	if (!U::Draw::ToScreen(at, screen))
-		return false;
-	x = screen[0] / ScreenScale();
-	y = screen[1] / ScreenScale();
-	return true;
-}
-
 static void Bubble(const Vector &at, const char *text)
 {
 	float x, y;
-	if (!Place(at, x, y))
+	if (!ToPage(at, x, y))
 		return;
 	const float w = TextWidth(text, 15) + 20.0f;
 	x = std::clamp(x - w / 2.0f, 8.0f, max(8.0f, Width() - w - 8.0f));

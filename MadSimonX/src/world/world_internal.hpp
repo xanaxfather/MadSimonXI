@@ -22,7 +22,7 @@ namespace World
 	// Looks are kept for the next time, anything that would surprise is not.
 	extern Option_t MakeOption(const char *name, const char *normal, bool is_kept = true);
 
-	// level.cpp
+	// barriers.cpp
 	extern void RegisterLevel();
 	extern bool InstallLevel();
 	extern void UpdateLevel();

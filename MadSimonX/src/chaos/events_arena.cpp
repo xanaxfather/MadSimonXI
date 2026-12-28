@@ -13,7 +13,6 @@ using namespace Chaos::Fun;
 
 static const Vector c_up(0.0f, 0.0f, 1.0f);
 
-static Vector Middle(const edict_t *ent) { return (ent->v.absmin + ent->v.absmax) * 0.5f; }
 static bool CanSee(const Vector &from, const Vector &to) { return (Trace(from, to) - to).Length() < 4.0f; }
 static float Turned(float a) { return a - 360.0f * floorf((a + 180.0f) / 360.0f); }
 

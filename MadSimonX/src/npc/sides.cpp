@@ -1,6 +1,6 @@
 #include "npc_internal.hpp"
 
-#include "world/newgameplus.hpp"
+#include "world/new_game_plus.hpp"
 
 #include <algorithm>
 #include <cstring>
