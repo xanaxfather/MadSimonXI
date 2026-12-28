@@ -1,0 +1,5 @@
+// What the menu says about this pack. All of it is optional.
+name   "Ariel Kruger's Modding Pack"
+author "ArielKruger"
+link   "https://www.moddb.com/mods/modding-pack"
+help   "Monsters and weapon sounds of the Modding Pack from ModDB. The skins belong to their original creators."

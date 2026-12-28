@@ -80,7 +80,7 @@ Pin what you use often and it appears on the **Favorites** tab. Select a row on 
 | **World** | [Endings, placement randomizer, chapters, maps, time, gravity, light, fog, weather and doors](world-camera.md#world) |
 | **Camera** | [Views, photo mode, crosshair, highlights](world-camera.md#camera), triggers and hitboxes |
 | **Chaos** | [Chaos mode](chaos-mode.md) |
-| **Setup** | [Presets](#presets), reset, [skins and sounds](#skins-and-sounds), theme and keys of the menu, info text, event log, [speed](#speed), mouse and vertical sync |
+| **Setup** | [Presets](#presets), reset, [custom content](#custom-content), [skins and sounds](#skins-and-sounds), theme and keys of the menu, info text, event log, [speed](#speed), mouse and vertical sync |
 
 Every tab is sorted into categories. The number at the right says how many options are inside. **Enter**, or **Left** and **Right**, closes and opens one, and the menu remembers it. The search looks into all of them.
 
@@ -126,7 +126,13 @@ If the game stands still for 25 seconds, it writes a report too, but no window o
 
 ## Skins and sounds
 
-**Setup → Skins and sounds** switches the monsters, the music and the weapon sounds between the original and the custom ones, or mixes the monsters. [Skins and sounds](skins-and-sounds.md) says where the files go.
+**Setup → Skins and sounds** switches the monsters, the music and the weapon sounds between the original ones and your packs, or mixes the monsters. [Skins and sounds](skins-and-sounds.md) says where the files go.
+
+## Custom content
+
+**Setup → Custom content** shows everything that you have added: [skin packs](skins-and-sounds.md#packs), [sounds](custom-sounds.md), [outfits](outfits.md#your-own-outfits) and [entities](custom-entities.md), and what is wrong with a file that does not work. **Look at all files again** takes in new files without a restart, **Open the folder** shows it in the Explorer.
+
+<img src="images/custom-content.jpg" alt="The page Custom content" width="420">
 
 ## NPC and enemy control
 

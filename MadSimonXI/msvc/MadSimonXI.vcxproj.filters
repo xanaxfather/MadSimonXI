@@ -1,0 +1,851 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="src">
+      <UniqueIdentifier>{4dbf8952-9bf9-4e29-8260-7bd0f65a1f4c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\core">
+      <UniqueIdentifier>{cd44de1c-9234-4eae-9d01-0a6177226ded}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\chaos">
+      <UniqueIdentifier>{7c1d7e0a-52c4-4f0e-9d63-2f1e6b7a9c15}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\menu">
+      <UniqueIdentifier>{1d6112d8-6061-4d69-a47f-c96be6d57039}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\player">
+      <UniqueIdentifier>{e6cc7953-1075-4d2f-9047-5f5e4b61cd70}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\entities">
+      <UniqueIdentifier>{a58da810-ebbc-43bb-bd25-d77cdaa81596}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\log">
+      <UniqueIdentifier>{853a590c-9b31-4c28-8562-3aaa5dcb40b5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\common">
+      <UniqueIdentifier>{5907f242-5ffa-4319-9a32-a02989513d2b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\items">
+      <UniqueIdentifier>{89d1f7a1-6dfe-4e1f-9c3f-4b4ab59a24db}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\fixes">
+      <UniqueIdentifier>{7902578b-e0a4-47c3-bd06-4c4cab58409a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\blood">
+      <UniqueIdentifier>{07dbb0f3-f657-4328-83b0-e4d7174a37fd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\speed">
+      <UniqueIdentifier>{5b7e2c91-4d3a-4f68-a1c7-92e0d6b4f835}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\picture">
+      <UniqueIdentifier>{5d6114a7-f22c-4cbf-8d97-344be13321d2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\feel">
+      <UniqueIdentifier>{0b1e6a52-6b0b-4b52-9d6f-2f6c7f0f9a11}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\skins">
+      <UniqueIdentifier>{3c7b1d52-64ef-4a0b-9d21-b8e05f7a6c13}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\npc">
+      <UniqueIdentifier>{8d2f4e16-90ab-4c53-8e7a-1f6b3d5c2a94}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\inventory">
+      <UniqueIdentifier>{5b1c7a52-3c0e-4b1f-9d64-7e2f8a90c3d1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\shared">
+      <UniqueIdentifier>{58254f31-9b35-49ba-aa3b-91435b3d730d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\utils">
+      <UniqueIdentifier>{49a34999-6896-4552-a40a-97dae71b4211}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\vendor">
+      <UniqueIdentifier>{ba4445df-3cbd-43f0-a212-76b5ceca485e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\vendor\hde">
+      <UniqueIdentifier>{36aef56f-a8ba-4566-9340-1de31e848265}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\vendor\hde\public">
+      <UniqueIdentifier>{1e091617-1a89-4dda-b7bc-2b074fce4ed6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\vendor\hde\src">
+      <UniqueIdentifier>{f5b16630-5182-40ac-bb40-577585569867}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="resources">
+      <UniqueIdentifier>{3d4b57ca-3821-4b62-bbac-f67d191a384a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\src\common\content.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\entities\own_entity_files.cpp">
+      <Filter>src\entities</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\entities\own_entities.cpp">
+      <Filter>src\entities</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\menu\own_outfits.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\picture_file.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\own_sounds.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\audio_file.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\packs.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\crash_window.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\core\graphics.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\light_shafts.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\auto_quality.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\glowing_eyes.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\materials.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\fire_light.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\crash.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\limits.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\clear.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\gear.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\game_inventory.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\inventory.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\npc.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\menu\favorites.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\menu\presets.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\speed.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\frame_pacing.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\frame_graph.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\option_lookups.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\text_log.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\session_log.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\stutter_log.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\film_grain.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\surroundings.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\ambient_occlusion.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\picture.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\water.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\rain.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\wet_ground.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\camera_blur.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\final_pass.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\resolution.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\soft_smoke.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\wall_batches.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\preload_maps.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\preload_items.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\preload_effects.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\shadows.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\mipmaps.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\gpu_models.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\more_memory.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\startup.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\speed\fast_loading.cpp">
+      <Filter>src\speed</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\world.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\barriers.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\camera.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\ghost_races.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\new_game_plus.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\smooth_monsters.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\highlight.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\maps.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\bosses.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\possess.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\jumpscares.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\skins.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\sounds.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\echo.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\feel\hit_feedback.cpp">
+      <Filter>src\feel</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\feel\input_buffer.cpp">
+      <Filter>src\feel</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\feel\controller.cpp">
+      <Filter>src\feel</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\skins\footsteps.cpp">
+      <Filter>src\skins</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\npc\sides.cpp">
+      <Filter>src\npc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\pages.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\panel.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\documents.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\quick_heal.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\saved_pages.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\inventory\stacks.cpp">
+      <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\blood\clean_button.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\blood\blood_pictures.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\blood\blood_paint.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\blood\decals.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\blood\blood.cpp">
+      <Filter>src\blood</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\comfort.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\hud_size.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\player\save_reminder.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\player\god_mode.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\player\locked_doors.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\menu\game_options.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\buttons.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\coop.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\player\movement.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\player\ladders.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\player\door_skip.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\client.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\server.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\screen.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\menus.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\stutter.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\engine.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\fixes.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\fixes\patch.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\entities\entity_info.cpp">
+      <Filter>src\entities</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\entities\entity_commands.cpp">
+      <Filter>src\entities</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\chaos_hud.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\chaos_hooks.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\chaos_settings.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\phantoms.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\toolbox_world.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\toolbox_monsters.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\toolbox_player.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\event_blending.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\menu\menu_draw.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\menu\menu_rows.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\menu\outfits.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\ui.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\gfx_texture.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\gfx_text.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\items\item_files.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\items\custom_items.cpp">
+      <Filter>src\items</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\core\main.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\core\global.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\chaos.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_light.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_monster.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_move.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_scare.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_screen.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_weapon.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_world.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\screen_effects.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\monster_looks.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_broken.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_windows.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_arena.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\fake_windows.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_fun.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_party.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_show.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_odd.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_glitch.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_places.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_camera.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_meta.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\shapes.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\sound_mix.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_games.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_entity.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_sound.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\sound_effects.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\toolbox.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\simon.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\player\weapons.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\nprintf.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\console_commands.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\entities\entity_editor.cpp">
+      <Filter>src\entities</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\event_log.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\menu\menu.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\player\positions.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\settings.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\entities\trigger_viewer.cpp">
+      <Filter>src\entities</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\ent_utils.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\catalog.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\core\quality.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\core\sync.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\core\hooks.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\rendering.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\app_utils.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\entities\precache.cpp">
+      <Filter>src\entities</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\mem_utils.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\player\raw_input.cpp">
+      <Filter>src\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\mdl_utils.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\vendor\hde\src\hde64.c">
+      <Filter>src\vendor\hde\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\vendor\hde\src\hde_utils.c">
+      <Filter>src\vendor\hde\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\vendor\hde\src\hde32.c">
+      <Filter>src\vendor\hde\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\file_utils.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\gfx.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\console_utils.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\src\common\content.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\entities\own_entities.hpp">
+      <Filter>src\entities</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\menu\own_outfits.hpp">
+      <Filter>src\menu</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\picture_file.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\skins\own_sounds.hpp">
+      <Filter>src\skins</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\skins\audio_file.hpp">
+      <Filter>src\skins</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\skins\packs.hpp">
+      <Filter>src\skins</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\skins\echo.hpp">
+      <Filter>src\skins</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\skins\room.hpp">
+      <Filter>src\skins</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\feel\feel.hpp">
+      <Filter>src\feel</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\feel\controller.hpp">
+      <Filter>src\feel</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\picture\light_shafts.hpp">
+      <Filter>src\picture</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\picture\fire_light.hpp">
+      <Filter>src\picture</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\log\crash.hpp">
+      <Filter>src\log</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\blood\blood_paint.hpp">
+      <Filter>src\blood</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\blood\blood_internal.hpp">
+      <Filter>src\blood</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\inventory\inventory.hpp">
+      <Filter>src\inventory</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\inventory\inventory_internal.hpp">
+      <Filter>src\inventory</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\blood\blood.hpp">
+      <Filter>src\blood</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\comfort.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\player\save_reminder.hpp">
+      <Filter>src\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\player\god_mode.hpp">
+      <Filter>src\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\player\locked_doors.hpp">
+      <Filter>src\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\menu\game_options.hpp">
+      <Filter>src\menu</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\player\movement.hpp">
+      <Filter>src\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\player\ladders.hpp">
+      <Filter>src\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\player\door_skip.hpp">
+      <Filter>src\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\fixes\fixes.hpp">
+      <Filter>src\fixes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\fixes\patch.hpp">
+      <Filter>src\fixes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\entities\entity_info.hpp">
+      <Filter>src\entities</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\entities\entity_commands.hpp">
+      <Filter>src\entities</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\chaos\chaos_internal.hpp">
+      <Filter>src\chaos</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\menu\menu_internal.hpp">
+      <Filter>src\menu</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\menu\outfits.hpp">
+      <Filter>src\menu</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\ui.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\gfx_internal.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\items\item_files.hpp">
+      <Filter>src\items</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\items\custom_items.hpp">
+      <Filter>src\items</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\shared\build_number.h">
+      <Filter>src\shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\global.hpp">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\config.hpp">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\chaos\chaos.hpp">
+      <Filter>src\chaos</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\chaos\events.hpp">
+      <Filter>src\chaos</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\chaos\fun_internal.hpp">
+      <Filter>src\chaos</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\chaos\shaders.hpp">
+      <Filter>src\chaos</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\simon.h">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\nprintf.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\console_commands.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\entities\entity_editor.hpp">
+      <Filter>src\entities</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\log\event_log.hpp">
+      <Filter>src\log</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\menu\menu.hpp">
+      <Filter>src\menu</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\player\positions.hpp">
+      <Filter>src\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\common\settings.hpp">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\entities\trigger_viewer.hpp">
+      <Filter>src\entities</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\ent_utils.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\catalog.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\quality.hpp">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\sync.hpp">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\core\hooks.hpp">
+      <Filter>src\core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\rendering.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\app_utils.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\entities\precache.hpp">
+      <Filter>src\entities</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\mem_utils.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\player\raw_input.hpp">
+      <Filter>src\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\mdl_utils.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\vendor\hde\public\hde32.h">
+      <Filter>src\vendor\hde\public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\vendor\hde\public\hde64.h">
+      <Filter>src\vendor\hde\public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\vendor\hde\public\table32.h">
+      <Filter>src\vendor\hde\public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\vendor\hde\public\table64.h">
+      <Filter>src\vendor\hde\public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\vendor\hde\public\hde_common.h">
+      <Filter>src\vendor\hde\public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\vendor\hde\public\hde_utils.h">
+      <Filter>src\vendor\hde\public</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\clock.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\shader_functions.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\text_utils.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\file_utils.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\gfx.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\resources\resource.h">
+      <Filter>resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\utils\console_utils.hpp">
+      <Filter>src\utils</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="..\resources\MadSimonXI.rc">
+      <Filter>resources</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+</Project>

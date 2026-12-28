@@ -2,7 +2,7 @@
 
 # Weapon blood
 
-In the original game, only the switchblade gets bloody. MadSimon X gives all seven melee weapons seven stages of blood buildup, even when you hold a weapon in each hand. At stage 7, blood reaches Simon's hands and sleeves.
+In the original game, only the switchblade gets bloody. Mad Simon XI gives all seven melee weapons seven stages of blood buildup, even when you hold a weapon in each hand. At stage 7, blood reaches Simon's hands and sleeves.
 
 All seven weapons use a stain layer at least 1024 pixels on its longest side. A light sharpening pass keeps droplets and streaks distinct. The pickaxe has the handle of the sledgehammer and gets the same stains on it, and its long point gets the most blood. At the final stage, smaller transfer marks follow the grip and fade along the sleeve on all melee weapons.
 
@@ -16,7 +16,7 @@ All seven weapons use a stain layer at least 1024 pixels on its longest side. A 
 
 [![Seven melee weapons, clean and at blood stages 3, 5 and 7](images/weapon-blood.jpg)](images/weapon-blood.jpg)
 
-[Open it in full size](images/weapon-blood.jpg). These are renders, not screenshots: the models of the game with the blood exactly as MadSimon X paints it, in studio light.
+[Open it in full size](images/weapon-blood.jpg). These are renders, not screenshots: the models of the game with the blood exactly as Mad Simon XI paints it, in studio light.
 
 ## How it builds up
 
@@ -49,4 +49,4 @@ Use `smn_blood` in the console to check the stage of the weapon in your hand. To
 ## Good to know
 
 - No file of the game is changed. The blood is painted over the weapon's own pictures while you play, in the background, so it also fits replaced models, textures and [outfits](outfits.md).
-- In co-op, the host and the players who join all need MadSimon X to see it. For players who join, the switchblade stops at stage 4.
+- In co-op, the host and the players who join all need Mad Simon XI to see it. For players who join, the switchblade stops at stage 4.

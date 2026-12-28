@@ -26,7 +26,7 @@ bool Game::Find(std::wstring &error)
 	if (!fs::exists(L"cof.exe", code))
 		error = L"Put this launcher into the Cry of Fear folder, next to cof.exe.";
 	else if (!fs::exists(L"cryoffear\\cl_dlls\\CrashRpt.dll", code))
-		error = L"MadSimon X is missing: cryoffear\\cl_dlls\\CrashRpt.dll";
+		error = L"Mad Simon XI is missing: cryoffear\\cl_dlls\\CrashRpt.dll";
 	return error.empty();
 }
 

@@ -6,12 +6,12 @@
 
 1. [Build](development.md#building) `CrashRpt.dll`.
 2. Copy it into `Cry of Fear\cryoffear\cl_dlls`.
-3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the Medkit, the Striped hoodie, the inventory pictures of the Pickaxe and Simon's arms for it and the pictures of the map browser, and replaces none of the game's files.
-4. Start the game. The window title now says **MadSimonX**.
+3. Copy the contents of [assets/cryoffear](../assets/cryoffear) into `Cry of Fear\cryoffear`. Merge the folders. This adds the monster pack, the Medkit, the Striped hoodie, the inventory pictures of the Pickaxe and Simon's arms for it and the pictures of the map browser, and replaces none of the game's files.
+4. Start the game. The window title now says **Mad Simon XI**.
 
 The game loads a file with this name by itself, so nothing else has to be changed.
 
-The build also makes `MadSimonX Launcher.exe`. Copy it next to `cof.exe` to choose the picture, the window and the unlockables before the game starts. See [the launcher](max-quality.md).
+The build also makes `Mad Simon XI Launcher.exe`. Copy it next to `cof.exe` to choose the picture, the window and the unlockables before the game starts. See [the launcher](max-quality.md).
 
 ## Remove
 
@@ -36,7 +36,11 @@ These files in `cryoffear` hold your settings and can go, too:
 | `madsimon_settings.txt` | Your keys and the options of the menu |
 | `madsimon_launcher.txt` | What you chose in the launcher |
 | `madsimon_favorites.txt` | What is pinned on the [Favorites tab](menu.md#favorites) |
-| `madsimon/custom` | [Custom monsters, music and weapon sounds](skins-and-sounds.md) |
+| `madsimon_packs.txt` | Which skin packs you chose |
+| `madsimon/skins` | [Skin packs](skins-and-sounds.md) |
+| `madsimon/sounds` | [Your own sounds](custom-sounds.md) |
+| `madsimon/entities` | [Your own entities](custom-entities.md) |
+| `madsimon/cache` | Made by the tool, and made again when it is needed |
 
 ## Problems
 

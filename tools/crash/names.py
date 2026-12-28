@@ -3,7 +3,7 @@
     python tools/crash/names.py <report.txt>
 
 The names of the game come from DeCoF beside this repository (docs/progress.csv), those of
-MadSimon X from the map file of the last build, if the report is from that build.
+Mad Simon XI from the map file of the last build, if the report is from that build.
 """
 import bisect
 import csv
@@ -29,8 +29,8 @@ def game():
 
 def ours(report):
 	path = ROOT / 'msvc/bin/Release/Win32/CrashRpt.map'
-	build = re.search(r'#define PRODUCTVER_STR "([\d.]+)', (ROOT / 'MadSimonX/resources/resource.h').read_text())
-	if not path.exists() or not build or 'MadSimon X ' + build[1] not in report:
+	build = re.search(r'#define PRODUCTVER_STR "([\d.]+)', (ROOT / 'MadSimonXI/resources/resource.h').read_text())
+	if not path.exists() or not build or not re.search(r'Mad ?Simon XI? ' + re.escape(build[1]), report):
 		print('(The names of CrashRpt.dll are left out: the report is from another build.)')
 		return []
 	text = path.read_text(errors='replace')

@@ -2,19 +2,20 @@
 
 # Skins and sounds
 
-Play with the monsters, music and weapon sounds of another mod, without replacing any file of the game. Both versions are there at once, and you can switch between them in the middle of a game.
+Play with the monsters, music and weapon sounds of another mod, without replacing any file of the game. Each mod is a pack of its own. You can have as many as you like, and switch between them in the middle of a game.
 
 <img src="images/monster-skins.jpg" alt="A Slower, a Faceless, a Suicider and a Stranger in the subway tunnel, original on the left and custom on the right" width="820">
 
 ## Options
 
-**Setup → Skins and sounds**. All three are independent of each other and start with **Original**.
+**Setup → Skins and sounds**. They are independent of each other and start with **Original**. **Setup â†’ Custom content** lists the packs with what they are used for, and uses everything of one at once.
 
 | Option | Values |
 |---|---|
-| **Monster skins** | **Original**, **Custom**, or **Mixed**: every monster is one or the other when it appears. Its sounds always match its looks |
-| **Music** | **Original** or **Custom**. The song that plays starts again in its other version |
-| **Weapon sounds** | **Original** or **Custom**: shots, reloading, hits and the empty gun |
+| **Monster skins** | **Original**, one of your packs, or **All packs**: every monster gets one of them when it appears. Its sounds always match its looks |
+| **Mix with the original** | Some monsters stay as they are in the game |
+| **Music** | **Original**, one pack or all. The song that plays starts again in its other version |
+| **Weapon sounds** | **Original**, one pack or all: shots, reloading, hits and the empty gun |
 
 <img src="images/skins-menu.jpg" alt="The options on the Setup tab" width="420">
 
@@ -22,7 +23,7 @@ Play with the monsters, music and weapon sounds of another mod, without replacin
 - A custom model with several versions uses all of them, and several models can belong to one monster.
 - When you switch in the middle of a game, the monsters change one after the other, the nearest first. The files are read in the background, so the game keeps running.
 - What has no custom version stays original.
-- Cutscenes belong to **Monster skins**. Simon wears [your outfit](outfits.md) in them, except where the story gives him another one. In **Mixed**, all figures of a map's cutscenes are of the same kind, drawn anew each time you load.
+- Cutscenes belong to **Monster skins**. Simon wears [your outfit](outfits.md) in them, except where the story gives him another one. With several packs, all figures of a map's cutscenes are of the same kind, drawn anew each time you load.
 - The Slower that attacks Simon in a cutscene is a random one of all custom ones, with the hammer that he drags behind him. The one you fight afterwards is the same.
 - If a figure of a cutscene turns into a real monster, it keeps its looks.
 - Saved games also load without the custom files.
@@ -39,23 +40,29 @@ The game's **Gameplay** tab has six independent switches, all on by default.
 - **Lower weapon near walls** moves the first-person model down and back as you face a wall. Your aim stays the same.
 - **Physical magazine drops** uses the magazine removal sound cue in first-person animations. The magazine bounces and fades after 14 seconds. It holds no usable ammo. The Glock, VP70, P345, TMP, G43 and M16 use their own models. The MP5, FAMAS and Browning cues use similar magazines. Custom animations without a supported cue skip the effect.
 
-## Files
+## Packs
 
-The monsters and weapon sounds come from the [Modding Pack](https://www.moddb.com/mods/modding-pack) by ArielKruger on ModDB. The pack itself collects work of others: its author gives the credit for the skins and models to their original creators.
+Every folder in `cryoffear\madsimon\skins` is a pack. To add a mod, copy its folder there. It does not matter if the files are a few folders deeper, like in `My mod\cryoffear\models`. Then choose **Setup â†’ Custom content â†’ Look at all files again**.
 
-The music is too large for this repository (650 MB). To have it as well, download the pack and put its songs into `mp3`. Without them you hear the original music.
-
-The folder is `cryoffear\madsimon\custom`:
-
-| Folder | Contents |
+| In the pack | Contents |
 |---|---|
 | `models` | Monsters, with the same names as in the `models` folder of the game |
 | `sound` | Sounds, like in `sound`. The folders `weapons` and `weapons_new` belong to **Weapon sounds**, all others to **Monster skins** |
 | `mp3` | Music, like in `mp3` |
-| `variants.txt` | Which models belong to which monster |
-| `short` | Made by MadSimon X: second names for sounds whose path is too long for the game. You can delete it |
+| `pack.txt` | Optional: `name`, `author`, `link` and `help`, each on its own line and in quotes |
+| `variants.txt` | Optional: which models belong to which monster |
 
-For a file that is missing, the original one is used. With two files `slower_pain1.wav` and `slower_pain1~2.wav`, every custom monster stays with one of the two.
+A pack does not need all of them, and other files in it do no harm. A pack in the old folder `madsimon\custom` still works. The tool keeps short names for long paths in `madsimon\cache`, which you can delete at any time.
+
+### Ariel Kruger's Modding Pack
+
+It comes with the [assets](installation.md), in `skins\arielkruger`: the monsters and weapon sounds of the [Modding Pack](https://www.moddb.com/mods/modding-pack) by ArielKruger on ModDB. The pack itself collects work of others: its author gives the credit for the skins and models to their original creators.
+
+The music is too large for this repository (650 MB). To have it as well, download the pack and put its songs into `skins\arielkruger\mp3`. Without them you hear the original music.
+
+### Details
+
+For a file that is missing, the original one is used. With two files `slower_pain1.wav` and `slower_pain1~2.wav`, every custom monster stays with one of the two. Models work the same way: `slower~2.mdl` is a second one for the Slower.
 
 **`variants.txt`** names the original model, then all custom ones for it:
 
@@ -65,14 +72,24 @@ slower: slower sloweraxe slowerhammer
 
 Behind a `=` can be models of another kind that show the same figure, such as `cutscene/both2=sloweraxe`. An enemy that follows on a cutscene then looks like the one in it.
 
-A model without a line uses the custom one with the same name. The console command `smn_custom_files` lists the monsters of the map with what they wear, and `smn_custom_files reload` reads the folder again.
+A model without a line uses the custom one with the same name. 
+
+| Command | |
+|---|---|
+| `smn_skins` | Lists the packs and which ones are used |
+| `smn_skins use <pack>` | Uses a pack for everything. Its name, a part of it or its number, `all` or `original` |
+| `smn_skins use <pack> monsters` | Only for its monsters, `music` or `weapons` |
+| `smn_skins map` | The monsters of the map with what they wear |
+| `smn_skins reload` | Reads the folders again |
 
 ### From a mod that replaces files
 
-`tools/skins/make_pack.py` makes the folder out of one or more of these mods. It needs Python with numpy and the untouched files of the game:
+`tools/skins/make_pack.py` makes a pack out of one or more of these mods. It needs Python with numpy and the untouched files of the game:
 
 ```
 python -B tools/skins/make_pack.py <cryoffear> <output folder> <mod> [<another mod>]
 ```
 
-It leaves out what is the same as in the game. It also makes models that the mod does not have: both cutscenes with a Slower, with every custom Slower and Simon's own clothes, and the scare of the Dreamer. `recast.py` moves the Slowers onto the skeleton of the cutscene. Copy [variants.txt](../assets/cryoffear/madsimon/custom/variants.txt) next to the result.
+It leaves out what is the same as in the game. It also makes models that the mod does not have: both cutscenes with a Slower, with every custom Slower and Simon's own clothes, and the scare of the Dreamer. `recast.py` moves the Slowers onto the skeleton of the cutscene. Copy [variants.txt](../assets/cryoffear/madsimon/skins/arielkruger/variants.txt) next to the result.
+
+Single sounds of your own do not need a pack, see [custom sounds](custom-sounds.md).

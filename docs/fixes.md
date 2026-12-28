@@ -1,6 +1,6 @@
 # Bug fixes
 
-MadSimon X fixes bugs of Cry of Fear while it runs. There is nothing to turn on, and no file of the game is changed. The fixes only repair mistakes. They don't change how the game is meant to look or play.
+Mad Simon XI fixes bugs of Cry of Fear while it runs. There is nothing to turn on, and no file of the game is changed. The fixes only repair mistakes. They don't change how the game is meant to look or play.
 
 Most of these bugs were found and first fixed by caixax for [ReCoF](https://github.com/caixax/ReCoF), which is built on [DeCoF](https://github.com/caixax/DeCoF), a reconstruction of the game's source. The fixes here are written again for the original game. The numbers are the ones of ReCoF's bug list.
 
@@ -254,7 +254,7 @@ What came after these limits was left out without a word: monsters were not draw
 - **Co-op bugs of the lobby, of Steam and of dedicated servers**, and everything about playing the story together, which only ReCoF can do.
 - **B091**, a text of the server that is cut off, and **B579**, special letters in the chat.
 - **Fixes that load files in the background**, and some more of the renderer. They are too big to add to the running game.
-- **Fixes for `cof.exe` itself**, except for its memory limit. MadSimon X is only loaded later.
+- **Fixes for `cof.exe` itself**, except for its memory limit. Mad Simon XI is only loaded later.
 - **B086**, which would change the format of saved games.
 - **Bugs that can't be seen in this version of the game.**
 

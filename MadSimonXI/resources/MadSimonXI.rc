@@ -1,0 +1,31 @@
+#include <windows.h>
+#include "resource.h"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION FILEVER
+ PRODUCTVERSION PRODUCTVER
+ FILEFLAGS 0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "ProduLegalCopyrightctName", "(c) 2025, BSD 2-Clause // kohtep\0"
+            VALUE "Comments",        "A continuation of https://github.com/kohtep/MadSimonX\0"
+            VALUE "ProductName",     "Mad Simon XI\0"
+            VALUE "FileDescription", "Cry of Fear Mod Extensions\0"
+            VALUE "FileVersion",     FILEVER_STR
+            VALUE "ProductVersion",  PRODUCTVER_STR
+        END
+    END
+
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
+BLOOD_MASK RCDATA "blood.gray"
+SHOVEL_DETAIL RCDATA "shovel.gray"
+3 RT_MANIFEST "themes.manifest"

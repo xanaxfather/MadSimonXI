@@ -20,7 +20,7 @@
   <PropertyGroup>
     <OutDir>$(SolutionDir)bin\$(Configuration)\$(Platform)\</OutDir>
     <IntDir>$(SolutionDir)bin\obj\launcher\$(Configuration)\</IntDir>
-    <TargetName>MadSimonX Launcher</TargetName>
+    <TargetName>Mad Simon XI Launcher</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>

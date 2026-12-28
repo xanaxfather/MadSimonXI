@@ -1,0 +1,9 @@
+// An example of an own entity that helps you. See brute.txt.
+
+name    "Guardian"
+help    "A Faster that fights on your side. An example for your own entities."
+base    monster_faster
+side    ally
+
+health  300
+glow    20 45 130

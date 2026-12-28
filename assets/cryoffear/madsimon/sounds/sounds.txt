@@ -1,0 +1,9 @@
+// Which sounds of the game are replaced by which of your files in this folder.
+// A file that is called like a sound of the game does not need a line here.
+//
+//   "slower/slower_pain1.wav" = my_scream.mp3
+//   "slower/slower_attack*"   = growl1.wav growl2.wav volume 0.8 speed 0.9
+//   "ui/3d_click"             = Muted
+//
+// The menu can write these lines for you: Setup, Custom content, Sounds heard last.
+// All of it is explained in docs/custom-sounds.md

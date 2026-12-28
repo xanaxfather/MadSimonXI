@@ -12,10 +12,10 @@ BEGIN
 	BEGIN
 		BLOCK "040904B0"
 		BEGIN
-			VALUE "FileDescription", "Launcher of MadSimonX, a mod for Cry of Fear"
-			VALUE "ProductName", "MadSimonX"
-			VALUE "InternalName", "MadSimonX Launcher"
-			VALUE "OriginalFilename", "MadSimonX Launcher.exe"
+			VALUE "FileDescription", "Launcher of Mad Simon XI, a mod for Cry of Fear"
+			VALUE "ProductName", "Mad Simon XI"
+			VALUE "InternalName", "Mad Simon XI Launcher"
+			VALUE "OriginalFilename", "Mad Simon XI Launcher.exe"
 			VALUE "FileVersion", "1.0"
 			VALUE "ProductVersion", "1.0"
 		END

@@ -18,22 +18,33 @@ The wardrobes of the game open a new screen. It replaces the old list, the outfi
 
 ## Striped hoodie
 
-This one comes with MadSimon X. Simon wears it in the cutscene with the Slower of another story, and it is open from the start. The sleeves that you see behind your weapon have the same purple, charcoal and pale bands as the hoodie, in straight rings around the arm, and its purple cuff. It needs the files `Striped_hoodie.tga` and `Striped_hoodie_sleeve.tga` in `models\costumes\custom`, from the [assets](installation.md).
+This one comes with Mad Simon XI. Simon wears it in the cutscene with the Slower of another story, and it is open from the start. The sleeves that you see behind your weapon have the same purple, charcoal and pale bands as the hoodie, in straight rings around the arm, and its purple cuff. It needs the files `Striped_hoodie.tga` and `Striped_hoodie_sleeve.tga` in `models\costumes\custom`, from the [assets](installation.md).
 
-## Your own hoodies
+## Your own outfits
 
-Put a picture into `cryoffear\models\costumes\custom`. Create the folder if it is missing. The picture shows up at the end of the list with the name of its file, `Purple_Camo.tga` becomes **Purple Camo**.
+The game itself has room for one custom hoodie, `custom_hoodie.tga` in `models\costumes`, and it still works. Here you can have as many as you like, and change the sleeves, the jeans and the face as well.
 
-It has to be:
+Put them into `cryoffear\models\costumes\custom`. **Setup â†’ Custom content â†’ Open their folder** gets you there.
 
-- an uncompressed **TGA** with **24 bits**
-- **512 x 512** pixels or smaller
+**One picture** is a hoodie. `Purple_Camo.png` becomes **Purple Camo**. Pictures with the same name and `_sleeve`, `_jeans` or `_face` at its end belong to it.
 
-A picture that does not fit is grey, and the description says why.
+**A folder** is a whole outfit, with any of these pictures in it:
 
-The sleeves behind your weapon stay grey, unless you add a second picture with `_sleeve` at the end of its name, like `Purple_Camo_sleeve.tga`. `Striped_hoodie_sleeve.tga` shows where the parts go. The face and the jeans cannot be changed this way.
+```
+custom\My suit\hoodie.png
+custom\My suit\sleeve.png
+custom\My suit\jeans.png
+custom\My suit\face.png
+custom\My suit\outfit.txt     (optional)
+```
 
-The game's own `custom_hoodie.tga` in `models\costumes` still works.
+In `outfit.txt` you can write a `name`, an `author` and a `help` text, each on its own line and in quotes.
+
+- Pictures can be PNG, JPG, BMP, TGA and whatever else Windows can read, in any size.
+- What an outfit does not have stays as it is. The sleeves behind your weapon are a picture of their own, `Striped_hoodie_sleeve.tga` shows where the parts go.
+- New files show up without a restart, at the end of the list in the wardrobe.
+- You can also put one on without a wardrobe: **Setup â†’ Custom content â†’ Your outfits**, or `smn_outfit <name>`. `smn_outfit none` puts the normal clothes back on, `smn_outfit` lists them all.
+- A picture that cannot be read is grey, and the description says why.
 
 ## Pickaxe
 

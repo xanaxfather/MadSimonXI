@@ -1,4 +1,4 @@
-"""Turns mods that replace files of the game into the folder madsimon/custom.
+"""Turns mods that replace files of the game into a pack for madsimon/skins.
 
     python -B tools/skins/make_pack.py <untouched cryoffear> <output folder> <mod> [<mod> ...]
 

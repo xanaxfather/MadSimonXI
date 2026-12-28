@@ -1,5 +1,5 @@
 //
-// The launcher of MadSimon X: picks the picture and the window, and starts the game. The
+// The launcher of Mad Simon XI: picks the picture and the window, and starts the game. The
 // pictures behind it are the ones of the game's own menu, read from its folder.
 //
 
@@ -190,7 +190,7 @@ static void Draw(Graphics &draw)
 		draw.DrawImage(gLogo.get(), RectF(LEFT - 6.0f, 72.0f, 460.0f, 460.0f * gLogo->GetHeight() / gLogo->GetWidth()));
 	else
 		SmearText(draw, L"CRY OF FEAR", 44.0f, c_white, LEFT, 74.0f);
-	Text(draw, L"MadSimon X", 15.0f, c_red, LEFT, 146.0f, true);
+	Text(draw, L"Mad Simon XI", 15.0f, c_red, LEFT, 146.0f, true);
 
 	const Pen edge(Color(70, 255, 255, 255));
 	for (int i = 0; i < int(std::size(c_rows)); i++)
@@ -415,7 +415,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR line, int)
 	SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_SYSTEM_AWARE);
 
 	// A second one shows the first one.
-	const HANDLE only = CreateMutexW(nullptr, FALSE, L"MadSimonX launcher");
+	const HANDLE only = CreateMutexW(nullptr, FALSE, L"MadSimonXI launcher");
 	const bool is_second = GetLastError() == ERROR_ALREADY_EXISTS;
 
 	ULONG_PTR token;
@@ -435,7 +435,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR line, int)
 	}
 	if (is_second)
 	{
-		if (const HWND other = FindWindowW(L"MadSimonXLauncher", nullptr); other && IsWindowVisible(other))
+		if (const HWND other = FindWindowW(L"MadSimonXILauncher", nullptr); other && IsWindowVisible(other))
 			SetForegroundWindow(other);
 		else
 			MessageBoxW(nullptr, L"The launcher is already running, it waits until you quit Cry of Fear.", L"Cry of Fear", MB_ICONINFORMATION);
@@ -451,7 +451,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR line, int)
 	info.hInstance = instance;
 	info.hCursor = LoadCursorW(nullptr, IDC_ARROW);
 	info.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));
-	info.lpszClassName = L"MadSimonXLauncher";
+	info.lpszClassName = L"MadSimonXILauncher";
 	RegisterClassExW(&info);
 
 	const UINT dpi = GetDpiForSystem();
@@ -460,7 +460,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR line, int)
 	RECT size = { 0, 0, static_cast<LONG>(WIDTH * gScale), static_cast<LONG>(HEIGHT * gScale) };
 	AdjustWindowRectExForDpi(&size, STYLE, FALSE, 0, dpi);
 	const int w = size.right - size.left, h = size.bottom - size.top;
-	gWindow = CreateWindowExW(0, info.lpszClassName, L"Cry of Fear - MadSimon X", STYLE,
+	gWindow = CreateWindowExW(0, info.lpszClassName, L"Cry of Fear - Mad Simon XI", STYLE,
 		(GetSystemMetrics(SM_CXSCREEN) - w) / 2, (GetSystemMetrics(SM_CYSCREEN) - h) / 2, w, h, nullptr, nullptr, instance, nullptr);
 	const BOOL is_dark = TRUE;
 	DwmSetWindowAttribute(gWindow, 20, &is_dark, sizeof(is_dark)); // USE_IMMERSIVE_DARK_MODE

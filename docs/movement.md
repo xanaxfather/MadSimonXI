@@ -4,7 +4,7 @@
 
 Three options in the game's own menu, under **Options → Gameplay**. They are off at first and are saved. You can change them at any time, also while playing: tick them and press **OK**. Saved games stay the same as without them.
 
-The **Gameplay** tab is added by MadSimon X. It also has the switch for [weapon blood](weapon-blood.md).
+The **Gameplay** tab is added by Mad Simon XI. It also has the switch for [weapon blood](weapon-blood.md).
 
 ## Half-Life movement
 
@@ -20,12 +20,12 @@ The **Gameplay** tab is added by MadSimon X. It also has the switch for [weapon 
 
 - A ladder in a narrow shaft may let you off behind you. Jump at the top to get there.
 - A few ladders have no room for a climber. They keep the game's own climb.
-- With several players, all ladders keep the game's own climb. The host decides about the rest, for everybody who uses MadSimon X.
+- With several players, all ladders keep the game's own climb. The host decides about the rest, for everybody who uses Mad Simon XI.
 - The wheelchair keeps its own speed.
 
 ## Bunny hop speed cap
 
-The game slows you down when you jump faster than 1.7 times your speed. MadSimon X has always removed that limit. `smn_bhop_cap 1` brings it back.
+The game slows you down when you jump faster than 1.7 times your speed. Mad Simon XI has always removed that limit. `smn_bhop_cap 1` brings it back.
 
 `smn_bhop` is something else: it jumps for you for as long as you hold the key.
 

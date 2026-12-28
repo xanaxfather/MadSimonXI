@@ -230,14 +230,20 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_fast_map_changes` | 1 by default. Reads the next maps in the background, see [Speed](menu.md#speed). |
 | `smn_next_maps` | Shows which maps were read, and how much. |
 | `smn_more_memory` | 1: the game can use 4 GB of memory, 0: the normal 2 GB. Changes one flag in `cof.exe`, after a restart. |
-| `smn_monster_skins` | 0: original monsters, 1: [custom](skins-and-sounds.md), 2: mixed |
-| `smn_custom_music`, `smn_custom_weapon_sounds` | 1: custom music and weapon sounds |
+| `smn_content [reload\|open]` | Counts everything that you have added and says what is wrong with it. `reload` looks at all files again, `open` shows the folder |
+| `smn_monster_skins` | 0: original monsters, 1: those of the [chosen pack](skins-and-sounds.md), 2: mixed |
+| `smn_custom_music`, `smn_custom_weapon_sounds` | 1: those of the chosen pack |
 | `smn_footsteps` | 1 by default. Steps with a left and a right foot and a weight that fits sneaking, running, sprinting and landing. |
 | `smn_step_reflections` | 1 by default. Steps echo from the walls around you and ring on in rooms. Also the strength: 0.5 is half as loud, 2 twice. |
 | `smn_room_echo` | 1 by default. Strength of the echo of all other sounds, up to 2. |
 | `smn_muffled_sounds` | 1 by default. How much walls and doors swallow of what is behind them. |
 | `smn_weapon_obstruction` | Lowers the first-person model near solid map geometry. Aim and hit detection stay the same. |
 | `smn_magazine_drops` | Drops a temporary cosmetic magazine at supported reload animation cues. |
-| `smn_custom_files [reload]` | Lists the monsters of the map that can have a custom skin, and what they wear. `reload` reads the folder again |
+| `smn_skins [use <pack> [monsters\|music\|weapons]]` | Lists the [skin packs](skins-and-sounds.md#packs) or chooses one. `all` and `original` work as well, `reload` reads the folders again |
+| `smn_skins map` | What the monsters of the map wear |
+| `smn_sounds` | [Your own sounds](custom-sounds.md#good-to-know): lists, mutes and replaces |
+| `smn_own_sounds` | 1 by default. 0 switches your own sounds off |
+| `smn_outfit [<name>\|none]` | Lists [your outfits](outfits.md#your-own-outfits) or puts one on |
+| `smn_entities [new\|place\|unplace\|reload]` | [Your own entities](custom-entities.md): lists them, makes a file for one, puts one on the map |
 | `smn_vsync` | Vertical sync, 1 by default. Every picture stays for the same number of refreshes, the one closest to `fps_max`: with 111 on a screen with 144 Hz the game runs at 144, with 60 at 72. The tool tries this for a second first and stays at `fps_max` if the screen does not hold the pace. If the graphics card can't keep up, it draws as fast as it can. A picture that comes too late shows at once and may tear; 2 never tears. 0 is off, `fps_max` counts alone. The settings of the graphics card can override it: with **Vertical sync** on **On** in the NVIDIA settings, late pictures wait for the next refresh, and slow places drop from 144 to 72. Set it to **Use the 3D application setting** there. |
 | `hud_nprintf_time` | How long debugging information stays on the screen, in seconds. |
