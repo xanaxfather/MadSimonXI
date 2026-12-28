@@ -375,8 +375,12 @@ static bool InstallBackground(const Fixes::Module &engine)
 	return !memcmp(engine.At(0xF9243), "\x55\x8B\xEC\x51\x89\x4D\xFC\x6A\x01", 9) && engine.Hook(0xF9243, hkSleepUntilInput, &orgSleepUntilInput);
 }
 
+// The window still gets messages after this, when the menu is gone already. They only go to the game then.
+static bool gIsClosing;
+
 static void hkShutdown()
 {
+	gIsClosing = true;
 	Quality::Shutdown();
 	Statistics::Write();
 	G::Client.pShutdown();
@@ -793,6 +797,9 @@ static BOOL WINAPI hkSetCursorPos(int x, int y)
 
 static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+	if (gIsClosing)
+		return CallWindowProc(P::WndProc, hwnd, msg, wParam, lParam);
+
 	if (Menu::UnlockInput(msg, wParam, lParam) || Statistics::PageInput(msg, wParam, lParam)) return 0;
 	if (Outfits::ProcessInput(hwnd, msg, wParam, lParam) || Menu::ProcessInput(hwnd, msg, wParam, lParam))
 		return 0;
