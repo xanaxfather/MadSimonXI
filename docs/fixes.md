@@ -204,7 +204,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
 | A shot no longer waits for a song that is being loaded | own |
 | Finished effects of shots, blood and smoke were kept until the next map. Long fights made every frame a little slower | B189 |
-| Every shot kept a small piece of the sound program for good | B173 |
+| Gun sounds no longer go silent by chance. Every shot, every burst of the MP5 and the TMP, and every song kept a piece of the sound program for good, and after about 760 there was none left for new sounds | B173 |
 | Monsters that look around them went through all 4096 places for things, most of them empty. Now only through the ones in use, with the same result | B107 |
 | Slow doors, lifts and trains stood still in one picture and moved twice as far in the next, as their place arrives rounded to an eighth of a unit. They are drawn at the exact place now | own |
 | For the light on each model the game asked for three of its options by their names, and each time compared the name with those of all options. With hundreds of models in view this took longer than drawing them: at the lake 2 of 4.5 ms per frame | own |

@@ -199,28 +199,6 @@ int Fixes::ParticleSystems()
 }
 
 //
-// B173: the game asked for a handle of every shot that it plays, and never gave it back.
-//
-
-static void __cdecl StartShot(void *sound)
-{
-	const auto table = *static_cast<void ***>(sound);
-	reinterpret_cast<void(__thiscall *)(void *, bool)>(table[4])(sound, false); // setIsPaused
-	reinterpret_cast<bool(__thiscall *)(void *)>(table[2])(sound); // drop. It plays on, the engine has a handle of its own.
-}
-
-static __declspec(naked) void hkStartShot()
-{
-	__asm
-	{
-		push edi
-		call StartShot
-		add esp, 4
-		ret
-	}
-}
-
-//
 // B543: in scenes with a camera, smoke and sparks did not turn to the camera.
 //
 
@@ -788,7 +766,6 @@ void Fixes::InstallClient()
 
 	// What piled up in a long session
 	Check("B189", client.Hook(0x83C00, hkUpdateParticles, &orgUpdateParticles));
-	Check("B173", client.Code(0x806E1, { 0x8B, 0xCF, 0x6A, 0x00, 0xFF, 0x50, 0x10 }, hkStartShot));
 
 	// B198: the light of the night vision was made again with every picture, next to
 	// the last one that was still there, and was too bright.

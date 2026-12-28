@@ -12,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <unordered_map>
+#include <utility>
 
 #include "utils/ent_utils.hpp"
 #include "utils/file_utils.hpp"
@@ -300,6 +301,23 @@ static int gLastMusicPack;
 //
 constexpr uintptr_t ClientMusic = 0x5440B0;
 
+//
+// The game never gave back what it got for a song, a shot or the loop of an automatic weapon.
+// irrKlang keeps the buffer of each one, and after about 760 of them there are none left:
+// from then on shots of all weapons stayed silent by chance. The same for each single shot. (B173)
+//
+constexpr uintptr_t ClientLoop = 0x5440AC;
+
+static void *gShot; // The last sound that is no song
+static unsigned gSilent; // Sounds that irrKlang could not play
+
+static void GiveBack(void *sound)
+{
+	constexpr int DROP = 2;
+	if (sound)
+		Virtual<bool>(sound, DROP);
+}
+
 static std::recursive_mutex gSoundLock;
 static bool gIsSoundOver;
 
@@ -429,6 +447,9 @@ static void *__fastcall hkPlay2D(void *self, int, const char *file, bool loop, b
 
 	if (!music.empty() && paused && track)
 	{
+		// The game has stopped the last song, and is about to forget it.
+		GiveBack(std::exchange(*reinterpret_cast<void **>(reinterpret_cast<BYTE *>(M::GetClient().Handle) + ClientMusic), nullptr));
+
 		if (LoadLater(self, custom.empty() ? file : custom, custom.empty() ? std::string() : file, music.substr(4), loop, mode, effects))
 		{
 			heard = custom.empty() ? path : custom;
@@ -441,13 +462,19 @@ static void *__fastcall hkPlay2D(void *self, int, const char *file, bool loop, b
 		if (const auto playing = orgPlay2D(self, 0, custom.c_str(), loop, paused, track, mode, effects))
 		{
 			heard = custom;
+			if (music.empty())
+				gShot = playing;
 			return playing;
 		}
 	}
 
 	const char *const there = Existing(file, sound);
 	heard = there == file ? path : Tidy(there);
-	return orgPlay2D(self, 0, there, loop, paused, track, mode, effects);
+	const auto playing = orgPlay2D(self, 0, there, loop, paused, track, mode, effects);
+	gSilent += !playing;
+	if (music.empty())
+		gShot = playing;
+	return playing;
 }
 
 // CMP3 in 1.6a
@@ -490,6 +517,7 @@ static void StartSongs(BYTE *client)
 		if (!is_last || !player || !player->is_playing || playing || Tidy(player->file) != song->name)
 		{
 			Virtual<void>(song->sound, STOP);
+			GiveBack(song->sound);
 			continue;
 		}
 
@@ -544,7 +572,22 @@ static void __fastcall hkPlayShot(void *player, int, const char *file, int type,
 {
 	const std::lock_guard lock(gSoundLock);
 	gHeardWeapon.clear();
+
+	auto &loop = *reinterpret_cast<void **>(reinterpret_cast<BYTE *>(M::GetClient().Handle) + ClientLoop);
+	void *const last = loop;
+	gShot = nullptr;
 	orgPlayShot(player, 0, file, type, flag, x, y, z);
+
+	// Type 1 stops the last loop and starts another one, type 2 only stops it.
+	if (type == 2)
+		loop = nullptr;
+	if (loop != last)
+		GiveBack(last);
+
+	// The game forgets a single shot at once. It plays on, irrKlang has a handle of its own.
+	if (type != 1 && type != 2)
+		GiveBack(gShot);
+
 	if (!gHeardWeapon.empty() && type != 1) // That is a saw, which goes on and on.
 		Acoustics::Shot(gHeardWeapon.c_str());
 }
@@ -603,6 +646,8 @@ void Skins::PrintSounds()
 {
 	Steps::Print();
 	G::Engine.Con_Printf("Magazines dropped: %u, wall lowering: %.2f\n", scene.drops, scene.lowered);
+	if (gSilent)
+		G::Engine.Con_Printf("Sounds that could not be played: %u\n", gSilent);
 	G::Engine.Con_Printf("Last music: %s\nLast weapon sound: %s\nLast enemy sound: %s\n", gHeardMusic.c_str(), gHeardWeapon.c_str(), gHeardEnemy.c_str());
 }
 
