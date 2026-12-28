@@ -1,0 +1,8 @@
+name    "Last Stop"
+texture head.bmp laststop_head.bmp
+texture bodyT.bmp laststop_body.bmp
+texture bodyT_open.bmp laststop_body.bmp
+texture bodyT_closed.bmp laststop_body.bmp
+texture chainsawtex1.bmp laststop_saw.bmp
+pose    "Bip01 Head" 1.12 2 12 18 0.22
+pose    "eye" 1.2 0 0 0 0

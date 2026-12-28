@@ -157,6 +157,9 @@ namespace Menu
 
 	extern Color Accent();
 	extern bool DrawSpawnModel(const U::Catalog::Entry_t &entry, float x, float y, float size);
+	extern bool CycleSkin(const U::Catalog::Entry_t &entry, int direction);
+	extern std::string PreviewName(const Row_t &row);
+	extern std::string PreviewSource();
 	extern void RefreshRows();
 	extern void Invalidate();
 

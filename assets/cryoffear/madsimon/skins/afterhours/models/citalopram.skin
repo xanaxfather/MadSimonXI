@@ -1,0 +1,11 @@
+name    "Withdrawal"
+texture skoside_2.bmp withdrawal_shoe.bmp
+texture sko_under.bmp withdrawal_sole.bmp
+texture hand.bmp withdrawal_hand.bmp
+texture body_tex.bmp withdrawal_body.bmp
+texture head_tex.bmp withdrawal_head.bmp
+texture blade.bmp withdrawal_blade.bmp
+texture handle.bmp withdrawal_handle.bmp
+pose    "Bip01 Head" 1.08 0 -8 15 0.31
+pose    "Bip01 L Hand" 1.28 0 8 16 1.2
+pose    "Bip01 R Hand" 1.28 0 -8 -16 1.2

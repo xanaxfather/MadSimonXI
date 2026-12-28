@@ -8,6 +8,7 @@
 
 #include "player/movement.hpp"
 #include "entities/own_entities.hpp"
+#include "skins/skins.hpp"
 #include "entities/trigger_viewer.hpp"
 #include "player/weapons.hpp"
 #include "feel/feel.hpp"
@@ -399,8 +400,10 @@ static int hkDrawModel(int flags)
 	static cvar_t *const s_renderer = G::Engine.pfnGetCvarPointer("gl_modelrenderer");
 	const auto own = !is_held && held && held->index >= 2 && (flags & STUDIO_RENDER) && !OwnEntities::All().empty()
 		? OwnEntities::Of(U::Ent::Get(held->index)) : nullptr;
-	const auto previous = std::exchange(gPosed, own && !own->poses.empty() ? own : nullptr);
-	const bool plain = s_renderer && own && (gPosed || held->curstate.renderfx == kRenderFxGlowShell);
+	const auto skin = !is_held && held && held->index >= 2 && (flags & STUDIO_RENDER) ? Skins::WornSkin(held->index) : nullptr;
+	const auto pose = skin ? skin : own;
+	const auto previous = std::exchange(gPosed, pose && !pose->poses.empty() ? pose : nullptr);
+	const bool plain = s_renderer && (gPosed || (own && held->curstate.renderfx == kRenderFxGlowShell));
 	const float renderer = plain ? std::exchange(s_renderer->value, 0.0f) : 0.0f;
 
 	const int result = DrawHeld(flags, is_held);

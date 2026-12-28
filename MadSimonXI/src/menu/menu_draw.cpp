@@ -5,6 +5,9 @@
 #include <map>
 
 #include "chaos/chaos.hpp"
+#include "entities/own_entities.hpp"
+#include "skins/skins.hpp"
+#include "skins/packs.hpp"
 
 #include "outfits.hpp"
 #include "common/ui.hpp"
@@ -63,10 +66,65 @@ static int SpawnBody(const U::Catalog::Entry_t &e)
 	return e.classname == "monster_booksimon" ? Shotgun : e.classname == "monster_booksimonsledgehammer" ? Sledgehammer + Flare : 0;
 }
 
-bool Menu::DrawSpawnModel(const U::Catalog::Entry_t &entry, float x, float y, float size)
+// Rebuild only when the selected model, active packs or content changes.
+static std::vector<Skins::Preview_t> gPreviews;
+static int gPreviewIndex;
+
+static void SelectPreview(const U::Catalog::Entry_t &entry)
 {
 	const auto path = SpawnModel(entry);
-	return !path.empty() && U::Gfx::Turntable(path, x, y, size, entry.kind == U::Catalog::KIND_MONSTER, SpawnBody(entry), entry.own);
+	const bool monster = entry.kind == U::Catalog::KIND_MONSTER;
+	const int version = Skins::PackVersion(Skins::KIND_MONSTERS);
+	const int mode = monster ? static_cast<int>(G::Engine.pfnGetCvarFloat("smn_monster_skins")) : 0;
+	static std::string last_id, last_path;
+	static int last_version, last_mode;
+	static std::weak_ptr<const OwnEntities::Own_t> last_own;
+	if (!gPreviews.empty() && last_id == entry.id && last_path == path && last_version == version &&
+		last_mode == mode && last_own.lock() == entry.own)
+		return;
+	last_id = entry.id;
+	last_path = path;
+	last_version = version;
+	last_mode = mode;
+	last_own = entry.own;
+	gPreviewIndex = 0;
+	const int body = entry.own && entry.own->body >= 0 ? entry.own->body : SpawnBody(entry);
+	gPreviews.clear();
+	if (monster && mode && !path.empty())
+		gPreviews = Skins::Previews(path, body);
+	if (gPreviews.empty() || Skins::IsMixed() || (entry.own && !entry.own->model.empty()))
+		gPreviews.insert(gPreviews.begin(), Skins::Preview_t{ path, entry.own ? "Custom" : "Original", body, entry.own });
+}
+
+bool Menu::CycleSkin(const U::Catalog::Entry_t &entry, int direction)
+{
+	SelectPreview(entry);
+	const int count = static_cast<int>(gPreviews.size());
+	if (count < 2)
+		return false;
+	gPreviewIndex = (gPreviewIndex + direction + count) % count;
+	return true;
+}
+
+std::string Menu::PreviewName(const Row_t &row)
+{
+	const auto &skin = gPreviews[gPreviewIndex].skin;
+	return skin && !skin->name.empty() ? skin->name : row.label;
+}
+
+std::string Menu::PreviewSource()
+{
+	if (gPreviews.size() < 2)
+		return {};
+	return "<  " + std::to_string(gPreviewIndex + 1) + " / " + std::to_string(gPreviews.size()) + "  >   " + gPreviews[gPreviewIndex].pack;
+}
+
+bool Menu::DrawSpawnModel(const U::Catalog::Entry_t &entry, float x, float y, float size)
+{
+	SelectPreview(entry);
+	const auto &preview = gPreviews[gPreviewIndex];
+	return !preview.file.empty() && U::Gfx::Turntable(preview.file, x, y, size, entry.kind == U::Catalog::KIND_MONSTER,
+		preview.body, preview.skin ? preview.skin : entry.own);
 }
 
 static void DrawSpawn(const Row_t &row)
@@ -76,7 +134,9 @@ static void DrawSpawn(const Row_t &row)
 	if (!row.entry || size < 150) return;
 	const auto path = SpawnModel(*row.entry);
 	if (path.empty()) return;
-	Panel(x, PanelY, size, size + 32);
+	SelectPreview(*row.entry);
+	const auto source = PreviewSource();
+	Panel(x, PanelY, size, size + (source.empty() ? 32 : 52));
 	Rect(x + 8, PanelY + 8, size - 16, size - 16, Color(0,0,0), .58f);
 	if (!DrawSpawnModel(*row.entry, x + 10, PanelY + 10, size - 20))
 	{
@@ -86,9 +146,15 @@ static void DrawSpawn(const Row_t &row)
 		else Text(x + 20, PanelY + size/2, "Preview unavailable", 13, Dim);
 	}
 	Rect(x + 12, PanelY + size + 5, 2, 16, Accent(), 1);
-	auto label = row.label;
+	auto label = PreviewName(row);
 	while (!label.empty() && TextWidth(label.c_str(), 14) > size - 36) label.pop_back();
 	Text(x + 22, PanelY + size + 5, label.c_str(), 14, White);
+	if (!source.empty())
+	{
+		auto hint = source;
+		while (!hint.empty() && TextWidth(hint.c_str(), 12) > size - 26) hint.pop_back();
+		Text(x + 13, PanelY + size + 26, hint.c_str(), 12, Dim);
+	}
 }
 
 static void Overlay()
@@ -314,7 +380,8 @@ static void Footer()
 	const bool has_row = gRow < int(gRows.size());
 	if (has_row && CanPin(gRows[gRow]))
 		key(PanelX + 214, "F4", gRows[gRow].is_pinned ? "Unpin" : "Pin");
-	key(PanelX + 296, "ENTER", has_row && gRows[gRow].entry ? "Spawn" : "Select");
+	const auto entry = has_row ? gRows[gRow].entry : nullptr;
+	key(PanelX + 296, "ENTER", !entry ? "Select" : entry->classname.empty() ? "Preview" : "Spawn");
 	key(PanelX + 408, "ESC", gGlobal || gPage >= 0 || !gSearch.empty() ? "Back" : "Close");
 }
 

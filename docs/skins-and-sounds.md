@@ -13,7 +13,7 @@ Play with the monsters, music and weapon sounds of another mod, without replacin
 | Option | Values |
 |---|---|
 | **Monster skins** | **Original**, one of your packs, or **All packs**: every monster gets one of them when it appears. Its sounds always match its looks |
-| **Mix with the original** | Some monsters stay as they are in the game |
+| **Mix with the original** | Each independent monster roll has a 50% chance to stay original. The other half is shared across compatible versions in the selected pack or packs. |
 | **Music** | **Original**, one pack or all. The song that plays starts again in its other version |
 | **Weapon sounds** | **Original**, one pack or all: shots, reloading, hits and the empty gun |
 
@@ -51,8 +51,23 @@ Every folder in `cryoffear\madsimon\skins` is a pack. To add a mod, copy its fol
 | `mp3` | Music, like in `mp3` |
 | `pack.txt` | Optional: `name`, `author`, `link` and `help`, each on its own line and in quotes |
 | `variants.txt` | Optional: which models belong to which monster |
+| `models/*.skin` | Optional display name, texture replacements and poses for the corresponding model |
 
 A pack does not need all of them, and other files in it do no harm. A pack in the old folder `madsimon\custom` still works. The tool keeps short names for long paths in `madsimon\cache`, which you can delete at any time.
+
+### After Hours
+
+Select **Setup → Skins and sounds → Monster skins → After Hours**. In **Spawn → Monsters and entities**, highlight Sawrunner for Wrong Number, Boss: chainsaw for Last Stop, or Citalopram for Withdrawal. Citalopram appears where a map uses its model and has a preview-only row. All three keep the game's behavior, sounds and hitboxes.
+
+Choose **All packs** when two or more monster packs are installed. Turn on **Mix with the original** to include the retail look too. Use Left and Right to browse the eligible versions without choosing the next spawn. For example, with one eligible skin from each of two packs, the original gets 50% and each skin gets 25%. Packs with more versions get more chances.
+
+To make a skin, place a file such as [citalopram.skin](../assets/cryoffear/madsimon/skins/afterhours/models/citalopram.skin) under your pack's `models` folder. Its filename matches the original model. The game uses the pack's matching MDL if present, otherwise it reads the installed model. A `name` line alone gives an existing pack model a label. Without a name the menu uses the usual monster name. Put indexed BMPs alongside the file and follow the [texture and pose rules](custom-entities.md#textures-and-poses).
+
+```
+name    "Withdrawal"
+texture head_tex.bmp withdrawal_head.bmp
+pose    "Bip01 Head" 1.08 0 -8 15 0.31
+```
 
 ### Ariel Kruger's Modding Pack
 

@@ -205,7 +205,7 @@ static void AddPack(const fs::path &folder, const fs::path &game)
 			const auto is = [&](const char *start, const char *type) { return name.starts_with(start) && name.ends_with(type); };
 
 			pack.count[KIND_WEAPONS] += is("sound/weapons/", ".wav") || is("sound/weapons_new/", ".wav");
-			pack.count[KIND_MONSTERS] += is("models/", ".mdl");
+			pack.count[KIND_MONSTERS] += is("models/", ".mdl") || is("models/", ".skin");
 			pack.count[KIND_MUSIC] += is("mp3/", ".mp3");
 			pack.files.insert(std::move(name));
 		}

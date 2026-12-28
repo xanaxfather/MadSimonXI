@@ -153,7 +153,7 @@ std::string OwnEntities::PathOf(const std::string &id) { return U::File::InMod("
 
 // The engine shares textures between instances. Give this model its own cache entry
 // so ordinary enemies, the menu and restored games all see the right material.
-static std::string MaterialModel(const Own_t &own)
+static std::string MaterialModel(const Own_t &own, const std::string &folder)
 {
 	std::ifstream file(U::File::InMod(own.model), std::ios::binary | std::ios::ate);
 	const std::streamoff length = file.tellg();
@@ -178,7 +178,7 @@ static std::string MaterialModel(const Own_t &own)
 			tex->index < header->texturedataindex || tex->index < 0 || size_t(tex->index) + tex->width * tex->height + 768 > data.size())
 			return {};
 
-		std::ifstream image(U::File::InMod("madsimon/entities/" + path), std::ios::binary);
+		std::ifstream image(U::File::InMod(folder + path), std::ios::binary);
 		BITMAPFILEHEADER bmp{};
 		BITMAPINFOHEADER info{};
 		RGBQUAD colors[256];
@@ -221,6 +221,30 @@ static std::string MaterialModel(const Own_t &own)
 			return {};
 	}
 	return path;
+}
+
+// A pack can dress an installed model without redistributing its mesh or animations.
+std::shared_ptr<const Own_t> OwnEntities::ReadSkin(const std::string &path, const std::string &model)
+{
+	std::ifstream file(U::File::InMod(path));
+	if (!file)
+		return {};
+	auto skin = std::make_shared<Own_t>();
+	skin->model = model;
+	for (std::string line; std::getline(file, line);)
+	{
+		const auto words = U::Text::Split(line);
+		if (words.empty())
+			continue;
+		const auto key = U::Text::Lower(words[0]);
+		if ((key != "name" && key != "texture" && key != "pose") || ReadLine(*skin, words))
+			return {};
+	}
+	if (!skin->textures.empty())
+		skin->model = MaterialModel(*skin, path.substr(0, path.rfind('/') + 1));
+	if (skin->model.empty())
+		return {};
+	return skin;
 }
 
 std::vector<std::shared_ptr<const Own_t>> OwnEntities::ReadFiles(std::vector<std::string> &problems)
@@ -277,7 +301,7 @@ std::vector<std::shared_ptr<const Own_t>> OwnEntities::ReadFiles(std::vector<std
 		}
 		if (!own->textures.empty())
 		{
-			if (auto painted = MaterialModel(*own); !painted.empty())
+			if (auto painted = MaterialModel(*own, "madsimon/entities/"); !painted.empty())
 				own->model = painted;
 			else
 				complain("check the model, texture names and 8-bit BMP dimensions");

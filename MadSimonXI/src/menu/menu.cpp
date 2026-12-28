@@ -7,6 +7,7 @@
 
 #include "outfits.hpp"
 #include "entities/entity_editor.hpp"
+#include "utils/catalog.hpp"
 #include "utils/ent_utils.hpp"
 #include "chaos/chaos.hpp"
 #include "common/settings.hpp"
@@ -363,6 +364,12 @@ static bool OnTileKey(WPARAM key)
 
 static void OnKey(WPARAM key)
 {
+	if ((key == VK_LEFT || key == VK_RIGHT) && gRow >= 0 && gRow < static_cast<int>(gRows.size()))
+	{
+		const auto entry = gRows[gRow].entry;
+		if (entry && entry->kind == U::Catalog::KIND_MONSTER && CycleSkin(*entry, key == VK_LEFT ? -1 : 1))
+			return;
+	}
 	if (OnTileKey(key))
 		return;
 

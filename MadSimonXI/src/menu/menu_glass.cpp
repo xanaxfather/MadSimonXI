@@ -507,12 +507,15 @@ static void DrawInfo(const Window_t &w)
 		FitPicture(U::Catalog::IconOf(*row.entry), x + 20.0f, y + 20.0f, width - 40.0f, width - 40.0f, Paper);
 	RoundOutline(x, y, width, width, 12.0f, Paper, 0.1f);
 
-	GlassText(x + 2.0f, y + width + 10.0f, row.label, 16.0f, Ink, true, width);
-	GlassParagraph(x + 2.0f, y + width + 36.0f, row.help, 12.0f, Soft, width - 4.0f, 5);
+	GlassText(x + 2.0f, y + width + 10.0f, PreviewName(row), 16.0f, Ink, true, width);
+	const auto source = PreviewSource();
+	if (!source.empty())
+		GlassText(x + 2.0f, y + width + 33.0f, source, 12.0f, Ink, false, width);
+	GlassParagraph(x + 2.0f, y + width + (source.empty() ? 36.0f : 53.0f), row.help, 12.0f, Soft, width - 4.0f, source.empty() ? 5 : 4);
 
 	const float by = w.list_y + VisibleRows * LineHeight - 30.0f;
 	const float half = row.adjust ? (width - 8.0f) / 2.0f : width;
-	if (Button(x, by, half, 32.0f, "Spawn", true))
+	if (Button(x, by, half, 32.0f, row.entry->classname.empty() ? "Preview" : "Spawn", true))
 		Use(0);
 	else if (row.adjust && Button(x + half + 8.0f, by, half, 32.0f, "Carry", false))
 		Use(1);
@@ -546,7 +549,7 @@ static void DrawFooter(const Window_t &w)
 		at += kw + GlassWidth(action, 11.5f) + 23.0f;
 	};
 	const bool is_entry = has_row && gRows[gRow].entry;
-	key("Enter", is_entry ? "Spawn" : has_row && gRows[gRow].section >= 0 ? "Show or hide" : "Select");
+	key("Enter", is_entry ? (gRows[gRow].entry->classname.empty() ? "Preview" : "Spawn") : has_row && gRows[gRow].section >= 0 ? "Show or hide" : "Select");
 	if (is_entry && gRows[gRow].adjust)
 		key(Columns() > 1 ? "Shift Enter" : "Right", "Carry");
 	else if (has_row && gRows[gRow].adjust && gRows[gRow].section < 0)

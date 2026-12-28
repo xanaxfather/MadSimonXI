@@ -14,13 +14,7 @@ Your entity is in the **Spawn** tab, under **Your own** and at the end of its li
 
 The [assets](installation.md) include [Brute](../assets/cryoffear/madsimon/entities/brute.txt), a big Slower, and [Guardian](../assets/cryoffear/madsimon/entities/guardian.txt), a Faster that helps you.
 
-For the three enemy prototypes, expand **Spawn → Your own** and highlight a name. The model turns in its idle pose with the new textures and bone movement. Press Enter to spawn it. Use a quantity of one and give the chainsaw boss room.
-
-| Name | Base | Console |
-|---|---|---|
-| Wrong Number | Sawrunner in a yellow work jacket, with a quiet saw and phone sounds | `ent_create wrongnumber` |
-| Last Stop | Sawer in railway work clothes, with a tilted mask | `ent_create laststop` |
-| Withdrawal | Citalopram model with Slower melee behavior, taped eyes and restless hands | `ent_create withdrawal` |
+For a different look on an existing monster, use a [skin pack](skins-and-sounds.md#after-hours). Wrong Number, Last Stop and Withdrawal now belong to After Hours. If upgrading from the prototype build, remove the old `wrongnumber.txt`, `laststop.txt` and `withdrawal.txt` examples from `madsimon/entities` after backing up any edits.
 
 ```
 name    "Brute"
@@ -81,7 +75,7 @@ texture hand.bmp withdrawal_hand.bmp
 pose    "Bip01 Head" 1.08 0 -8 15 0.31
 ```
 
-Use the model's UV layout and exact dimensions for each slot. Here the head is 512×512 and the hand is 132×124. Resize before converting to an uncompressed 8-bit Windows BMP with a 256-entry palette. For masked textures reserve index 255 for transparent pixels. Use a self-contained model with embedded textures and one sequence group. The tool builds a local version in `madsimon/cache` and leaves the original alone. Reload the files and spawn a fresh instance to see changes.
+For this example copy the two BMPs from `madsimon/skins/afterhours/models` next to your entity file. Use the model's UV layout and exact dimensions for each slot. Here the head is 512×512 and the hand is 132×124. Resize before converting to an uncompressed 8-bit Windows BMP with a 256-entry palette. For masked textures reserve index 255 for transparent pixels. Use a self-contained model with embedded textures and one sequence group. The tool builds a local version in `madsimon/cache` and leaves the original alone. Reload the files and spawn a fresh instance to see changes.
 
 Each pose affects the vertices attached to that bone. Scale runs from 0.1 to 4, lift from −48 to 48 game units, rotation from −360 to 360 degrees, swing from −180 to 180 degrees and frequency from 0 to 10 Hz. Set swing and frequency to zero for a fixed angle. Hitboxes stay in their usual places.
 

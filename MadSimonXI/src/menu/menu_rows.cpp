@@ -314,6 +314,17 @@ static void AddSpawnable(int kind)
 			|| (entry.id == "weapon_nightstick" && IsFound("baton"))))
 			AddEntry(entry);
 	}
+
+	// This model belongs to maps and has no standalone monster class.
+	if ((kind < 0 || kind == U::Catalog::KIND_MONSTER) && IsFound("Citalopram"))
+	{
+		static const U::Catalog::Entry_t model{ "preview_citalopram", "Citalopram", U::Catalog::KIND_MONSTER,
+			"", "models/citalopram.mdl", 0, "Map model only. Left and Right browse the available skins." };
+		Row_t row{ model.name, "Preview", model.help, [] { CycleSkin(model, 1); } };
+		row.entry = &model;
+		row.page = model.kind;
+		gRows.push_back(std::move(row));
+	}
 }
 
 static void AddSpawnKinds()
@@ -326,7 +337,7 @@ static void AddSpawnKinds()
 	for (int i = 0; i < U::Catalog::KIND_COUNT; i++)
 	{
 		const auto count = std::count_if(all.begin(), all.end(), [=](auto &&e) { return e.kind == i; });
-		AddPage(U::Catalog::Kind(i).name, i, std::to_string(count) + "  >", U::Catalog::Kind(i).help);
+		AddPage(U::Catalog::Kind(i).name, i, std::to_string(count + (i == U::Catalog::KIND_MONSTER)) + "  >", U::Catalog::Kind(i).help);
 	}
 
 	if (!OwnEntities::All().empty())
@@ -1308,9 +1319,9 @@ static void AddSetup()
 	AddToggle("Statistics in the main menu", "smn_menu_statistics", "What you have done in each campaign, behind an entry below Unlockables. It is counted either way.");
 
 	AddSection("Skins and sounds", "Packs in madsimon/skins, next to the original files. Nothing is overwritten.");
-	AddPack("Monster skins", "smn_monster_skins", Skins::KIND_MONSTERS, "Models and sounds of the monsters. Each folder in madsimon/skins is a pack.");
+	AddPack("Monster skins", "smn_monster_skins", Skins::KIND_MONSTERS, "Choose one pack or All packs. In Spawn, use Left and Right to preview each available skin.");
 	AddSwitch("Mix with the original", Skins::IsMixed(), [] { G::Engine.Cvar_SetValue("smn_monster_skins", Skins::IsMixed() ? 1.0f : 2.0f); },
-		"Every monster is either an original one or one of the pack.");
+		"Half stay original on average. The rest draw from the available versions in the selected pack or all packs.");
 	AddPack("Music", "smn_custom_music", Skins::KIND_MUSIC, "The soundtrack. The song that plays starts again in its other version.");
 	AddPack("Weapon sounds", "smn_custom_weapon_sounds", Skins::KIND_WEAPONS, "Shots, reloading and hits.");
 

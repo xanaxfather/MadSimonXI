@@ -100,6 +100,7 @@ namespace
 		std::vector<std::string> twins; // The same figure in models of others
 		Model_t model;
 		bool is_read = false, is_good = false;
+		std::shared_ptr<const OwnEntities::Own_t> skin;
 	};
 }
 
@@ -191,6 +192,17 @@ static bool Read(Custom_t &custom)
 static void ReadVariants(const Pack_t &pack, Customs_t &customs)
 {
 	const auto has = [&](const std::string &file) { return pack.files.count(file) != 0; };
+	const auto add = [&](std::vector<Custom_t> &mine, const std::string &file)
+	{
+		const auto spec = file.substr(0, file.size() - 4) + ".skin";
+		const auto model = has(file) ? pack.root + file : file;
+		const auto skin = has(spec) ? OwnEntities::ReadSkin(pack.root + spec, model) : nullptr;
+		if (!skin && !has(file))
+			return false;
+		mine.push_back({ skin ? skin->model : model });
+		mine.back().skin = skin;
+		return true;
+	};
 
 	std::ifstream list(U::File::InMod(pack.root + "variants.txt"));
 	for (std::string line; std::getline(list, line);)
@@ -210,26 +222,27 @@ static void ReadVariants(const Pack_t &pack, Customs_t &customs)
 			// "cutscene/both=slower,slowerhammer"
 			std::istringstream parts(name);
 			std::getline(parts, name, '=');
-			if (!has("models/" + name + ".mdl"))
+			if (!add(mine, "models/" + name + ".mdl"))
 				continue;
 
-			mine.push_back({ pack.root + "models/" + name + ".mdl" });
 			for (std::string twin; std::getline(parts, twin, ',');)
 				mine.back().twins.push_back(pack.root + "models/" + twin + ".mdl");
 		}
 	}
 
-	for (const auto &file : pack.files)
+	for (const auto &item : pack.files)
 	{
-		if (!file.starts_with("models/") || !file.ends_with(".mdl") || customs.count(file))
+		if (!item.starts_with("models/") || (!item.ends_with(".mdl") && !item.ends_with(".skin")))
+			continue;
+		const auto file = item.ends_with(".skin") ? item.substr(0, item.size() - 5) + ".mdl" : item;
+		if (customs.count(file))
 			continue;
 
 		// "slower~2.mdl" and so on are more of the same, without a line in the list.
 		auto &mine = customs[file];
-		mine.push_back({ pack.root + file });
+		add(mine, file);
 		for (int i = 2; i <= 16; i++)
-			if (const auto more = file.substr(0, file.size() - 4) + "~" + std::to_string(i) + ".mdl"; has(more))
-				mine.push_back({ pack.root + more });
+			add(mine, file.substr(0, file.size() - 4) + "~" + std::to_string(i) + ".mdl");
 	}
 }
 
@@ -507,6 +520,15 @@ static const Look_t *FindLook(int index)
 
 bool Skins::IsCustom(int index) { return FindLook(index) != nullptr; }
 
+const OwnEntities::Own_t *Skins::WornSkin(int index)
+{
+	const auto look = FindLook(index);
+	if (!look || look->wears.pack < 0)
+		return nullptr;
+	const auto custom = CustomOf(U::Ent::Get(index), look->wears);
+	return custom ? custom->skin.get() : nullptr;
+}
+
 int Skins::VoiceOf(int index)
 {
 	const auto look = FindLook(index);
@@ -640,6 +662,34 @@ static int Translate(const Model_t &original, const Model_t &custom, int body, i
 			result += FindVersion(part, true, number % whole_count) * part.base;
 	}
 
+	return result;
+}
+
+std::vector<Preview_t> Skins::Previews(const std::string &file, int body)
+{
+	std::vector<Preview_t> result;
+	if (!gEnemies || gEnemies->value <= 0)
+		return result;
+
+	Custom_t original{ file };
+	for (int pack = 0; pack < static_cast<int>(gCustoms.size()); pack++)
+	{
+		const auto models = IsActive(pack) ? CustomsOf(pack, file.c_str()) : nullptr;
+		if (!models)
+			continue;
+		for (auto &custom : *models)
+		{
+			if (!Read(custom))
+				continue;
+			const bool known = Read(original);
+			const int groups = known ? min(CountGroups(original.model, custom.model), 256) : 1;
+			for (int group = 0; group < groups; group++)
+			{
+				const int version = known ? Translate(original.model, custom.model, body, group) : 0;
+				result.push_back({ custom.file, PackName(pack), version, custom.skin });
+			}
+		}
+	}
 	return result;
 }
 

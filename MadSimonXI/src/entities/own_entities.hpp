@@ -78,6 +78,7 @@ namespace OwnEntities
 	// own_entity_files.cpp
 	extern std::vector<std::shared_ptr<const Own_t>> ReadFiles(std::vector<std::string> &problems);
 	extern std::string PathOf(const std::string &id);
+	extern std::shared_ptr<const Own_t> ReadSkin(const std::string &path, const std::string &model);
 
 	extern void Register();
 	extern void Reload();

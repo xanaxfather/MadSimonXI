@@ -1,8 +1,12 @@
 #pragma once
 
 #include <string>
+#include <memory>
+#include <vector>
 
 #include "core/global.hpp"
+
+namespace OwnEntities { struct Own_t; }
 
 //
 // Enemies in the skins of a pack, see packs.hpp. Nothing of the game is overwritten, so both
@@ -33,6 +37,14 @@ namespace Skins
 	extern float FloorOf(const edict_t *ent); // How far above the floor such a model has to be
 	extern void Refresh(edict_t *ent); // It has another model of its own now, see OwnEntities
 	extern bool IsMixed();
+	struct Preview_t
+	{
+		std::string file, pack;
+		int body;
+		std::shared_ptr<const OwnEntities::Own_t> skin;
+	};
+	extern std::vector<Preview_t> Previews(const std::string &file, int body);
+	extern const OwnEntities::Own_t *WornSkin(int index);
 	extern void ReloadPacks(); // Files have come or gone
 	extern std::string WeaponFolder(); // Of the pack whose weapon sounds are heard, or empty
 }

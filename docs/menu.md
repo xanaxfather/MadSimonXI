@@ -198,6 +198,7 @@ The menu checks your installation, so counts can vary. Weapons, ammunition and i
 - Medkits and syringes share one inventory stack, unless one of the options for the [inventory](inventory.md) is on. Without them, pick up the Medkit first to see its name, icon and animation. If you already have syringes, use or drop them first.
 - [Your own weapons and items](custom-items.md) are listed here, too.
 - Expand **Your own** and highlight a [custom entity](custom-entities.md) to see its textures and moving pose. Enter spawns it.
+- In **Monsters and entities**, use Left and Right to browse skins from the active packs. The preview shows the skin's name when available. Browsing leaves the spawn roll unchanged. Citalopram is a map model with a preview only.
 - **Undo** removes the last thing you created, then the one before.
 - Every weapon can be used before it is unlocked, including the TMP and the MP5.
 
