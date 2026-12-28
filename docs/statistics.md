@@ -2,7 +2,7 @@
 
 # Statistics
 
-**Statistics** in the main menu, right below **Unlockables**, shows what you have done, for all campaigns together and for each one. The arrows at the top, or the arrow keys, go through them.
+**Statistics** in the main menu, right below **Unlockables**, shows what you have done, for all campaigns together and for each one. The arrows at the top, or the arrow keys, go through them. **Statistics (discard progress)** in the pause menu leads there as well. Like the Unlockables, it leaves the game you are in.
 
 <img src="images/statistics.png" alt="The page with the numbers of all campaigns" width="620">
 
@@ -16,4 +16,4 @@ The counting begins with this version of the mod, so earlier hours are not in it
 
 The numbers are in `cryoffear/madsimon_statistics.txt`, not in your saved games. Delete the file while the game is closed to start again. Nothing is sent anywhere.
 
-`smn_menu_statistics 0`, or **Statistics in the main menu** on the **Setup** tab, takes the entry away. The numbers are counted either way.
+`smn_menu_statistics 0`, or **Statistics in the main menu** on the **Setup** tab, takes both entries away. The numbers are counted either way.

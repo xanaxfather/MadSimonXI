@@ -9,6 +9,7 @@
 
 #include "entities/entity_commands.hpp"
 #include "entities/entity_editor.hpp"
+#include "main_menu.hpp"
 #include "menu.hpp"
 #include "presets.hpp"
 #include "common/settings.hpp"
@@ -860,8 +861,8 @@ bool Menu::UnlockScreen()
 {
 	if (!P::cstate || *P::cstate != ca_active || !P::gameui || P::gameui->IsGameUIActive() || Menu::IsOpen())
 		return false;
-	auto level = G::Engine.pfnGetLevelName();
-	if (level && strstr(level, "c_unlockables")) return true;
+	// The 3D menu opens the page over its own map, other ways to it over the map "c_unlockables".
+	if (MainMenu::Unlockables()) return true;
 	progress = false;
 	pressed = 0;
 	return false;
@@ -897,7 +898,7 @@ bool Menu::UnlockInput(UINT msg, WPARAM key, LPARAM pos)
 		{
 			Ui::PlaySound("ui/3d_click.wav");
 			if (button == BUTTON_TOGGLE) progress = !progress;
-			else G::Engine.pfnClientCmd("disconnect"); // What the game's button does
+			else MainMenu::CloseUnlockables();
 		}
 		pressed = 0;
 		return true;
@@ -1316,7 +1317,8 @@ static void AddSetup()
 	AddChoice("Weapon pictures", "smn_weapon_pictures", { { 0, "Inventory" }, { 1, "Studio" }, { 2, "From the game" } }, "For the Glass style. Inventory is tilted with a soft shadow, Studio is bright and from the side.");
 	AddKey("Menu key", gKey, "Opens and closes this menu.");
 	AddChoice("Active cheats overlay", "smn_active_cheats", {{0, "Off"}, {1, "Compact"}, {2, "List"}}, "Compact folds into a counter after changes. List keeps up to six cheats visible.");
-	AddToggle("Statistics in the main menu", "smn_menu_statistics", "What you have done in each campaign, behind an entry below Unlockables. It is counted either way.");
+	AddToggle("Statistics in the main menu", "smn_menu_statistics", "What you have done in each campaign, behind an entry below Unlockables, also in the pause menu. It is counted either way.");
+	AddToggle("Unlockables over the 3D menu", "smn_menu_background", "The 3D menu stays visible around the page, also when you come from the pause menu. Off, it is black as in the original.");
 
 	AddSection("Skins and sounds", "Packs in madsimon/skins, next to the original files. Nothing is overwritten.");
 	AddPack("Monster skins", "smn_monster_skins", Skins::KIND_MONSTERS, "Choose one pack or All packs. In Spawn, use Left and Right to preview each available skin.");

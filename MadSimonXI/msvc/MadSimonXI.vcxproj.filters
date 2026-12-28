@@ -444,6 +444,9 @@
     <ClCompile Include="..\src\menu\menu_draw.cpp">
       <Filter>src\menu</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\menu\main_menu.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\menu\menu_rows.cpp">
       <Filter>src\menu</Filter>
     </ClCompile>

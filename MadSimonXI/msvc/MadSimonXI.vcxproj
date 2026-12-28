@@ -227,6 +227,7 @@
     <ClCompile Include="..\src\chaos\toolbox_player.cpp" />
     <ClCompile Include="..\src\chaos\event_blending.cpp" />
     <ClCompile Include="..\src\menu\menu_draw.cpp" />
+    <ClCompile Include="..\src\menu\main_menu.cpp" />
     <ClCompile Include="..\src\menu\menu_rows.cpp" />
     <ClCompile Include="..\src\menu\outfits.cpp" />
     <ClCompile Include="..\src\common\ui.cpp" />

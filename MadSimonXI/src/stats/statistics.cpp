@@ -1,5 +1,7 @@
 #include "statistics.hpp"
 
+#include "menu/main_menu.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -198,6 +200,7 @@ void Statistics::Register()
 	Of("Cry of Fear"); // Stays the first one
 	Read();
 	RegisterPage();
+	MainMenu::Register();
 }
 
 bool Statistics::Install()

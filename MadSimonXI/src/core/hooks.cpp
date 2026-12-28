@@ -65,6 +65,7 @@
 #include "entities/entity_info.hpp"
 #include "log/event_log.hpp"
 #include "menu/game_options.hpp"
+#include "menu/main_menu.hpp"
 #include "menu/menu.hpp"
 #include "player/movement.hpp"
 #include "sync.hpp"
@@ -986,6 +987,7 @@ void ApplyHooks()
 	Pad::Install();
 	Fixes::Check("statistics", Statistics::Install());
 	Fixes::Check("statistics in the main menu", Statistics::InstallPage());
+	Fixes::Check("main menu", MainMenu::Install());
 	Fixes::Check("speed", Speed::Install());
 	Fixes::Check("stutter log", Stutter::Install(Fixes::Module(M::GetEngine())));
 	Fixes::Check("speed in the background", InstallBackground(Fixes::Module(M::GetEngine())));

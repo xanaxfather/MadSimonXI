@@ -60,6 +60,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | After a fade, the sound comes back as fast as the map asked, not as fast as it went | B219 |
 | Keypads and computers no longer take what you type into another program while the game is behind it | B068 |
 | The page of the unlockables takes clicks at once. It compared them with a time that was never set | B155 |
+| The 3D menu stays visible around the unlockables instead of a black screen. `smn_menu_background 0` brings the black back | own |
 | Sounds of the player in a recording (demo) are played as loud as they were | B230 |
 | After one failed start, the game no longer stays without the graphics card for good. The launcher puts this right as well | B279 |
 

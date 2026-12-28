@@ -202,7 +202,9 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_eyes_state` | Shows how many eyes shine right now. |
 | `smn_lights` | Shows how many lamps have a beam right now, the mist and the fires. |
 | `smn_statistics` | Lists what you have done in each campaign. The same is [in the main menu](statistics.md) |
-| `smn_menu_statistics` | 1 by default. **Statistics** in the main menu |
+| `smn_menu_statistics` | 1 by default. **Statistics** in the main menu and in the pause menu |
+| `smn_page_statistics` | Opens the page **Statistics** in the 3D menu. This leaves the game you are in |
+| `smn_menu_background` | 1 by default. The 3D menu stays visible around the **Unlockables**, also when you come from the pause menu. 0 is black, as in the original |
 | `smn_smooth_monsters` | 1 by default. Monsters move evenly between two thoughts, and their animations flow into each other. Slow doors and lifts glide instead of stepping. Only the picture changes, not what a shot hits. |
 | `smn_antialiasing` | 1 by default. Smooths the edges of the picture. |
 | `smn_bloom` | 1 by default. Strength of the glow around bright things, up to 3. |

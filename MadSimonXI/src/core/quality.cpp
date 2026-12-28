@@ -1,4 +1,5 @@
 #include "quality.hpp"
+#include "menu/main_menu.hpp"
 #include "menu/menu.hpp"
 #include "stats/statistics.hpp"
 #include "common/settings.hpp"
@@ -477,6 +478,7 @@ void Quality::Shutdown()
 // companion controls after VGUI, before the final supersampling resolve.
 static void FinishUnlocks()
 {
+	MainMenu::Frame();
 	if (!U::Gfx::IsReady() || (!Menu::UnlockScreen() && !Statistics::IsPageHere()) || !gl.GetCurrentContext()) return;
 	auto &draw = U::Gfx::gl;
 	U::Gfx::Begin();

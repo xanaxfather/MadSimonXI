@@ -6,6 +6,7 @@
 #include "common/settings.hpp"
 #include "core/global.hpp"
 #include "fixes/patch.hpp"
+#include "menu/main_menu.hpp"
 #include "common/ui.hpp"
 #include "utils/catalog.hpp"
 #include "utils/gfx.hpp"
@@ -13,7 +14,8 @@
 
 //
 // "Statistics" in the main menu, below "Unlockables", and the page behind it. The entries of the
-// game above it move up by one. All of it is drawn over the menu, in real pixels like the menu.
+// game above it move up by one. The entry is a panel of the menu like the others, so that it looks
+// the same. The page is drawn over the menu, in real pixels like the menu.
 //
 
 using Fixes::Member;
@@ -22,7 +24,8 @@ using Statistics::Numbers_t;
 
 namespace
 {
-	constexpr int SetPos = 0, GetPos = 1, GetSize = 3, SetVisible = 9, IsVisible = 10;
+	constexpr int SetPos = 0, GetPos = 1, GetSize = 3, SetVisible = 9, IsVisible = 10, SetParent = 16;
+	constexpr size_t PanelSize = 0x140; // More than an ImagePanel has
 	constexpr int EntryWidth = 280, EntryHeight = 38;
 
 	// Members of the game's menu. Counted from below, "Quit" is 1.
@@ -42,6 +45,13 @@ namespace
 
 	const Color c_black(4, 3, 3), c_steel(129, 119, 111), c_line(58, 52, 50), c_red(171, 30, 22), c_dark(105, 99, 95), c_light(205, 198, 192);
 
+	void *ItsMenu()
+	{
+		const auto viewport = *reinterpret_cast<void **>(gClient + 0x1B2600);
+		const auto menu = viewport ? Member<void *>(viewport, 0x1468) : nullptr;
+		return menu && Member<void *>(menu, Unlockables.button) && Member<void *>(menu, Logo) ? menu : nullptr;
+	}
+
 	void *GameMenu()
 	{
 		if (!gClient || !P::cstate || *P::cstate != ca_active)
@@ -49,9 +59,43 @@ namespace
 		const auto level = G::Engine.pfnGetLevelName();
 		if (!level || !strstr(level, "c_game_menu"))
 			return nullptr;
-		const auto viewport = *reinterpret_cast<void **>(gClient + 0x1B2600);
-		const auto menu = viewport ? Member<void *>(viewport, 0x1468) : nullptr;
-		return menu && Member<void *>(menu, Unlockables.button) && Member<void *>(menu, Logo) ? menu : nullptr;
+		return ItsMenu();
+	}
+
+	// Our entry, for as long as the game keeps this menu
+	void *gEntry, *gEntryMenu, *gWhite, *gRed;
+	void(__thiscall *pfnSetPicture)(void *, void *);
+
+	void MakeEntry(void *menu)
+	{
+		if (gEntryMenu == menu)
+			return;
+		gEntryMenu = menu;
+		gEntry = nullptr;
+
+		const auto find = [](const char *name) { return reinterpret_cast<void *>(GetProcAddress(GetModuleHandleA("vgui.dll"), name)); };
+		const auto construct = reinterpret_cast<void *(__thiscall *)(void *, void *)>(find("??0ImagePanel@vgui@@QAE@PAVImage@1@@Z"));
+		pfnSetPicture = reinterpret_cast<decltype(pfnSetPicture)>(find("?setImage@ImagePanel@vgui@@UAEXPAVImage@2@@Z"));
+		const auto load = reinterpret_cast<void *(__cdecl *)(const char *)>(gClient + 0x8640);
+		if (!construct || !pfnSetPicture)
+			return;
+		gWhite = load("madsimon/menu/entry.tga");
+		gRed = load("madsimon/menu/entry_red.tga");
+		const auto panel = gWhite && gRed ? reinterpret_cast<void *(__cdecl *)(size_t)>(gClient + 0xB44CB)(PanelSize) : nullptr;
+		if (!panel)
+			return;
+		memset(panel, 0, PanelSize);
+		construct(panel, gWhite);
+		Virtual(panel, SetParent, menu);
+		Virtual(panel, SetVisible, false);
+		gEntry = panel;
+	}
+
+	bool IsAt(void *panel, int y)
+	{
+		int x, now;
+		Virtual(panel, GetPos, &x, &now);
+		return now == y;
 	}
 
 	void Place(void *panel, int y)
@@ -77,7 +121,8 @@ namespace
 		if (!moved && !std::exchange(gIsMoved, false))
 			return { x, now }; // The menu is as the game made it
 		gIsMoved = moved > 0;
-		if (also_pictures || now != quit - tall * (Unlockables.row - Quit.row) - moved)
+		const int wanted = quit - tall * (Unlockables.row - Quit.row) - moved;
+		if (also_pictures || now != wanted || !IsAt(Member<void *>(menu, Unlockables.picture), wanted))
 		{
 			for (const auto &entry : c_entries)
 				if (entry.row >= OurRow)
@@ -102,7 +147,8 @@ namespace
 	void __fastcall hkResetPositions(void *menu)
 	{
 		orgResetPositions(menu);
-		if (menu == GameMenu())
+		// Also while the map is still loading. The game puts its pictures back then, but not the buttons.
+		if (menu == ItsMenu())
 			Arrange(menu, true);
 	}
 
@@ -122,6 +168,8 @@ namespace
 		const auto menu = GameMenu();
 		if (!menu)
 			gIsOpen = gIsPressed = false;
+		else
+			MakeEntry(menu);
 		if (!menu || P::gameui->IsGameUIActive() || Ui::IsOpen() || !Virtual<bool>(menu, IsVisible))
 			return nullptr;
 		return gIsOpen || (gShow->value > 0.0f && Virtual<bool>(Member<void *>(menu, Unlockables.button), IsVisible)) ? menu : nullptr;
@@ -236,6 +284,20 @@ bool Statistics::IsPageHere()
 	if (gIsMoved && gShow->value <= 0.0f)
 		if (const auto menu = GameMenu())
 			Arrange(menu, true);
+
+	auto menu = Here();
+	if (menu && MainMenu::IsWaiting(MainMenu::PAGE_STATISTICS))
+	{
+		gChosen = 0;
+		Open(menu, true);
+	}
+	// Not over the list of campaigns
+	if (gEntry && (menu || (menu = GameMenu())) && menu == gEntryMenu)
+	{
+		const bool is_shown = !gIsOpen && gShow->value > 0.0f && Virtual<bool>(Member<void *>(menu, Unlockables.button), IsVisible);
+		if (Virtual<bool>(gEntry, IsVisible) != is_shown)
+			Virtual(gEntry, SetVisible, is_shown);
+	}
 	return Here() != nullptr;
 }
 
@@ -307,10 +369,17 @@ void Statistics::DrawPage()
 		const bool is_hot = mx >= x && mx < x + EntryWidth && my >= y && my < y + EntryHeight;
 		if (is_hot && !was_hot)
 			Ui::PlaySound("ui/3d_rollover.wav");
+		if (gEntry && is_hot != was_hot)
+			pfnSetPicture(gEntry, is_hot ? gRed : gWhite);
 		was_hot = is_hot;
 
 		// The game shakes the one under the mouse.
 		const int shake = is_hot ? G::Engine.pfnRandomLong(-3, 3) : 0;
+		if (gEntry)
+		{
+			Virtual(gEntry, SetPos, x + shake, y);
+			return;
+		}
 		const char *const art = is_hot ? "madsimon/menu/entry_red.tga" : "madsimon/menu/entry.tga";
 		if (PictureWidth(art, EntryHeight * unit) > 0.0f)
 			Picture(art, (x + shake) * unit, y * unit, EntryHeight * unit);
