@@ -804,6 +804,51 @@ void Fixes::DrawChat()
 	U::Gfx::Text(24.0f, U::Gfx::Height * 0.62f, text.c_str(), Size, U::Gfx::White);
 }
 
+// B122: the options of each player are kept in a file with his name. A name with a slash or dots in it
+// could so write somewhere else, and one with a question mark was not kept at all.
+static void hkUserInfoChanged(edict_t *player, char *info)
+{
+	if (IsMultiplayer())
+	{
+		const auto name = G::Server.pfnInfoKeyValue(info, const_cast<char *>("name"));
+		std::string clean = name ? name : "";
+		for (auto &&letter : clean)
+			if (std::strchr("\\/:*?\"<>|", letter) || static_cast<BYTE>(letter) < 32)
+				letter = '_';
+		for (size_t dots; (dots = clean.find("..")) != clean.npos;)
+			clean.replace(dots, 2, "_");
+
+		if (name && clean != name)
+			G::Server.pfnSetClientKeyValue(U::Ent::IndexOf(player), info, const_cast<char *>("name"), const_cast<char *>(clean.c_str()));
+	}
+
+	G::EntityInterface.pfnClientUserInfoChanged(player, info);
+}
+
+// B329: what a guest took or where he was changed the echo of the host. It is a setting of the computer that
+// hosts the game, so only the host changes it now. In all of these places ESI is the player.
+static void *gSetFloat;
+
+static bool __cdecl HasOwnEcho(void *player)
+{
+	return !IsMultiplayer() || Slot(player) == 1;
+}
+
+static void __declspec(naked) hkSetEcho()
+{
+	__asm
+	{
+		push esi
+		call HasOwnEcho
+		add esp, 4
+		test al, al
+		jz leave_it
+		jmp dword ptr [gSetFloat]
+	leave_it:
+		ret
+	}
+}
+
 void Fixes::InstallCoop()
 {
 	const Module server(M::GetModLib());
@@ -824,6 +869,18 @@ void Fixes::InstallCoop()
 	P::EntityInterface->pfnThink = hkThink;
 	P::EntityInterface->pfnClientCommand = hkClientCommand;
 	P::EntityInterface->pfnClientDisconnect = hkClientDisconnect;
+	P::EntityInterface->pfnClientUserInfoChanged = hkUserInfoChanged;
+
+	// B244: guests got only 30 updates a second, so ladders, lifts and other players moved in jerks.
+	if (const auto rate = G::Engine.pfnGetCvarPointer(const_cast<char *>("sv_maxupdaterate")); rate && rate->value == 30.0f)
+		G::Engine.Cvar_SetValue(const_cast<char *>("sv_maxupdaterate"), 100.0f);
+
+	gSetFloat = *server.At<void *>(0x223034);
+	Check("B329", server.Call(0xE8E71, 0x223034, hkSetEcho)
+		&& server.Call(0xEF8A1, 0x223034, hkSetEcho)
+		&& server.Call(0xEF919, 0x223034, hkSetEcho)
+		&& server.Call(0xEF95D, 0x223034, hkSetEcho)
+		&& server.Call(0xF5D0F, 0x223034, hkSetEcho));
 
 	// Rules and votes
 	// B014: one vote was counted for every free place. Counts, then leaves the loop:

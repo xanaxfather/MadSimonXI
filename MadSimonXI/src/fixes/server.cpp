@@ -1,6 +1,9 @@
 #include "fixes.hpp"
 
+#include <algorithm>
 #include <cstring>
+#include <iterator>
+#include <string>
 
 #include "core/global.hpp"
 #include "common/simon.h"
@@ -491,6 +494,141 @@ static bool FixSwitchblade(const Fixes::Module &server)
 	return fix(0x79FD0, 0x12) && fix(0x7A03F, 0x10) && fix(0x7A245, 0x10);
 }
 
+// B052: when Simon points a gun at himself in front of the Crazy Bitch, the checks for one weapon ran on
+// into those for the next, which read the first weapon as if it were the second. So the scene began
+// while the rifle was still being loaded. The table of weapons goes to these three now, and what
+// runs on from the weapon before leaves.
+static void *gFindWeapon;
+static void *gAfterShotgun, *gAfterMp5, *gAfterVp70;
+
+#define WEAPON_CASE(name, after) \
+	static void __declspec(naked) name() \
+	{ \
+		__asm push ebx \
+		__asm mov ecx, edi \
+		__asm call dword ptr [gFindWeapon] \
+		__asm jmp dword ptr [after] \
+	}
+
+WEAPON_CASE(hkShotgunCase, gAfterShotgun)
+WEAPON_CASE(hkMp5Case, gAfterMp5)
+WEAPON_CASE(hkVp70Case, gAfterVp70)
+
+static bool FixCrazyBitch(const Fixes::Module &server)
+{
+	constexpr uintptr_t TABLE = 0x55EE4, LEAVE = 0x55EDC;
+	constexpr struct { uintptr_t code; int entry; } CASES[] = { { 0x55CEA, 1 }, { 0x55DAD, 6 }, { 0x55E42, 2 } };
+	void(*const own[])() = { hkShotgunCase, hkMp5Case, hkVp70Case };
+
+	gFindWeapon = server.At(0xE0310);
+	gAfterShotgun = server.At(CASES[0].code + 8);
+	gAfterMp5 = server.At(CASES[1].code + 8);
+	gAfterVp70 = server.At(CASES[2].code + 8);
+
+	for (const auto &one : CASES)
+	{
+		const auto code = server.At<BYTE>(one.code);
+		int distance;
+		memcpy(&distance, code + 4, sizeof(distance));
+		if (memcmp(code, "\x53\x8B\xCF\xE8", 4) || code + 8 + distance != gFindWeapon || *server.At<void *>(TABLE + one.entry * 4) != code)
+			return false;
+	}
+
+	bool is_done = true;
+	for (int i = 0; i < 3; i++)
+	{
+		const auto &one = CASES[i];
+		is_done &= server.Value(TABLE + one.entry * 4, server.At(one.code), reinterpret_cast<const void *>(own[i]))
+			&& server.Jump(one.code, { 0x53, 0x8B, 0xCF, 0xE8 }, LEAVE);
+	}
+	return is_done;
+}
+
+// B570: the Camera of Death only saw monsters by their eyes. Those of the spitters outside the train are
+// behind the frame of the window, so it never worked on them. Their middle counts as well now.
+static int __fastcall hkCameraSees(void *player, int, void *entity)
+{
+	if (!entity)
+		return 0;
+
+	const auto table = *static_cast<void ***>(player);
+	if (reinterpret_cast<int(__thiscall *)(void *, void *)>(table[0x114 / 4])(player, entity))
+		return 1;
+
+	const auto v = Vars(entity);
+	if ((v->flags & FL_NOTARGET) || (v->waterlevel == 3) != (Vars(player)->waterlevel == 3))
+		return 0;
+
+	const Vector middle = (Vector(v->absmin) + Vector(v->absmax)) * 0.5f;
+	return reinterpret_cast<int(__thiscall *)(void *, const Vector &)>(ServerAt(0x88250))(player, middle);
+}
+
+// B068: the keypads and computers ask the keyboard itself, so they also took what was typed into another
+// program while the game was behind it.
+static decltype(&GetAsyncKeyState) orgServerKeyState;
+
+static SHORT WINAPI hkServerKeyState(int key)
+{
+	DWORD process = 0;
+	GetWindowThreadProcessId(GetForegroundWindow(), &process);
+	return process == GetCurrentProcessId() ? orgServerKeyState(key) : 0;
+}
+
+// B589, B591: a map can give any command to the console, and so can the file of a campaign. One from the
+// internet could change the keys of the player for good. What maps need stays.
+static bool IsAllowed(std::string command)
+{
+	static constexpr const char *REFUSED[] = { "alias", "bind", "unbind", "unbindall", "exec", "writecfg", "quit", "exit", "_restart",
+		"connect", "retry", "reconnect", "rcon", "rcon_password", "rcon_address", "setinfo", "fullserverinfo", "servercfgfile",
+		"mapchangecfgfile", "lservercfgfile", "logaddress", "logaddress_add", "log", "condump", "plugin_load", "cl_filterstuffcmd", "motdfile", "motd_write", "banid", "addip",
+		"writeid", "writeip", "kick", "record", "startmovie", "removedemo", "swapdemo", "con_logfile", "name" };
+
+	const size_t start = command.find_first_not_of(" \t\"");
+	if (start == command.npos)
+		return true;
+	command = command.substr(start, command.find_first_of(" \t\"", start) - start);
+	return std::none_of(std::begin(REFUSED), std::end(REFUSED), [&](const char *name) { return !_stricmp(name, command.c_str()); });
+}
+
+static void hkMapCommand(const char *text)
+{
+	std::string kept, part;
+	bool is_quoted = false;
+	const auto take = [&]
+		{
+			if (IsAllowed(part))
+				kept += part + "\n";
+			else
+				G::Engine.Con_Printf("Mad Simon XI: the map is not allowed to run \"%s\".\n", part.c_str());
+			part.clear();
+		};
+
+	for (; text && *text; text++)
+	{
+		if (*text == '"')
+			is_quoted = !is_quoted;
+		if (*text == '\n' || (*text == ';' && !is_quoted))
+		{
+			take();
+			is_quoted = false;
+		}
+		else
+			part += *text;
+	}
+	if (!part.empty())
+		take();
+	if (kept.find_first_not_of(" \n") != kept.npos)
+		G::Server.pfnServerCommand(const_cast<char *>(kept.c_str()));
+}
+
+static void hkCampaignCommand(edict_t *player, char *command, ...)
+{
+	// "map <name>", and nothing behind the name
+	std::string text = command;
+	text = text.substr(0, text.find_first_of(";\"\r\n"));
+	G::Server.pfnClientCommand(player, const_cast<char *>("%s\n"), text.c_str());
+}
+
 void Fixes::InstallServer()
 {
 	const Module server(M::GetModLib());
@@ -502,6 +640,14 @@ void Fixes::InstallServer()
 		&& engine.Hook(0xA857E, hkFreePrivateData, &orgFreePrivateData));
 
 	// Crashes
+	Check("B052", FixCrazyBitch(server));
+	Check("B570", server.Code(0x274BC, { 0xFF, 0x90, 0x14, 0x01, 0x00, 0x00 }, hkCameraSees));
+	orgServerKeyState = *server.At<decltype(orgServerKeyState)>(0x1A119C);
+	Check("B068", server.Value(0x1A119C, reinterpret_cast<const void *>(orgServerKeyState), reinterpret_cast<const void *>(hkServerKeyState)));
+	Check("B589", server.Call(0x114826, 0x222FE4, hkMapCommand)
+		&& server.Call(0x11465D, 0x222FE4, hkMapCommand)
+		&& server.Call(0x112906, 0x222FE4, hkMapCommand));
+	Check("B591", server.Call(0xDFC5B, 0x222FEC, hkCampaignCommand));
 	// B087: a click without rounds while aiming asked for an animation that the MP5 doesn't have,
 	// and it was drawn again. It stays at the eye now, as with the TMP.
 	Check("B087", server.Bytes(0x5B4E7, { 0x6A, 0x14, 0xEB, 0x86 }, { 0x6A, 0x09, 0xEB, 0x86 }));

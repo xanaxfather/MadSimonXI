@@ -784,6 +784,66 @@ static void __fastcall hkCreditsSolve(void *credits, int)
 	orgCreditsSolve(credits, 0);
 }
 
+// B150: with another language chosen, the notes looked for "languages/german/..." in a place that holds only 16
+// letters. Each page ran over the next one, so translated notes were empty or crashed. The place keeps
+// the short name now, and the folder is put in front when the file is opened. ECX is the end of the path so far.
+static void __fastcall hkNotesFolder(char *end)
+{
+	strcpy_s(end, 8, "/notes/");
+
+	static constexpr const char *LANGUAGES[] = { "dutch", "french", "german", "norwegian", "spanish", "swedish" };
+	const int language = static_cast<int>(G::Engine.pfnGetCvarFloat(const_cast<char *>("cof_subtitlelanguage"))) - 2;
+	const auto viewport = *ClientAt<void *>(0x1B2600);
+	const auto document = viewport ? Member<void *>(viewport, 0x1434) : nullptr;
+	if (!document || language < 0 || language >= static_cast<int>(std::size(LANGUAGES)))
+		return;
+
+	const int page = Member<int>(document, 0xE8);
+	if (page < 1 || page > 4)
+		return;
+
+	char name[17] = {};
+	memcpy(name, &Member<char>(document, 0x15C + (page - 1) * 16), 16);
+	const auto folder = "notes/languages/" + std::string(LANGUAGES[language]) + "/";
+
+	// A note without a translation stays in English.
+	int size = 0;
+	if (const auto file = *name ? G::Engine.COM_LoadFile(const_cast<char *>((folder + name).c_str()), 5, &size) : nullptr)
+	{
+		G::Engine.COM_FreeFile(file);
+		strcpy_s(end, 64, ("/" + folder).c_str());
+	}
+}
+
+static bool FixNotes(const Fixes::Module &client)
+{
+	const auto text = reinterpret_cast<uintptr_t>(client.At(0x1486A4));
+	const auto part = [](uintptr_t value, int i) { return static_cast<BYTE>(value >> (i * 8)); };
+
+	// mov eax, "/not"; mov [ecx], eax; mov eax, "es/"; mov [ecx + 4], eax
+	bool is_done = true;
+	for (const uintptr_t place : { 0x471AE, 0x4848E, 0x4882E, 0x48CAE })
+		is_done &= client.Code(place, { 0xA1, part(text, 0), part(text, 1), part(text, 2), part(text, 3), 0x89, 0x01,
+			0xA1, part(text + 4, 0), part(text + 4, 1), part(text + 4, 2), part(text + 4, 3), 0x89, 0x41, 0x04 },
+			reinterpret_cast<const void *>(hkNotesFolder));
+	return is_done;
+}
+
+// B176: the lamps of the players were set up again for every model that is drawn, each with a long search for
+// walls, and they also shone in scenes that look through a camera.
+static void(*orgPlayerFlashlights)();
+
+static void hkPlayerFlashlights()
+{
+	static float s_last = -1.0f;
+	const float now = G::Engine.GetClientTime();
+	if (now == s_last || ClientAt<bool()>(0x72710)())
+		return;
+
+	s_last = now;
+	orgPlayerFlashlights();
+}
+
 void Fixes::InstallClient()
 {
 	const Module client(M::GetClient());
@@ -861,6 +921,12 @@ void Fixes::InstallClient()
 
 	// B172: a fade from grey back to colors started with a random grey instead of a full one
 	Check("B172", client.Bytes(0x5E2B4, { 0xF3, 0x0F, 0x10, 0x45, 0xF4 }, { 0x0F, 0x28, 0xC2, 0x90, 0x90 }));
+
+	Check("B150", client.Bytes(0x47761, { 0xF3, 0x0F, 0x2C, 0x9D, 0xF8, 0xFB, 0xFF, 0xFF }, { 0x31, 0xDB, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 })
+		&& FixNotes(client));
+	// B155: clicks on this page were ignored until a time that was never set.
+	Check("B155", client.Bytes(0x35974, { 0x0F, 0x87, 0x45, 0x01, 0x00, 0x00 }, { 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 }));
+	Check("B176", client.Hook(0x65260, hkPlayerFlashlights, &orgPlayerFlashlights));
 
 	Check("B181", FixTextureNames(client));
 	Check("B191", CachePictures(client));

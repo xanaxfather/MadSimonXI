@@ -1,7 +1,10 @@
 #include "fixes.hpp"
 
 #include <algorithm>
+#include <cstdarg>
+#include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <string>
 #include <utility>
 
@@ -213,6 +216,61 @@ static int hkSpawnServer(int is_demo, char *map, char *spot)
 	return orgSpawnServer(is_demo, spelled, spot);
 }
 
+// B210: the texts that the engine puts together have 16 places in turn, but these began only 16 bytes
+// after each other, so a longer text ran over the ones before it that were still in use.
+static char *(*orgVa)(const char *, ...);
+
+static char *hkVa(const char *format, ...)
+{
+	static char s_texts[16][1024];
+	static unsigned s_next;
+
+	const auto text = s_texts[++s_next % std::size(s_texts)];
+	va_list args;
+	va_start(args, format);
+	_vsnprintf_s(text, sizeof(s_texts[0]), _TRUNCATE, format, args);
+	va_end(args);
+	return text;
+}
+
+// B005, B545: a player was thrown out with "Reliable channel overflowed" when the server had more to say to
+// him at once than fits, as with a full inventory or a new map. The engine can send that in pieces, and does so for
+// messages to everybody. Now it also does so for messages to one player, before the next one would not fit.
+static void(*orgMessageEnd)();
+
+static void hkMessageEnd()
+{
+	constexpr int CLIENT_SIZE = 0x5018, NETCHAN = 0x20, WAITING = 0x7C;
+	constexpr int HEADER = 16; // the number of the message, its size and, for a new one, its name
+
+	const auto dest = *reinterpret_cast<int *>(gEngine + 0x72F2F8);
+	const auto player = *reinterpret_cast<edict_t **>(gEngine + 0x72F2F4);
+	const auto is_started = *reinterpret_cast<int *>(gEngine + 0x72F300);
+
+	if (is_started && dest == MSG_ONE && player && !(player->v.flags & FL_FAKECLIENT))
+	{
+		const int slot = reinterpret_cast<int(*)(const edict_t *)>(gEngine + 0xA8405)(player);
+		const auto clients = *reinterpret_cast<BYTE **>(gEngine + 0x81F324);
+
+		if (clients && slot >= 1 && slot <= *reinterpret_cast<int *>(gEngine + 0x81F328))
+		{
+			const auto client = clients + (slot - 1) * CLIENT_SIZE;
+			const int size = *reinterpret_cast<int *>(gEngine + 0x1C1AA8);
+			const int room = Member<int>(client, WAITING + 0xC);
+			const int waiting = Member<int>(client, WAITING + 0x10);
+
+			if (waiting > 0 && size + HEADER <= room && waiting + size + HEADER > room)
+			{
+				// An empty text: what waits already is all that has to go.
+				BYTE nothing[0x14] = {};
+				reinterpret_cast<void(*)(int, void *, void *)>(gEngine + 0x90AAD)(TRUE, client + NETCHAN, nothing);
+			}
+		}
+	}
+
+	orgMessageEnd();
+}
+
 void Fixes::InstallOptions()
 {
 	Check("screen mode", InstallScreen());
@@ -246,6 +304,12 @@ void Fixes::InstallEngine()
 	Check("letters", engine.Hook(0x165C10, hkGetCharABCWidths, &orgGetCharABCWidths));
 	// B233: the wobble of the room echo set the left side twice, and never the right one.
 	Check("B233", engine.Address(0xCEE84, 0xA55BC8, engine.At(0xA55BD0)));
+	Check("B210", engine.Hook(0x48F0D, hkVa, &orgVa));
+	Check("B545", engine.Hook(0xA64AA, hkMessageEnd, &orgMessageEnd));
+	// B208: the last letter that fits into the line of the chat wrote one byte behind it.
+	Check("B208", engine.Bytes(0x89B3C, { 0x83, 0x3D }, { 0x83, 0x3D }) && engine.Bytes(0x89B42, { 0x78 }, { 0x77 }));
+	// B219: sounds came back after a fade as fast as they had gone, not as fast as the map asked.
+	Check("B219", engine.Address(0x2E4C2, 0x10D35E8, engine.At(0x10D35F0)));
 	Check("B544", engine.Hook(0xCCFF3, hkPaintChannels, &orgPaintChannels));
 	Check("B352", engine.Code(0xF914C, { 0x83, 0xF8, 0x01, 0x75, 0x12 }, hkCloseWindow)
 		&& engine.Bytes(0xF9151, { 0x6A, 0x01 }, { 0xEB, 0x10 }));

@@ -56,6 +56,10 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | The game may use all processor cores, not only the first | B254 |
 | The music of the main menu no longer starts twice, the first time too loud for half a second | B496 |
 | Keys work at once after a level has loaded. The game ignored them for up to half a second when playing alone | B248 |
+| Notes are shown in the language you chose. The path of a translated one was too long and wrote over the next page | B150 |
+| After a fade, the sound comes back as fast as the map asked, not as fast as it went | B219 |
+| Keypads and computers no longer take what you type into another program while the game is behind it | B068 |
+| The page of the unlockables takes clicks at once. It compared them with a time that was never set | B155 |
 
 ## Crashes and getting stuck
 
@@ -67,6 +71,9 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | A saved game with a TMP, MP5, FAMAS, axe or camera that is not unlocked could crash when it was loaded | own |
 | Doors of the last map could be drawn on the next one | B177 |
 | You can't get stuck in the wheelchair again after the last fight | B123, B006 |
+| Texts that the engine puts together no longer write over each other | B210 |
+| The last letter that fits into the chat no longer writes behind its line | B208 |
+| A map or campaign from the internet can no longer change your keys, settings files or name, or close the game. Commands that maps need still work | B589, B591 |
 
 ## Monsters
 
@@ -85,6 +92,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Dead babies stay dead | B048 |
 | The fourth Twitcher and the Faceless use their own health and damage | B025, B026 |
 | Monsters of custom campaigns keep all of their sounds after loading | B050 |
+| The scene with the Crazy Bitch checks only the gun that Simon really holds | B052 |
+| The Camera of Death also sees monsters whose eyes are hidden, such as the spitters outside the train | B570 |
 
 ## Player and story
 
@@ -149,6 +158,11 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Monsters hit the nearest player, and the Drowned goes for the one it fights | B461, B099 |
 | Only one chainsaw sound per chainsaw | B462 |
 | The lobby checks all players | B017 |
+| A player is no longer lost when the server has more to say at once than fits ("Reliable channel overflowed") | B005, B545 |
+| Guests get up to 100 updates a second instead of 30, so ladders, lifts and other players move more smoothly | B244 |
+| A name with characters that files can't have no longer breaks the saved options of that player | B122 |
+| What a guest does no longer changes the room echo of the host | B329 |
+| The lamps of the players are set up once per picture, not for every model, and don't shine in scenes | B176 |
 
 ## Picture
 
@@ -266,6 +280,11 @@ What came after these limits was left out without a word: monsters were not draw
 - **Fixes that load files in the background**, and some more of the renderer. They are too big to add to the running game.
 - **Fixes for `cof.exe` itself**, except for its memory limit. Mad Simon XI is only loaded later.
 - **B086**, which would change the format of saved games.
-- **Bugs that can't be seen in this version of the game.**
+- **Bugs that can't be seen in this version of the game**, because no map, text or sound that comes with it leads there: B021, B034, B058, B130, B145, B162, B168 to B170, B174, B179, B225, B234, B243. **B159** is right as it is: co-op is ending 7.
+- **B028, B038, B039, B049, B167, B171**: small differences in the look, where nobody can say what was meant.
+- **B090**, quick slots in the file of a co-op player. They are kept on the way to the next map, only not in that file.
+- **B205, B504**, a crash when the files of the water are missing. Let Steam check the files of the game.
+- **B258**, sound that is set up twice at the start, **B241**, an old advertisement system that finds no server, and **B252**, waiting for the next picture. They cost next to nothing, and changing them could break more.
+- **B278**, a picture that Windows enlarges on screens with 125% or more. Windows has a setting for it, in the compatibility options of `cof.exe`.
 
 If a fix doesn't fit your copy of the game, it stays off and its number is shown in the console when the game starts.
