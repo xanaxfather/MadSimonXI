@@ -12,7 +12,15 @@ Make your own monsters and things from those of the game, with one small text fi
 
 Your entity is in the **Spawn** tab, under **Your own** and at the end of its list. The name of the file is its name for the console: `ent_create brute`.
 
-Two examples come with the [assets](installation.md): [brute.txt](../assets/cryoffear/madsimon/entities/brute.txt), a big Slower, and [guardian.txt](../assets/cryoffear/madsimon/entities/guardian.txt), a Faster that helps you.
+The [assets](installation.md) include [Brute](../assets/cryoffear/madsimon/entities/brute.txt), a big Slower, and [Guardian](../assets/cryoffear/madsimon/entities/guardian.txt), a Faster that helps you.
+
+For the three enemy prototypes, expand **Spawn → Your own** and highlight a name. The model turns in its idle pose with the new textures and bone movement. Press Enter to spawn it. Use a quantity of one and give the chainsaw boss room.
+
+| Name | Base | Console |
+|---|---|---|
+| Wrong Number | Sawrunner in a yellow work jacket, with a quiet saw and phone sounds | `ent_create wrongnumber` |
+| Last Stop | Sawer in railway work clothes, with a tilted mask | `ent_create laststop` |
+| Withdrawal | Citalopram model with Slower melee behavior, taped eyes and restless hands | `ent_create withdrawal` |
 
 ```
 name    "Brute"
@@ -37,6 +45,8 @@ Only `base` is needed.
 | `name`, `help` | Name and description in the spawn menu |
 | `kind` | Where it is in the spawn menu: `monster`, `item`, `weapon`, `ammo` or `misc`. Without it, where its base is |
 | `model` | A `.mdl` file next to the text file, or in `models` |
+| `texture` | Name inside the model and an indexed BMP next to the text file. Repeat for each slot. |
+| `pose` | Bone name, scale, vertical offset, angle, swing and cycles per second. Only affects the drawing. |
 | `animation` | The name of an animation of that model, for things that are no monsters |
 | `health` | Health points |
 | `speed` | How fast it walks and attacks, from 0.1 to 4 times |
@@ -61,6 +71,19 @@ base       env_model
 model      models/cutscene/player.mdl
 animation  look_idle
 ```
+
+## Textures and poses
+
+```
+model   models/citalopram.mdl
+texture head_tex.bmp withdrawal_head.bmp
+texture hand.bmp withdrawal_hand.bmp
+pose    "Bip01 Head" 1.08 0 -8 15 0.31
+```
+
+Use the model's UV layout and exact dimensions for each slot. Here the head is 512×512 and the hand is 132×124. Resize before converting to an uncompressed 8-bit Windows BMP with a 256-entry palette. For masked textures reserve index 255 for transparent pixels. Use a self-contained model with embedded textures and one sequence group. The tool builds a local version in `madsimon/cache` and leaves the original alone. Reload the files and spawn a fresh instance to see changes.
+
+Each pose affects the vertices attached to that bone. Scale runs from 0.1 to 4, lift from −48 to 48 game units, rotation from −360 to 360 degrees, swing from −180 to 180 degrees and frequency from 0 to 10 Hz. Set swing and frequency to zero for a fixed angle. Hitboxes stay in their usual places.
 
 ## Put it on a map
 

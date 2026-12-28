@@ -1,0 +1,22 @@
+name    "Withdrawal (Citalopram)"
+help    "It breathes like you. Watch the hands. Fast, fragile, and leaves a syringe behind."
+base    monster_slower
+model   models/citalopram.mdl
+texture skoside_2.bmp withdrawal_shoe.bmp
+texture sko_under.bmp withdrawal_sole.bmp
+texture hand.bmp withdrawal_hand.bmp
+texture body_tex.bmp withdrawal_body.bmp
+texture head_tex.bmp withdrawal_head.bmp
+texture blade.bmp withdrawal_blade.bmp
+texture handle.bmp withdrawal_handle.bmp
+health  55
+speed   1.55
+damage  0.75
+drop    weapon_syringe
+
+pose    "Bip01 Head" 1.08 0 -8 15 0.31
+pose    "Bip01 L Hand" 1.28 0 8 16 1.2
+pose    "Bip01 R Hand" 1.28 0 -8 -16 1.2
+sound   "slower/slower_alert*" player/player_out_of_breath.wav
+sound   "slower/slower_attack*" player/breathe1.wav
+sound   "slower/slower_pain*" player/heal_heartbeat.wav

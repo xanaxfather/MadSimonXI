@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,12 @@
 //
 namespace OwnEntities
 {
+	struct Pose_t
+	{
+		std::string bone;
+		float scale, lift, angle, swing, hz;
+	};
+
 	struct Place_t
 	{
 		std::string map;
@@ -36,12 +43,37 @@ namespace OwnEntities
 		int side = 0;			// Npc::Side_t
 		bool glows = false;
 		Vector glow;
+		std::vector<Pose_t> poses;
+		std::vector<std::pair<std::string, std::string>> textures;
 
 		std::vector<std::pair<std::string, std::string>> keys;		// Like in the level editor
 		std::vector<std::pair<std::string, std::string>> sounds;	// One of the game, and what is heard instead
 		std::vector<std::string> drops;
 		std::vector<Place_t> places;
 	};
+
+	// Both the turntable and the studio renderer have finished composing the skeleton here.
+	// Move only the vertices attached to this bone, leaving child joints in place.
+	template<class Matrix>
+	void PoseBone(const Own_t &own, const char *name, Matrix &matrix, float time)
+	{
+		for (const auto &pose : own.poses)
+		{
+			if (_strnicmp(name, pose.bone.c_str(), 32))
+				continue;
+			const float angle = (pose.angle + pose.swing * std::sin(time * pose.hz * 6.2831853f)) * 0.017453293f;
+			const float c = std::cos(angle) * pose.scale, s = std::sin(angle) * pose.scale;
+			for (int j = 0; j < 3; j++)
+			{
+				const float x = matrix[j][0], y = matrix[j][1];
+				matrix[j][0] = c * x + s * y;
+				matrix[j][1] = c * y - s * x;
+				matrix[j][2] *= pose.scale;
+			}
+			matrix[2][3] += pose.lift;
+			break;
+		}
+	}
 
 	// own_entity_files.cpp
 	extern std::vector<std::shared_ptr<const Own_t>> ReadFiles(std::vector<std::string> &problems);

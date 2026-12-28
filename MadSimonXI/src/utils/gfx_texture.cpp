@@ -1,4 +1,5 @@
 #include "gfx_internal.hpp"
+#include "entities/own_entities.hpp"
 #include "pickup.hpp"
 #include "rendering.hpp"
 #include "utils/file_utils.hpp"
@@ -239,8 +240,10 @@ static std::vector<uint8_t> LoadModel(const std::string &path)
 }
 
 // Only keep the current selection and one reusable GL texture.
-bool U::Gfx::Turntable(const std::string &path, float x, float y, float size, bool upright, int body)
+bool U::Gfx::Turntable(const std::string &path, float x, float y, float size, bool upright, int body,
+	const std::shared_ptr<const OwnEntities::Own_t> &own)
 {
+	static std::shared_ptr<const OwnEntities::Own_t> last_own;
 	static std::string last;
 	static int last_body;
 	static std::vector<uint8_t> data;
@@ -248,18 +251,24 @@ bool U::Gfx::Turntable(const std::string &path, float x, float y, float size, bo
 	static Texture_t texture;
 	static DWORD start, rendered;
 	const auto now = GetTickCount();
-	if (last != path || last_body != body)
+	if (last != path || last_body != body || last_own != own)
 	{
+		last_own = own;
 		last = path;
 		last_body = body;
 		start = now;
 		rendered = 0;
 		data = LoadModel(path);
-		shape = Blood::ReadShape(data, "", body);
+		shape = Blood::ReadShape(data, "", body, own.get());
 	}
 	if (!shape) return false;
 	if (!rendered || now - rendered >= 42)
 	{
+		if (rendered && own && !own->poses.empty())
+		{
+			shape = Blood::ReadShape(data, "", body, own.get(), (now - start) * .001f);
+			if (!shape) return false;
+		}
 		const auto image = PickupPicture(data, .45f + (now - start)*.0008f, upright ? .09f : .41f, shape.get());
 		if (!image.w) { shape.reset(); return false; }
 		Upload(texture, image.w, image.h, image.pixels.data());

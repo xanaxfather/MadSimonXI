@@ -1,6 +1,7 @@
 #pragma once
 
 #include <initializer_list>
+#include <memory>
 #include <vector>
 #include <string>
 
@@ -8,6 +9,8 @@
 #include <gl/GL.h>
 
 #include "core/global.hpp"
+
+namespace OwnEntities { struct Own_t; }
 
 //
 // Drawing in the style of the game's own menus: Arial over its sideways motion
@@ -106,7 +109,8 @@ namespace U::Gfx
 	};
 	extern void Puffs(const std::vector<Puff_t> &puffs, const float right[3], const float up[3], bool is_glowing);
 
-	bool Turntable(const std::string &path, float x, float y, float size, bool upright, int body = 0);
+	bool Turntable(const std::string &path, float x, float y, float size, bool upright, int body,
+		const std::shared_ptr<const OwnEntities::Own_t> &own);
 	extern float PictureWidth(const std::string &path, float h);
 
 	// Makes fonts in the background, so the first text does not stop the game.

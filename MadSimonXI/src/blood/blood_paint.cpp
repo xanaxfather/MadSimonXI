@@ -1,6 +1,7 @@
 #include "blood_paint.hpp"
 
 #include "core/global.hpp"
+#include "entities/own_entities.hpp"
 #include "utils/text_utils.hpp"
 
 #include <algorithm>
@@ -88,7 +89,8 @@ TextureKind_t Blood::KindOf(const char *texture)
 	return Has(name, { "finger", "glove", "hand", "diffuse" }) ? TEXTURE_HAND : TEXTURE_WEAPON;
 }
 
-std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &model, const std::string &name, int body)
+std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &model, const std::string &name, int body,
+	const OwnEntities::Own_t *own, float time)
 {
 	const bool is_preview = body >= 0;
 	if (model.size() < sizeof(studiohdr_t))
@@ -146,6 +148,10 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 		if (bones[i].parent >= 0 && bones[i].parent < i)
 			pose[i] = Multiply(pose[bones[i].parent], pose[i]);
 	}
+
+	if (own)
+		for (int i = 0; i < header->numbones; i++)
+			OwnEntities::PoseBone(*own, bones[i].name, pose[i], time);
 
 	// The triangles
 	auto shape = std::make_shared<Shape_t>();

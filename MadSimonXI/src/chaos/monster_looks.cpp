@@ -65,6 +65,7 @@ static int hkDrawPlayer(int flags, entity_state_t *state)
 static void (*orgEntityLight)(alight_s *light);
 
 static const ModelFx_t *gCurrent;
+static const OwnEntities::Own_t *gPosed;
 
 static bool IsAffected(const cl_entity_t *ent)
 {
@@ -113,7 +114,7 @@ static void hkEntityLight(alight_s *light)
 		light->color = { 1.0f, 1.0f, 1.0f };
 	}
 
-	if (!gCurrent || gCurrent->head == 1.0f)
+	if (!gPosed && (!gCurrent || gCurrent->head == 1.0f))
 		return;
 
 	auto header = GetHeader(gStudio->GetCurrentEntity()->model);
@@ -122,6 +123,15 @@ static void hkEntityLight(alight_s *light)
 
 	auto names = reinterpret_cast<mstudiobone_t *>(reinterpret_cast<byte *>(header) + header->boneindex);
 	auto bones = *reinterpret_cast<float(*)[MAXSTUDIOBONES][3][4]>(gStudio->StudioGetBoneTransform());
+
+	if (gPosed)
+	{
+		const float time = G::Engine.GetClientTime() + gStudio->GetCurrentEntity()->index * .37f;
+		for (int i = 0; i < header->numbones; i++)
+			OwnEntities::PoseBone(*gPosed, names[i].name, bones[i], time);
+		if (!gCurrent || gCurrent->head == 1.0f)
+			return;
+	}
 
 	int head = -1;
 	for (int i = 0; i < header->numbones && head < 0; i++)
@@ -387,11 +397,15 @@ static int hkDrawModel(int flags)
 
 	// The shell of light around an entity of the player, see DrawWith
 	static cvar_t *const s_renderer = G::Engine.pfnGetCvarPointer("gl_modelrenderer");
-	const bool has_shell = s_renderer && !is_held && held && held->curstate.renderfx == kRenderFxGlowShell && OwnEntities::Of(U::Ent::Get(held->index));
-	const float renderer = has_shell ? std::exchange(s_renderer->value, 0.0f) : 0.0f;
+	const auto own = !is_held && held && held->index >= 2 && (flags & STUDIO_RENDER) && !OwnEntities::All().empty()
+		? OwnEntities::Of(U::Ent::Get(held->index)) : nullptr;
+	const auto previous = std::exchange(gPosed, own && !own->poses.empty() ? own : nullptr);
+	const bool plain = s_renderer && own && (gPosed || held->curstate.renderfx == kRenderFxGlowShell);
+	const float renderer = plain ? std::exchange(s_renderer->value, 0.0f) : 0.0f;
 
 	const int result = DrawHeld(flags, is_held);
-	if (has_shell)
+	gPosed = previous;
+	if (plain)
 		s_renderer->value = renderer;
 	if (wiping)
 		Blood::EndWipe();

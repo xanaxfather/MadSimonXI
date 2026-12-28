@@ -66,7 +66,7 @@ static int SpawnBody(const U::Catalog::Entry_t &e)
 bool Menu::DrawSpawnModel(const U::Catalog::Entry_t &entry, float x, float y, float size)
 {
 	const auto path = SpawnModel(entry);
-	return !path.empty() && U::Gfx::Turntable(path, x, y, size, entry.kind == U::Catalog::KIND_MONSTER, SpawnBody(entry));
+	return !path.empty() && U::Gfx::Turntable(path, x, y, size, entry.kind == U::Catalog::KIND_MONSTER, SpawnBody(entry), entry.own);
 }
 
 static void DrawSpawn(const Row_t &row)

@@ -66,7 +66,7 @@ Drop files into a folder, and choose them in the menu under **Setup → Custom c
 | **[Skin packs](docs/skins-and-sounds.md)** | Monsters, music and weapon sounds of other mods, each in its own pack. Switch between them at any time. Ariel Kruger's Modding Pack is included. |
 | **[Sounds](docs/custom-sounds.md)** | Replace or mute any sound of the game, with any format that Windows can play. |
 | **[Outfits](docs/outfits.md)** | As many as you like: hoodie, sleeves, jeans and face. |
-| **[Entities](docs/custom-entities.md)** | Monsters and things made with a text file: model, health, speed, sounds, drops and places on the maps. |
+| **[Entities](docs/custom-entities.md)** | Make monsters with custom models, textures, poses, sounds and drops. Preview three enemy variants under **Spawn → Your own**. |
 | **[Items](docs/custom-items.md)** | Weapons and items made with a text file. |
 
 ### Picture and speed

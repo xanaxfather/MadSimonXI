@@ -5,6 +5,7 @@
 #include <fstream>
 
 #include "npc/npc_internal.hpp"
+#include "skins/packs.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/file_utils.hpp"
@@ -76,6 +77,31 @@ static const char *ReadLine(Own_t &own, const std::vector<std::string> &words)
 		(key == "body" ? own.body : own.skin) = std::clamp(atoi(words[1].c_str()), 0, 255);
 		return nullptr;
 	}
+	if (key == "texture")
+	{
+		if (count != 2 || !words[2].ends_with(".bmp") || words[2].find_first_of("/\\:") != std::string::npos)
+			return "needs a model texture name and an indexed .bmp next to the entity";
+		own.textures.emplace_back(words[1], words[2]);
+		return nullptr;
+	}
+	if (key == "pose")
+	{
+		if (count != 6 || words[1].empty() || words[1].size() > 32)
+			return "needs a bone name, scale, lift, angle, swing and cycles per second";
+		float values[5];
+		for (int i = 0; i < 5; i++)
+		{
+			char *end;
+			values[i] = std::strtof(words[i + 2].c_str(), &end);
+			if (end == words[i + 2].c_str() || *end || !std::isfinite(values[i]))
+				return "needs five finite numbers after the bone name";
+		}
+		const auto &[scale, lift, angle, swing, hz] = values;
+		if (scale < .1f || scale > 4 || std::abs(lift) > 48 || std::abs(angle) > 360 || std::abs(swing) > 180 || hz < 0 || hz > 10)
+			return "pose values out of range (see docs/custom-entities.md)";
+		own.poses.push_back({ words[1], scale, lift, angle, swing, hz });
+		return nullptr;
+	}
 	if (key == "glow")
 	{
 		if (count != 3)
@@ -124,6 +150,78 @@ static const char *ReadLine(Own_t &own, const std::vector<std::string> &words)
 }
 
 std::string OwnEntities::PathOf(const std::string &id) { return U::File::InMod("madsimon/entities/") + id + ".txt"; }
+
+// The engine shares textures between instances. Give this model its own cache entry
+// so ordinary enemies, the menu and restored games all see the right material.
+static std::string MaterialModel(const Own_t &own)
+{
+	std::ifstream file(U::File::InMod(own.model), std::ios::binary | std::ios::ate);
+	const std::streamoff length = file.tellg();
+	if (length < static_cast<std::streamoff>(sizeof(studiohdr_t)) || length > 32 * 1024 * 1024)
+		return {};
+	std::string data(static_cast<size_t>(length), '\0');
+	if (!file.seekg(0).read(data.data(), length))
+		return {};
+	auto bytes = reinterpret_cast<byte *>(data.data());
+	const auto header = reinterpret_cast<const studiohdr_t *>(bytes);
+	if (memcmp(bytes, "IDST", 4) || header->version != 10 || header->numseqgroups != 1 ||
+		header->numtextures < 1 || header->numtextures > 512 || header->textureindex < static_cast<int>(sizeof(studiohdr_t)) ||
+		header->texturedataindex < header->textureindex + header->numtextures * static_cast<int>(sizeof(mstudiotexture_t)) ||
+		header->textureindex + header->numtextures * sizeof(mstudiotexture_t) > data.size())
+		return {};
+	const auto textures = reinterpret_cast<const mstudiotexture_t *>(bytes + header->textureindex);
+	for (const auto &[name, path] : own.textures)
+	{
+		const auto end = textures + header->numtextures;
+		const auto tex = std::find_if(textures, end, [&](const auto &t) { return !_strnicmp(t.name, name.c_str(), sizeof(t.name)); });
+		if (tex == end || tex->width < 1 || tex->height < 1 || tex->width > 4096 || tex->height > 4096 ||
+			tex->index < header->texturedataindex || tex->index < 0 || size_t(tex->index) + tex->width * tex->height + 768 > data.size())
+			return {};
+
+		std::ifstream image(U::File::InMod("madsimon/entities/" + path), std::ios::binary);
+		BITMAPFILEHEADER bmp{};
+		BITMAPINFOHEADER info{};
+		RGBQUAD colors[256];
+		image.read(reinterpret_cast<char *>(&bmp), sizeof(bmp));
+		image.read(reinterpret_cast<char *>(&info), sizeof(info));
+		if (!image.read(reinterpret_cast<char *>(colors), sizeof(colors)) || bmp.bfType != 0x4d42 ||
+			info.biSize != sizeof(info) || info.biCompression != BI_RGB || info.biBitCount != 8 ||
+			bmp.bfOffBits < sizeof(bmp) + sizeof(info) + sizeof(colors) ||
+			info.biWidth != tex->width || info.biHeight != tex->height)
+			return {};
+		const int stride = (info.biWidth + 3) & ~3;
+		image.seekg(bmp.bfOffBits);
+		std::vector<byte> row(stride);
+		auto dest = bytes + tex->index;
+		auto palette = dest + tex->width * tex->height;
+		// BMP rows are bottom up and padded to four bytes. Studio rows are packed.
+		for (int y = tex->height - 1; y >= 0; y--)
+		{
+			if (!image.read(reinterpret_cast<char *>(row.data()), stride))
+				return {};
+			memcpy(dest + y * tex->width, row.data(), tex->width);
+		}
+		for (int i = 0; i < 256; i++)
+		{
+			palette[i*3] = colors[i].rgbRed;
+			palette[i*3+1] = colors[i].rgbGreen;
+			palette[i*3+2] = colors[i].rgbBlue;
+		}
+	}
+	const auto path = "madsimon/cache/paint_" + std::to_string(Skins::Hash(data)) + ".mdl";
+	const auto full = U::File::InMod(path);
+	std::error_code error;
+	if (fs::file_size(full, error) != data.size())
+	{
+		fs::create_directories(fs::path(full).parent_path(), error);
+		std::ofstream output(full, std::ios::binary);
+		output.write(data.data(), data.size());
+		output.close();
+		if (!output)
+			return {};
+	}
+	return path;
+}
 
 std::vector<std::shared_ptr<const Own_t>> OwnEntities::ReadFiles(std::vector<std::string> &problems)
 {
@@ -176,6 +274,13 @@ std::vector<std::shared_ptr<const Own_t>> OwnEntities::ReadFiles(std::vector<std
 		{
 			complain("monster_custom breaks saved games, take monster_slower as the base");
 			continue;
+		}
+		if (!own->textures.empty())
+		{
+			if (auto painted = MaterialModel(*own); !painted.empty())
+				own->model = painted;
+			else
+				complain("check the model, texture names and 8-bit BMP dimensions");
 		}
 		if (own->name.empty())
 			own->name = own->id;

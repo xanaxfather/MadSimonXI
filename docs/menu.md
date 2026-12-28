@@ -197,6 +197,7 @@ The menu checks your installation, so counts can vary. Weapons, ammunition and i
 - **Items → Medkit** heals like a syringe. It needs the [asset files](../assets/cryoffear).
 - Medkits and syringes share one inventory stack, unless one of the options for the [inventory](inventory.md) is on. Without them, pick up the Medkit first to see its name, icon and animation. If you already have syringes, use or drop them first.
 - [Your own weapons and items](custom-items.md) are listed here, too.
+- Expand **Your own** and highlight a [custom entity](custom-entities.md) to see its textures and moving pose. Enter spawns it.
 - **Undo** removes the last thing you created, then the one before.
 - Every weapon can be used before it is unlocked, including the TMP and the MP5.
 
