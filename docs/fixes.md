@@ -60,6 +60,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | After a fade, the sound comes back as fast as the map asked, not as fast as it went | B219 |
 | Keypads and computers no longer take what you type into another program while the game is behind it | B068 |
 | The page of the unlockables takes clicks at once. It compared them with a time that was never set | B155 |
+| Sounds of the player in a recording (demo) are played as loud as they were | B230 |
+| After one failed start, the game no longer stays without the graphics card for good. The launcher puts this right as well | B279 |
 
 ## Crashes and getting stuck
 
@@ -160,7 +162,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | The lobby checks all players | B017 |
 | A player is no longer lost when the server has more to say at once than fits ("Reliable channel overflowed") | B005, B545 |
 | Guests get up to 100 updates a second instead of 30, so ladders, lifts and other players move more smoothly | B244 |
-| A name with characters that files can't have no longer breaks the saved options of that player | B122 |
+| The announcements in the subway, the texts of the truck ride, "It's unlocked" and the fade to black and white reach everybody, not only the host | B102 |
 | What a guest does no longer changes the room echo of the host | B329 |
 | The lamps of the players are set up once per picture, not for every model, and don't shine in scenes | B176 |
 
@@ -282,9 +284,13 @@ What came after these limits was left out without a word: monsters were not draw
 - **B086**, which would change the format of saved games.
 - **Bugs that can't be seen in this version of the game**, because no map, text or sound that comes with it leads there: B021, B034, B058, B130, B145, B162, B168 to B170, B174, B179, B225, B234, B243. **B159** is right as it is: co-op is ending 7.
 - **B028, B038, B039, B049, B167, B171**: small differences in the look, where nobody can say what was meant.
-- **B090**, quick slots in the file of a co-op player. They are kept on the way to the next map, only not in that file.
+- **B090, B122**, the file with the things of a co-op player. The game never writes it. Quick slots reach the next map in another way.
 - **B205, B504**, a crash when the files of the water are missing. Let Steam check the files of the game.
 - **B258**, sound that is set up twice at the start, **B241**, an old advertisement system that finds no server, and **B252**, waiting for the next picture. They cost next to nothing, and changing them could break more.
-- **B278**, a picture that Windows enlarges on screens with 125% or more. Windows has a setting for it, in the compatibility options of `cof.exe`.
+- **B278**, a picture that Windows enlarges on screens with 125% or more. The launcher of Mad Simon XI already prevents it. Without the launcher, use the compatibility options of `cof.exe`.
+- **B250**, 128 MB for models and sounds. The game takes this memory before Mad Simon XI is loaded.
+- **B139, B157**: the code of the game is right there.
+- **B283**, a room in chapter 5 that remembers an earlier try. Nobody has found where, and speedruns use it.
+- **B165, B036**, how the view and the light of a flare look. That is how the game has always been.
 
 If a fix doesn't fit your copy of the game, it stays off and its number is shown in the console when the game starts.

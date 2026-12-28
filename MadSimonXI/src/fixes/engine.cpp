@@ -310,6 +310,8 @@ void Fixes::InstallEngine()
 	Check("B208", engine.Bytes(0x89B3C, { 0x83, 0x3D }, { 0x83, 0x3D }) && engine.Bytes(0x89B42, { 0x78 }, { 0x77 }));
 	// B219: sounds came back after a fade as fast as they had gone, not as fast as the map asked.
 	Check("B219", engine.Address(0x2E4C2, 0x10D35E8, engine.At(0x10D35F0)));
+	// B230: while a recording is played, the volume of a sound and how far it is heard were mixed up.
+	Check("B230", engine.Bytes(0x2727A, { 0x8B, 0x85, 0xF8 }, { 0x8B, 0x85, 0xEC }) && engine.Bytes(0x27281, { 0x8B, 0x8D, 0xEC }, { 0x8B, 0x8D, 0xF8 }));
 	Check("B544", engine.Hook(0xCCFF3, hkPaintChannels, &orgPaintChannels));
 	Check("B352", engine.Code(0xF914C, { 0x83, 0xF8, 0x01, 0x75, 0x12 }, hkCloseWindow)
 		&& engine.Bytes(0xF9151, { 0x6A, 0x01 }, { 0xEB, 0x10 }));

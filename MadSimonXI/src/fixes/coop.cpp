@@ -804,25 +804,21 @@ void Fixes::DrawChat()
 	U::Gfx::Text(24.0f, U::Gfx::Height * 0.62f, text.c_str(), Size, U::Gfx::White);
 }
 
-// B122: the options of each player are kept in a file with his name. A name with a slash or dots in it
-// could so write somewhere else, and one with a question mark was not kept at all.
-static void hkUserInfoChanged(edict_t *player, char *info)
+// B102: some things of the maps looked for "the player" and found only the host: the announcements in the subway, the
+// texts of the truck ride, what is said when a door is unlocked, and the picture turning grey. Everybody gets them now.
+static void(__cdecl *gProMessage)(void *, const char *, int, bool);
+
+static void __cdecl hkProMessage(void *player, const char *text, int color, bool to_all)
+{
+	gProMessage(player, text, color, to_all || IsMultiplayer());
+}
+
+static void hkGreyFadeBegin(int dest, int type, const float *origin, edict_t *player)
 {
 	if (IsMultiplayer())
-	{
-		const auto name = G::Server.pfnInfoKeyValue(info, const_cast<char *>("name"));
-		std::string clean = name ? name : "";
-		for (auto &&letter : clean)
-			if (std::strchr("\\/:*?\"<>|", letter) || static_cast<BYTE>(letter) < 32)
-				letter = '_';
-		for (size_t dots; (dots = clean.find("..")) != clean.npos;)
-			clean.replace(dots, 2, "_");
-
-		if (name && clean != name)
-			G::Server.pfnSetClientKeyValue(U::Ent::IndexOf(player), info, const_cast<char *>("name"), const_cast<char *>(clean.c_str()));
-	}
-
-	G::EntityInterface.pfnClientUserInfoChanged(player, info);
+		G::Server.pfnMessageBegin(MSG_ALL, type, nullptr, nullptr);
+	else
+		G::Server.pfnMessageBegin(dest, type, origin, player);
 }
 
 // B329: what a guest took or where he was changed the echo of the host. It is a setting of the computer that
@@ -869,7 +865,12 @@ void Fixes::InstallCoop()
 	P::EntityInterface->pfnThink = hkThink;
 	P::EntityInterface->pfnClientCommand = hkClientCommand;
 	P::EntityInterface->pfnClientDisconnect = hkClientDisconnect;
-	P::EntityInterface->pfnClientUserInfoChanged = hkUserInfoChanged;
+
+	gProMessage = server.At<void __cdecl(void *, const char *, int, bool)>(0x119810);
+	Check("B102", server.Call(0xA4CFA, 0x119810, hkProMessage)
+		&& server.Call(0x15A7B, 0x119810, hkProMessage)
+		&& server.Call(0x15B7C, 0x119810, hkProMessage)
+		&& server.Call(0xA4208, 0x223000, hkGreyFadeBegin));
 
 	// B244: guests got only 30 updates a second, so ladders, lifts and other players moved in jerks.
 	if (const auto rate = G::Engine.pfnGetCvarPointer(const_cast<char *>("sv_maxupdaterate")); rate && rate->value == 30.0f)

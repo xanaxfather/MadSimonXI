@@ -25,6 +25,11 @@ static void EntryMain(HINSTANCE hinstDLL, LPVOID lpReserved)
 
 	if (!InitCoreGlobals())
 	{
+		// B279: after one failed start the game always starts without the graphics card, where it can't work.
+		// The next start uses it again.
+		if (GetModuleHandleA("sw.dll"))
+			RegSetKeyValueA(HKEY_CURRENT_USER, "Software\\Valve\\Cry of Fear\\Settings", "EngineDLL", REG_SZ, "hw.dll", sizeof("hw.dll"));
+
 		OutputDebugStringA("Mad Simon XI: unknown hw.dll build, staying inactive.\n");
 		return;
 	}

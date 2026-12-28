@@ -120,6 +120,10 @@ bool Game::Play(const Choice_t &choice, const std::function<void(const wchar_t *
 
 	const int width = GetSystemMetrics(SM_CXSCREEN), height = GetSystemMetrics(SM_CYSCREEN);
 	std::vector<DWORD> before;
+
+	// B279: one failed start makes the game use sw.dll from then on, without the graphics card. It can't work so.
+	RegSetKeyValueW(HKEY_CURRENT_USER, c_key, L"EngineDLL", REG_SZ, L"hw.dll", sizeof(L"hw.dll"));
+
 	std::wstring line = L"cof.exe -basedir cryoffear -game cryoffear -hw -heapsize 1536000";
 
 	if (choice.graphics == MAXIMUM)
