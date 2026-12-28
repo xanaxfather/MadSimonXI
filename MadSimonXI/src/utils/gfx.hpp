@@ -119,7 +119,8 @@ namespace U::Gfx
 	extern void Text(float x, float y, const char *text, int size, const Color &c);
 
 	// Without a shadow, in the letters of Windows. The size is in real pixels.
-	enum Face_t { FACE_GAME, FACE_SYSTEM, FACE_SYSTEM_BOLD, FACE_SYSTEM_LIGHT, FACE_CONSOLE, FACE_MENU };
+	enum Face_t { FACE_GAME, FACE_SYSTEM, FACE_SYSTEM_BOLD, FACE_SYSTEM_LIGHT, FACE_CONSOLE, FACE_MENU,
+		FACE_CARD, FACE_CARD_BOLD, FACE_CARD_CLOCK }; // Close to the ones of Discord, from madsimon/fonts
 	extern float PlainWidth(const char *text, int pixels, Face_t face);
 	extern void PlainText(float x, float y, const char *text, int pixels, const Color &c, Face_t face);
 

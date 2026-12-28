@@ -54,14 +54,14 @@ static Color Blend(const Color &from, const Color &to, float t)
 	return Color(part(from.r, to.r), part(from.g, to.g), part(from.b, to.b));
 }
 
-static const Color Sheet(43, 45, 49), Letters(242, 243, 245), Second(203, 205, 210), Quiet(158, 160, 168), Green(67, 181, 101);
+static const Color Sheet(50, 48, 48), Letters(255, 255, 255), Second(203, 205, 210), Quiet(158, 160, 168), Green(130, 193, 142);
 
-static void SwapText(Swap_t &swap, const std::string &text, float x, float y, float size, const Color &c, bool is_bold, float width)
+static void SwapText(Swap_t &swap, const std::string &text, float x, float y, float size, const Color &c, int face, float width)
 {
 	const float t = swap.Update(text);
 	if (t < 1.0f)
-		GlassText(x, y - 7.0f * t, swap.old, size, Blend(c, Sheet, t), is_bold, width);
-	GlassText(x, y + 7.0f * (1.0f - t), swap.now, size, Blend(Sheet, c, t), is_bold, width);
+		FaceText(x, y - 7.0f * t, swap.old, size, Blend(c, Sheet, t), face, width);
+	FaceText(x, y + 7.0f * (1.0f - t), swap.now, size, Blend(Sheet, c, t), face, width);
 }
 
 static void DrawMarquee(const Presence::Card_t &card, float x, float y, float width)
@@ -75,9 +75,9 @@ static void DrawMarquee(const Presence::Card_t &card, float x, float y, float wi
 	RoundOutline(x, y, width, height, 11.0f, Color(255, 255, 255), 0.09f);
 
 	const bool has_art = !card.picture.empty();
-	GlassText(x + Pad, y + 9.0f, "Playing " + card.app, 12.0f, Letters, true, width - Pad * 2.0f);
+	FaceText(x + Pad, y + 10.0f, "Playing " + card.app, 12.0f, Letters, FACE_CARD, width - Pad * 2.0f);
 
-	const float top = y + 34.0f, tx = x + Pad + (has_art ? Art + 13.0f : 0.0f), tw = x + width - Pad - tx;
+	const float top = y + 34.0f, tx = x + Pad + (has_art ? Art + 11.0f : 0.0f), tw = x + width - Pad - tx;
 	if (has_art)
 	{
 		const float t = picture.Update(card.picture);
@@ -99,24 +99,27 @@ static void DrawMarquee(const Presence::Card_t &card, float x, float y, float wi
 	float line = top + Art / 2.0f - lines * 10.5f;
 	if (!card.first.empty())
 	{
-		SwapText(first, card.first, tx, line, 13.5f, Letters, true, tw);
+		SwapText(first, card.first, tx, line, 14.0f, Letters, FACE_CARD_BOLD, tw);
 		line += 21.0f;
 	}
 	if (!card.second.empty())
 	{
-		SwapText(second, card.second, tx, line, 12.5f, Second, false, tw);
+		SwapText(second, card.second, tx, line, 12.5f, Second, FACE_CARD, tw);
 		line += 21.0f;
 	}
 	if (card.since)
 	{
-		FitPicture("madsimon/discord/gamepad.png", tx, line + 1.0f, 17.0f, 17.0f, Green);
-		GlassText(tx + 23.0f, line, Clock(card.since), 12.5f, Green, true);
+		// There is one for each usual screen, so no pixel of it is blurred.
+		const int pixels = static_cast<int>(roundf(13.0f * Scale()));
+		const bool is_exact = pixels == 13 || pixels == 16 || pixels == 20 || pixels == 26 || pixels == 39;
+		FitPicture("madsimon/discord/gamepad" + (is_exact ? "_" + std::to_string(pixels) : "") + ".png", tx, line + 2.0f, 13.0f, 13.0f, Green);
+		FaceText(tx + 17.0f, line, Clock(card.since), 13.0f, Green, FACE_CARD_CLOCK);
 	}
 	if (!card.button.empty())
 	{
 		const bool is_over = Ui::Pointer.IsOver(x + Pad, y + height - 44.0f, width - Pad * 2.0f, 31.0f);
 		RoundRect(x + Pad, y + height - 44.0f, width - Pad * 2.0f, 31.0f, 7.0f, is_over ? Color(96, 99, 107) : Color(78, 80, 88), 1.0f);
-		GlassText(x + (width - GlassWidth(card.button, 12.5f, true)) / 2.0f, y + height - 38.0f, card.button, 12.5f, Letters, true);
+		FaceText(x + (width - FaceWidth(card.button, 13.0f, FACE_CARD_BOLD)) / 2.0f, y + height - 37.0f, card.button, 13.0f, Letters, FACE_CARD_BOLD);
 	}
 
 	y += height + 14.0f;
@@ -204,7 +207,7 @@ static void DrawGritty(const Presence::Card_t &card, float x, float y, float wid
 	}
 	if (!card.second.empty())
 	{
-		Text(tx, line, fit(card.second, 13, tw).c_str(), 13, Normal);
+		Text(tx, line, fit(card.second, 12, tw).c_str(), 12, Normal);
 		line += 25.0f;
 	}
 	if (card.since)

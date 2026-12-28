@@ -151,6 +151,8 @@ namespace Menu
 	extern int VisibleLines();
 	extern float GlassWidth(const std::string &text, float size, bool is_bold = false);
 	extern void GlassText(float x, float y, const std::string &text, float size, const Color &c, bool is_bold = false, float width = 0.0f);
+	extern void FaceText(float x, float y, const std::string &text, float size, const Color &c, int face, float width = 0.0f); // 0: as long as it is
+	extern float FaceWidth(const std::string &text, float size, int face);
 	extern float GlassParagraph(float x, float y, const std::string &text, float size, const Color &c, float width, int lines);
 
 	extern Color Accent();

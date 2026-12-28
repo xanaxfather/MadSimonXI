@@ -23,7 +23,7 @@ using namespace U::Gfx;
 //
 constexpr GLuint FirstTexture = 0x4D530000;
 
-void U::Gfx::Upload(Texture_t &tex, int w, int h, const void *pixels, GLenum format)
+void U::Gfx::Upload(Texture_t &tex, int w, int h, const void *pixels, GLenum format, bool is_shrunk)
 {
 	static GLuint s_next = FirstTexture;
 
@@ -34,7 +34,9 @@ void U::Gfx::Upload(Texture_t &tex, int w, int h, const void *pixels, GLenum for
 	tex.h = h;
 
 	gl.BindTexture(GL_TEXTURE_2D, tex.id);
-	gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, is_shrunk ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+	if (is_shrunk) // Smaller copies, or it gets rough edges
+		gl.TexParameteri(GL_TEXTURE_2D, 0x8191, GL_TRUE); // GL_GENERATE_MIPMAP
 	gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, 0x812F); // GL_CLAMP_TO_EDGE
 	gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, 0x812F);
@@ -140,7 +142,7 @@ static void LoadPhoto(Texture_t &tex, const std::string &path)
 	{
 		std::vector<BYTE> pixels(w * h * 4);
 		if (SUCCEEDED(converter->CopyPixels(nullptr, w * 4, static_cast<UINT>(pixels.size()), pixels.data())))
-			Upload(tex, w, h, pixels.data());
+			Upload(tex, w, h, pixels.data(), GL_RGBA, true);
 	}
 
 	for (IUnknown *object : std::initializer_list<IUnknown *>{ converter, frame, decoder, factory })

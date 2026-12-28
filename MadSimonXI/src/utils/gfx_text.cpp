@@ -9,6 +9,8 @@
 #include <thread>
 #include <vector>
 
+#include "file_utils.hpp"
+
 using namespace U::Gfx;
 
 // Fonts
@@ -81,6 +83,18 @@ public:
 // The fonts of PlainText have their face above the size, and that is in pixels
 constexpr int FaceShift = 16;
 
+// Only for this program, nothing is installed. Without the files it is the font of Windows.
+static bool HasCardFonts()
+{
+	static const bool s_has = [] {
+		int found = 0;
+		for (const char *file : { "PublicSans-Regular.ttf", "PublicSans-SemiBold.ttf", "IBMPlexMono-Regular.ttf" })
+			found += AddFontResourceExA(U::File::InMod(std::string("madsimon/fonts/") + file).c_str(), FR_PRIVATE, nullptr) > 0;
+		return found == 3;
+	}();
+	return s_has;
+}
+
 static std::unique_ptr<Font_t> MakeFont(int size, float scale)
 {
 	auto font = std::make_unique<Font_t>();
@@ -89,10 +103,12 @@ static std::unique_ptr<Font_t> MakeFont(int size, float scale)
 
 	const int face = size >> FaceShift;
 	const int px = face ? size & ((1 << FaceShift) - 1) : static_cast<int>(roundf(size * scale));
-	static const char *const c_names[] = { "Arial", "Segoe UI", "Segoe UI Semibold", "Segoe UI Light", "Lucida Console", "Trebuchet MS" };
+	static const char *const c_names[] = { "Arial", "Segoe UI", "Segoe UI Semibold", "Segoe UI Light", "Lucida Console", "Trebuchet MS",
+		"Public Sans", "Public Sans SemiBold", "IBM Plex Mono" };
+	const char *name = face < U::Gfx::FACE_CARD || HasCardFonts() ? c_names[face] : face == U::Gfx::FACE_CARD_BOLD ? "Segoe UI Semibold" : "Segoe UI";
 
 	font->handle = CreateFontA(-px, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET, OUT_TT_PRECIS,
-		CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, c_names[face]);
+		CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, name);
 
 	font->baseline = static_cast<int>(roundf(px * 0.905f));
 	font->cell_w = px * 3 / 2 + 2;

@@ -7,11 +7,13 @@ Discord shows only pictures that were uploaded to its application: open
 https://discord.com/developers/applications, choose the application, "Rich Presence", "Art Assets",
 and drag the files in. Keep their names, the mod looks for them. 300 are allowed.
 """
+import cmath
 import math
+import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2] / 'assets/cryoffear/madsimon'
 BIG = 512
@@ -68,20 +70,69 @@ def tab(name):
     return picture
 
 
-def gamepad():
-    """The one that Discord puts before the time of a game."""
-    picture, draw, at, line = canvas()
-    k = BIG / 24
-    draw.rounded_rectangle([3 * k, 4 * k, 21 * k, 15 * k], 4.5 * k, fill='white')
-    for side in (1, -1):  # The grips
-        x = lambda v: v if side == 1 else 24 - v
-        draw.polygon(at((x(3.2), 7), (x(0.9), 16.5), (x(3.6), 19.6), (x(6.2), 18.2), (x(8.6), 14.6), (x(8.6), 7)), fill='white')
-        dot(draw, x(3.6), 16.9, 2.75)
-    none = (0, 0, 0, 0)
-    line([(8, 6.8), (8, 12.4)], 1.9, none)
-    line([(5.2, 9.6), (10.8, 9.6)], 1.9, none)
-    dot(draw, 17.6, 7.9, 1.25, none)
-    dot(draw, 14.8, 11.2, 1.25, none)
+# The controller of Discord itself, as in its app. In a field of 24 by 24.
+GAMEPAD = ('M20.97 4.06c0 .18.08.35.24.43.55.28.9.82 1.04 1.42.3 1.24.75 3.7.75 7.09v4.91a3.09 3.09 0 0 1-5.85 1.38l-1.76-3.51a1.09 1.09 0 0 0-1.23-.55'
+           'c-.57.13-1.36.27-2.16.27s-1.6-.14-2.16-.27c-.49-.11-1 .1-1.23.55l-1.76 3.51A3.09 3.09 0 0 1 1 17.91V13c0-3.38.46-5.85.75-7.1.15-.6.49-1.13 1.04-1.4'
+           'a.47.47 0 0 0 .24-.44c0-.7.48-1.32 1.2-1.47l2.93-.62c.5-.1 1 .06 1.36.4.35.34.78.71 1.28.68a42.4 42.4 0 0 1 4.4 0c.5.03.93-.34 1.28-.69.35-.33.86-.5 1.36-.39'
+           'l2.94.62c.7.15 1.19.78 1.19 1.47Z'
+           'M20 7.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z M15.5 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z'
+           'M5 7a1 1 0 0 1 2 0v1h1a1 1 0 1 1 0 2H7v1a1 1 0 1 1-2 0v-1H4a1 1 0 1 1 0-2h1V7Z')
+
+
+def outlines(path):
+    """The lines of an SVG path as points: only what the one above needs."""
+    parts, shapes, p, start, last, command = re.findall(r'[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)', path), [], 0j, 0j, 0j, ''
+    parts.reverse()
+    number = lambda: float(parts.pop())
+    point = lambda: complex(number(), number()) + (p if command.islower() else 0)
+    while parts:
+        if parts[-1].isalpha():
+            command = parts.pop()
+        kind = command.lower()
+        if kind == 'z':
+            p = start
+            continue
+        if kind == 'm':
+            p = start = point()
+            shapes.append([p])
+            command = 'l' if command == 'm' else 'L'
+        elif kind == 'l':
+            p = point()
+        elif kind == 'h':
+            p = complex(number() + (p.real if command == 'h' else 0), p.imag)
+        elif kind == 'v':
+            p = complex(p.real, number() + (p.imag if command == 'v' else 0))
+        elif kind in 'cs':
+            a = point() if kind == 'c' else 2 * p - last
+            b, end = point(), point()
+            shapes[-1] += [(1 - t) ** 3 * p + 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3 * end for t in (i / 24 for i in range(1, 24))]
+            p, last = end, b
+        elif kind == 'a':
+            # Circles only. The flags can stand together with the number after them.
+            r, _, _, large, sweep = number(), number(), number(), number(), number()
+            end = point()
+            half = (end - p) / 2
+            r = max(r, abs(half))
+            side = 1 if (large != 0) != (sweep != 0) else -1
+            middle = p + half + side * half / abs(half) * 1j * math.sqrt(max(0, r * r - abs(half) ** 2))
+            a, b = cmath.phase(p - middle), cmath.phase(end - middle)
+            if sweep and b < a: b += 2 * math.pi
+            if not sweep and b > a: b -= 2 * math.pi
+            shapes[-1] += [middle + cmath.rect(r, a + (b - a) * i / 32) for i in range(1, 32)]
+            p = end
+        shapes[-1].append(p)
+    return shapes
+
+
+def gamepad(size):
+    k = 2048 / 24
+    mask = Image.new('1', (2048, 2048))
+    for shape in outlines(GAMEPAD):
+        one = Image.new('1', mask.size)
+        ImageDraw.Draw(one).polygon([(q.real * k, q.imag * k) for q in shape], fill=1)
+        mask = ImageChops.logical_xor(mask, one)
+    picture = Image.new('RGBA', (size, size), 'white')
+    picture.putalpha(mask.convert('L').resize((size, size), Image.BOX))
     return picture
 
 
@@ -135,7 +186,9 @@ def main():
             tab(name).resize((64, 64), Image.LANCZOS).save(ROOT / 'menu/icons' / (name + '.png'), optimize=True)
         for name in BADGES:
             badge(name).convert('RGB').resize((64, 64), Image.LANCZOS).save(ROOT / 'discord' / (name + '.png'), optimize=True)
-        gamepad().resize((64, 64), Image.LANCZOS).save(ROOT / 'discord/gamepad.png', optimize=True)
+        gamepad(96).save(ROOT / 'discord/gamepad.png', optimize=True)
+        for size in (13, 16, 20, 26, 39):  # 720, 900, 1080, 1440 and 2160 lines
+            gamepad(size).save(ROOT / ('discord/gamepad_%d.png' % size), optimize=True)
         cover().resize((256, 256), Image.LANCZOS).save(ROOT / 'discord/cover.png', optimize=True)
         print('Done, in %s' % ROOT)
         return

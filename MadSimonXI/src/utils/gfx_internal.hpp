@@ -14,7 +14,7 @@ namespace U::Gfx
 	};
 
 	// The format is GL_RGBA, or GL_ALPHA for one byte per pixel.
-	extern void Upload(Texture_t &tex, int w, int h, const void *pixels, GLenum format = GL_RGBA);
+	extern void Upload(Texture_t &tex, int w, int h, const void *pixels, GLenum format = GL_RGBA, bool is_shrunk = false);
 
 	// In real pixels.
 	extern void DrawTexture(const Texture_t &tex, float x, float y, float w, float h, float u0 = 0.0f, float v0 = 0.0f, float u1 = 1.0f, float v1 = 1.0f);

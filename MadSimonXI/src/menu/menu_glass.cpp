@@ -80,23 +80,32 @@ static Window_t Arrange(float offset)
 
 static int Pixels(float size) { return max(9, static_cast<int>(roundf(size * Scale()))); }
 
+float Menu::FaceWidth(const std::string &text, float size, int face)
+{
+	return PlainWidth(text.c_str(), Pixels(size), static_cast<Face_t>(face));
+}
+
+void Menu::FaceText(float x, float y, const std::string &text, float size, const Color &c, int face, float width)
+{
+	std::string shown = text;
+	if (width > 0.0f && FaceWidth(shown, size, face) > width)
+	{
+		// \x85 is "..." as one letter
+		while (!shown.empty() && FaceWidth(shown + '\x85', size, face) > width)
+			shown.pop_back();
+		shown += '\x85';
+	}
+	PlainText(x, y, shown.c_str(), Pixels(size), c, static_cast<Face_t>(face));
+}
+
 float Menu::GlassWidth(const std::string &text, float size, bool is_bold)
 {
-	return PlainWidth(text.c_str(), Pixels(size), is_bold ? FACE_SYSTEM_BOLD : FACE_SYSTEM);
+	return FaceWidth(text, size, is_bold ? FACE_SYSTEM_BOLD : FACE_SYSTEM);
 }
 
 void Menu::GlassText(float x, float y, const std::string &text, float size, const Color &c, bool is_bold, float width)
 {
-	const auto face = is_bold ? FACE_SYSTEM_BOLD : FACE_SYSTEM;
-	std::string shown = text;
-	if (width > 0.0f && PlainWidth(shown.c_str(), Pixels(size), face) > width)
-	{
-		// \x85 is "..." as one letter
-		while (!shown.empty() && PlainWidth((shown + '\x85').c_str(), Pixels(size), face) > width)
-			shown.pop_back();
-		shown += '\x85';
-	}
-	PlainText(x, y, shown.c_str(), Pixels(size), c, face);
+	FaceText(x, y, text, size, c, is_bold ? FACE_SYSTEM_BOLD : FACE_SYSTEM, width);
 }
 
 float Menu::GlassParagraph(float x, float y, const std::string &text, float size, const Color &c, float width, int lines)
