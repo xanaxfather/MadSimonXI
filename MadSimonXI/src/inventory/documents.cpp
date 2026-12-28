@@ -3,10 +3,12 @@
 
 #include "common/comfort.hpp"
 #include "common/settings.hpp"
+#include "utils/ent_utils.hpp"
 #include "utils/text_utils.hpp"
 
 #include <algorithm>
 #include <map>
+#include <vector>
 
 //
 // The screen of the documents: typing searches their words, Tab or a button sorts
@@ -370,11 +372,88 @@ bool Inventory::DocumentsInput(UINT msg, WPARAM wParam)
 
 static int(__cdecl *orgAddNote)(const char *, int, void *);
 
+//
+// B103: a door code that Simon has learned is a document of the name "nerds". With each new map
+// and each loaded game the server sends all documents again, but the codes as normal ones and
+// without the number, so the journal showed an empty page. The number is kept behind the end
+// of the name now, where the game saves it along and doesn't look.
+//
+
+constexpr uintptr_t PlayerNotes = 0x6C8, PlayerNoteSize = 0x120; // note1 of document 0, 16 letters
+constexpr size_t CodeAt = 6;
+static const char c_code[] = "nerds";
+
+static char *SavedNote(int i)
+{
+	const auto simon = U::Ent::Get(1);
+	return simon && simon->pvPrivateData && (*P::gGlobals)->maxClients == 1 ? static_cast<char *>(simon->pvPrivateData) + PlayerNotes + i * PlayerNoteSize : nullptr;
+}
+
+// Each time a code is shown, the game moves the numbers to the right, from where they are.
+static void PutDigitsBack(void *screen, int i)
+{
+	static void *s_screen;
+	static int s_x[Documents + 1];
+
+	const auto first = Part(screen, ScreenDigits[0], i);
+	if (!first)
+		return;
+
+	int x, y;
+	Virtual(first, GetPos, &x, &y);
+	if (s_screen != screen)
+	{
+		s_screen = screen;
+		std::fill(std::begin(s_x), std::end(s_x), -1);
+	}
+	if (s_x[i] < 0)
+		s_x[i] = x;
+	Virtual(first, SetPos, s_x[i], y);
+
+	// They may be from another saved game. The game shows them again for a code that it knows.
+	for (const auto digits : ScreenDigits)
+		if (const auto digit = Part(screen, digits, i))
+			Virtual(digit, SetVisible, false);
+}
+
 static int __cdecl hkAddNote(const char *name, int size, void *buffer)
 {
+	// The number of the document, whether it is hidden, the code (2 bytes), where it is from, the texts
+	constexpr int TextAt = 5;
+
 	auto bytes = static_cast<const BYTE *>(buffer);
-	if (bytes && size > 0 && bytes[0] >= 1 && bytes[0] <= Documents && !Comfort::IsQuiet())
-		gNew[bytes[0]] = true;
+	if (!bytes || size <= TextAt || bytes[0] < 1 || bytes[0] > Documents)
+		return orgAddNote(name, size, buffer);
+
+	const int i = bytes[0];
+	const bool is_code = size > TextAt + static_cast<int>(sizeof(c_code)) && !memcmp(bytes + TextAt, c_code, sizeof(c_code));
+	bool is_again = false;
+	std::vector<BYTE> whole;
+
+	if (const auto saved = is_code ? SavedNote(i) : nullptr; saved && !memcmp(saved, c_code, sizeof(c_code)))
+	{
+		short code;
+		memcpy(&code, bytes + 2, sizeof(code));
+		if (code > 0 && bytes[4])
+			sprintf_s(saved + CodeAt, 16 - CodeAt, "#%d%d", bytes[4] % 10, code);
+		else if (!bytes[1])
+		{
+			// Without a number, from a game that was saved before this fix, there is only its place.
+			is_again = true;
+			const int kept = saved[CodeAt] == '#' ? atoi(saved + CodeAt + 2) : 0;
+			code = static_cast<short>(kept > 0 && kept < 10000 ? kept : 0);
+			whole.assign(bytes, bytes + size);
+			whole[1] = 1;
+			memcpy(&whole[2], &code, sizeof(code));
+			whole[4] = code ? static_cast<BYTE>(saved[CodeAt + 1] - '0') : 0;
+			buffer = whole.data();
+		}
+	}
+
+	if (const auto screen = Screen())
+		PutDigitsBack(screen, i);
+	if (!is_again && !Comfort::IsQuiet())
+		gNew[i] = true;
 
 	return orgAddNote(name, size, buffer);
 }

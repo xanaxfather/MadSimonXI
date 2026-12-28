@@ -98,6 +98,7 @@ namespace SmoothMonsters
 	extern bool Install();
 	extern void PlaceDoors(); // Before the picture is drawn
 	extern void Reset(); // The map is gone
+	extern void GlideView(ref_params_t *view); // At the top of a ladder
 }
 
 namespace Highlight

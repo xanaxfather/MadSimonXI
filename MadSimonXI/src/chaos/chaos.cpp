@@ -13,7 +13,7 @@
 #include "log/session_log.hpp"
 #include "log/crash.hpp"
 
-#include "discord/presence.hpp"
+#include "stats/statistics.hpp"
 #include "utils/clock.hpp"
 #include "world/world.hpp"
 #include "utils/ent_utils.hpp"
@@ -525,7 +525,7 @@ static void Start(int index, int variant)
 
 	gLastVariant[index] = variant;
 	gHistory.push_back(index);
-	Presence::OnChaosEvent();
+	Statistics::OnChaosEvent();
 	while (gHistory.size() > min(Events().size() / 2, size_t(80)))
 		gHistory.pop_front();
 

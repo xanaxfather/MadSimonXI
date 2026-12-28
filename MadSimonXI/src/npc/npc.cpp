@@ -10,7 +10,7 @@
 #include "chaos/events.hpp"
 #include "entities/entity_editor.hpp"
 #include "common/settings.hpp"
-#include "discord/presence.hpp"
+#include "stats/statistics.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
 #include "utils/rendering.hpp"
@@ -191,7 +191,7 @@ static void __fastcall hkThink(void *self, int)
 		Remember(ent, *state);
 		OwnEntities::OnDeath(ent);
 		if (ent->v.deadflag != DEAD_DEAD) // Old bodies of a saved game don't count
-			Presence::OnKill();
+			Statistics::OnKill();
 	}
 	ScaleRate(ent, *state);
 }

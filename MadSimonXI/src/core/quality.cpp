@@ -1,5 +1,6 @@
 #include "quality.hpp"
 #include "menu/menu.hpp"
+#include "stats/statistics.hpp"
 #include "common/settings.hpp"
 #include "picture/picture.hpp"
 #include "picture/auto_quality.hpp"
@@ -472,11 +473,11 @@ void Quality::Shutdown()
 
 // Hooks
 
-// VGUI paints the original Unlockables panel over the HUD. Composite the
+// VGUI paints the main menu and the original Unlockables panel over the HUD. Composite the
 // companion controls after VGUI, before the final supersampling resolve.
 static void FinishUnlocks()
 {
-	if (!U::Gfx::IsReady() || !Menu::UnlockScreen() || !gl.GetCurrentContext()) return;
+	if (!U::Gfx::IsReady() || (!Menu::UnlockScreen() && !Statistics::IsPageHere()) || !gl.GetCurrentContext()) return;
 	auto &draw = U::Gfx::gl;
 	U::Gfx::Begin();
 	gl.Disable(GL_SCISSOR_TEST);
@@ -488,6 +489,7 @@ static void FinishUnlocks()
 	gl.PushMatrix();
 	gl.LoadIdentity();
 	Menu::DrawUnlocks();
+	Statistics::DrawPage();
 	gl.PopMatrix();
 	draw.MatrixMode(GL_PROJECTION);
 	gl.PopMatrix();

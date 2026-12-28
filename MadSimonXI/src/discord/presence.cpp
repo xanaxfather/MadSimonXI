@@ -1,6 +1,7 @@
 #include "presence.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <ctime>
 #include <utility>
@@ -17,34 +18,26 @@
 #include "utils/ent_utils.hpp"
 #include "utils/file_utils.hpp"
 #include "world/new_game_plus.hpp"
+#include "stats/statistics.hpp"
 #include "world/world.hpp"
 
 using namespace Presence;
 
 const char *const Presence::c_pieceNames[PIECE_COUNT] = { "Nothing", "Map", "Chapter", "Game mode", "Health", "Damage taken", "Weapon", "Kills", "Deaths",
-	"Distance walked", "Difficulty", "Chaos events" };
+	"Distance walked", "Difficulty", "Chaos events", "Try at this part", "Playtime of all sessions", "Endings seen" };
 
 // The cover of the game in Steam's shop, until Discord has told the icon of the application
 static const char c_cover[] = "https://cdn.cloudflare.steamstatic.com/steam/apps/223710/header.jpg";
 static const char c_shop[] = "https://store.steampowered.com/app/223710/";
 
-static cvar_t *gOn, *gClock, *gPicture, *gBadge, *gTip, *gButton, *gHidePlaces, *gStatus;
+static cvar_t *gOn, *gClock, *gPicture, *gBadge, *gTip, *gButton, *gHidePlaces, *gStatus, *gMoments;
 static cvar_t *gPieces[4]; // Two for each line
 
 enum Clock_t { CLOCK_OFF, CLOCK_SESSION, CLOCK_MAP };
 enum Shown_t { PICTURE_NONE, PICTURE_MAP, PICTURE_COVER };
 enum Badge_t { BADGE_NONE, BADGE_HEALTH, BADGE_MODE };
 
-static struct
-{
-	long long session = 0, map = 0;
-	int kills = 0, deaths = 0, events = 0;
-	float damage = 0.0f, distance = 0.0f;
-
-	float health = -1.0f; // In the last frame, less than 0 if there is nothing to compare with
-	Vector place;
-	bool is_dead = false;
-} gStats;
+static long long gSessionStart, gMapStart; // In seconds since 1970
 
 static Card_t gCard;
 
@@ -73,48 +66,15 @@ void Presence::Register()
 	gButton = Settings::Register("smn_presence_button", "0");
 	gHidePlaces = Settings::Register("smn_presence_no_spoilers", "0");
 	gStatus = Settings::Register("smn_presence_status", "0");
-	gStats.session = gStats.map = time(nullptr);
+	gMoments = Settings::Register("smn_presence_moments", "1");
+	gSessionStart = gMapStart = time(nullptr);
 }
 
 bool Presence::IsOn() { return gOn && gOn->value > 0.0f; }
 
-void Presence::OnKill() { gStats.kills++; }
-void Presence::OnChaosEvent() { gStats.events++; }
-
 void Presence::OnMapStart()
 {
-	gStats.map = time(nullptr);
-	gStats.health = -1.0f; // A saved game can bring another health
-}
-
-//
-// Statistics, since the game was started
-//
-
-static void CountStats()
-{
-	const auto me = U::Ent::Get(1);
-	if (!me || me->free || !me->pvPrivateData)
-	{
-		gStats.health = -1.0f;
-		return;
-	}
-
-	const float health = max(me->v.health, 0.0f);
-	const bool is_dead = me->v.deadflag != DEAD_NO || health <= 0.0f;
-	if (gStats.health >= 0.0f && health < gStats.health)
-		gStats.damage += gStats.health - health;
-	if (is_dead && !gStats.is_dead)
-		gStats.deaths++;
-	gStats.is_dead = is_dead;
-
-	// Jumps to another place are not walked.
-	const Vector way = me->v.origin - gStats.place;
-	const float far_away = sqrtf(way.x * way.x + way.y * way.y);
-	if (gStats.health >= 0.0f && far_away < 64.0f && me->v.movetype != MOVETYPE_NOCLIP)
-		gStats.distance += far_away;
-	gStats.place = me->v.origin;
-	gStats.health = health;
+	gMapStart = time(nullptr);
 }
 
 //
@@ -194,21 +154,6 @@ static std::string Mode(const std::string &map)
 	return story && !story->is_known && !*PlaceOf(map) ? "Custom map" : "Story";
 }
 
-static std::string Weapon()
-{
-	const auto held = U::Ent::HeldItem();
-	const auto me = U::Ent::Get(1);
-	if (!held || !me)
-		return "";
-	const std::string view = U::Ent::Str(me->v.viewmodel), name = STRING(held->pev->classname);
-	for (auto &&entry : U::Catalog::All())
-		if (entry.custom && !view.empty() && entry.custom->view_model == view)
-			return entry.name;
-	if (auto entry = U::Catalog::Find(name.c_str()))
-		return entry->name;
-	return "";
-}
-
 static std::string Counted(int count, const char *one, const char *many)
 {
 	return std::to_string(count) + " " + (count == 1 ? one : many);
@@ -217,20 +162,22 @@ static std::string Counted(int count, const char *one, const char *many)
 static std::string Text(int piece, const std::string &map)
 {
 	const bool is_hidden = gHidePlaces->value > 0.0f;
+	const auto &stats = Statistics::Session();
+	const float health = Statistics::Health();
 	switch (piece)
 	{
 	case PIECE_PLACE: return is_hidden ? "Somewhere in the dark" : ReadableMap(map);
 	case PIECE_CHAPTER: { const auto chapter = is_hidden ? "" : Chapter(map); return chapter.empty() ? Mode(map) : chapter; } // Not every map tells it
 	case PIECE_MODE: return Mode(map);
-	case PIECE_HEALTH: return gStats.health < 0.0f ? "" : gStats.is_dead ? "Dead" : "Health " + std::to_string(static_cast<int>(ceilf(gStats.health))) + "%";
-	case PIECE_DAMAGE: return static_cast<int>(gStats.damage) > 0 ? std::to_string(static_cast<int>(gStats.damage)) + " damage taken" : "Unhurt";
-	case PIECE_WEAPON: { const auto weapon = Weapon(); return weapon.empty() ? "Unarmed" : weapon; }
-	case PIECE_KILLS: return Counted(gStats.kills, "kill", "kills");
-	case PIECE_DEATHS: return Counted(gStats.deaths, "death", "deaths");
+	case PIECE_HEALTH: return health < 0.0f ? "" : Statistics::IsDead() ? "Dead" : "Health " + std::to_string(static_cast<int>(ceilf(health))) + "%";
+	case PIECE_DAMAGE: return static_cast<int>(stats.damage) > 0 ? std::to_string(static_cast<int>(stats.damage)) + " damage taken" : "Unhurt";
+	case PIECE_WEAPON: { const auto weapon = Statistics::HeldWeapon(); return weapon.empty() ? "Unarmed" : weapon; }
+	case PIECE_KILLS: return Counted(stats.kills, "kill", "kills");
+	case PIECE_DEATHS: return Counted(stats.deaths, "death", "deaths");
 	case PIECE_DISTANCE:
 	{
 		// 40 units are a meter. Steps of 50 meters, or the card would change all the time.
-		const int meters = static_cast<int>(gStats.distance / 40.0f) / 50 * 50;
+		const int meters = static_cast<int>(stats.distance / 40.0f) / 50 * 50;
 		char text[40];
 		meters < 1000 ? sprintf_s(text, "%d m walked", meters) : sprintf_s(text, "%.1f km walked", meters / 1000.0f);
 		return text;
@@ -241,7 +188,23 @@ static std::string Text(int piece, const std::string &map)
 		const int level = static_cast<int>(G::Server.pfnCVarGetFloat("difficulty"));
 		return level > 0 && level < 5 ? c_names[level] : "";
 	}
-	case PIECE_EVENTS: return Counted(gStats.events, "chaos event", "chaos events");
+	case PIECE_EVENTS: return Counted(stats.events, "chaos event", "chaos events");
+	case PIECE_TRY:
+	{
+		const int number = Statistics::DeathsHere() + 1, last = number % 10;
+		if (number == 1)
+			return "First try";
+		return std::to_string(number) + (number % 100 / 10 == 1 ? "th" : last == 1 ? "st" : last == 2 ? "nd" : last == 3 ? "rd" : "th") + " try at this part";
+	}
+	case PIECE_PLAYED:
+	{
+		double seconds = 0.0;
+		for (const auto &campaign : Statistics::Campaigns())
+			seconds += campaign.numbers.seconds;
+		const int minutes = static_cast<int>(seconds / 60.0);
+		return minutes < 60 ? std::to_string(minutes) + " min survived" : std::to_string(minutes / 60) + " h survived";
+	}
+	case PIECE_ENDINGS: return std::to_string(std::popcount(Statistics::Campaigns().front().numbers.endings)) + " of 5 endings seen";
 	}
 	return "";
 }
@@ -261,6 +224,21 @@ static std::string Line(int line, const std::string &map)
 	return text;
 }
 
+// What is more interesting than the second line for as long as it lasts
+static std::string Moment(const std::string &map)
+{
+	const bool is_hidden = gHidePlaces->value > 0.0f;
+	if (const auto &boss = Statistics::Boss(); !boss.name.empty())
+	{
+		// In steps, or the card would change with each hit
+		const int left = static_cast<int>(ceilf(boss.part * 10.0f)) * 10;
+		return is_hidden ? "In a boss fight" : "Fighting " + boss.name + ", " + std::to_string(left) + "% left";
+	}
+	if (const int ending = Statistics::EndingOf(map))
+		return is_hidden ? "Reached an ending" : "Reached ending " + std::to_string(ending) + " of 5";
+	return "";
+}
+
 static Card_t MakeCard(bool is_playing)
 {
 	Card_t card;
@@ -274,14 +252,16 @@ static Card_t MakeCard(bool is_playing)
 	{
 		card.first = Line(0, map);
 		card.second = Line(1, map);
+		if (const auto moment = gMoments->value > 0.0f ? Moment(map) : ""; !moment.empty())
+			card.second = moment;
 		if (card.first.empty())
 			std::swap(card.first, card.second);
-		if (gStats.health >= 0.0f)
-			card.health = std::clamp(gStats.health / 100.0f, 0.0f, 1.0f);
+		if (const float health = Statistics::Health(); health >= 0.0f)
+			card.health = std::clamp(health / 100.0f, 0.0f, 1.0f);
 	}
 
 	const int clock = static_cast<int>(gClock->value);
-	card.since = clock == CLOCK_SESSION ? gStats.session : clock == CLOCK_MAP && !map.empty() ? gStats.map : 0;
+	card.since = clock == CLOCK_SESSION ? gSessionStart : clock == CLOCK_MAP && !map.empty() ? gMapStart : 0;
 
 	const int picture = static_cast<int>(gPicture->value);
 	if (picture != PICTURE_NONE)
@@ -353,11 +333,6 @@ static std::string Json(const Card_t &card)
 
 void Presence::Update(bool is_playing)
 {
-	if (is_playing)
-		CountStats();
-	else
-		gStats.health = -1.0f;
-
 	static DWORD last;
 	const DWORD now = GetTickCount();
 	if (now - last < 250)

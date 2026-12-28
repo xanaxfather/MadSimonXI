@@ -13,6 +13,9 @@
     <Filter Include="src\discord">
       <UniqueIdentifier>{6d1c5a0e-3b52-4f0a-9a51-7f0e2d8c4b11}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\stats">
+      <UniqueIdentifier>{bfe5fd90-ce7f-45a5-aea7-2ce85f185d09}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\menu">
       <UniqueIdentifier>{1d6112d8-6061-4d69-a47f-c96be6d57039}</UniqueIdentifier>
     </Filter>
@@ -89,6 +92,12 @@
     </ClCompile>
     <ClCompile Include="..\src\utils\gfx_shapes.cpp">
       <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\stats\statistics.cpp">
+      <Filter>src\stats</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\stats\statistics_page.cpp">
+      <Filter>src\stats</Filter>
     </ClCompile>
     <ClCompile Include="..\src\discord\presence.cpp">
       <Filter>src\discord</Filter>
@@ -632,6 +641,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\stats\statistics.hpp">
+      <Filter>src\stats</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\discord\presence.hpp">
       <Filter>src\discord</Filter>
     </ClInclude>

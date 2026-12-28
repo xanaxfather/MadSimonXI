@@ -13,6 +13,7 @@
 #include "common/simon.h"
 #include "player/weapons.hpp"
 #include "discord/presence.hpp"
+#include "stats/statistics.hpp"
 #include "npc/npc.hpp"
 #include "picture/fire_light.hpp"
 #include "picture/picture.hpp"
@@ -326,6 +327,7 @@ static void hkHUD_Frame(double time)
 
 	const bool is_playing = *P::cstate == ca_active && !IsInMainMenu();
 	U::Catalog::Update(is_playing);
+	Statistics::Update(is_playing);
 	Presence::Update(is_playing);
 
 	if (is_playing)
@@ -375,6 +377,7 @@ static bool InstallBackground(const Fixes::Module &engine)
 static void hkShutdown()
 {
 	Quality::Shutdown();
+	Statistics::Write();
 	G::Client.pShutdown();
 	Session::End();
 	TextLog::Flush();
@@ -530,6 +533,9 @@ static void hkCalcRefdef(ref_params_t *params)
 	if (*P::cstate == ca_active)
 		Outfits::DressViewModel();
 
+	if (is_first)
+		SmoothMonsters::GlideView(params);
+
 	if (!gHasMovedCamera)
 		MoveCamera(params);
 
@@ -618,6 +624,7 @@ static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 	Movement::OnMapStart();
 	Blood::OnMapStart();
 	Presence::OnMapStart();
+	Statistics::OnMapStart();
 }
 
 static void __cdecl hkWriteConfig()
@@ -646,6 +653,7 @@ static void hkParmsChangeLevel()
 	Crash::Note("Saving, or going to another map");
 	Chaos::OnSave();
 	Npc::OnSave();
+	Statistics::OnSave();
 
 	G::EntityInterface.pfnParmsChangeLevel();
 }
@@ -773,7 +781,7 @@ static BOOL WINAPI hkGetCursorPos(LPPOINT lpPoint)
 
 static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-	if (Menu::UnlockInput(msg, wParam, lParam)) return 0;
+	if (Menu::UnlockInput(msg, wParam, lParam) || Statistics::PageInput(msg, wParam, lParam)) return 0;
 	if (Outfits::ProcessInput(hwnd, msg, wParam, lParam) || Menu::ProcessInput(hwnd, msg, wParam, lParam))
 		return 0;
 
@@ -964,6 +972,8 @@ void ApplyHooks()
 	Fixes::Check("smooth monsters", SmoothMonsters::Install());
 	Fixes::Check("hit feedback", Feel::Install());
 	Pad::Install();
+	Fixes::Check("statistics", Statistics::Install());
+	Fixes::Check("statistics in the main menu", Statistics::InstallPage());
 	Fixes::Check("speed", Speed::Install());
 	Fixes::Check("stutter log", Stutter::Install(Fixes::Module(M::GetEngine())));
 	Fixes::Check("speed in the background", InstallBackground(Fixes::Module(M::GetEngine())));

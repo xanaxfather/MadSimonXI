@@ -133,6 +133,8 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Doors for several players open with their key and move monsters out of the way | B062 |
 | A ladder, telephone or telescope is for one player at a time | B098, B449, B450, B469 |
 | The view on ladders is smooth | B552 |
+| On a ladder, the view no longer jumps up by a step and back when the last step comes. At the top it glides to the floor instead of dropping | own |
+| The journal keeps the codes for doors. After loading or on the next map, their page was empty. In games saved before this fix the number itself is lost, but the page says where it was from | B103 |
 | Everybody has their own second weapon and their own accuracy | B467, B468 |
 | Lost weapons don't come back, and you can't change weapons while down | B444, B588 |
 | The syringe heals the player you look at | B033 |

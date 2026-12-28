@@ -11,7 +11,7 @@
 #include <vector>
 
 //
-// The window after a crash. The game has ended, and Windows calls this from a program of
+// The window after a crash or while the game stands still. After a crash the game has ended, and Windows calls this from a program of
 // its own: rundll32.exe CrashRpt.dll,ShowCrash <report>
 //
 #pragma comment(lib, "comctl32.lib")
@@ -28,6 +28,7 @@ namespace
 		COPY = 101,
 		FOLDER = 102,
 		REPORT = 103,
+		END = 104, // Only after a freeze
 	};
 
 	struct Fact_t
@@ -56,6 +57,36 @@ namespace
 	HBRUSH gFieldBrush;
 	HWND gEdit;
 	HICON gIcon;
+
+	// After a freeze the game is still there. It can go on or end while this window is open.
+	HANDLE gFrozen, gAwake;
+	constexpr UINT_PTR LOOK = 2;
+
+	void FindFrozenGame()
+	{
+		char text[32];
+		if (!GetEnvironmentVariableA("SMN_FROZEN_GAME", text, sizeof(text)))
+			return;
+		gFrozen = OpenProcess(SYNCHRONIZE | PROCESS_TERMINATE, FALSE, strtoul(text, nullptr, 10));
+		SetEnvironmentVariableA("SMN_FROZEN_GAME", nullptr); // Not for the game that this window starts
+
+		char name[64];
+		sprintf_s(name, "MadSimonAwake%s", text);
+		gAwake = OpenEventA(SYNCHRONIZE, FALSE, name);
+	}
+
+	bool IsOver()
+	{
+		return gFrozen && (WaitForSingleObject(gFrozen, 0) != WAIT_TIMEOUT || (gAwake && WaitForSingleObject(gAwake, 0) == WAIT_OBJECT_0));
+	}
+
+	void EndFrozenGame()
+	{
+		if (!gFrozen || IsOver())
+			return;
+		TerminateProcess(gFrozen, 1);
+		WaitForSingleObject(gFrozen, 5000);
+	}
 
 	int S(int pixels)
 	{
@@ -169,10 +200,19 @@ namespace
 					SetWindowPos(GetDlgItem(window, id), nullptr, x, gBarTop + S(14), width, S(30), SWP_NOZORDER | SWP_NOACTIVATE);
 				};
 			SetWindowPos(gEdit, nullptr, left + 1, y + 1, right - left - 2, max(S(40), gBarTop - S(16) - y - 2), SWP_NOZORDER | SWP_NOACTIVATE);
-			place(FOLDER, left, S(118));
-			place(COPY, left + S(126), S(118));
-			place(CLOSE, right - S(92), S(92));
-			place(RESTART, right - S(92 + 8 + 128), S(128));
+			place(FOLDER, left, S(gFrozen ? 92 : 118));
+			place(COPY, left + S(gFrozen ? 100 : 126), S(gFrozen ? 92 : 118));
+			if (gFrozen)
+			{
+				place(CLOSE, right - S(104), S(104));
+				place(END, right - S(104 + 8 + 104), S(104));
+				place(RESTART, right - S(104 + 8 + 104 + 8 + 120), S(120));
+			}
+			else
+			{
+				place(CLOSE, right - S(92), S(92));
+				place(RESTART, right - S(92 + 8 + 128), S(128));
+			}
 		}
 		return y + S(150) + S(16) + S(58);
 	}
@@ -295,7 +335,7 @@ namespace
 
 		const BOOL dark = gIsDark;
 		DwmSetWindowAttribute(window, 20, &dark, sizeof(dark)); // DWMWA_USE_IMMERSIVE_DARK_MODE
-		for (const HWND child : { gEdit, GetDlgItem(window, RESTART), GetDlgItem(window, CLOSE), GetDlgItem(window, COPY), GetDlgItem(window, FOLDER) })
+		for (const HWND child : { gEdit, GetDlgItem(window, RESTART), GetDlgItem(window, CLOSE), GetDlgItem(window, COPY), GetDlgItem(window, FOLDER), GetDlgItem(window, END) })
 			SetWindowTheme(child, gIsDark ? L"DarkMode_Explorer" : L"Explorer", nullptr);
 	}
 
@@ -303,7 +343,7 @@ namespace
 	{
 		MakeFonts();
 		SendMessageA(gEdit, WM_SETFONT, reinterpret_cast<WPARAM>(gFixedFont), TRUE);
-		for (const int id : { RESTART, CLOSE, COPY, FOLDER })
+		for (const int id : { RESTART, CLOSE, COPY, FOLDER, END })
 			SendDlgItemMessageA(window, id, WM_SETFONT, reinterpret_cast<WPARAM>(gFont), TRUE);
 	}
 
@@ -325,8 +365,13 @@ namespace
 			char command[8];
 			button(FOLDER, "Open &folder", BS_PUSHBUTTON);
 			button(COPY, "&Copy report", BS_PUSHBUTTON);
-			button(RESTART, "&Restart the game", BS_DEFPUSHBUTTON | (GetEnvironmentVariableA("SMN_CRASH_COMMAND", command, sizeof(command)) ? 0 : WS_DISABLED));
-			button(CLOSE, "Close", BS_PUSHBUTTON);
+			button(RESTART, gFrozen ? "&End and restart" : "&Restart the game", BS_DEFPUSHBUTTON | (GetEnvironmentVariableA("SMN_CRASH_COMMAND", command, sizeof(command)) ? 0 : WS_DISABLED));
+			button(CLOSE, gFrozen ? "&Keep waiting" : "Close", BS_PUSHBUTTON);
+			if (gFrozen)
+			{
+				button(END, "End the &game", BS_PUSHBUTTON);
+				SetTimer(window, LOOK, 500, nullptr);
+			}
 			SetFonts(window);
 			ChooseColors(window);
 			return 0;
@@ -336,7 +381,7 @@ namespace
 			InvalidateRect(window, nullptr, FALSE);
 			return 0;
 		case WM_GETMINMAXINFO:
-			reinterpret_cast<MINMAXINFO *>(lParam)->ptMinTrackSize = { S(520), S(480) };
+			reinterpret_cast<MINMAXINFO *>(lParam)->ptMinTrackSize = { S(gFrozen ? 610 : 520), S(480) };
 			return 0;
 		case WM_DPICHANGED:
 		{
@@ -363,6 +408,12 @@ namespace
 			SetDCBrushColor(reinterpret_cast<HDC>(wParam), gColors.bar);
 			return reinterpret_cast<LRESULT>(GetStockObject(DC_BRUSH));
 		case WM_TIMER:
+			if (wParam == LOOK)
+			{
+				if (IsOver())
+					DestroyWindow(window);
+				return 0;
+			}
 			KillTimer(window, 1);
 			SetWindowTextA(GetDlgItem(window, COPY), "&Copy report");
 			return 0;
@@ -371,7 +422,8 @@ namespace
 			{
 			case COPY: CopyReport(window); break;
 			case FOLDER: OpenFolder(); break;
-			case RESTART: Restart(); DestroyWindow(window); break;
+			case RESTART: EndFrozenGame(); Restart(); DestroyWindow(window); break;
+			case END: EndFrozenGame(); DestroyWindow(window); break;
 			case CLOSE: DestroyWindow(window); break;
 			}
 			return 0;
@@ -386,7 +438,8 @@ namespace
 extern "C" void CALLBACK ShowCrash(HWND, HINSTANCE, LPSTR line, int)
 {
 	gPath = Trim(line ? line : "");
-	if (!Read(gPath.c_str()))
+	FindFrozenGame();
+	if (!Read(gPath.c_str()) || IsOver())
 		return;
 
 	// Sharp on screens with large text, and with buttons of today
@@ -443,7 +496,7 @@ extern "C" void CALLBACK ShowCrash(HWND, HINSTANCE, LPSTR line, int)
 	if (!is_quiet)
 	{
 		SetForegroundWindow(window);
-		SetFocus(GetDlgItem(window, RESTART));
+		SetFocus(GetDlgItem(window, gFrozen ? CLOSE : RESTART)); // A frozen game may still go on
 	}
 
 	MSG msg;

@@ -1,4 +1,5 @@
 #include "discord/presence.hpp"
+#include "stats/statistics.hpp"
 #include "world/ghost_races.hpp"
 #include "world/new_game_plus.hpp"
 #include "console_commands.hpp"
@@ -312,6 +313,7 @@ void InitConCmds()
 	World::Register();
 	NewGamePlus::Register();
 	Ghost::Register();
+	Statistics::Register();
 	Presence::Register();
 	SmoothMonsters::Register();
 	Speed::Register();

@@ -38,6 +38,13 @@ struct Monster_t
 
 static std::unordered_map<int, std::unique_ptr<Monster_t>> gMonsters;
 
+// Simon on a ladder
+static struct
+{
+	Vector eyes, away;
+	float seen = -1.0f, left = -1.0f; // When he was seen climbing, and when he let go
+} gClimb;
+
 void SmoothMonsters::Register()
 {
 	gSmooth = Settings::Register("smn_smooth_monsters", "1");
@@ -46,13 +53,19 @@ void SmoothMonsters::Register()
 void SmoothMonsters::Reset()
 {
 	gMonsters.clear();
+	gClimb.seen = gClimb.left = -1.0f;
 }
 
 static cl_entity_t *EntityOf(void *that) { return Member<cl_entity_t *>(that, 0x30); }
 
+// The model that carries the view while Simon climbs a ladder or in a scene. Between two of its
+// animations it jumps up by a step, and the new animation starts a step lower: mixed with the
+// old one, the view shot up by 48 units and sank back.
+static const cl_entity_t *const *gCarriesView;
+
 static Monster_t *Find(const cl_entity_t *entity)
 {
-	if (gSmooth->value <= 0.0f || !entity || !entity->model || entity->index <= G::Engine.GetMaxClients() || entity->curstate.movetype != MOVETYPE_STEP)
+	if (gSmooth->value <= 0.0f || (gCarriesView && *gCarriesView == entity) || !entity || !entity->model || entity->index <= G::Engine.GetMaxClients() || entity->curstate.movetype != MOVETYPE_STEP)
 		return nullptr;
 
 	auto &monster = gMonsters[entity->index];
@@ -268,9 +281,54 @@ static void SmoothBones(void *that)
 	monster->posed = now;
 }
 
+//
+// At the top of a ladder the game puts Simon on the floor, but the animation ends up to 23 units
+// above of where his eyes are then, so the view dropped. It glides there now.
+//
+
+static void LookForClimber(const cl_entity_t *entity, const studiohdr_t *header, const Matrix_t *bones)
+{
+	constexpr int EYE = 1;
+
+	if (!gCarriesView || !entity || *gCarriesView != entity || !header || header->numbones <= EYE || !strstr(header->name, "ladder_climb"))
+		return;
+	gClimb.eyes = Vector(bones[EYE][0][3], bones[EYE][1][3], bones[EYE][2][3]);
+	gClimb.seen = G::Engine.GetClientTime();
+}
+
+void SmoothMonsters::GlideView(ref_params_t *view)
+{
+	constexpr float LONG = 0.35f, HIGHEST = 40.0f;
+
+	if (!gCarriesView || *gCarriesView || gSmooth->value <= 0.0f)
+		return;
+
+	const float now = G::Engine.GetClientTime();
+	if (gClimb.seen >= 0.0f)
+	{
+		const Vector from(view->vieworg[0], view->vieworg[1], view->vieworg[2]);
+		gClimb.away = gClimb.eyes - from;
+		gClimb.left = now - gClimb.seen < 0.2f && now >= gClimb.seen && gClimb.away.Length() < HIGHEST ? now : -1.0f;
+		gClimb.seen = -1.0f;
+	}
+	if (gClimb.left < 0.0f || now < gClimb.left || now - gClimb.left >= LONG)
+		return;
+
+	float part = 1.0f - (now - gClimb.left) / LONG;
+	part = part * part * (3.0f - 2.0f * part);
+	const auto gun = G::Engine.GetViewModel();
+	for (int i = 0; i < 3; i++)
+	{
+		view->vieworg[i] += gClimb.away[i] * part;
+		if (gun)
+			gun->origin[i] += gClimb.away[i] * part;
+	}
+}
+
 static void __fastcall hkSetupBones(void *that)
 {
 	SmoothBones(that);
+	LookForClimber(EntityOf(that), Member<const studiohdr_t *>(that, 0x44), Member<const Matrix_t *>(that, 0x40A8));
 	Eyes::Seen(EntityOf(that), Member<const model_t *>(that, 0x34), Member<const studiohdr_t *>(that, 0x44), Member<const Matrix_t *>(that, 0x40A8));
 }
 
@@ -308,6 +366,10 @@ void SmoothMonsters::PlaceDoors()
 bool SmoothMonsters::Install()
 {
 	const Fixes::Module client(M::GetClient());
+
+	// Where the message "AttachCam" looks whether there is one already
+	if (const auto look = client.At<BYTE>(0x6F93E); look[0] == 0x83 && look[1] == 0x3D && *reinterpret_cast<BYTE **>(look + 2) == client.At<BYTE>(0x542BC0))
+		gCarriesView = client.At<const cl_entity_t *>(0x542BC0);
 
 	return !memcmp(client.At<BYTE>(0x8F210), "\x55\x8B\xEC\x83\xEC\x24\x56\x8B\xF1\x0F\x57\xFF", 12) && !memcmp(client.At<BYTE>(0x8F860), "\x55\x8B\xEC\x83\xEC\x4C\xA1", 7)
 		&& client.Hook(0x8F210, hkSetUpTransform, &orgSetUpTransform) && client.Hook(0x8F860, hkSetupBones, &orgSetupBones);

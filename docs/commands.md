@@ -201,6 +201,8 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_eyes` | 1 by default. How bright the eyes of monsters shine in the flashlight, up to 2. |
 | `smn_eyes_state` | Shows how many eyes shine right now. |
 | `smn_lights` | Shows how many lamps have a beam right now, the mist and the fires. |
+| `smn_statistics` | Lists what you have done in each campaign. The same is [in the main menu](statistics.md) |
+| `smn_menu_statistics` | 1 by default. **Statistics** in the main menu |
 | `smn_smooth_monsters` | 1 by default. Monsters move evenly between two thoughts, and their animations flow into each other. Slow doors and lifts glide instead of stepping. Only the picture changes, not what a shot hits. |
 | `smn_antialiasing` | 1 by default. Smooths the edges of the picture. |
 | `smn_bloom` | 1 by default. Strength of the glow around bright things, up to 3. |

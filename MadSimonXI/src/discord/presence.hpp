@@ -25,6 +25,9 @@ namespace Presence
 		PIECE_DISTANCE,
 		PIECE_DIFFICULTY,
 		PIECE_EVENTS,
+		PIECE_TRY, // The numbers are in the settings: new ones only at the end
+		PIECE_PLAYED,
+		PIECE_ENDINGS,
 
 		PIECE_COUNT
 	};
@@ -48,8 +51,6 @@ namespace Presence
 	extern void Register();
 	extern void Update(bool is_playing); // Every frame, also in the main menu
 	extern void OnMapStart();
-	extern void OnKill();
-	extern void OnChaosEvent();
 
 	extern bool IsOn();
 	extern const Card_t &Card();

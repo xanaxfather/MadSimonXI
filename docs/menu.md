@@ -130,7 +130,7 @@ A window says what went wrong, where, and what may help. It can copy the report,
 
 The reports are in `cryoffear/crashes`, the last ten of them. Each one has a text to read and a `.dmp` file for a debugger. The text has the place in the code, the map, the memory, the graphics card, the changed options and the last lines of the console. Your Windows user name is left out of the text, but the `.dmp` file is a copy of parts of the memory and may still have it. Nothing is sent anywhere.
 
-If the game stands still for 25 seconds, it writes a report too, but no window opens.
+If the game stands still for 25 seconds, the same window opens with the choice to end it, to end and restart it, or to keep waiting. It closes by itself when the game goes on.
 
 `-nocrashreport` in the launch options turns all of this off.
 

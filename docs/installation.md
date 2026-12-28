@@ -32,6 +32,7 @@ These files in `cryoffear` hold your settings and can go, too:
 | `madsimon/maps` | Pictures of the maps |
 | `madsimon/map_files.txt` | Which files each map needs, for faster map changes. Without it only a part of them is read early |
 | `madsimon_chaos.txt` | Chaos mode settings |
+| `madsimon_statistics.txt` | [Your statistics](statistics.md) |
 | `madsimon_newgameplus.txt`, `madsimon_ghosts` | [New Game+ and your ghosts](new-game-plus.md#files) |
 | `madsimon_settings.txt` | Your keys and the options of the menu |
 | `madsimon_launcher.txt` | What you chose in the launcher |

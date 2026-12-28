@@ -9,6 +9,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <utility>
 
 #include <DbgHelp.h>
 #include <Psapi.h>
@@ -303,7 +304,7 @@ namespace
 		else if (is_full)
 			Add("The memory was full. Restart the game now and then, or choose lower graphics settings.\n");
 		else if (gKind == FREEZE)
-			Add("Wait a little longer. If nothing changes, close the game and load your last save.\n");
+			Add("Wait a little longer: this window closes by itself if the game goes on. If nothing changes, end the game and load your last save.\n");
 		else if (who == OWNER_CARD)
 			Add("Update the graphics driver. If that changes nothing, turn off the picture options in Options, Gameplay, one by one.\n");
 		else if (who == OWNER_US)
@@ -642,6 +643,9 @@ namespace
 		return FALSE;
 	}
 
+	// The window of a freeze closes by itself when the game goes on.
+	HANDLE gIsAwake;
+
 	void LookForFreeze()
 	{
 		static LONG last_frames;
@@ -653,7 +657,8 @@ namespace
 		{
 			last_frames = gFrames;
 			last_change = now;
-			is_reported = false;
+			if (std::exchange(is_reported, false) && gIsAwake)
+				SetEvent(gIsAwake);
 			return;
 		}
 
@@ -678,8 +683,20 @@ namespace
 
 		// It may hold a lock that writing needs, so it goes on before that.
 		ResumeThread(gMainHandle);
-		if (has_context)
-			WriteReport();
+		if (!has_context)
+			return;
+		WriteReport();
+
+		char name[64];
+		sprintf_s(name, "MadSimonAwake%lu", GetCurrentProcessId());
+		if (!gIsAwake)
+			gIsAwake = CreateEventA(nullptr, TRUE, FALSE, name);
+		ResetEvent(gIsAwake);
+		sprintf_s(name, "%lu", GetCurrentProcessId());
+		SetEnvironmentVariableA("SMN_FROZEN_GAME", name);
+		ClipCursor(nullptr); // It would be caught in the game
+		ShowWindowOutside();
+		SetEnvironmentVariableA("SMN_FROZEN_GAME", nullptr); // Not for the window of a crash
 	}
 
 	DWORD WINAPI Reporter(LPVOID)

@@ -1286,7 +1286,8 @@ static void AddPresence()
 	AddChoice("Small picture", "smn_presence_badge", { { 0, "None" }, { 1, "Health" }, { 2, "Game mode" } }, "In the corner of the large one.");
 	AddChoice("Text on the picture", "smn_presence_tip", pieces, "Seen when the mouse is on the picture.");
 	AddToggle("Button to the shop", "smn_presence_button", "Others can go to Cry of Fear on Steam. Discord doesn't show it to yourself.");
-	AddToggle("Hide places", "smn_presence_no_spoilers", "No names and pictures of maps, for friends who still want to play it.");
+	AddToggle("Big moments", "smn_presence_moments", "A boss fight or an ending takes the second line for as long as it lasts.");
+	AddToggle("Hide places", "smn_presence_no_spoilers", "No names and pictures of maps, no bosses and endings, for friends who still want to play it.");
 }
 
 static void AddSetup()
@@ -1304,6 +1305,7 @@ static void AddSetup()
 	AddChoice("Weapon pictures", "smn_weapon_pictures", { { 0, "Inventory" }, { 1, "Studio" }, { 2, "From the game" } }, "For the Glass style. Inventory is tilted with a soft shadow, Studio is bright and from the side.");
 	AddKey("Menu key", gKey, "Opens and closes this menu.");
 	AddChoice("Active cheats overlay", "smn_active_cheats", {{0, "Off"}, {1, "Compact"}, {2, "List"}}, "Compact folds into a counter after changes. List keeps up to six cheats visible.");
+	AddToggle("Statistics in the main menu", "smn_menu_statistics", "What you have done in each campaign, behind an entry below Unlockables. It is counted either way.");
 
 	AddSection("Skins and sounds", "Packs in madsimon/skins, next to the original files. Nothing is overwritten.");
 	AddPack("Monster skins", "smn_monster_skins", Skins::KIND_MONSTERS, "Models and sounds of the monsters. Each folder in madsimon/skins is a pack.");
