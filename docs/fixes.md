@@ -24,6 +24,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | The mouse wheel scrolls the lists of the options by whole rows, also with a wheel that turns finely | own |
 | Lists in **Options → Gameplay** show the value that is set. The game took the value for the number of the row, showed the wrong one or none, and saved that with OK | own |
 | **Options → Gameplay** saves what you choose, and **Apply** works. The button stayed gray, and lists saved the number of the row or nothing | own |
+| Flat walls and ceilings no longer get dark bands and stripes from ambient occlusion. They followed the view, and depended on the resolution | own |
+| The camera no longer follows the mouse while another program is in front of the game, and the game no longer pulls the mouse pointer into its window then | own |
 | Water, ambient occlusion and depth of field are right while Simon holds something in both hands. The game draws the left hand in a picture of its own without any walls, so water showed through them and everything got blurry | own |
 | Letters in menus are no longer cut off ("1.00" looked like "1.CC") | own |
 | The counter of syringes and Medkits has even gaps and one center line, with one, two or three digits | own |

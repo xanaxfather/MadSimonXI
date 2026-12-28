@@ -408,7 +408,9 @@ float raw(vec2 uv) { return (texture2D(depth, uv).r - frame.z) / frame.w; }
 float range(float d) { return lens.w / (d * 2.0 - 1.0 + lens.z); }
 float far_at(vec2 uv) { return range(min(raw(uv), 1.0)); }
 float small_far(vec2 uv) { return texture2D(distances, uv).r; } // 100000 for the sky
-vec2 pixel_middle(vec2 p) { return (floor(p / frame.xy) + 0.5) * frame.xy; } // Of a pixel
+// Of a pixel. The points of a picture with half the size are on the border of two, where rounding
+// went up in some rows and down in others: flat walls got bands of shade that followed the view.
+vec2 pixel_middle(vec2 p) { return (floor(p / frame.xy + 0.25) + 0.5) * frame.xy; }
 vec3 place(vec2 uv, float z) { return vec3((uv * 2.0 - 1.0) / lens.xy * z, -z); }
 float grid(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }
 )";

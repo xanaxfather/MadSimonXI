@@ -736,7 +736,8 @@ static BOOL WINAPI hkGetCursorPos(LPPOINT lpPoint)
 	if (!is_client_lib)
 		return orgGetCursorPos(lpPoint);
 
-	if (P::gameui->IsGameUIActive() || Ui::IsOpen())
+	// Behind another program the camera followed the mouse all the same.
+	if (P::gameui->IsGameUIActive() || Ui::IsOpen() || GetForegroundWindow() != P::game->GetMainWindow())
 	{
 		//
 		// The camera must stay still while the mouse is driving our menu.
@@ -777,6 +778,16 @@ static BOOL WINAPI hkGetCursorPos(LPPOINT lpPoint)
 	}
 
 	return TRUE;
+}
+
+static BOOL(WINAPI *orgSetCursorPos)(int, int);
+
+// And the game pulled it into its window, away from the other program.
+static BOOL WINAPI hkSetCursorPos(int x, int y)
+{
+	if (U::Memory::IsInBounds(_ReturnAddress(), M::GetClient().Handle, M::GetClient().LastByte) && GetForegroundWindow() != P::game->GetMainWindow())
+		return TRUE;
+	return orgSetCursorPos(x, y);
 }
 
 static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
@@ -928,6 +939,7 @@ void RestoreHooks()
 	U::Memory::Unsplice(orgCBasePlayer_ViewPunch);
 	U::Memory::Unsplice(orgWriteConfig);
 	U::Memory::Unsplice(orgGetCursorPos);
+	U::Memory::Unsplice(orgSetCursorPos);
 	U::Memory::Unsplice(orgFireTargets);
 	Chaos::Remove();
 }
@@ -1034,5 +1046,6 @@ void ApplyHooks()
 
 	P::WndProc = (WNDPROC)SetWindowLongPtr(P::game->GetMainWindow(), GWL_WNDPROC, (LONG)hkWndProc);
 	U::Memory::SpliceAPI("USER32.dll", "GetCursorPos", hkGetCursorPos, &orgGetCursorPos, false);
+	U::Memory::SpliceAPI("USER32.dll", "SetCursorPos", hkSetCursorPos, &orgSetCursorPos, false);
 	RawInput::Listen(P::game->GetMainWindow(), true);
 }
