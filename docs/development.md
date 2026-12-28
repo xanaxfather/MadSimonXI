@@ -17,7 +17,7 @@ Everything is in `MadSimonX/src`:
 | Folder | Contents |
 |---|---|
 | `core` | Start, hooks, addresses of the game, frame rate and vertical sync. `graphics.cpp` has the presets, `quality.cpp` supersampling and max quality, `sync.cpp` finds out whether the graphics card settings force vertical sync. `crash.cpp` writes the [crash reports](menu.md#when-the-game-crashes), `crash_window.cpp` shows them: Windows starts this DLL once more for it, as the game itself is gone then |
-| `common` | Weapon controls (`weapons.cpp`), menu (`menu*.cpp`), outfit screen, what both share (`ui.cpp`), console commands, positions, saved settings, viewer, entity tools, event log, movement and ladders, doors, the tab in the options of the game (`game_options.cpp`) |
+| `common` | Weapon controls (`weapons.cpp`), menu (`menu*.cpp`), outfit screen, what both share (`ui.cpp`), console commands, positions, saved settings, viewer, entity tools, event log, session log, movement and ladders, doors, the tab in the options of the game (`game_options.cpp`) |
 | `fixes` | [Bug fixes](fixes.md) of the game. Each one checks the code first and stays off if it is not what it expects. `limits.cpp` has more room for objects, effects and sounds |
 | `items` | [Custom items](custom-items.md): reading their files, and the hooks that make them work |
 | `inventory` | [Inventory](inventory.md). `pages.cpp` keeps the pages around the six places of the game and the variants of a weapon, `stacks.cpp` the limits, `saves.cpp` adds both to saved games, `clear.cpp` clears and undoes, `gear.cpp` lists what Simon carries for New Game+, `panel.cpp` draws into the inventory screen. |

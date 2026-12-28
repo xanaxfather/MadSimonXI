@@ -178,7 +178,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_better_light` | 1 by default. The flashlight and lamps fade out softly, smooth walls shine a little, and weak light comes back from what the flashlight hits. |
 | `smn_better_flashlight` | 1 by default. The beam of the flashlight reaches further and has a soft, bright middle. |
 | `smn_flashlight_shadows` | 1 by default. Things and monsters throw shadows in the flashlight, and the beam ends on them where it does on a wall. Needs `smn_better_light`. |
-| `smn_lamp_shadows` | 1 by default. Things and monsters throw shadows in the light of up to eight lamps around Simon. Off at low and medium quality. Needs `smn_better_light`. |
+| `smn_lamp_shadows` | 1 by default. Things and monsters throw shadows in the light of up to twelve lamps around Simon. Off at low and medium quality. Needs `smn_better_light`. |
 | `smn_better_water` | 1 by default. Water has small waves and mirrors what stands around it. 0 is the water of the game. |
 | `smn_ambient_occlusion` | Darkens corners and the ground below things, in percent from 0 to 300. 100 by default, 0 turns it off. |
 | `smn_occlusion_view` | Shows only this shade, dark on white, to look for mistakes in it. 2 makes it stronger. 0 again after a restart. |
@@ -216,7 +216,10 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_smooth_distance` | 1 by default. Smaller pictures for trees and other things far away, so they flicker less. |
 | `smn_background_speed` | 0 by default. 1: full speed while another window is in front. |
 | `smn_stutter_log`, `smn_stutters` | 1 by default. Writes each long frame and its reason to `cryoffear/madsimon_stutters.txt`. `smn_stutters` counts them since the start. |
-| `smn_less_input_delay` | 1 by default. Reads the mouse just before the picture is needed. Only while the game is in front; 2 always, for tests. |
+| `smn_session_log` | 1 by default. Writes what happens and when into `cryoffear/madsimon_session.txt`, see [Speed](menu.md#speed). |
+| `smn_mark [words]`, `smn_mark_key` | Writes everything about this moment into the session log, with your words, and takes a picture. The key for it is a Windows key code: `119` F8 (default), `0` none. |
+| `smn_lamps` | Lists the lamps that shine right now, how strong their shadows are, and what throws shadows. |
+| `smn_less_input_delay` | 1 by default. Reads the mouse just before the picture is needed. Only while the game is in front; 2 always, for tests. Where the graphics card is almost too slow, it keeps one frame in reserve. |
 | `smn_frame_graph` | Shows the frame time graph. |
 | `smn_memory` | Memory, textures, particle systems and handles in use. They should not keep growing in a long session. |
 | `smn_picture_times` | Measures how long the graphics card takes for each picture effect, then for the whole frame, together with the processor and the delay from the mouse to the picture. |

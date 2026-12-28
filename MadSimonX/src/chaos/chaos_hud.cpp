@@ -1,6 +1,7 @@
 #include "chaos_internal.hpp"
 
 #include <algorithm>
+#include <array>
 
 #include "common/menu.hpp"
 
@@ -96,7 +97,7 @@ static void DrawList()
 
 	for (auto &&run : gRuns)
 	{
-		if (run->duration > 0.0f && !(run->event->flags & IS_PRANK))
+		if (run->duration > 0.0f && run->is_told)
 			row(GetMystery() && run->event->category != CAT_META ? "? ? ?" : run->event->name, run->Left() / (run->duration + run->gone), Normal, (run->event->flags & IS_NICE) ? Color(110, 170, 100) : Color(196, 192, 186));
 	}
 }
@@ -135,11 +136,21 @@ void Chaos::DrawHud()
 	if (gIsFaking)
 		return;
 
-	for (auto &&c : gCaptions)
+	// Several events at once would write over each other. The newest is where it should be.
+	std::vector<std::array<float, 4>> taken;
+	for (auto it = gCaptions.rbegin(); it != gCaptions.rend(); ++it)
 	{
+		auto &&c = *it;
 		const float w = U::Gfx::TextWidth(c.text.c_str(), c.size);
 		const float x = c.x < 0.0f ? (U::Gfx::Width() - w) / 2.0f : c.x * U::Gfx::Width() - w / 2.0f;
-		const float y = c.y < 0.0f ? 520.0f : c.y * U::Gfx::Height;
+		float y = c.y < 0.0f ? 520.0f : c.y * U::Gfx::Height;
+		const float tall = c.size * 1.5f;
+		for (auto &&[left, top, right, low] : taken)
+			if (x < right && x + w > left && y < low && y + tall > top)
+				y = top - tall;
+		if (y < 0.0f)
+			continue;
+		taken.push_back({ x, y, x + w, y + tall });
 
 		U::Gfx::SetOpacity(std::clamp(c.left / 0.5f, 0.0f, 1.0f));
 		U::Gfx::SmearText(x, y, c.text.c_str(), c.size, U::Gfx::White);
@@ -152,4 +163,5 @@ void Chaos::DrawHud()
 		DrawList();
 	if (gBanner->value > 0.0f)
 		DrawBanners();
+	gAreNamesSeen = true;
 }

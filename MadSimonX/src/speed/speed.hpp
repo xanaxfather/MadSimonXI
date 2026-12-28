@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "fixes/patch.hpp"
 
 //
@@ -31,6 +33,7 @@ namespace Speed
 
 	// The flashlight throws shadows, see lamp_shadow.cpp
 	extern bool HasLampShadows();
+	extern std::string DescribeLamps(); // One line for each, for smn_lamps and the session log
 
 	// Loads what the first shot and the first hit need, once for each map.
 	extern void GetReady();

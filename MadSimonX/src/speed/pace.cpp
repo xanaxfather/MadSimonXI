@@ -166,9 +166,47 @@ static bool WaitsFirst(bool is_late, bool fits, double now)
 	return fits && now >= free_at;
 }
 
+// With one frame on its way, a single one that is a little too slow comes a whole refresh late.
+// Where that happens again and again, a second one is kept in reserve. That is one frame more of
+// delay, so it goes away when the graphics card has had time to spare for a while. And where
+// the graphics card is too slow on average, it would only mix short and long frames.
+static bool gHasReserve;
+
+static void UpdateReserve(bool can_wait, double need, double now)
+{
+	static double look_at, until;
+	static int slow;
+	static double mean;
+	mean += (Picture::Costs().gpu / 1000.0 - mean) * 0.02;
+
+	if (can_wait || gFrameTime > 100.0f || mean > gGoal * 0.95 || gLess->value == 3.0f)
+	{
+		gHasReserve = false;
+		slow = 0;
+		return;
+	}
+	slow += gFrameTime > gGoal * 1400.0;
+	if (slow >= 4)
+	{
+		gHasReserve = true;
+		until = now + 20.0;
+		slow = 0;
+	}
+	if (now > look_at)
+	{
+		look_at = now + 5.0;
+		slow = 0;
+	}
+	if (gHasReserve && now > until)
+	{
+		gHasReserve = need > gGoal * 0.8;
+		until = now + 5.0;
+	}
+}
+
 void Pace::PrintState()
 {
-	G::Engine.Con_Printf("Input delay: waits %s, %d changes, %d frames came too late.\n", gShown > 0.0 ? "before each frame" : "not", gSwitches, gMissed);
+	G::Engine.Con_Printf("Input delay: waits %s, %d changes, %d frames came too late.\n", gShown > 0.0 ? "before each frame" : gHasReserve ? "not, keeps a frame in reserve" : "not", gSwitches, gMissed);
 }
 
 void Pace::Register()
@@ -223,7 +261,7 @@ void Pace::AfterSwap(bool is_game)
 	}
 
 	// While loading or behind another window nobody waits for a picture.
-	const bool is_less = gLess && gLess->value > 0.0f && is_game && (gLess->value >= 2.0f || GetForegroundWindow() == P::game->GetMainWindow()); // 2 is for tests
+	const bool is_less = gLess && gLess->value > 0.0f && is_game && (gLess->value >= 2.0f || GetForegroundWindow() == P::game->GetMainWindow()); // 2 is for tests, 3 as well, without a reserve
 
 	if (gCount == int(std::size(gFlying)) && !Arrive(0.05))
 	{
@@ -234,6 +272,7 @@ void Pace::AfterSwap(bool is_game)
 
 	if (!is_less)
 	{
+		gHasReserve = false;
 		// As the game was. Only looks which ones have arrived.
 		while (gCount && Arrive(0.0))
 			;
@@ -249,7 +288,8 @@ void Pace::AfterSwap(bool is_game)
 	is_late = WaitsFirst(is_late, gIsHeld && need > 0.0 && need < gGoal * (is_late ? 0.95 : 0.8), swapped);
 	gSwitches += is_late != was_late;
 
-	while (gCount > (is_late ? 0 : 1) && Arrive(0.05))
+	UpdateReserve(is_late, need, swapped);
+	while (gCount > (is_late ? 0 : gHasReserve ? 2 : 1) && Arrive(0.05))
 		;
 	while (gCount && Arrive(0.0))
 		;

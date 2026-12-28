@@ -54,7 +54,7 @@ struct Banner_t
 	int category;
 	bool is_nice;
 	bool is_combo = false;
-	float age = 0.0f;
+	float age = 0.0f, waited = 0.0f;
 };
 
 struct Caption_t
@@ -78,6 +78,7 @@ extern float gGraceLeft;
 extern float gNext; // Seconds until the next event
 extern float gNextTotal;
 extern bool gIsPlaying;
+extern bool gAreNamesSeen; // They were drawn in the last frame
 extern bool gIsFaking; // Something pretends to be the whole screen
 
 extern std::deque<Banner_t> gBanners;

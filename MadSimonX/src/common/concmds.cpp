@@ -10,6 +10,7 @@
 
 #include "common/god.hpp"
 #include "common/savehint.hpp"
+#include "common/session_log.hpp"
 #include "common/comfort.hpp"
 #include "common/hud_size.hpp"
 #include "common/doors.hpp"
@@ -365,6 +366,7 @@ void InitConCmds()
 	Pace::Register();
 	Graph::Register();
 	Stutter::Register();
+	Session::Register();
 	Sync::Register();
 	Camera::Register();
 	Highlight::Register();

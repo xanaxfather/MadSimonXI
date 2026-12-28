@@ -130,6 +130,8 @@
     <ClCompile Include="..\src\speed\graph.cpp" />
     <ClCompile Include="..\src\speed\lookups.cpp" />
     <ClCompile Include="..\src\speed\stutter_log.cpp" />
+    <ClCompile Include="..\src\common\session_log.cpp" />
+    <ClCompile Include="..\src\core\text_log.cpp" />
     <ClCompile Include="..\src\picture\grain.cpp" />
     <ClCompile Include="..\src\picture\around.cpp" />
     <ClCompile Include="..\src\picture\occlusion.cpp" />

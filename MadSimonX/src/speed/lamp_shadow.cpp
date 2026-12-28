@@ -35,7 +35,7 @@ namespace
 	constexpr GLuint ROOM_MAP = 0x4D576001;
 
 	// Eight lamps with six sides each, in one texture
-	constexpr int LAMPS = 8, TILE = 512, ROOM_WIDTH = TILE * 6, ROOM_HEIGHT = TILE * 8;
+	constexpr int LAMPS = 12, TILE = 512, ROOM_WIDTH = TILE * 6, ROOM_HEIGHT = TILE * LAMPS;
 	constexpr float ROOM_NEAR = 2.0f, ROOM_FAR = 8192.0f;
 	constexpr float EDGE = 1.024f; // A bit more than 90 degrees, so the soft edge stays inside of one side
 
@@ -538,9 +538,12 @@ void main()
 		return sum < reach * reach;
 	}
 
-	bool IsInside(const Vector &low, const Vector &high, const Vector &at)
+	// The case of a lamp would only put out its light. A figure is no case: when the boss with
+	// the chainsaw stood under a lamp, his arms reached above it and his shadow was gone.
+	bool IsAround(const Kept_t &kept, const Vector &at)
 	{
-		return Touches(low, high, at, 3.0f);
+		constexpr int FIGURE = 12;
+		return kept.thing.bone_count < FIGURE && Touches(kept.low, kept.high, at, 3.0f);
 	}
 
 	struct Door_t
@@ -576,7 +579,7 @@ void main()
 	}
 
 	// Which lamps have pictures. One that has them keeps them, so that shadows don't come and go.
-	void ChooseLamps(float now, float passed, const Vector &eyes, const Vector &ahead)
+	void ChooseLamps(float now, float passed, const Vector &eyes, const Vector &ahead, bool is_cut)
 	{
 		constexpr float FADE = 0.35f, STAY = 4.0f;
 
@@ -606,13 +609,21 @@ void main()
 			if (DotProduct(way, ahead) < -lamp.radius)
 				score *= 0.1f;
 
+			// Somebody who stands in its light is what one looks at
+			for (const auto &[key, kept] : gKept)
+				if (kept.thing.bone_count >= 12 && Touches(kept.low, kept.high, lamp.origin, lamp.radius * 0.8f))
+				{
+					score *= 2.0f;
+					break;
+				}
+
 			auto &lit = gLitAt[lamp.key];
 			const bool is_new = now - lit > 0.2f || now < lit;
 			lit = now;
 
 			bool has_slot = false;
 			for (auto &slot : gSlots)
-				if (slot.key == lamp.key)
+				if (slot.key == lamp.key && !is_cut)
 				{
 					slot.lamp = &lamp;
 					slot.seen = now;
@@ -623,6 +634,29 @@ void main()
 				wishes[count++] = { &lamp, score, is_new };
 		}
 		std::sort(wishes, wishes + count, [](const Wish_t &a, const Wish_t &b) { return a.score > b.score; });
+
+		// Another camera shows another picture anyway: everything changes at once, nothing fades
+		if (is_cut)
+		{
+			const auto end = wishes + min(count, LAMPS);
+			for (auto &slot : gSlots)
+			{
+				const auto wish = std::find_if(wishes, end, [&](const Wish_t &w) { return w.lamp && w.lamp->key == slot.key; });
+				if (wish == end)
+				{
+					slot = {};
+					continue;
+				}
+				slot.lamp = wish->lamp;
+				slot.seen = now;
+				slot.score = wish->score;
+				slot.strength = 1.0f;
+				wish->lamp = nullptr;
+			}
+			count = static_cast<int>(std::remove_if(wishes, end, [](const Wish_t &w) { return !w.lamp; }) - wishes);
+			for (int i = 0; i < count; i++)
+				wishes[i].is_new = true;
+		}
 
 		for (int i = 0; i < count; i++)
 		{
@@ -680,7 +714,7 @@ void main()
 		// Without an order of their own, so it must not matter
 		uint64_t things = 0;
 		for (const auto &[key, kept] : gKept)
-			if (Touches(kept.low, kept.high, slot.origin, slot.reach) && !IsInside(kept.low, kept.high, slot.origin))
+			if (Touches(kept.low, kept.high, slot.origin, slot.reach) && !IsAround(kept, slot.origin))
 			{
 				uint64_t one = key + 1;
 				Mix(one, kept.bones.data(), kept.bones.size() * sizeof(float));
@@ -738,7 +772,7 @@ void main()
 
 		for (const auto &[key, kept] : gKept)
 		{
-			if (!Touches(kept.low, kept.high, slot.origin, slot.reach) || IsInside(kept.low, kept.high, slot.origin))
+			if (!Touches(kept.low, kept.high, slot.origin, slot.reach) || IsAround(kept, slot.origin))
 				continue;
 			StartThing(kept.thing.buffer, kept.thing.stride, kept.thing.picture_at, kept.bones.data(), kept.thing.bone_count);
 			const Vector way = (kept.low + kept.high) * 0.5f - slot.origin;
@@ -768,6 +802,7 @@ void Speed::RegisterLampShadow()
 {
 	gOn = Settings::Register("smn_flashlight_shadows", "1");
 	gRoomOn = Settings::Register("smn_lamp_shadows", "1");
+	G::Engine.pfnAddCommand("smn_lamps", [] { G::Engine.Con_Printf("%s", DescribeLamps().c_str()); });
 }
 
 bool Speed::HasLampShadows()
@@ -915,7 +950,10 @@ void Speed::DrawRoomShadows()
 	Vector eyes;
 	for (int i = 0; i < 3; i++)
 		eyes[i] = -(view[12] * view[i * 4] + view[13] * view[i * 4 + 1] + view[14] * view[i * 4 + 2]);
-	ChooseLamps(now, passed, eyes, Vector(-view[2], -view[6], -view[10]));
+	static Vector before;
+	const bool is_cut = (eyes - before).Length() > 40.0f + 1000.0f * passed;
+	before = eyes;
+	ChooseLamps(now, passed, eyes, Vector(-view[2], -view[6], -view[10]), is_cut);
 
 	gHasLamps = false;
 	for (const auto &slot : gSlots)
@@ -1075,7 +1113,7 @@ float room_shadow(vec3 v, vec3 tile)
 	else { ahead = a.z; p.xy = v.xy; side = vec2(v.z > 0.0 ? 1.0 : 2.0, 1.0); }
 	if (ahead < 2.5) return 1.0;
 
-	const vec2 S = vec2(1.0 / 6.0, 1.0 / 8.0);
+	const vec2 S = vec2(1.0 / 6.0, 1.0 / 12.0); // ROOM_HEIGHT
 	p.xy = (tile.xy + side + p.xy / (ahead * 1.024) * 0.5 + 0.5) * S;
 	p.z = 0.5 * (8194.0 / 8190.0 - 2.0 * 8192.0 * 2.0 / 8190.0 / ahead) + 0.5;
 
@@ -1220,4 +1258,39 @@ void Speed::KeepBeam()
 int Speed::BeamUnit()
 {
 	return gBeam && gLamp ? BEAM_UNIT : -1;
+}
+
+// What shines right now, and why something has no shadow
+std::string Speed::DescribeLamps()
+{
+	std::string text;
+	char line[300];
+	const float now = G::Engine.GetClientTime();
+	const auto all = ClientAt<Lamp_t>(0x4CC550);
+	int count = 0;
+	for (int i = 0; i < 32; i++)
+	{
+		const auto &lamp = all[i];
+		if (lamp.die < now || lamp.radius <= 0.0f)
+			continue;
+		count++;
+		float strength = 0.0f;
+		for (const auto &slot : gSlots)
+			if (slot.lamp == &lamp)
+				strength = slot.strength;
+		const auto boxed = gBoxed.find(lamp.key);
+		sprintf_s(line, "  Lamp %d: at %.0f %.0f %.0f, reach %.0f, color %.2f %.2f %.2f, cone %.0f, shadows %.2f%s\n", lamp.key, lamp.origin.x, lamp.origin.y, lamp.origin.z,
+			lamp.radius, lamp.color.x, lamp.color.y, lamp.color.z, lamp.cone[0], strength,
+			boxed != gBoxed.end() && boxed->second.second ? ", in a closed case" : "");
+		text += line;
+	}
+	sprintf_s(line, "  %d lamps, %d things that throw shadows:", count, static_cast<int>(gKept.size()));
+	text += line;
+	for (const auto &[key, kept] : gKept)
+	{
+		sprintf_s(line, " %s at %.0f %.0f %.0f,", kept.model ? kept.model->name : "none", kept.origin.x, kept.origin.y, kept.origin.z);
+		text += line;
+	}
+	text.back() = '.';
+	return text + "\n";
 }

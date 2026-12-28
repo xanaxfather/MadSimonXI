@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstring>
 
+#include "chaos/chaos.hpp"
+#include "comfort.hpp"
 #include "core/global.hpp"
 #include "fixes/patch.hpp"
 #include "settings.hpp"
@@ -74,6 +76,15 @@ static void __fastcall hkStartPanel(void *surface, int, void *panel, bool has_in
 
 	const float size = Size();
 	void *viewport = *reinterpret_cast<void **>(gClient + 0x1B2600);
+
+	// The health of a boss still stood on the black screen of a fake crash.
+	if (viewport && panel && Chaos::HidesHud() && !Comfort::IsScreenOpen())
+	{
+		for (void *part = panel; part; part = Virtual<void *>(part, GET_PARENT))
+			if (part == viewport)
+				return pfnTranslate(100000.0f, 0.0f, 0.0f);
+	}
+
 	if (IsOriginal(size) || !panel || !viewport)
 		return;
 
@@ -144,6 +155,24 @@ static int __fastcall hkDrawAmmo(void *ammo, int, float time)
 
 	std::copy_n(orgSprites, 3, functions);
 	return result;
+}
+
+bool HudSize::HasBars()
+{
+	constexpr int GET_POS = 1, GET_SIZE = 3;
+	constexpr uintptr_t HUD = 0x142C, BAR_TOP = 0x378;
+
+	void *viewport = gClient ? *reinterpret_cast<void **>(gClient + 0x1B2600) : nullptr;
+	void *hud = viewport ? Member<void *>(viewport, HUD) : nullptr;
+	void *bar = hud ? Member<void *>(hud, BAR_TOP) : nullptr;
+	if (!bar)
+		return false;
+
+	// They come in from above and wait there afterwards.
+	int x = 0, y = 0, w = 0, h = 0;
+	Virtual<void>(bar, GET_POS, &x, &y);
+	Virtual<void>(bar, GET_SIZE, &w, &h);
+	return h > 0 && y > -h / 2;
 }
 
 bool HudSize::Install()

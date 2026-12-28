@@ -96,7 +96,7 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | **Better lighting** | The flashlight and lamps fade out softly, and weak light comes back from the walls |
 | **Better flashlight** | The beam reaches further and has a bright, soft middle instead of a dark spot with hard rings |
 | **Flashlight shadows** | Furniture, monsters, doors and walls throw shadows in the flashlight. The beam lies on things as it does on walls, where the game lit a whole sofa or none of it. It shines from the hand and not from between the eyes, and is lifted to them where a wall or an edge is right in front of the hand. Needs **Better lighting** |
-| **Shadows of lamps** | Monsters, furniture and other things throw soft shadows in the light of the lamps around Simon, up to eight at once. Only lamps that light up things as they move count, not the light that is painted into the map. Off at low and medium quality. |
+| **Shadows of lamps** | Monsters, furniture and other things throw soft shadows in the light of the lamps around Simon, up to twelve at once. Only lamps that light up things as they move count, not the light that is painted into the map. Off at low and medium quality. |
 | **Better water and reflections** | Small waves, and a mirror of what stands around the water |
 | **Soft smoke and fog** | Smoke, steam and fog fade out where they touch a wall or the floor, without a hard line |
 | **Light shafts** | The flashlight, street lamps and other lamps of the map shine through dust in the air. A beam ends where something stands in its way, and flickers along with its lamp |

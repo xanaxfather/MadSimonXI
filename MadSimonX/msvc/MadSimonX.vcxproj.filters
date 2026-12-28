@@ -123,6 +123,12 @@
     <ClCompile Include="..\src\speed\lookups.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\core\text_log.cpp">
+      <Filter>src\core</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\common\session_log.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\speed\stutter_log.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>

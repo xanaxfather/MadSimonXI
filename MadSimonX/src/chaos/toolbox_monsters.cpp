@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 
+#include "common/session_log.hpp"
 #include "utils/ent_utils.hpp"
 
 using namespace Chaos;
@@ -163,6 +164,32 @@ edict_t *Chaos::SpawnAt(const char *classname, const Vector &origin)
 	return ent;
 }
 
+// How far a monster sticks out to the sides. The box that it walks with is much smaller for
+// some: the wings and the frame of the flying ones went right through Simon.
+static float ReachOf(edict_t *ent)
+{
+	const auto header = static_cast<const studiohdr_t *>(G::Server.pfnGetModelPtr(ent));
+	if (!header || header->numseq <= 0)
+		return 16.0f;
+	const auto &sequence = reinterpret_cast<const mstudioseqdesc_t *>(reinterpret_cast<const BYTE *>(header) + header->seqindex)[std::clamp(ent->v.sequence, 0, header->numseq - 1)];
+	return std::clamp(max(max(-sequence.bbmin.x, sequence.bbmax.x), max(-sequence.bbmin.y, sequence.bbmax.y)), 16.0f, 160.0f);
+}
+
+static void KeepAway(edict_t *ent, float near_dist, Vector &spot)
+{
+	const float least = ReachOf(ent) + 45.0f;
+	const auto away = [&] { return (Vector(spot.x, spot.y, 0.0f) - Vector(Me()->v.origin.x, Me()->v.origin.y, 0.0f)).Length(); };
+
+	for (int i = 0; i < 6 && away() < least; i++)
+	{
+		Vector other;
+		if (!FindSpot(other, i ? Where::Anywhere : Where::Behind, max(near_dist, least + 40.0f + i * 40.0f), least + 400.0f))
+			continue;
+		spot = Vector(other.x, other.y, other.z - 35.0f);
+		G::Server.pfnSetOrigin(ent, spot);
+	}
+}
+
 edict_t *Chaos::SpawnNear(const char *classname, Where where, float near_dist, float far_dist)
 {
 	Vector spot;
@@ -174,8 +201,13 @@ edict_t *Chaos::SpawnNear(const char *classname, Where where, float near_dist, f
 		spot.z -= 35.0f;
 
 	auto ent = SpawnAt(classname, spot);
+	if (ent && near_dist >= 100.0f && StartsWith(classname, "monster_"))
+		KeepAway(ent, near_dist, spot);
 	if (ent)
+	{
 		G::Engine.pEfxAPI->R_TeleportSplash(spot);
+		Session::Note("  %s appears, %.0f away", classname, (spot - Me()->v.origin).Length());
+	}
 
 	return ent;
 }

@@ -3,6 +3,7 @@
 #include "../../resources/resource.h"
 
 #include "common/settings.hpp"
+#include "common/session_log.hpp"
 #include "fixes/fixes.hpp"
 
 #include <cstdarg>
@@ -949,4 +950,5 @@ void Crash::Note(const char *format, ...)
 	va_end(args);
 	note.time = GetTickCount();
 	gNoteCount++;
+	Session::Note("%s", note.text);
 }

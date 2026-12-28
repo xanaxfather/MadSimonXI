@@ -542,11 +542,12 @@ void Chaos::AddWindowsEvents()
 	add({ "memory", "Out of Memory", CAT_BROKEN, 18, USES_SOUND | USES_HUD | IS_NASTY | IS_PRANK, { "Slower and slower", "In fits and starts" },
 		[](Run_t &r)
 		{
-			// Real pauses, like a PC that has to put its memory on the disk
+			// Real pauses, like a PC that has to put its memory on the disk. Long enough to be
+			// felt, but never so long that Simon runs on for half a second without anybody.
 			const float part = r.t / (r.duration - 1.5f);
 			if (part < 1.0f && r.t > r.f[0])
 			{
-				Fake::Hang(r.v ? Random(0.35f, 0.4f + 0.5f * part) : 0.05f + 0.22f * part);
+				Fake::Hang(r.v ? Random(0.12f, 0.16f + 0.08f * part) : 0.04f + 0.1f * part);
 				r.f[0] = r.t + (r.v ? Random(1.0f, 2.6f) : 0.55f - 0.42f * part);
 			}
 			if (r.t > 6.0f && !r.i[0]++)

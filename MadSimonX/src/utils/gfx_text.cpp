@@ -28,6 +28,10 @@ struct Font_t
 	std::vector<BYTE> pixels;
 	int atlas_w, atlas_h;
 	Texture_t atlas;
+
+	int size;
+	float scale;
+	std::future<std::vector<BYTE>> letters; // Being drawn by another thread
 };
 
 // Draws text with GDI and gives back its coverage, one byte per pixel.
@@ -80,6 +84,8 @@ constexpr int FaceShift = 16;
 static std::unique_ptr<Font_t> MakeFont(int size, float scale)
 {
 	auto font = std::make_unique<Font_t>();
+	font->size = size;
+	font->scale = scale;
 
 	const int face = size >> FaceShift;
 	const int px = face ? size & ((1 << FaceShift) - 1) : static_cast<int>(roundf(size * scale));
@@ -204,13 +210,33 @@ static int DrawnSize(int size)
 	return size > 150 ? 200 : size;
 }
 
-static void UploadAtlas(Font_t &font)
+// False if there is nothing to draw with yet. All letters of a big font take up to 70 ms,
+// and the game stood still for that when a window or a hint was the first with its size.
+static bool UploadAtlas(Font_t &font)
 {
 	if (font.pixels.empty())
-		DrawLetters(font);
+	{
+		if (!font.letters.valid())
+		{
+			std::promise<std::vector<BYTE>> promise;
+			font.letters = promise.get_future();
+			std::thread([promise = std::move(promise), size = font.size, scale = font.scale]() mutable
+				{
+					const auto own = MakeFont(size, scale);
+					DrawLetters(*own);
+					DeleteObject(own->handle);
+					promise.set_value(std::move(own->pixels));
+				}).detach();
+			return false;
+		}
+		if (font.letters.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+			return false;
+		font.pixels = font.letters.get();
+	}
 
 	Upload(font.atlas, font.atlas_w, font.atlas_h, font.pixels.data(), GL_ALPHA);
 	std::vector<BYTE>().swap(font.pixels);
+	return true;
 }
 
 static int GetCharIndex(char c)
@@ -233,8 +259,8 @@ static int GetPixelWidth(const Font_t &font, const char *text)
 
 static void DrawGlyphs(Font_t &font, float x, float y, const char *text, float scale)
 {
-	if (!font.atlas.id)
-		UploadAtlas(font);
+	if (!font.atlas.id && !UploadAtlas(font))
+		return;
 
 	const float tw = static_cast<float>(font.atlas.w), th = static_cast<float>(font.atlas.h);
 	const float w = font.cell_w * scale, h = font.cell_h * scale;

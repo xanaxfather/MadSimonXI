@@ -421,6 +421,8 @@ void Chaos::AddShowEvents()
 				gFrame.distance = 150.0f + 40.0f * sinf(r.t * 0.3f);
 				gFrame.orbit = 70.0f + r.t * 3.0f;
 				gFrame.tilt = 8.0f;
+				gFrame.has_tint = true;
+				gFrame.gamma = 0.7f; // They filmed in the sewers, and there was nothing to be seen
 				if (r.Every(5.0f))
 					Caption(Pick(c_nature, r.seed + static_cast<int>(r.t / 5.0f)), 4.0f, 18);
 			}

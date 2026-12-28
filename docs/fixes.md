@@ -42,6 +42,8 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Darkness Follows and Living Shadows are dark, but no longer completely black, and the shadows can be seen crawling | own |
 | Hands and phone keep their light during Big Heads, Statues of Metal, Glowing Monsters and X-Ray Vision | own |
 | The Black Hole of Chaos mode is a hole. It was only purple light, and it pulled Simon into its middle, where nothing could be seen | own |
+| The rounds of a gun in the inventory are right while it is held together with another weapon, for example a pistol with the knife. The game counts such a pair on its own and only tells the guns once it is put away, so the numbers were old until one of them was equipped alone. | own |
+| The rounds, the marks under syringes and the signs for combining no longer show through the menu of an item (Equip, Combine, Drop). | own |
 | The Chaos events about bullets, from Explosive Bullets to Party Gun, work with two weapons and with Infinite ammo. They went by the magazine, so they noticed no shot at all there | own |
 | Through Their Eyes looks through a monster that sees Simon, and brings one along where there is none. In many rooms it showed a wall or nothing | own |
 | The Pickaxe shows Simon's arms and [outfit](outfits.md) instead of other arms, outside the doctor's maps and Out of It. Needs the [asset files](installation.md) | own |
@@ -204,6 +206,10 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Slow doors, lifts and trains stood still in one picture and moved twice as far in the next, as their place arrives rounded to an eighth of a unit. They are drawn at the exact place now | own |
 | For the light on each model the game asked for three of its options by their names, and each time compared the name with those of all options. With hundreds of models in view this took longer than drawing them: at the lake 2 of 4.5 ms per frame | own |
 | After switching to another window and back, the game stuttered for about seven seconds with vertical sync, as it judged the screen by its own slow frames in the background | own |
+| Shadows of lamps in cutscenes faded out and in again after each change of the camera, and in rooms with many lamps the one next to Simon could stay without. Now they are right at once, and twelve lamps have them instead of eight | own |
+| A big monster under a lamp, like the one with the chainsaw, lost its shadow as soon as its arms reached above the lamp | own |
+| Where the graphics card was almost too slow, many pictures stayed for twice as long. One frame is kept in reserve there | own |
+| The first text in a new size stopped the picture for 45 to 70 ms. Its letters are drawn in the background now, and so are the notes of the stutter log | own |
 | After a slow moment and after changes of the frame limit, even frames are back after one second instead of three to twelve | own |
 | The first use of the flashlight no longer stops the picture for about 8 ms | own |
 | Light dots along the edges of leaves, chairs and lamps in front of dark corners, which glittered while moving | own |

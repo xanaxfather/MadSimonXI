@@ -393,8 +393,8 @@ static void Print()
 			const int count = script == c_tape ? gState.tapes : weapon ? CountOf(player, script) : 0;
 
 			std::string more = count ? " x" + std::to_string(count) : "";
-			if (weapon && !count && Member<int>(weapon, 0x1E4) >= 0)
-				more = " " + std::to_string(Member<int>(weapon, 0x1E4)) + " loaded";
+			if (const int loaded = weapon && !count ? RoundsIn(player, script) : -1; loaded >= 0)
+				more = " " + std::to_string(loaded) + " loaded";
 			if (IsWeapon(script) && !weapon)
 				more = " without a weapon";
 			for (int i = 1; i <= 3; i++)

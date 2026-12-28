@@ -69,7 +69,7 @@ namespace Chaos
 		IS_FLASHING = 1 << 24,
 		IS_NICE = 1 << 25,
 		IS_NASTY = 1 << 26,
-		IS_PRANK = 1 << 27, // Its name is only told at the end
+		IS_PRANK = 1 << 27, // Its name comes later, see TellTime()
 		IS_ALONE = 1 << 28, // Never shares what it takes over
 		IS_SOLO = 1 << 29,  // Everything else waits until it is over
 		IS_BREAK = 1 << 30, // Nothing else starts until it is over
@@ -100,6 +100,7 @@ namespace Chaos
 		bool last = false;     // One more call to clean up, 'first' may be still set
 		int seed = 0;
 		float gone = 0.0f;     // Seconds that it ran before the last level door
+		bool is_told = false;  // The player has been told its name
 
 		// Free to use by the event.
 		float f[4] = {};

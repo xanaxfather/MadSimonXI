@@ -6,6 +6,7 @@
 #include "core/crash.hpp"
 #include "core/graphics.hpp"
 #include "core/quality.hpp"
+#include "core/text_log.hpp"
 #include "speed/graph.hpp"
 #include "speed/pace.hpp"
 
@@ -52,6 +53,7 @@
 #include "common/god.hpp"
 #include "common/lockeddoors.hpp"
 #include "common/savehint.hpp"
+#include "common/session_log.hpp"
 #include "common/comfort.hpp"
 #include "common/hud_size.hpp"
 #include "common/doors.hpp"
@@ -334,6 +336,7 @@ static void hkHUD_Frame(double time)
 
 		EntEdit::Update();
 		EventLog::Update();
+		Session::Update();
 		Camera::Update();
 		World::Update();
 		Chaos::Update();
@@ -374,6 +377,7 @@ static void hkShutdown()
 {
 	Quality::Shutdown();
 	G::Client.pShutdown();
+	TextLog::Flush();
 }
 
 static int hkHUD_Redraw(float Time, int Intermission)
@@ -422,6 +426,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Comfort::Draw();
 		SaveHint::Draw();
 		Ghost::DrawHud();
+		Session::Draw();
 		Outfits::Draw();
 		Graph::Draw();
 		if (!Graph::IsOn())

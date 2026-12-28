@@ -31,6 +31,7 @@ namespace Stutter
 
 		SCREEN, // Waiting for the picture change, and for the right moment of the next frame
 		PACE,
+		EVENT, // Chaos makes the game stand still for a joke
 		COUNT,
 	};
 
@@ -51,5 +52,6 @@ namespace Stutter
 	extern bool Install(const Fixes::Module &engine);
 	extern void EndFrame(bool is_game); // Right after the change of the picture
 	extern void ResetMap();
+	extern int Count(); // Since the start
 	extern void PrintParts(); // For smn_frame_times: the mean of the last second or so
 }

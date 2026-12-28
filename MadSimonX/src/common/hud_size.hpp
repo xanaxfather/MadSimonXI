@@ -9,4 +9,7 @@ namespace HudSize
 {
 	extern void Register();
 	extern bool Install();
+
+	// The black bars above and below the picture, which only cutscenes have
+	extern bool HasBars();
 }

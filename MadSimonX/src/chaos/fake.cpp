@@ -12,6 +12,7 @@
 #include <fstream>
 #include <thread>
 
+#include "speed/stutter_log.hpp"
 #include "utils/gfx_internal.hpp"
 
 #pragma comment(lib, "winmm.lib")
@@ -446,7 +447,11 @@ void Fake::WindowsSound(const char *name)
 		PlaySoundA((std::string(path) + "\\Media\\" + name + ".wav").c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
 }
 
-void Fake::Hang(float seconds) { Sleep(static_cast<DWORD>(std::clamp(seconds, 0.0f, 0.9f) * 1000.0f)); }
+void Fake::Hang(float seconds)
+{
+	const Stutter::Span span(Stutter::EVENT);
+	Sleep(static_cast<DWORD>(std::clamp(seconds, 0.0f, 0.9f) * 1000.0f));
+}
 
 Vector Fake::Glide(const Vector &from, const Vector &to, float part)
 {

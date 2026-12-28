@@ -10,6 +10,7 @@
 #include "utils/ent_utils.hpp"
 #include "chaos/chaos.hpp"
 #include "common/settings.hpp"
+#include "common/session_log.hpp"
 #include "common/ui.hpp"
 
 #include "utils/gfx.hpp"
@@ -19,6 +20,7 @@ using namespace Menu;
 
 cvar_t *Menu::gKey;
 cvar_t *Menu::gInfoKey;
+cvar_t *Menu::gMarkKey;
 
 cvar_t *Menu::gBinding;
 bool Menu::gWasRefused;
@@ -399,7 +401,7 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 			return true;
 		}
 		gWasRefused = wParam != VK_ESCAPE && (!CanBind(wParam) || (IsKey(gKey, wParam) && gBinding != gKey)
-			|| (IsKey(gInfoKey, wParam) && gBinding != gInfoKey) || wParam == VK_F2 || wParam == VK_F3
+			|| (IsKey(gInfoKey, wParam) && gBinding != gInfoKey) || (IsKey(gMarkKey, wParam) && gBinding != gMarkKey) || wParam == VK_F2 || wParam == VK_F3
 			|| std::any_of(std::begin(cheats), std::end(cheats), [=](const Cheat &c) { return c.key && c.key != gBinding && IsKey(c.key, wParam); }));
 		if (gWasRefused)
 			return true;
@@ -444,6 +446,9 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		G::Engine.Cvar_SetValue(const_cast<char *>("smn_showinfo"), C::show_info->value > 0.0f ? 0.0f : 1.0f);
 		return true;
 	}
+
+	if (is_our_key && *P::cstate == ca_active && Session::ProcessKey(static_cast<unsigned>(wParam)))
+		return true;
 
 	if (!IsOpen())
 	{

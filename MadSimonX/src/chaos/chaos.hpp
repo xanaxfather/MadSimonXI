@@ -37,6 +37,10 @@ namespace Chaos
 	extern void DrawHud();
 	extern bool OnKeyDown(WPARAM key);
 
+	// For the logs
+	extern bool IsAnyRunning();
+	extern std::string Describe(); // What runs now, and for how long still
+
 	// Used by the menu
 
 	struct Category_t

@@ -30,7 +30,7 @@ constexpr int SlotSize = 99, NumberSize = 14, AmountSize = 14;
 constexpr size_t ButtonSize = 0x140, ButtonColors = 0x130;
 
 // Functions of a VGUI panel
-constexpr int SetPos = 0, GetPos = 1, SetSize = 2, SetVisible = 9, IsVisible = 10, SetPanelParent = 16, SetImage = 127, AddActionSignal = 144;
+constexpr int SetPos = 0, GetPos = 1, SetSize = 2, GetSize = 3, SetVisible = 9, IsVisible = 10, SetPanelParent = 16, SetImage = 127, AddActionSignal = 144;
 
 static BYTE *gClient;
 static void *gHud;
@@ -496,7 +496,25 @@ int Inventory::RoundsIn(void *player, const std::string &script)
 {
 	auto weapon = player && IsWeapon(script) ? FindWeapon(player, script) : nullptr;
 	const int type = weapon ? Member<int>(weapon, WeaponAmmoType) : 0;
-	const int loaded = weapon ? Member<int>(weapon, 0x1E4) : -1;
+	int loaded = weapon ? Member<int>(weapon, 0x1E4) : -1;
+
+	// A gun that was found empty has this until it is drawn for the first time. Without it,
+	// the number stayed away and new rounds for it only showed up after that.
+	constexpr int NOT_DRAWN_YET = -666;
+	if (loaded == NOT_DRAWN_YET)
+		loaded = 0;
+
+	// Two guns at once are a weapon of their own with its own numbers. The game only gives them
+	// back to the guns when it is put away, so until then the guns themselves are out of date.
+	const auto active = weapon ? Member<void *>(player, PlayerActive) : nullptr;
+	if (active && !strcmp(ClassOf(active), "weapon_dualweapon"))
+	{
+		const int id = Member<int>(weapon, WeaponId);
+		const int held = Member<int>(player, PlayerDualLeft) == id ? Member<int>(player, PlayerDualLeftAmmo)
+			: Member<int>(player, PlayerDualRight) == id ? Member<int>(player, PlayerDualRightAmmo) : -1;
+		if (held >= 0)
+			loaded = held;
+	}
 
 	// Batteries, syringes and flares are ammunition too, but not rounds.
 	if (type <= 0 || loaded < 0 || type == AmmoIndex("flashlight") || type == AmmoIndex("syringe") || type == AmmoIndex("flares"))
@@ -690,6 +708,39 @@ static void UpdateLinks(void *inventory, void *player)
 		CallPanel(link, SetPos, x + 4, y + 4);
 		CallPanel(link, SetVisible, true);
 	}
+}
+
+// The numbers are newer than the menu of an item, so they are drawn above it. What it covers is hidden.
+static void HideBehindMenu(void *inventory)
+{
+	const auto menu = Member<void *>(inventory, PanelMenu);
+	if (!menu || !CallPanel<bool>(menu, IsVisible))
+		return;
+
+	struct Area_t
+	{
+		int x = 0, y = 0, w = 0, h = 0;
+		bool Touches(const Area_t &b) const { return x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h; }
+	};
+	const auto area_of = [](void *panel)
+	{
+		Area_t area;
+		CallPanel(panel, GetPos, &area.x, &area.y);
+		CallPanel(panel, GetSize, &area.w, &area.h);
+		return area;
+	};
+
+	Area_t covers[MenuButtonCount + 1] = { area_of(menu) };
+	for (int i = 0; i < MenuButtonCount; i++)
+		if (const auto button = (&Member<void *>(inventory, PanelMenuButtons))[i]; button && CallPanel<bool>(button, IsVisible))
+			covers[i + 1] = area_of(button);
+
+	constexpr int SOFT = 4; // The edge of the letters, which may lie under the menu
+	for (const auto &labels : { gAmounts, gGauges, gLinks })
+		for (int i = 0; i < PageSize; i++)
+			if (const auto label = labels[i]; label && CallPanel<bool>(label, IsVisible))
+				if (auto area = area_of(label); area.x += SOFT, area.y += SOFT, area.w -= 2 * SOFT, area.h -= 2 * SOFT, std::any_of(std::begin(covers), std::end(covers), [&](const Area_t &c) { return c.w > 0 && area.Touches(c); }))
+					CallPanel(label, SetVisible, false);
 }
 
 static void UpdateAmounts(void *inventory, void *player)
@@ -890,7 +941,7 @@ static void UpdateHold(void *inventory)
 
 	int x, y, w, h;
 	CallPanel(button, GetPos, &x, &y);
-	CallPanel(button, 3, &w, &h); // getSize
+	CallPanel(button, GetSize, &w, &h);
 
 	const auto &picture = FillPicture(w, h, static_cast<int>((now - s_start) * HoldSteps / HoldTime) + 1);
 	CallPanel(gHoldFill, SetImage, picture.image);
@@ -914,6 +965,7 @@ void Inventory::UpdatePanel()
 		UpdateQuickPictures(inventory);
 
 	UpdateAmounts(inventory, player);
+	HideBehindMenu(inventory);
 	UpdateHold(inventory);
 
 	const int count = gState.pages.size();

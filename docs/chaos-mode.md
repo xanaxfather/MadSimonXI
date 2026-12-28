@@ -16,6 +16,10 @@ Open the menu, go to **Chaos** and switch it on. It is always off when the game 
 
 A banner and a sound tell you what has just happened. The sound differs for good, bad and strange events. The list on the right shows what is still going on.
 
+Some events pretend that the game or the PC is broken. They tell their name a little later: after 7 seconds, after 12 if they draw something over the screen, and at the end if they stop everything else. From then on they are in the list as well.
+
+While the inventory, a note or a keypad is open no new event starts, and names wait until it is closed. Nothing starts in cutscenes. Behind a black or frozen fake screen everything else nearly stands still, so nobody can kill Simon there.
+
 ## Events
 
 | Category | Events |

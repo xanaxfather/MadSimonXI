@@ -7,7 +7,10 @@
 #include <memory>
 #include <utility>
 
+#include "common/comfort.hpp"
 #include "common/eventlog.hpp"
+#include "common/hud_size.hpp"
+#include "common/session_log.hpp"
 #include "core/crash.hpp"
 
 #include "world/world.hpp"
@@ -120,6 +123,7 @@ struct Kept_t
 {
 	int event, variant;
 	float left, gone;
+	bool is_told;
 };
 static std::vector<Kept_t> gKept;
 static bool gIsSaved;     // Saved since the last frame of the game
@@ -161,6 +165,7 @@ static Rules_t gRules, gAsked;
 static std::vector<unsigned> gQueuedKinds;
 static bool gWasEnabled;
 bool gIsPlaying;
+bool gAreNamesSeen;
 static int gQueued;
 
 static std::deque<int> gHistory;
@@ -193,14 +198,15 @@ static bool IsMenuMap()
 	return false;
 }
 
-// Nothing happens during cutscenes, loading and death.
+// Nothing happens during cutscenes, loading and death. Some cutscenes look through the eyes
+// of Simon, like his phone call: only the black bars tell them apart.
 static bool IsPlayable()
 {
 	if (!Me() || !Player() || Me()->free || !Me()->pvPrivateData)
 		return false;
 
 	auto &&v = Me()->v;
-	return v.health > 0.0f && v.deadflag == DEAD_NO && !(v.flags & FL_FROZEN) && gViewEntity == 1 && !IsMenuMap();
+	return v.health > 0.0f && v.deadflag == DEAD_NO && !(v.flags & FL_FROZEN) && gViewEntity == 1 && !HudSize::HasBars() && !IsMenuMap();
 }
 
 constexpr float ShortestInterval = 0.1f;
@@ -350,6 +356,8 @@ static void Announce(const Event_t &e, int variant)
 	if (gIsQuiet)
 		return;
 
+	Session::Note("Name shown: %s", NameOf(static_cast<int>(&e - Events().data()), variant).c_str());
+
 	const bool nice = (e.flags & IS_NICE) != 0;
 	if (gRules.mystery == 1 && e.category != CAT_META)
 		PushBanner({ "? ? ?", "", e.category, false });
@@ -386,6 +394,7 @@ static void Finish(Run_t &run)
 		return;
 
 	run.last = true;
+	Session::Note(gIsQuiet ? "Chaos: %s pauses for the saved game after %.0f s" : "Chaos: %s is over after %.0f s", run.event->id, run.t + run.gone);
 	if (Me() && Player())
 	{
 		// What it asks for now is not a part of the frame anymore.
@@ -397,7 +406,7 @@ static void Finish(Run_t &run)
 
 		SoundFx::StopLoops(run.event);
 
-		if (run.event->flags & IS_PRANK)
+		if (!std::exchange(run.is_told, true))
 			Announce(*run.event, run.v);
 	}
 }
@@ -461,6 +470,15 @@ static void CheckCombos(const Run_t &started)
 	}
 }
 
+// When the name of a prank is told. Those that fill the screen would give themselves away, but
+// a strange picture for half a minute without a word only seems to be a bug.
+static float TellTime(const Run_t &run)
+{
+	if (run.event->flags & IS_SOLO)
+		return run.duration;
+	return min(run.event->flags & USES_HUD ? 12.0f : 7.0f, run.duration);
+}
+
 static void Start(int index, int variant)
 {
 	auto &&e = Events()[index];
@@ -487,7 +505,7 @@ static void Start(int index, int variant)
 			EndOldest(0);
 	}
 
-	Crash::Note("Chaos: %s", e.id);
+	Crash::Note("Chaos: %s%s", e.id, gIsQuiet ? " goes on" : e.flags & IS_PRANK ? ", tells its name later" : "");
 
 	auto run = std::make_unique<Run_t>();
 	run->event = &e;
@@ -515,7 +533,10 @@ static void Start(int index, int variant)
 	}
 
 	if (!(e.flags & IS_PRANK))
+	{
+		gRuns.back()->is_told = true;
 		Announce(e, variant);
+	}
 
 	G::Engine.Con_DPrintf("Chaos: %s\n", NameOf(index, variant).c_str());
 
@@ -789,6 +810,10 @@ static void UpdateTimer(float dt)
 	gBreakRest -= dt;
 	gNext -= dt * gRush;
 
+	// Behind the inventory, a note or a keypad nobody would see it coming.
+	if (Comfort::IsScreenOpen())
+		gNext = max(gNext, 0.5f);
+
 	// A slow frame may be longer than the time between two events, the limit
 	// keeps that from making the next frame even slower.
 	for (int i = 0; gNext <= 0.0f && i < 2; i++)
@@ -800,6 +825,21 @@ static void UpdateTimer(float dt)
 		for (int j = 0; j < count; j++)
 			FireRandom();
 	}
+}
+
+bool Chaos::IsAnyRunning()
+{
+	return !gRuns.empty();
+}
+
+std::string Chaos::Describe()
+{
+	if (!gEnabled || (gEnabled->value <= 0.0f && gRuns.empty()))
+		return "off";
+	std::string text;
+	for (auto &&run : gRuns)
+		text += std::format("{}{} ({}), {:.0f} s left{}", text.empty() ? "" : "; ", NameOf(static_cast<int>(run->event - Events().data()), run->v), run->event->id, run->Left(), run->is_told ? "" : ", its name is not told yet");
+	return text.empty() ? "on, nothing runs" : text;
 }
 
 // Prints what chaos mode does to the player right now, for bug reports.
@@ -878,6 +918,7 @@ void Chaos::Update()
 		Start(kept.event, kept.variant);
 		gRuns.back()->duration = kept.left;
 		gRuns.back()->gone = kept.gone;
+		gRuns.back()->is_told = kept.is_told;
 	}
 	gIsQuiet = false;
 
@@ -896,7 +937,7 @@ void Chaos::Update()
 	const float extend = gExtend;
 	gRush = gExtend = 1.0f;
 
-	if (gQueued > 0)
+	if (gQueued > 0 && !Comfort::IsScreenOpen())
 	{
 		gQueued--;
 		FireRandom();
@@ -924,12 +965,21 @@ void Chaos::Update()
 		run->first = false;
 		gIsFaking |= (run->event->flags & IS_PRANK) && gFrame.hide_hud;
 		run->t += run->event->category == CAT_META || (run->event->flags & IS_SOLO) ? dt : dt / extend;
+		if (!run->is_told && run->t >= TellTime(*run) && run->t < run->duration && !gIsFaking)
+		{
+			run->is_told = true;
+			Announce(*run->event, run->v);
+		}
 		Blend(total, gFrame);
 	}
 
 	// What the player wants from the world and the camera
 	World::AddFrame();
 	Blend(total, gFrame);
+
+	// Nobody can defend himself behind a fake screen, so everybody else nearly stands still.
+	if (gIsFaking)
+		total.timescale = min(total.timescale, 0.1f);
 
 	gFrame = total;
 
@@ -941,9 +991,16 @@ void Chaos::Update()
 	EndFrame();
 	UpdateSpawned();
 
+	// Nothing covers them or they wait. They were gone when a note was closed.
+	const bool are_seen = std::exchange(gAreNamesSeen, false) && !Comfort::IsScreenOpen();
 	for (auto &&banner : gBanners)
-		banner.age += dt;
-	std::erase_if(gBanners, [](auto &&b) { return b.age > BannerTime; });
+		(are_seen ? banner.age : banner.waited) += dt;
+	std::erase_if(gBanners, [](auto &&b)
+		{
+			if (b.waited > 60.0f)
+				Session::Note("Nobody ever saw the name %s", b.name.c_str());
+			return b.age > BannerTime || b.waited > 60.0f;
+		});
 
 	for (auto &&caption : gCaptions)
 		caption.left -= dt;
@@ -958,7 +1015,7 @@ void Chaos::Reset()
 	gRules = gAsked = {};
 	gDraws.clear();
 	gCaptions.clear();
-	gBanners.clear();
+	std::erase_if(gBanners, [](auto &&b) { return b.age > 2.0f; });
 	gVote.active = false;
 	gQueued = 0;
 	gIsPlaying = false;
@@ -991,13 +1048,16 @@ void Chaos::OnSave()
 	for (auto &&run : gRuns)
 	{
 		if (run->duration > 0.0f && !run->last && run->Left() > 1.0f && !(run->event->flags & IS_SOLO))
-			gKept.push_back({ static_cast<int>(run->event - Events().data()), run->v, run->Left(), run->gone + run->t });
+			gKept.push_back({ static_cast<int>(run->event - Events().data()), run->v, run->Left(), run->gone + run->t, run->is_told });
 	}
 	gIsSaved = true;
 
+	// A name that has just come up goes along to the next map.
+	const auto banners = gBanners;
 	gIsQuiet = true;
 	EndAll();
 	gIsQuiet = false;
+	gBanners = banners;
 }
 
 // Commands

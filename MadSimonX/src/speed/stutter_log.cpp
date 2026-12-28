@@ -13,6 +13,7 @@
 #include "common/settings.hpp"
 #include "core/quality.hpp"
 #include "core/sync.hpp"
+#include "core/text_log.hpp"
 #include "picture/picture.hpp"
 #include "picture/thrift.hpp"
 #include "speed/pace.hpp"
@@ -36,7 +37,7 @@ struct Loaded_t
 static std::vector<Loaded_t> gLoaded;
 
 constexpr const char *c_names[COUNT] = { "commands", "server", "messages", "things", "tool", "world", "walls", "props and monsters", "HUD", "sound",
-	"files", "textures", "models", "sounds", "shaders", "waiting for the screen", "waiting for the right moment" };
+	"files", "textures", "models", "sounds", "shaders", "waiting for the screen", "waiting for the right moment", "a pause of a chaos event" };
 
 static LONGLONG Now()
 {
@@ -135,14 +136,9 @@ struct Note_t
 	int wait; // Frames until the times of the graphics card are there
 };
 static std::vector<Note_t> gNotes;
-static int gCount, gReasons[5];
+static int gCount, gReasons[6];
 static float gWorst;
 static ULONGLONG gMapStart;
-
-static std::string Path()
-{
-	return std::string(G::Engine.pfnGetGameDirectory()) + "\\madsimon_stutters.txt";
-}
 
 static std::string Format(const char *format, ...)
 {
@@ -156,37 +152,22 @@ static std::string Format(const char *format, ...)
 
 static void Write(const std::string &text)
 {
+	constexpr const char *FILE_NAME = "madsimon_stutters.txt";
 	static bool has_begun;
-	const auto path = Path();
-
-	// It never gets big. The old half goes when a new game starts.
-	if (!has_begun)
-	{
-		WIN32_FILE_ATTRIBUTE_DATA data {};
-		if (GetFileAttributesExA(path.c_str(), GetFileExInfoStandard, &data) && data.nFileSizeLow > 256 * 1024)
-			DeleteFileA(path.c_str());
-	}
-
-	FILE *file = nullptr;
-	if (fopen_s(&file, path.c_str(), "a") || !file)
-		return;
-	if (!has_begun)
-	{
-		const std::time_t now = std::time(nullptr);
-		char when[32] = "";
-		std::tm local {};
-		if (!localtime_s(&local, &now))
-			std::strftime(when, sizeof(when), "%Y-%m-%d %H:%M", &local);
-		fprintf(file, "\n==== %s. %d x %d, a frame may take %.1f ms. %s ====\n", when, U::Draw::ScreenWidth(), U::Draw::ScreenHeight(), Pace::Goal() * 1000.0, Sync::Describe());
-		has_begun = true;
-	}
-	fputs(text.c_str(), file);
-	fclose(file);
+	if (!std::exchange(has_begun, true))
+		TextLog::Append(FILE_NAME, Format("\n==== %s. %d x %d, a frame may take %.1f ms. %s ====\n", TextLog::Begin(FILE_NAME, 256 * 1024).c_str(),
+			U::Draw::ScreenWidth(), U::Draw::ScreenHeight(), Pace::Goal() * 1000.0, Sync::Describe()));
+	TextLog::Append(FILE_NAME, text);
 }
 
 static std::string Reason(const Note_t &note, int &kind)
 {
 	const float extra = note.ms - note.usual;
+	if (note.parts[EVENT] > extra * 0.5f)
+	{
+		kind = 5;
+		return "A chaos event did it on purpose.";
+	}
 	float loading = 0.0f;
 	for (int i = FILES; i <= SHADERS; i++)
 		loading = max(loading, note.more[i]);
@@ -309,8 +290,6 @@ void Stutter::EndFrame(bool is_game)
 		}
 		Finish(*it);
 		it = gNotes.erase(it);
-		usual = 0.0f; // Writing takes a moment itself. That is not a stutter of the game
-		known = 0;
 	}
 
 	const bool is_front = GetForegroundWindow() == P::game->GetMainWindow();
@@ -351,6 +330,11 @@ void Stutter::EndFrame(bool is_game)
 	gLoaded.clear();
 }
 
+int Stutter::Count()
+{
+	return gCount;
+}
+
 void Stutter::ResetMap()
 {
 	gMapStart = GetTickCount64();
@@ -370,9 +354,9 @@ static void Stutters_f()
 {
 	if (!gLog || gLog->value <= 0.0f)
 		return G::Engine.Con_Printf("The stutter log is off, see smn_stutter_log.\n");
-	G::Engine.Con_Printf("%d stutters since the start, the longest %.1f ms. Loading %d, graphics card %d, processor %d, screen or driver %d, others %d.\n",
-		gCount, gWorst, gReasons[0], gReasons[1], gReasons[2], gReasons[3], gReasons[4]);
-	G::Engine.Con_Printf("All of them are in %s.\n", Path().c_str());
+	G::Engine.Con_Printf("%d stutters since the start, the longest %.1f ms. Loading %d, graphics card %d, processor %d, screen or driver %d, others %d, chaos events on purpose %d.\n",
+		gCount, gWorst, gReasons[0], gReasons[1], gReasons[2], gReasons[3], gReasons[4], gReasons[5]);
+	G::Engine.Con_Printf("All of them are in %s.\n", TextLog::Path("madsimon_stutters.txt").c_str());
 }
 
 void Stutter::Register()

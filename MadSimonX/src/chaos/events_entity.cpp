@@ -872,7 +872,15 @@ void Chaos::AddEntityEvents()
 				{ "monster_spitter", "monster_nerd" },
 				{ "monster_slowerstuck", "monster_zombie" },
 			};
-			for (int i = 0; i < (r.v == 3 ? 2 : 3); i++)
+			// The flying ones are with Simon in less than a second, so they start further away.
+			if (r.v == 3)
+			{
+				for (int i = 0; i < 2; i++)
+					if (!SpawnNear(c_groups[3][RandomInt(0, 1)], Where::Anywhere, 320.0f, 700.0f))
+						SpawnAny(c_groups[3], Where::Anywhere); // A shaft without room
+				return;
+			}
+			for (int i = 0; i < 3; i++)
 				SpawnAny(c_groups[r.v], i ? Where::Anywhere : Where::Behind);
 		} });
 }

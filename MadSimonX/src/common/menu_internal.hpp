@@ -100,7 +100,7 @@ namespace Menu
 		PAGE_PRESET, // One for each
 	};
 
-	extern cvar_t *gKey, *gInfoKey;
+	extern cvar_t *gKey, *gInfoKey, *gMarkKey;
 	extern cvar_t *gBinding; // The key that is being chosen
 	extern bool gWasRefused, gGlobal;
 	extern cvar_t *gTheme, *gOverlay;
