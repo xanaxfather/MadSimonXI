@@ -106,6 +106,12 @@
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\menu\menu_glass.cpp" />
+    <ClCompile Include="..\src\menu\presence_card.cpp" />
+    <ClCompile Include="..\src\picture\frost.cpp" />
+    <ClCompile Include="..\src\utils\gfx_shapes.cpp" />
+    <ClCompile Include="..\src\discord\presence.cpp" />
+    <ClCompile Include="..\src\discord\connection.cpp" />
     <ClCompile Include="..\src\common\content.cpp" />
     <ClCompile Include="..\src\entities\own_entity_files.cpp" />
     <ClCompile Include="..\src\entities\own_entities.cpp" />
@@ -223,6 +229,8 @@
     <ClCompile Include="..\src\common\ui.cpp" />
     <ClCompile Include="..\src\utils\gfx_texture.cpp" />
     <ClCompile Include="..\src\utils\pickup.cpp" />
+    <ClInclude Include="..\src\discord\presence.hpp" />
+    <ClInclude Include="..\src\discord\connection.hpp" />
     <ClInclude Include="..\src\common\content.hpp" />
     <ClInclude Include="..\src\entities\own_entities.hpp" />
     <ClInclude Include="..\src\menu\own_outfits.hpp" />

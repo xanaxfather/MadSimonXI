@@ -184,6 +184,17 @@ static bool HasFile(const char *name)
 	return GetFileAttributesA((U::File::InMod(name)).c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
+// Names from older versions of the game, for weapons that look like today's
+static const std::map<std::string, std::string> &SameLook()
+{
+	static const std::map<std::string, std::string> aliases = {
+		{ "weapon_knife", "weapon_switchblade" }, { "weapon_hammer", "weapon_nightstick" },
+		{ "weapon_beretta", "weapon_glock" }, { "weapon_P228", "weapon_p345" },
+		{ "weapon_uzi", "weapon_tmp" }, { "weapon_mp5k", "weapon_m16" }
+	};
+	return aliases;
+}
+
 static void SetPictures(Entry_t &entry, std::string script = {})
 {
 	// Several ammo scripts reference pictures that were never shipped.
@@ -201,11 +212,7 @@ static void SetPictures(Entry_t &entry, std::string script = {})
 		return;
 	}
 
-	static const std::map<std::string, std::string> aliases = {
-		{ "weapon_knife", "weapon_switchblade" }, { "weapon_hammer", "weapon_nightstick" },
-		{ "weapon_beretta", "weapon_glock" }, { "weapon_P228", "weapon_p345" },
-		{ "weapon_uzi", "weapon_tmp" }, { "weapon_mp5k", "weapon_m16" }
-	};
+	const auto &aliases = SameLook();
 	if (script.empty())
 	{
 		auto alias = aliases.find(entry.classname);
@@ -464,6 +471,56 @@ void U::Catalog::RefreshOwn()
 		entry.own = own;
 		list.push_back(std::move(entry));
 	}
+}
+
+static std::string FindIcon(const Entry_t &entry, int look)
+{
+	enum { LOOK_INVENTORY, LOOK_STUDIO, LOOK_GAME };
+	auto rendered = [&](const std::string &id) -> std::string {
+		const std::string plain = "madsimon/icons/" + id + ".png", studio = "madsimon/icons/studio/" + id + ".png";
+		const auto &first = look == LOOK_STUDIO ? studio : plain, &second = look == LOOK_STUDIO ? plain : studio;
+		return HasFile(first.c_str()) ? first : HasFile(second.c_str()) ? second : "";
+	};
+	auto existing = [](const std::string &path) { return !path.empty() && HasFile(path.c_str()) ? path : ""; };
+
+	if (look == LOOK_GAME)
+		for (auto &&path : { existing(entry.slot), existing(entry.preview) })
+			if (!path.empty())
+				return path;
+	if (const auto icon = rendered(entry.id); !icon.empty())
+		return icon;
+
+	// The versions of the Doctor look like the common ones. A weapon with a model of its own doesn't.
+	auto base = [&] {
+		const auto alias = SameLook().find(entry.classname);
+		return rendered(alias == SameLook().end() ? entry.classname : alias->second);
+	};
+	if (!entry.custom || entry.custom->world_model.empty() || entry.id.ends_with("_doctor"))
+		if (const auto icon = base(); !icon.empty())
+			return icon;
+	for (auto &&path : { existing(entry.slot), existing(entry.preview), existing(entry.model ? entry.model : "") })
+		if (!path.empty())
+			return path;
+	return base();
+}
+
+const std::string &U::Catalog::IconOf(const Entry_t &entry)
+{
+	// Looked up again now and then, as the script can have made new ones.
+	static std::map<std::string, std::string> s_icons;
+	static DWORD s_since;
+	static int s_look;
+	const int look = static_cast<int>(G::Engine.pfnGetCvarFloat(const_cast<char *>("smn_weapon_pictures")));
+	if (const DWORD now = GetTickCount(); now - s_since > 10000 || look != s_look)
+	{
+		s_icons.clear();
+		s_since = now;
+		s_look = look;
+	}
+	auto [it, is_new] = s_icons.try_emplace(entry.id);
+	if (is_new)
+		it->second = FindIcon(entry, look);
+	return it->second;
 }
 
 const Entry_t *U::Catalog::Find(const char *id)

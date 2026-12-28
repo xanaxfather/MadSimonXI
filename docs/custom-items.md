@@ -41,6 +41,22 @@ The name of the file is the name for the console: `give weapon_medkit`.
 
 Paths start in `cryoffear`. Put quotes around anything with spaces. `//` starts a comment.
 
+## Pictures
+
+The [Glass style](menu.md#style) of the menu shows a picture of every weapon. For your own ones, double-click `Make weapon icons.bat` in `cryoffear\madsimon\tools`. It renders the `world_model` of every item that has no picture yet, in both looks. It needs [Python](https://www.python.org/downloads/) and installs what else it needs by itself. Without it, the menu uses the picture of your script or turns the model into a simple one.
+
+You can also drop a `.mdl` onto the file. For more, use the script from a command line in the same folder:
+
+| Command | |
+|---|---|
+| `python make_icons.py` | Everything without a picture |
+| `python make_icons.py weapon_mygun --again` | One item, also if it has a picture |
+| `--style inventory` or `--style studio` | Only one of the two looks |
+| `--mirror`, `--flip`, `--turn 90`, `--spin 15`, `--light 1.3` | If it faces the wrong way, stands on its head or is too dark |
+| `--inventory` | Also makes the two pictures for the inventory of the game, and says what to write into your script |
+
+The pictures are normal PNG files in `madsimon\icons` and `madsimon\icons\studio`, 300 x 220, named after the item. You can paint your own.
+
 ## Good to know
 
 - Restart the game after a change.

@@ -65,6 +65,7 @@ namespace U::Catalog
 	// Only what this version of the game has.
 	extern const std::vector<Entry_t> &All();
 	extern const Entry_t *Find(const char *id);
+	extern const std::string &IconOf(const Entry_t &entry); // A picture for any size, or empty
 
 	// Null if it could not be created.
 	extern edict_t *Spawn(const Entry_t &entry, const Vector &pos, float yaw);

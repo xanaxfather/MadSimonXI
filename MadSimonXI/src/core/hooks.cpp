@@ -12,6 +12,7 @@
 
 #include "common/simon.h"
 #include "player/weapons.hpp"
+#include "discord/presence.hpp"
 #include "npc/npc.hpp"
 #include "picture/fire_light.hpp"
 #include "picture/picture.hpp"
@@ -325,6 +326,7 @@ static void hkHUD_Frame(double time)
 
 	const bool is_playing = *P::cstate == ca_active && !IsInMainMenu();
 	U::Catalog::Update(is_playing);
+	Presence::Update(is_playing);
 
 	if (is_playing)
 	{
@@ -615,6 +617,7 @@ static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 	Chaos::OnServerActivate();
 	Movement::OnMapStart();
 	Blood::OnMapStart();
+	Presence::OnMapStart();
 }
 
 static void __cdecl hkWriteConfig()

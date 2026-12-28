@@ -98,6 +98,7 @@ namespace Menu
 		PAGE_ENDINGS, PAGE_ROUTE, // five route pages
 		PAGE_CONTENT = 280, // What the player has added
 		PAGE_SOUNDS, PAGE_OUTFITS,
+		PAGE_PRESENCE,
 		PAGE_PRESETS = 300,
 		PAGE_PRESET, // One for each
 	};
@@ -105,7 +106,7 @@ namespace Menu
 	extern cvar_t *gKey, *gInfoKey, *gMarkKey;
 	extern cvar_t *gBinding; // The key that is being chosen
 	extern bool gWasRefused, gGlobal;
-	extern cvar_t *gTheme, *gOverlay;
+	extern cvar_t *gTheme, *gStyle, *gOverlay;
 	extern cvar_t *BindingFor(const std::string &label);
 	extern std::string KeyName(int key);
 	extern std::vector<std::string> Active();
@@ -140,6 +141,20 @@ namespace Menu
 	extern void TogglePin();
 
 	void DrawStory(float x, float y, Color accent);
+	extern void DrawPresence(float x, float y, float width); // The card on Discord
+
+	// The look with the rounded window. It shows the same rows.
+	extern bool IsGlass();
+	extern void DrawGlass(float opacity);
+	extern void PrepareGlass();
+	extern int Columns(); // More than one where rows are tiles
+	extern int VisibleLines();
+	extern float GlassWidth(const std::string &text, float size, bool is_bold = false);
+	extern void GlassText(float x, float y, const std::string &text, float size, const Color &c, bool is_bold = false, float width = 0.0f);
+	extern float GlassParagraph(float x, float y, const std::string &text, float size, const Color &c, float width, int lines);
+
+	extern Color Accent();
+	extern bool DrawSpawnModel(const U::Catalog::Entry_t &entry, float x, float y, float size);
 	extern void RefreshRows();
 	extern void Invalidate();
 

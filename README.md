@@ -45,7 +45,8 @@ Mad Simon XI is the continuation of [MadSimonX](https://github.com/kohtep/MadSim
 
 ### Practice and experiment
 
-- **[Menu](docs/menu.md)**: every cheat and option, with search, favorites, presets and your own keys.
+- **[Menu](docs/menu.md)**: every cheat and option, with search, favorites, presets and your own keys. In a dark or a [Glass style](docs/menu.md#style).
+- **[Discord profile](docs/discord.md)**: friends see your map, playtime, health and more. You choose what is on the card, with a live preview.
 - **[Spawn menu](docs/menu.md#spawn-menu)**: weapons, monsters and items with turning 3D previews.
 - **[Enemy control](docs/menu.md#npc-and-enemy-control)**: play as a monster, let teams fight, make enemies friendly, freeze them.
 - **[World and camera](docs/world-camera.md)**: chapters, maps, weather, time, photo mode and outlines.

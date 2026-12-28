@@ -23,6 +23,9 @@ namespace U::Gfx
 	// The whole image is read if the width is 0.
 	extern bool LoadArt(Texture_t &tex, const char *path, int left = 0, int top = 0, int w = 0, int h = 0);
 
+	// A picture by its file, without an id if there is none
+	extern const Texture_t &FindPicture(const std::string &path);
+
 	extern void SetColor(const Color &c, float a);
 	extern float ToPixels(float v);
 }

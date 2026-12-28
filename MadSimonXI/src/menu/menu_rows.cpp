@@ -12,6 +12,7 @@
 #include "menu.hpp"
 #include "presets.hpp"
 #include "common/settings.hpp"
+#include "discord/presence.hpp"
 #include "npc/npc.hpp"
 #include "common/content.hpp"
 #include "entities/own_entities.hpp"
@@ -123,7 +124,7 @@ static void FoldSections()
 		for (int i = 0; i < static_cast<int>(gRows.size()); i++)
 		{
 			if (gRows[i].section == bit)
-				gScroll = min(max(gScroll, i + gRows[i].inside - VisibleRows + 1), i);
+				gScroll = min(max(gScroll, i + gRows[i].inside - VisibleLines() + 1), i);
 		}
 	}
 }
@@ -564,7 +565,7 @@ std::string Menu::PageName()
 	if (gTab == TAB_WORLD)
 		return gPage == PAGE_CHAPTERS ? "Chapters" : "Map browser";
 	if (gTab == TAB_SETUP)
-		return gPage == PAGE_CONTENT ? "Custom content" : gPage == PAGE_SOUNDS ? "Sounds heard last" : gPage == PAGE_OUTFITS ? "Your outfits" : gPage == PAGE_PRESETS ? "Presets" : "Preset " + std::to_string(gPage - PAGE_PRESET + 1);
+		return gPage == PAGE_CONTENT ? "Custom content" : gPage == PAGE_SOUNDS ? "Sounds heard last" : gPage == PAGE_OUTFITS ? "Your outfits" : gPage == PAGE_PRESENCE ? "Discord profile" : gPage == PAGE_PRESETS ? "Presets" : "Preset " + std::to_string(gPage - PAGE_PRESET + 1);
 	if (gTab == TAB_PLAYER)
 		return gPage == PAGE_INVENTORY ? "Inventory" : c_clears[gPage - PAGE_CLEAR].label;
 	return gPage == PAGE_TIMING ? "Timing and overlap" : gPage == PAGE_RULES ? "Rules and display" : Chaos::Categories()[gPage].name;
@@ -1004,8 +1005,13 @@ void Menu::DrawStory(float x, float y, Color accent)
 	const unsigned bits = World::Unlocks();
 	const float width = min(315.f, Width() - x - 12);
 	if (width < 235) return;
-	Panel(x, y, width, 268);
-	Rect(x, y, width, 2, accent, 0.9f);
+	if (IsGlass())
+		RoundRect(x, y, width, 268, 12.0f, Color(0, 0, 0), 0.28f);
+	else
+	{
+		Panel(x, y, width, 268);
+		Rect(x, y, width, 2, accent, 0.9f);
+	}
 	auto line = [&](float top, const std::string &left, const std::string &right, bool on) {
 		Text(x + 18, y + top, left.c_str(), 13, White);
 		Text(x + width - 18 - TextWidth(right.c_str(), 13), y + top, right.c_str(), 13, on ? accent : Dim);
@@ -1248,14 +1254,54 @@ static void AddOutfits()
 			[file = own.file, is_good = own.problem.empty()] { if (is_good) Outfits::WearOwn(file); } });
 }
 
+static void AddPresence()
+{
+	const auto pieces = [] {
+		std::vector<Choice_t> all;
+		for (int i = 0; i < Presence::PIECE_COUNT; i++)
+			all.push_back({ static_cast<float>(i), Presence::c_pieceNames[i] });
+		return all;
+	}();
+
+	AddToggle("Show it on Discord", "smn_presence", "Friends see what you do in the game. Discord has to be open on this computer.");
+	const int layout = Presence::Layout();
+	const auto change = [layout](int dir) {
+		// Your own is not one to choose, it is there as soon as something is changed.
+		const int next = layout + dir;
+		Presence::UseLayout(next < 1 ? Presence::LayoutCount - 1 : next >= Presence::LayoutCount ? 1 : next);
+	};
+	gRows.push_back({ "Layout", std::string("<  ") + Presence::LayoutName(layout) + "  >", "A finished card to begin with. Everything below can be changed afterwards.",
+		[change] { change(1); }, change });
+
+	AddSection("Text", "What the two lines say.");
+	AddChoice("First line", "smn_presence_line1", pieces, "The bold one.");
+	AddChoice("First line, second part", "smn_presence_line1_more", pieces, "Follows on the same line.");
+	AddChoice("Second line", "smn_presence_line2", pieces, "The one below it.");
+	AddChoice("Second line, second part", "smn_presence_line2_more", pieces, "Follows on the same line.");
+	AddChoice("Playtime", "smn_presence_time", { { 0, "Off" }, { 1, "This session" }, { 2, "This map" } }, "The green clock that counts up.");
+	AddChoice("Next to your name", "smn_presence_status", { { 0, "Cry of Fear" }, { 1, "First line" } }, "What the list of your friends shows without a click.");
+
+	AddSection("Pictures and button", "The left side of the card, and what is below it.");
+	AddChoice("Picture", "smn_presence_picture", { { 0, "None" }, { 1, "Current map" }, { 2, "Cover" } }, "Pictures of maps have to be uploaded once, see docs/discord.md.");
+	AddChoice("Small picture", "smn_presence_badge", { { 0, "None" }, { 1, "Health" }, { 2, "Game mode" } }, "In the corner of the large one.");
+	AddChoice("Text on the picture", "smn_presence_tip", pieces, "Seen when the mouse is on the picture.");
+	AddToggle("Button to the shop", "smn_presence_button", "Others can go to Cry of Fear on Steam. Discord doesn't show it to yourself.");
+	AddToggle("Hide places", "smn_presence_no_spoilers", "No names and pictures of maps, for friends who still want to play it.");
+}
+
 static void AddSetup()
 {
 	AddPage("Presets", PAGE_PRESETS, ">", "Save all of your cheats and options, and load them again.");
 	AddPage("Custom content", PAGE_CONTENT, ">", "Your own skin packs, sounds, outfits and entities: what is there, and what is wrong with it.");
 	AddAction("Reset all cheats", "smn_reset_cheats", ">", "Disable cheats, stop chaos and restore multipliers. Keeps inventory, hotkeys and appearance.");
 
+	AddSection("Discord", "What friends see on your profile.");
+	AddPage("Discord profile", PAGE_PRESENCE, Presence::IsOn() ? "On  >" : "Off  >", "Map, playtime, health and more on your profile. You choose what is on the card, with a preview.");
+
 	AddSection("Menu", "How it looks, and its key.");
+	AddChoice("Menu style", "smn_menu_style", { { 0, "Default" }, { 1, "Glass" } }, "Default is dark and gritty. Glass is a rounded window with pictures of the weapons.");
 	AddChoice("Menu theme", "smn_menu_theme", { { 0, "Crimson" }, { 1, "Amber" }, { 2, "Frost" }, { 3, "Jade" } }, "Choose the menu and overlay colors.");
+	AddChoice("Weapon pictures", "smn_weapon_pictures", { { 0, "Inventory" }, { 1, "Studio" }, { 2, "From the game" } }, "For the Glass style. Inventory is tilted with a soft shadow, Studio is bright and from the side.");
 	AddKey("Menu key", gKey, "Opens and closes this menu.");
 	AddChoice("Active cheats overlay", "smn_active_cheats", {{0, "Off"}, {1, "Compact"}, {2, "List"}}, "Compact folds into a counter after changes. List keeps up to six cheats visible.");
 
@@ -1351,6 +1397,7 @@ static void BuildTab()
 		if (gPage == PAGE_CONTENT) AddContent();
 		else if (gPage == PAGE_SOUNDS) AddSounds();
 		else if (gPage == PAGE_OUTFITS) AddOutfits();
+		else if (gPage == PAGE_PRESENCE) AddPresence();
 		else gPage >= PAGE_PRESET ? AddPreset(gPage - PAGE_PRESET) : gPage == PAGE_PRESETS ? AddPresets() : AddSetup();
 		break;
 	}
@@ -1402,6 +1449,7 @@ static void SearchAll()
 	collect(TAB_PLAYER, PAGE_INVENTORY);
 	collect(TAB_ENTITY, PAGE_NPC);
 	collect(TAB_SETUP, PAGE_CONTENT);
+	collect(TAB_SETUP, PAGE_PRESENCE);
 	collect(TAB_CHAOS, PAGE_TIMING);
 	collect(TAB_CHAOS, PAGE_RULES);
 	if (!gSearch.empty())

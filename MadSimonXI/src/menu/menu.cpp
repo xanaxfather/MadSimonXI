@@ -38,7 +38,7 @@ int Menu::gPage = -1;
 
 static bool gIsOpen;
 bool Menu::gGlobal;
-cvar_t *Menu::gTheme, *Menu::gOverlay;
+cvar_t *Menu::gTheme, *Menu::gStyle, *Menu::gOverlay;
 
 struct Cheat
 {
@@ -237,7 +237,7 @@ void Menu::SetRow(int row)
 	const int count = static_cast<int>(gRows.size());
 
 	gRow = count ? (row + count) % count : 0;
-	gScroll = Ui::ScrollTo(gRow, gScroll, VisibleRows);
+	gScroll = Ui::ScrollTo(gRow / Columns(), gScroll, VisibleLines());
 }
 
 static void Toggle()
@@ -342,8 +342,30 @@ void Menu::LeavePage()
 	}
 }
 
+// Tiles stand next to each other, so the arrows move between them.
+static bool OnTileKey(WPARAM key)
+{
+	const int columns = Columns(), count = static_cast<int>(gRows.size()), page = columns * VisibleLines();
+	if (columns == 1)
+		return false;
+	switch (key)
+	{
+	case VK_LEFT: SetRow(gRow - 1); return true;
+	case VK_RIGHT: SetRow(gRow + 1); return true;
+	case VK_UP: SetRow(gRow >= columns ? gRow - columns : count - 1); return true;
+	case VK_DOWN: SetRow(gRow + columns < count ? gRow + columns : gRow / columns < (count - 1) / columns ? count - 1 : 0); return true;
+	case VK_PRIOR: SetRow(max(gRow - page, 0)); return true;
+	case VK_NEXT: SetRow(min(gRow + page, count - 1)); return true;
+	case VK_RETURN: Use((GetKeyState(VK_SHIFT) & 0x8000) ? 1 : 0); return true;
+	}
+	return false;
+}
+
 static void OnKey(WPARAM key)
 {
+	if (OnTileKey(key))
+		return;
+
 	switch (key)
 	{
 	case VK_ESCAPE:
@@ -468,9 +490,12 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	if (msg == WM_RBUTTONDOWN)
 	{
 		// The keys may have chosen another row than the one below the pointer.
-		if (Ui::Pointer.IsOver(ListX, ListY + 4, ListWidth, min(VisibleRows, int(gRows.size()) - gScroll) * RowHeight))
+		const auto &list = gScroller;
+		if (Columns() > 1)
+			TogglePin(); // The tile below the pointer is the chosen one
+		else if (Ui::Pointer.IsOver(list.x, list.y + 4, list.width, min(VisibleRows, int(gRows.size()) - gScroll) * list.row_height))
 		{
-			SetRow(gScroll + int((Ui::Pointer.y - ListY - 4) / RowHeight));
+			SetRow(gScroll + int((Ui::Pointer.y - list.y - 4) / list.row_height));
 			TogglePin();
 		}
 		return true;
@@ -518,7 +543,14 @@ bool Menu::ProcessInput(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 		return true;
 
 	case WM_MOUSEWHEEL:
-		gScroller.OnWheel(wParam, static_cast<int>(gRows.size()), gRow, gScroll);
+	{
+		const int columns = Columns(), count = static_cast<int>(gRows.size());
+		int line = gRow / columns;
+		const int before = line;
+		gScroller.OnWheel(wParam, (count + columns - 1) / columns, line, gScroll);
+		if (line != before)
+			gRow = min(line * columns + gRow % columns, max(count - 1, 0));
+	}
 		return true;
 	}
 
@@ -537,6 +569,8 @@ void Menu::Register()
 	gInfoKey = Settings::Register("smn_info_key", "36");
 
 	gTheme = Settings::Register("smn_menu_theme", "0");
+	gStyle = Settings::Register("smn_menu_style", "0");
+	Settings::Register("smn_weapon_pictures", "0");
 	gOverlay = Settings::Register("smn_active_cheats", "0");
 	RegisterSections();
 	for (auto &cheat : cheats)

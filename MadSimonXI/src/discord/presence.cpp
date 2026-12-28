@@ -1,0 +1,424 @@
+#include "presence.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <ctime>
+#include <utility>
+#include <vector>
+
+#include "connection.hpp"
+#include "chaos/chaos.hpp"
+#include "common/settings.hpp"
+#include "core/global.hpp"
+#include "inventory/inventory.hpp"
+#include "items/custom_items.hpp"
+#include "npc/npc.hpp"
+#include "utils/catalog.hpp"
+#include "utils/ent_utils.hpp"
+#include "utils/file_utils.hpp"
+#include "world/new_game_plus.hpp"
+#include "world/world.hpp"
+
+using namespace Presence;
+
+const char *const Presence::c_pieceNames[PIECE_COUNT] = { "Nothing", "Map", "Chapter", "Game mode", "Health", "Damage taken", "Weapon", "Kills", "Deaths",
+	"Distance walked", "Difficulty", "Chaos events" };
+
+// The cover of the game in Steam's shop, until Discord has told the icon of the application
+static const char c_cover[] = "https://cdn.cloudflare.steamstatic.com/steam/apps/223710/header.jpg";
+static const char c_shop[] = "https://store.steampowered.com/app/223710/";
+
+static cvar_t *gOn, *gClock, *gPicture, *gBadge, *gTip, *gButton, *gHidePlaces, *gStatus;
+static cvar_t *gPieces[4]; // Two for each line
+
+enum Clock_t { CLOCK_OFF, CLOCK_SESSION, CLOCK_MAP };
+enum Shown_t { PICTURE_NONE, PICTURE_MAP, PICTURE_COVER };
+enum Badge_t { BADGE_NONE, BADGE_HEALTH, BADGE_MODE };
+
+static struct
+{
+	long long session = 0, map = 0;
+	int kills = 0, deaths = 0, events = 0;
+	float damage = 0.0f, distance = 0.0f;
+
+	float health = -1.0f; // In the last frame, less than 0 if there is nothing to compare with
+	Vector place;
+	bool is_dead = false;
+} gStats;
+
+static Card_t gCard;
+
+void Presence::Register()
+{
+	gOn = Settings::Register("smn_presence", "0");
+	gPieces[0] = Settings::Register("smn_presence_line1", "1");
+	gPieces[1] = Settings::Register("smn_presence_line1_more", "0");
+	gPieces[2] = Settings::Register("smn_presence_line2", "4");
+	gPieces[3] = Settings::Register("smn_presence_line2_more", "5");
+	gClock = Settings::Register("smn_presence_time", "1");
+	gPicture = Settings::Register("smn_presence_picture", "1");
+	gBadge = Settings::Register("smn_presence_badge", "1");
+	gTip = Settings::Register("smn_presence_tip", "2");
+	gButton = Settings::Register("smn_presence_button", "0");
+	gHidePlaces = Settings::Register("smn_presence_no_spoilers", "0");
+	gStatus = Settings::Register("smn_presence_status", "0");
+	gStats.session = gStats.map = time(nullptr);
+}
+
+bool Presence::IsOn() { return gOn && gOn->value > 0.0f; }
+
+void Presence::OnKill() { gStats.kills++; }
+void Presence::OnChaosEvent() { gStats.events++; }
+
+void Presence::OnMapStart()
+{
+	gStats.map = time(nullptr);
+	gStats.health = -1.0f; // A saved game can bring another health
+}
+
+//
+// Statistics, since the game was started
+//
+
+static void CountStats()
+{
+	const auto me = U::Ent::Get(1);
+	if (!me || me->free || !me->pvPrivateData)
+	{
+		gStats.health = -1.0f;
+		return;
+	}
+
+	const float health = max(me->v.health, 0.0f);
+	const bool is_dead = me->v.deadflag != DEAD_NO || health <= 0.0f;
+	if (gStats.health >= 0.0f && health < gStats.health)
+		gStats.damage += gStats.health - health;
+	if (is_dead && !gStats.is_dead)
+		gStats.deaths++;
+	gStats.is_dead = is_dead;
+
+	// Jumps to another place are not walked.
+	const Vector way = me->v.origin - gStats.place;
+	const float far_away = sqrtf(way.x * way.x + way.y * way.y);
+	if (gStats.health >= 0.0f && far_away < 64.0f && me->v.movetype != MOVETYPE_NOCLIP)
+		gStats.distance += far_away;
+	gStats.place = me->v.origin;
+	gStats.health = health;
+}
+
+//
+// The pieces
+//
+
+static const World::Chapter_t *ChapterOf(const std::string &map)
+{
+	for (auto &&chapter : World::Chapters())
+		if (map == chapter.map)
+			return &chapter;
+	return nullptr;
+}
+
+static const char *PlaceOf(const std::string &map)
+{
+	for (auto &&known : World::Maps())
+		if (known.name == map)
+			return known.title.c_str();
+	return "";
+}
+
+static std::string ReadableMap(const std::string &map)
+{
+	if (const std::string place = PlaceOf(map); !place.empty())
+		return place;
+	if (auto chapter = ChapterOf(map))
+		return chapter->campaign;
+
+	std::string name = map.starts_with("c_") ? map.substr(2) : map;
+	std::replace(name.begin(), name.end(), '_', ' ');
+	if (!name.empty())
+		name[0] = static_cast<char>(toupper(name[0]));
+	return name;
+}
+
+// The last chapter that began. The maps in between don't say which one they belong to.
+static std::string Chapter(const std::string &map)
+{
+	static std::string last_map, title;
+	if (map != last_map)
+	{
+		last_map = map;
+		if (auto chapter = ChapterOf(map))
+		{
+			std::string name = chapter->name;
+			if (name.size() > 3 && isdigit(static_cast<unsigned char>(name[0])) && name[1] == '.')
+				name = "Chapter " + name.substr(0, 1) + ": " + name.substr(3);
+			title = strcmp(chapter->campaign, "Cry of Fear") ? std::string(chapter->campaign) + ", " + name : name;
+		}
+		else if (map.starts_with("c_doc_"))
+			title = "Doctor mode";
+	}
+	return title;
+}
+
+static std::string Mode(const std::string &map)
+{
+	if (G::Engine.GetMaxClients() > 1)
+		return map.starts_with("cof_manhunt") ? "Manhunt" : map.starts_with("cof_suicide") ? "Suicide mode" : "Co-op";
+	if (Camera::IsPhoto())
+		return "Taking pictures";
+	if (G::Engine.pfnGetCvarFloat(const_cast<char *>("smn_chaos")) > 0.0f)
+		return "Chaos mode";
+	if (const int level = NewGamePlus::Level())
+		return level > 1 ? "New Game Plus " + std::to_string(level) : "New Game Plus";
+	if (G::Engine.pfnGetCvarFloat(const_cast<char *>("smn_ghost")) > 0.0f)
+		return "Racing a ghost";
+	if (map.starts_with("c_doc_") && !map.starts_with("c_doc_hallo"))
+		return "Doctor mode";
+	auto chapter = ChapterOf(map);
+	return chapter && strcmp(chapter->campaign, "Cry of Fear") ? "Custom campaign" : "Story";
+}
+
+static std::string Weapon()
+{
+	const auto held = U::Ent::HeldItem();
+	const auto me = U::Ent::Get(1);
+	if (!held || !me)
+		return "";
+	const std::string view = U::Ent::Str(me->v.viewmodel), name = STRING(held->pev->classname);
+	for (auto &&entry : U::Catalog::All())
+		if (entry.custom && !view.empty() && entry.custom->view_model == view)
+			return entry.name;
+	if (auto entry = U::Catalog::Find(name.c_str()))
+		return entry->name;
+	return "";
+}
+
+static std::string Counted(int count, const char *one, const char *many)
+{
+	return std::to_string(count) + " " + (count == 1 ? one : many);
+}
+
+static std::string Text(int piece, const std::string &map)
+{
+	const bool is_hidden = gHidePlaces->value > 0.0f;
+	switch (piece)
+	{
+	case PIECE_PLACE: return is_hidden ? "Somewhere in the dark" : ReadableMap(map);
+	case PIECE_CHAPTER: { const auto chapter = is_hidden ? "" : Chapter(map); return chapter.empty() ? Mode(map) : chapter; } // Not every map tells it
+	case PIECE_MODE: return Mode(map);
+	case PIECE_HEALTH: return gStats.health < 0.0f ? "" : gStats.is_dead ? "Dead" : "Health " + std::to_string(static_cast<int>(ceilf(gStats.health))) + "%";
+	case PIECE_DAMAGE: return static_cast<int>(gStats.damage) > 0 ? std::to_string(static_cast<int>(gStats.damage)) + " damage taken" : "Unhurt";
+	case PIECE_WEAPON: { const auto weapon = Weapon(); return weapon.empty() ? "Unarmed" : weapon; }
+	case PIECE_KILLS: return Counted(gStats.kills, "kill", "kills");
+	case PIECE_DEATHS: return Counted(gStats.deaths, "death", "deaths");
+	case PIECE_DISTANCE:
+	{
+		// 40 units are a meter. Steps of 50 meters, or the card would change all the time.
+		const int meters = static_cast<int>(gStats.distance / 40.0f) / 50 * 50;
+		char text[40];
+		meters < 1000 ? sprintf_s(text, "%d m walked", meters) : sprintf_s(text, "%.1f km walked", meters / 1000.0f);
+		return text;
+	}
+	case PIECE_DIFFICULTY:
+	{
+		static const char *const c_names[] = { "", "Easy", "Medium", "Difficult", "Nightmare" };
+		const int level = static_cast<int>(G::Server.pfnCVarGetFloat("difficulty"));
+		return level > 0 && level < 5 ? c_names[level] : "";
+	}
+	case PIECE_EVENTS: return Counted(gStats.events, "chaos event", "chaos events");
+	}
+	return "";
+}
+
+static std::string Line(int line, const std::string &map)
+{
+	std::string text;
+	for (int i = 0; i < 2; i++)
+	{
+		const int piece = static_cast<int>(gPieces[line * 2 + i]->value);
+		if (i && piece == static_cast<int>(gPieces[line * 2]->value))
+			break;
+		const auto part = Text(piece, map);
+		if (!part.empty())
+			text += (text.empty() ? "" : " \xB7 ") + part;
+	}
+	return text;
+}
+
+static Card_t MakeCard(bool is_playing)
+{
+	Card_t card;
+	if (const auto name = Discord::Name(); !name.empty())
+		card.app = name;
+	const std::string map = is_playing ? U::File::MapName() : "";
+
+	if (map.empty())
+		card.first = "In the main menu";
+	else
+	{
+		card.first = Line(0, map);
+		card.second = Line(1, map);
+		if (card.first.empty())
+			std::swap(card.first, card.second);
+		if (gStats.health >= 0.0f)
+			card.health = std::clamp(gStats.health / 100.0f, 0.0f, 1.0f);
+	}
+
+	const int clock = static_cast<int>(gClock->value);
+	card.since = clock == CLOCK_SESSION ? gStats.session : clock == CLOCK_MAP && !map.empty() ? gStats.map : 0;
+
+	const int picture = static_cast<int>(gPicture->value);
+	if (picture != PICTURE_NONE)
+	{
+		card.picture = "madsimon/discord/cover.png";
+		card.picture_name = "cover";
+		if (picture == PICTURE_MAP && !map.empty() && gHidePlaces->value <= 0.0f)
+		{
+			if (const auto file = World::PictureOf(map); file.ends_with(".jpg"))
+			{
+				card.picture = file;
+				card.picture_name = map; // Discord knows only small letters
+				std::transform(card.picture_name.begin(), card.picture_name.end(), card.picture_name.begin(), [](unsigned char c) { return static_cast<char>(tolower(c)); });
+			}
+		}
+		if (!map.empty())
+			card.tip = Text(static_cast<int>(gTip->value), map);
+	}
+
+	if (const int badge = static_cast<int>(gBadge->value); badge != BADGE_NONE && picture != PICTURE_NONE && !map.empty())
+	{
+		if (badge == BADGE_HEALTH && card.health >= 0.0f)
+			card.badge_name = card.health > 0.6f ? "health_good" : card.health > 0.3f ? "health_hurt" : "health_bad";
+		else if (badge == BADGE_MODE)
+		{
+			const auto mode = Mode(map);
+			card.badge_name = mode == "Chaos mode" ? "mode_chaos" : mode.starts_with("New Game") ? "mode_plus" : mode == "Co-op" ? "mode_coop"
+				: mode == "Racing a ghost" ? "mode_ghost" : "mode_story";
+		}
+		if (!card.badge_name.empty())
+			card.badge = "madsimon/discord/" + card.badge_name + ".png";
+	}
+	if (gButton->value > 0.0f)
+		card.button = "Cry of Fear on Steam";
+	return card;
+}
+
+// Discord refuses texts of a single letter, and cuts nothing by itself.
+static std::string Fit(const std::string &text)
+{
+	return Discord::Quote(text.size() < 2 ? text + "  " : text.substr(0, 120));
+}
+
+static std::string Json(const Card_t &card)
+{
+	std::string out = "{\"type\":0,\"status_display_type\":" + std::to_string(gStatus->value > 0.0f && !card.first.empty() ? 2 : 0);
+	if (!card.first.empty())
+		out += ",\"details\":" + Fit(card.first);
+	if (!card.second.empty())
+		out += ",\"state\":" + Fit(card.second);
+	if (card.since)
+		out += ",\"timestamps\":{\"start\":" + std::to_string(card.since * 1000) + "}";
+	if (!card.picture_name.empty())
+	{
+		// One that nobody has uploaded would be a question mark.
+		const auto icon = Discord::Icon();
+		out += ",\"assets\":{\"large_image\":" + Discord::Quote(Discord::HasPicture(card.picture_name) ? card.picture_name
+			: Discord::HasPicture("cover") ? "cover" : icon.empty() ? c_cover : icon);
+		if (!card.tip.empty())
+			out += ",\"large_text\":" + Fit(card.tip);
+		if (!card.badge_name.empty() && Discord::HasPicture(card.badge_name))
+			out += ",\"small_image\":" + Discord::Quote(card.badge_name);
+		out += "}";
+	}
+	if (!card.button.empty())
+		out += ",\"buttons\":[{\"label\":" + Fit(card.button) + ",\"url\":\"" + c_shop + "\"}]";
+	return out + ",\"instance\":false}";
+}
+
+void Presence::Update(bool is_playing)
+{
+	if (is_playing)
+		CountStats();
+	else
+		gStats.health = -1.0f;
+
+	static DWORD last;
+	const DWORD now = GetTickCount();
+	if (now - last < 250)
+		return;
+	last = now;
+
+	// While a map loads, everything stays as it was.
+	if (!is_playing && *P::cstate != ca_disconnected && !gCard.first.empty() && gCard.first != "In the main menu" && U::File::MapName().empty() == false)
+		return;
+	gCard = MakeCard(is_playing);
+	Discord::Show(IsOn() ? Json(gCard) : "");
+}
+
+const Card_t &Presence::Card() { return gCard; }
+
+std::string Presence::Status()
+{
+	if (!IsOn())
+		return "Off";
+	switch (Discord::State())
+	{
+	case Discord::STATE_CONNECTED: { const auto user = Discord::User(); return user.empty() ? "Connected" : "Connected as " + user; }
+	case Discord::STATE_REFUSED: return "Refused by Discord";
+	case Discord::STATE_NOT_RUNNING: return "Discord is not open";
+	default: return "Connecting...";
+	}
+}
+
+std::string Presence::PictureNote()
+{
+	if (!IsOn() || gCard.picture_name.empty() || gCard.picture_name == "cover" || !Discord::KnowsPictures() || Discord::HasPicture(gCard.picture_name))
+		return "";
+	return "This picture is not uploaded, so Discord shows the cover instead.";
+}
+
+//
+// Layouts
+//
+
+struct Layout_t
+{
+	const char *name;
+	int pieces[4], clock, picture, badge, tip;
+};
+
+static const Layout_t c_layouts[LayoutCount] =
+{
+	{ "Your own" },
+	{ "Explorer", { PIECE_PLACE, PIECE_NONE, PIECE_CHAPTER, PIECE_NONE }, CLOCK_SESSION, PICTURE_MAP, BADGE_MODE, PIECE_DISTANCE },
+	{ "Survivor", { PIECE_PLACE, PIECE_NONE, PIECE_HEALTH, PIECE_DAMAGE }, CLOCK_SESSION, PICTURE_MAP, BADGE_HEALTH, PIECE_CHAPTER },
+	{ "Fighter", { PIECE_WEAPON, PIECE_PLACE, PIECE_KILLS, PIECE_DEATHS }, CLOCK_MAP, PICTURE_MAP, BADGE_HEALTH, PIECE_DIFFICULTY },
+	{ "Chaos", { PIECE_MODE, PIECE_EVENTS, PIECE_PLACE, PIECE_HEALTH }, CLOCK_SESSION, PICTURE_MAP, BADGE_MODE, PIECE_DEATHS },
+	{ "Quiet", { PIECE_MODE, PIECE_NONE, PIECE_NONE, PIECE_NONE }, CLOCK_SESSION, PICTURE_COVER, BADGE_NONE, PIECE_NONE },
+};
+
+static std::vector<std::pair<cvar_t *, int>> ValuesOf(const Layout_t &layout)
+{
+	return { { gPieces[0], layout.pieces[0] }, { gPieces[1], layout.pieces[1] }, { gPieces[2], layout.pieces[2] }, { gPieces[3], layout.pieces[3] },
+		{ gClock, layout.clock }, { gPicture, layout.picture }, { gBadge, layout.badge }, { gTip, layout.tip } };
+}
+
+int Presence::Layout()
+{
+	for (int i = 1; i < LayoutCount; i++)
+	{
+		const auto values = ValuesOf(c_layouts[i]);
+		if (std::all_of(values.begin(), values.end(), [](auto &&v) { return static_cast<int>(v.first->value) == v.second; }))
+			return i;
+	}
+	return 0;
+}
+
+void Presence::UseLayout(int layout)
+{
+	if (layout > 0 && layout < LayoutCount)
+		for (auto &&[cvar, value] : ValuesOf(c_layouts[layout]))
+			G::Engine.Cvar_SetValue(const_cast<char *>(cvar->name), static_cast<float>(value));
+}
+
+const char *Presence::LayoutName(int layout) { return c_layouts[std::clamp(layout, 0, LayoutCount - 1)].name; }

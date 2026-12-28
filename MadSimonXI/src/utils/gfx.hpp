@@ -83,6 +83,14 @@ namespace U::Gfx
 	extern void HintBar(float x, float y, float w, float h);
 	extern void Cursor(float x, float y);
 
+	// With round corners, for the glass menu. See gfx_shapes.cpp
+	extern void RoundRect(float x, float y, float w, float h, float radius, const Color &c, float a);
+	extern void RoundOutline(float x, float y, float w, float h, float radius, const Color &c, float a);
+	extern void Shadow(float x, float y, float w, float h, float size, float a);
+	extern void Glass(float x, float y, float w, float h, float radius, const Color &c, float a); // What is behind it gets blurry
+	extern bool RoundPicture(const std::string &path, float x, float y, float w, float h, float radius, float a = 1.0f); // Fills the box
+	extern bool FitPicture(const std::string &path, float x, float y, float w, float h, const Color &c, float a = 1.0f); // All of it, in the middle
+
 	// A TGA of the game, with its path from the folder "cryoffear". As wide as its
 	// shape wants, nothing is drawn if it does not exist.
 	extern void Picture(const std::string &path, float x, float y, float h);
@@ -103,6 +111,7 @@ namespace U::Gfx
 
 	// Makes fonts in the background, so the first text does not stop the game.
 	extern void PrepareFonts(std::initializer_list<int> sizes);
+	extern void PreparePlain(std::initializer_list<std::pair<int, int>> fonts); // Real pixels and Face_t
 	extern bool AreFontsReady();
 	extern void PrepareSmear(const char *text, int size);
 

@@ -21,6 +21,16 @@ Press **Insert** to open or close it. The panels and sounds come from your own g
 
 **Home** hides or shows the info text on the right of the screen, with the menu open or closed. The choice is kept.
 
+## Style
+
+On the **Setup** tab, **Menu style** switches between **Default**, dark and gritty, and **Glass**, a rounded window with the tabs on the left and a help line below every option. Everything works the same in both, and the colors of **Menu theme** apply to both.
+
+<img src="images/glass-weapons.png" alt="The weapons in the Glass style, as tiles with pictures" width="620">
+
+In Glass, weapons, ammunition and items are tiles. The arrow keys move between them, **Enter** spawns one and **Shift+Enter** puts it into the inventory. The right mouse button pins it.
+
+**Weapon pictures** chooses how they look: **Inventory** is tilted with a soft shadow, **Studio** is bright and from the side, **From the game** uses the pictures of the game itself. [Your own weapons](custom-items.md#pictures) get theirs with a script.
+
 ## Finding and adjusting cheats
 
 <img src="images/weapon-sliders.png" alt="Weapons tab in Amber with fire rate set to 3 and F2 to bind a key" width="480">

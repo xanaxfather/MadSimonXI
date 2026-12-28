@@ -22,7 +22,7 @@ constexpr int ValueSize = 13;
 constexpr int HintSize = 12;
 constexpr int LabelSize = 11;
 
-static Color Accent()
+Color Menu::Accent()
 {
 	switch (gTheme ? int(gTheme->value) : 0)
 	{
@@ -63,6 +63,12 @@ static int SpawnBody(const U::Catalog::Entry_t &e)
 	return e.classname == "monster_booksimon" ? Shotgun : e.classname == "monster_booksimonsledgehammer" ? Sledgehammer + Flare : 0;
 }
 
+bool Menu::DrawSpawnModel(const U::Catalog::Entry_t &entry, float x, float y, float size)
+{
+	const auto path = SpawnModel(entry);
+	return !path.empty() && U::Gfx::Turntable(path, x, y, size, entry.kind == U::Catalog::KIND_MONSTER, SpawnBody(entry));
+}
+
 static void DrawSpawn(const Row_t &row)
 {
 	using namespace U::Gfx;
@@ -72,8 +78,7 @@ static void DrawSpawn(const Row_t &row)
 	if (path.empty()) return;
 	Panel(x, PanelY, size, size + 32);
 	Rect(x + 8, PanelY + 8, size - 16, size - 16, Color(0,0,0), .58f);
-	const bool ok = Turntable(path, x + 10, PanelY + 10, size - 20, row.entry->kind == U::Catalog::KIND_MONSTER, SpawnBody(*row.entry));
-	if (!ok)
+	if (!DrawSpawnModel(*row.entry, x + 10, PanelY + 10, size - 20))
 	{
 		const float height = size * .55f;
 		const float w = PictureWidth(row.entry->preview, height);
@@ -153,12 +158,17 @@ static void DrawTabs()
 	}
 }
 
+static const std::string &SlotOf(const U::Catalog::Entry_t &entry)
+{
+	return entry.slot.empty() ? U::Catalog::IconOf(entry) : entry.slot;
+}
+
 static void DrawValue(const Row_t &row, float y, bool selected)
 {
 	float right = ListX + ListWidth - 14.0f;
 
-	if (row.entry && !row.entry->slot.empty())
-		right -= U::Gfx::PictureWidth(row.entry->slot, RowHeight);
+	if (row.entry && !SlotOf(*row.entry).empty())
+		right -= U::Gfx::PictureWidth(SlotOf(*row.entry), RowHeight);
 
 	if (row.slider)
 	{
@@ -207,7 +217,11 @@ static void Prepare()
 		return;
 
 	if (s_step == 0)
+	{
 		U::Gfx::PrepareFonts({ RowSize, ValueSize, HintSize, TabSize, HeadingSize, LabelSize, TitleSize, 14, 10 });
+		if (IsGlass())
+			PrepareGlass();
+	}
 	else if (!U::Gfx::AreFontsReady())
 		return;
 	else if (s_step <= Count)
@@ -317,6 +331,18 @@ void Menu::Draw()
 	}
 
 	U::Gfx::SetOpacity(opacity);
+	if (IsGlass())
+	{
+		DrawGlass(opacity);
+		U::Gfx::Cursor(Ui::Pointer.x, Ui::Pointer.y);
+		U::Gfx::SetOpacity(1.0f);
+		return;
+	}
+	gScroller.x = ListX;
+	gScroller.y = ListY;
+	gScroller.width = ListWidth;
+	gScroller.visible = VisibleRows;
+	gScroller.row_height = RowHeight;
 
 	// Darkest behind the menu, the rest of the game stays in view.
 	U::Gfx::Fade(0.0f, 0.0f, 820.0f, U::Gfx::Height, Color(0, 0, 0), 0.72f);
@@ -375,7 +401,7 @@ void Menu::Draw()
 			// Spawn pictures share the same right-hand hit area as the carry action.
 			const float right = ListX + ListWidth - 14.0f;
 			const float width = U::Gfx::TextWidth(gRows[i].value.c_str(), ValueSize)
-				+ (gRows[i].entry ? U::Gfx::PictureWidth(gRows[i].entry->slot, RowHeight) : 0.0f);
+				+ (gRows[i].entry ? U::Gfx::PictureWidth(SlotOf(*gRows[i].entry), RowHeight) : 0.0f);
 
 			const bool on_value = gRows[i].adjust && !gRows[i].is_toggle && Ui::Pointer.x >= right - width - 6.0f;
 			Use(!on_value ? 0 : (gRows[i].entry || Ui::Pointer.x >= right - width / 2.0f) ? 1 : -1);
@@ -416,7 +442,7 @@ void Menu::Draw()
 		if (row.entry)
 		{
 			const float available = ListWidth - 34.0f - U::Gfx::TextWidth(row.value.c_str(), ValueSize)
-				- U::Gfx::PictureWidth(row.entry->slot, RowHeight);
+				- U::Gfx::PictureWidth(SlotOf(*row.entry), RowHeight);
 			while (label_size > 10 && U::Gfx::TextWidth(row.label.c_str(), label_size) > available)
 				label_size--;
 		}
@@ -446,9 +472,9 @@ void Menu::Draw()
 			U::Gfx::Text(label_x, y + 3.0f, row.label.c_str(), label_size, is_heading ? U::Gfx::White : U::Gfx::Normal);
 
 		DrawValue(row, y, i == gRow);
-		if (row.entry && !row.entry->slot.empty())
+		if (row.entry && !SlotOf(*row.entry).empty())
 		{
-			auto &&picture = row.entry->slot;
+			auto &&picture = SlotOf(*row.entry);
 			U::Gfx::Picture(picture, ListX + ListWidth - U::Gfx::PictureWidth(picture, RowHeight) - 10.0f, y, RowHeight);
 		}
 	}
@@ -486,6 +512,8 @@ void Menu::Draw()
 	Description(help, help_width);
 
 	if (count && gRows[gRow].entry) DrawSpawn(gRows[gRow]);
+	if (!gGlobal && gPage == PAGE_PRESENCE)
+		DrawPresence(PanelX + PanelWidth + 14.0f, PanelY, 330.0f);
 	DrawStory(PanelX + PanelWidth + 14, PanelY, Accent());
 
 	// The picture of a map, beside the menu

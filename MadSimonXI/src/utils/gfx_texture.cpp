@@ -153,7 +153,7 @@ static void LoadPhoto(Texture_t &tex, const std::string &path)
 // Pictures by their file
 
 // Read from the disk when one is drawn for the first time.
-static const Texture_t &GetPicture(const std::string &path)
+const Texture_t &U::Gfx::FindPicture(const std::string &path)
 {
 	static std::map<std::string, Texture_t> s_pictures;
 
@@ -178,7 +178,7 @@ static const Texture_t &GetPicture(const std::string &path)
 					Upload(it->second, image.w, image.h, image.pixels.data());
 			}
 		}
-		else if (path.ends_with(".jpg"))
+		else if ((path.ends_with(".jpg") || path.ends_with(".png")))
 			LoadPhoto(it->second, path);
 		else
 			LoadArt(it->second, path.c_str());
@@ -270,13 +270,13 @@ bool U::Gfx::Turntable(const std::string &path, float x, float y, float size, bo
 
 float U::Gfx::PictureWidth(const std::string &path, float h)
 {
-	auto &&tex = GetPicture(path);
+	auto &&tex = FindPicture(path);
 	return tex.id ? h * tex.w / tex.h : 0.0f;
 }
 
 void U::Gfx::Picture(const std::string &path, float x, float y, float h)
 {
-	auto &&tex = GetPicture(path);
+	auto &&tex = FindPicture(path);
 	if (!tex.id)
 		return;
 

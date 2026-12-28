@@ -416,6 +416,12 @@ void U::Gfx::Text(float x, float y, const char *text, int size, const Color &c)
 // Real pixels, but never a bigger font than this: all of its letters are kept
 static int PlainSize(int pixels) { return min(pixels, 72); }
 
+void U::Gfx::PreparePlain(std::initializer_list<std::pair<int, int>> fonts)
+{
+	for (auto &&[pixels, face] : fonts)
+		PrepareFonts({ face << FaceShift | PlainSize(pixels) });
+}
+
 float U::Gfx::PlainWidth(const char *text, int pixels, Face_t face)
 {
 	const int drawn = PlainSize(pixels);

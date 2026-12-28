@@ -14,6 +14,10 @@ namespace Picture
 	extern bool Install();
 
 	extern bool HasBetterLight();
+
+	// The picture of the game behind a menu, blurred like through frosted glass
+	extern bool MakeFrost();
+	extern void BindFrost();
 	// What the graphics card needs for an effect, for smn_picture_times. Not one within another.
 	class Cost
 	{

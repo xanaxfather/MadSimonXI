@@ -10,6 +10,9 @@
     <Filter Include="src\chaos">
       <UniqueIdentifier>{7c1d7e0a-52c4-4f0e-9d63-2f1e6b7a9c15}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\discord">
+      <UniqueIdentifier>{6d1c5a0e-3b52-4f0a-9a51-7f0e2d8c4b11}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\menu">
       <UniqueIdentifier>{1d6112d8-6061-4d69-a47f-c96be6d57039}</UniqueIdentifier>
     </Filter>
@@ -75,6 +78,24 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\menu\menu_glass.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\menu\presence_card.cpp">
+      <Filter>src\menu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\picture\frost.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\gfx_shapes.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\discord\presence.cpp">
+      <Filter>src\discord</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\discord\connection.cpp">
+      <Filter>src\discord</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\common\content.cpp">
       <Filter>src\common</Filter>
     </ClCompile>
@@ -608,6 +629,12 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\src\discord\presence.hpp">
+      <Filter>src\discord</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\discord\connection.hpp">
+      <Filter>src\discord</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\common\content.hpp">
       <Filter>src\common</Filter>
     </ClInclude>
