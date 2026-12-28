@@ -244,6 +244,8 @@ void Fixes::InstallEngine()
 	gEngine = engine.At<BYTE>(0);
 
 	Check("letters", engine.Hook(0x165C10, hkGetCharABCWidths, &orgGetCharABCWidths));
+	// B233: the wobble of the room echo set the left side twice, and never the right one.
+	Check("B233", engine.Address(0xCEE84, 0xA55BC8, engine.At(0xA55BD0)));
 	Check("B544", engine.Hook(0xCCFF3, hkPaintChannels, &orgPaintChannels));
 	Check("B352", engine.Code(0xF914C, { 0x83, 0xF8, 0x01, 0x75, 0x12 }, hkCloseWindow)
 		&& engine.Bytes(0xF9151, { 0x6A, 0x01 }, { 0xEB, 0x10 }));

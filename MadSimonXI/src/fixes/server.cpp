@@ -502,6 +502,11 @@ void Fixes::InstallServer()
 		&& engine.Hook(0xA857E, hkFreePrivateData, &orgFreePrivateData));
 
 	// Crashes
+	// B087: a click without rounds while aiming asked for an animation that the MP5 doesn't have,
+	// and it was drawn again. It stays at the eye now, as with the TMP.
+	Check("B087", server.Bytes(0x5B4E7, { 0x6A, 0x14, 0xEB, 0x86 }, { 0x6A, 0x09, 0xEB, 0x86 }));
+	// B020: after a sprint the switchblade waited for the wrong animation, twice as long as its own.
+	Check("B020", server.Bytes(0x79E4D, { 0x6A, 0x0B, 0x50 }, { 0x6A, 0x0C, 0x50 }));
 	Check("B066", server.Hook(0x75A20, hkStatuesUse, &orgStatuesUse));
 	Check("B069", server.Call(0x691C0, 0x6A0C0, hkRoofBossTargets));
 	Check("B092", server.Call(0x11037C, 0x177A0, hkSkippingPlayer));

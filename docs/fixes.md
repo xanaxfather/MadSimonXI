@@ -93,6 +93,11 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | God mode stays on after climbing a ladder. The ladder turned it off when Simon got off | own |
 | The revolver's reload sounds play in full. Each was cut off at once by a sound of the rifle | B137 |
 | Simon's sleeve is heard when he draws the shotgun. The game looked for the sound in the wrong folder | own |
+| An empty MP5 stays at the eye while aiming. Each click drew it again | B087 |
+| The switchblade can hit again as soon as it is back up after a sprint, not twice as late | B020 |
+| The last of the 16 documents is no longer written over the fade, the iron sights and Simon's clothes | B142 |
+| Room echo that wobbles does so on the right side as well | B233 |
+| A name in the intro no longer stays on the screen when the next one comes early | B180 |
 | The 16th document no longer overwrites the iron sights, the fade of the screen and Simon's clothes. The list of documents had one place too few | B133 |
 | Memory no longer grows by about 3 MB with every level loaded. Menus, the inventory, hints and messages loaded their pictures again each time and never freed the old ones | B191 |
 | **Clear inventory** after loading a game also takes the melee weapons and the camera. They lost the name of their item in the saved game | own |

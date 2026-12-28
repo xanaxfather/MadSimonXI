@@ -103,6 +103,52 @@ static void hkRendererVidInit()
 }
 
 //
+// B180: a name of the intro that came before the last one was gone made that one stay on the
+// screen for good. The game forgets the old picture when it makes a new one.
+//
+
+static int(*orgShowLogo)(const char *, int, void *);
+
+static int hkShowLogo(const char *name, int size, void *buffer)
+{
+	constexpr uintptr_t VIEWPORT = 0x1B2600, HUD = 0x142C, LOGO = 0xFD4;
+	constexpr int SET_VISIBLE = 9;
+
+	const auto viewport = *ClientAt<BYTE *>(VIEWPORT);
+	const auto hud = viewport ? *reinterpret_cast<BYTE **>(viewport + HUD) : nullptr;
+	if (const auto logo = hud ? *reinterpret_cast<void **>(hud + LOGO) : nullptr)
+		Fixes::Virtual<void>(logo, SET_VISIBLE, false);
+	return orgShowLogo(name, size, buffer);
+}
+
+//
+// B142: the game has room for 15 documents, but it counts to 16, and the server sends all of them
+// with each map and each loaded game. The last one was written over Simon's clothes, the fade and
+// the place of the iron sights. What the game reads of it again lies in memory that nothing uses.
+//
+
+static int(__cdecl *orgTakeDocument)(void *, const char *, int, void *);
+
+static int __cdecl hkTakeDocument(void *hud, const char *name, int size, void *buffer)
+{
+	constexpr int LAST = 16;
+	constexpr uintptr_t AFTER_DOCUMENTS = 0x18C9DC;
+	constexpr size_t FIRST_SIZE = 100, SECOND = 356, SECOND_SIZE = 60;
+
+	if (!buffer || size < 1 || *static_cast<const BYTE *>(buffer) != LAST)
+		return orgTakeDocument(hud, name, size, buffer);
+
+	const auto after = ClientAt<BYTE>(AFTER_DOCUMENTS);
+	BYTE first[FIRST_SIZE], second[SECOND_SIZE];
+	memcpy(first, after, FIRST_SIZE);
+	memcpy(second, after + SECOND, SECOND_SIZE);
+	const int result = orgTakeDocument(hud, name, size, buffer);
+	memcpy(after, first, FIRST_SIZE);
+	memcpy(after + SECOND, second, SECOND_SIZE);
+	return result;
+}
+
+//
 // B586: one map without its sky turned off the skies of all later maps. The name
 // is kept instead, so that the game only does not try that one again.
 //
@@ -755,6 +801,8 @@ void Fixes::InstallClient()
 	Check("B177", client.Call(0x6DD4A, 0x60B10, hkRendererVidInit));
 
 	// Things that were missing or looked wrong
+	Check("B180", client.Hook(0x39560, hkShowLogo, &orgShowLogo));
+	Check("B142", client.Hook(0x6F190, hkTakeDocument, &orgTakeDocument));
 	Check("B586", client.Hook(0x63450, hkCheckSky, &orgCheckSky)
 		&& client.Call(0x635C8, 0x1B269C, hkSkyFailed)
 		&& client.Call(0x6375F, 0x1B269C, hkSkyFailed));
