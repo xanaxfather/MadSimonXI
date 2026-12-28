@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -379,6 +380,27 @@ static bool LoadLater(void *engine, const std::string &file, const std::string &
 	return false;
 }
 
+// The game looks for all sounds of its guns in "weapons_new", but the sleeve that is heard when
+// Simon draws the shotgun is only in "weapons". It was silent.
+static const char *Existing(const char *file, const std::string &sound)
+{
+	static std::map<std::string, std::string> s_others; // By the name in the game, empty if it is there
+
+	if (!sound.starts_with("sound/weapons_new/"))
+		return file;
+
+	const auto [it, is_new] = s_others.try_emplace(file);
+	if (is_new && GetFileAttributesA(file) == INVALID_FILE_ATTRIBUTES)
+	{
+		std::string other = file;
+		if (const size_t at = other.rfind("weapons_new"); at != std::string::npos)
+			other.erase(at + 7, 4);
+		if (GetFileAttributesA(other.c_str()) != INVALID_FILE_ATTRIBUTES)
+			it->second = other;
+	}
+	return it->second.empty() ? file : it->second.c_str();
+}
+
 static void *__fastcall hkPlay2D(void *self, int, const char *file, bool loop, bool paused, bool track, int mode, bool effects)
 {
 	const std::lock_guard lock(gSoundLock);
@@ -423,8 +445,9 @@ static void *__fastcall hkPlay2D(void *self, int, const char *file, bool loop, b
 		}
 	}
 
-	heard = path;
-	return orgPlay2D(self, 0, file, loop, paused, track, mode, effects);
+	const char *const there = Existing(file, sound);
+	heard = there == file ? path : Tidy(there);
+	return orgPlay2D(self, 0, there, loop, paused, track, mode, effects);
 }
 
 // CMP3 in 1.6a
