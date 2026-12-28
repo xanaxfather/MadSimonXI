@@ -68,6 +68,23 @@ def tab(name):
     return picture
 
 
+def gamepad():
+    """The one that Discord puts before the time of a game."""
+    picture, draw, at, line = canvas()
+    k = BIG / 24
+    draw.rounded_rectangle([3 * k, 4 * k, 21 * k, 15 * k], 4.5 * k, fill='white')
+    for side in (1, -1):  # The grips
+        x = lambda v: v if side == 1 else 24 - v
+        draw.polygon(at((x(3.2), 7), (x(0.9), 16.5), (x(3.6), 19.6), (x(6.2), 18.2), (x(8.6), 14.6), (x(8.6), 7)), fill='white')
+        dot(draw, x(3.6), 16.9, 2.75)
+    none = (0, 0, 0, 0)
+    line([(8, 6.8), (8, 12.4)], 1.9, none)
+    line([(5.2, 9.6), (10.8, 9.6)], 1.9, none)
+    dot(draw, 17.6, 7.9, 1.25, none)
+    dot(draw, 14.8, 11.2, 1.25, none)
+    return picture
+
+
 def badge(name):
     colors = {'health_good': '#3f9e5c', 'health_hurt': '#c98a2b', 'health_bad': '#b3262b', 'mode_story': '#3d4048', 'mode_chaos': '#c4561e',
               'mode_plus': '#6a4bb0', 'mode_coop': '#2f6db3', 'mode_ghost': '#2a8a86'}
@@ -118,6 +135,7 @@ def main():
             tab(name).resize((64, 64), Image.LANCZOS).save(ROOT / 'menu/icons' / (name + '.png'), optimize=True)
         for name in BADGES:
             badge(name).convert('RGB').resize((64, 64), Image.LANCZOS).save(ROOT / 'discord' / (name + '.png'), optimize=True)
+        gamepad().resize((64, 64), Image.LANCZOS).save(ROOT / 'discord/gamepad.png', optimize=True)
         cover().resize((256, 256), Image.LANCZOS).save(ROOT / 'discord/cover.png', optimize=True)
         print('Done, in %s' % ROOT)
         return

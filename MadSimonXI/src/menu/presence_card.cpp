@@ -109,9 +109,8 @@ static void DrawMarquee(const Presence::Card_t &card, float x, float y, float wi
 	}
 	if (card.since)
 	{
-		RoundRect(tx, line + 4.0f, 14.0f, 9.0f, 2.0f, Green, 1.0f);
-		RoundRect(tx + 4.0f, line + 14.0f, 6.0f, 1.5f, 0.7f, Green, 1.0f);
-		GlassText(tx + 20.0f, line, Clock(card.since), 12.5f, Green, true);
+		FitPicture("madsimon/discord/gamepad.png", tx, line + 1.0f, 17.0f, 17.0f, Green);
+		GlassText(tx + 23.0f, line, Clock(card.since), 12.5f, Green, true);
 	}
 	if (!card.button.empty())
 	{
