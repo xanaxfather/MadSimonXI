@@ -58,7 +58,7 @@ A pack does not need all of them, and other files in it do no harm. A pack in th
 
 ### After Hours
 
-Select **Setup → Skins and sounds → Monster skins → After Hours**. In **Spawn → Monsters and entities**, highlight Sawrunner for Wrong Number, Boss: chainsaw for Last Stop, Citalopram for Withdrawal, or Flyer for Face Down, Lights Out, Bedridden V2 and Bedridden V1. Citalopram appears where a map uses its model and has a preview-only row. All of them keep the game's behavior, sounds and hitboxes.
+Select **Setup → Skins and sounds → Monster skins → After Hours**. In **Spawn → Monsters and entities**, highlight Sawrunner for Wrong Number, Boss: chainsaw for Last Stop, Citalopram for Withdrawal, Flyer for Face Down, Lights Out, Bedridden V2 and Bedridden V1, or Crazy woman for Under the Ice and Mouthful. Citalopram appears where a map uses its model and has a preview-only row. All of them keep the game's behavior, sounds and hitboxes.
 
 Choose **All packs** when two or more monster packs are installed. Turn on **Mix with the original** to include the retail look too. Use Left and Right to browse the eligible versions without choosing the next spawn. For example, with one eligible skin from each of two packs, the original gets 50% and each skin gets 25%. Packs with more versions get more chances.
 

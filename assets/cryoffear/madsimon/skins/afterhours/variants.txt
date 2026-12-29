@@ -1,2 +1,3 @@
 # The name of the original model, a colon, and the skins of this folder for it.
 flygare: facedown lightsout bedridden2 bedridden
+crazywoman: undertheice mouthful

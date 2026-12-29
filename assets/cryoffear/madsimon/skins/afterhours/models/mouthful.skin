@@ -1,0 +1,12 @@
+name    "Mouthful"
+texture headlol.bmp mouthful_head.bmp
+texture hand.bmp mouthful_hand.bmp
+texture bodyT.bmp mouthful_legs.bmp
+texture tex1.bmp mouthful_dress.bmp
+texture tex2.bmp mouthful_open.bmp
+texture hair.bmp mouthful_hair.bmp
+texture blade.bmp mouthful_blade.bmp
+texture handle.bmp mouthful_handle.bmp
+pose    "Bip01 Head" 1.05 0 0 3.5 0.9
+pose    "Bip01 L Hand" 1.06 0 0 4 0.7
+pose    "Bip01 R Hand" 1.06 0 0 4 0.7

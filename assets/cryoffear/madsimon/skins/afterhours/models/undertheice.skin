@@ -1,0 +1,12 @@
+name    "Under the Ice"
+texture headlol.bmp undertheice_head.bmp
+texture hand.bmp undertheice_hand.bmp
+texture bodyT.bmp undertheice_legs.bmp
+texture tex1.bmp undertheice_dress.bmp
+texture tex2.bmp undertheice_open.bmp
+texture hair.bmp undertheice_hair.bmp
+texture blade.bmp undertheice_blade.bmp
+texture handle.bmp undertheice_handle.bmp
+pose    "Bip01 Head" 1.03 0 0 5 0.16
+pose    "Bip01 L Hand" 1.12 0 0 3 0.2
+pose    "Bip01 R Hand" 1.12 0 0 3 0.2
