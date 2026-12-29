@@ -35,6 +35,7 @@
 #include "feel/feel.hpp"
 #include "feel/controller.hpp"
 #include "player/weapons.hpp"
+#include "bots/bots.hpp"
 #include "npc/npc.hpp"
 #include "skins/skins.hpp"
 #include "picture/picture.hpp"
@@ -306,6 +307,7 @@ void InitConCmds()
 	Blood::RegisterDecals();
 	Weapons::Register();
 	Npc::Register();
+	Bots::Register();
 	Skins::Register();
 	Inventory::Register();
 	EventLog::Register();

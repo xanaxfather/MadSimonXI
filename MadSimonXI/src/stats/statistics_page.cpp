@@ -13,9 +13,10 @@
 #include "world/world.hpp"
 
 //
-// "Statistics" in the main menu, below "Unlockables", and the page behind it. The entries of the
-// game above it move up by one. The entry is a panel of the menu like the others, so that it looks
-// the same. The page is drawn over the menu, in real pixels like the menu.
+// "Statistics" in the main menu, below "Unlockables", and the page behind it. "Co-op with Bots" is
+// below "Host Server" and opens our menu. The entries of the game above them move up. Ours are panels
+// of the menu like the others, so that they look the same. The page is drawn over the menu, in real
+// pixels like the menu.
 //
 
 using Fixes::Member;
@@ -34,9 +35,31 @@ namespace
 		{ 0xC6F4, 0xC6B4, 10 }, { 0xC6FC, 0xC6B8, 9 }, { 0xC704, 0xC6BC, 8 }, { 0xC70C, 0xC6C0, 7 }, { 0xC734, 0xC6D4, 6 },
 		{ 0xC71C, 0xC6C8, 5 }, { 0xC724, 0xC6CC, 4 }, { 0xC72C, 0xC6D0, 3 }, { 0xC714, 0xC6C4, 2 }, { 0xC73C, 0xC6D8, 1 } };
 	constexpr Entry_t Unlockables = c_entries[6], Extras = c_entries[7], Quit = c_entries[9];
-	constexpr int OurRow = Unlockables.row;
 
-	cvar_t *gShow;
+	// Each is in the place of an entry of the game, and moves that one and all above it up.
+	struct Ours_t
+	{
+		int row;
+		const char *words, *white, *red;
+		cvar_t *show;
+		void *panel, *white_image, *red_image;
+		bool is_pressed, is_hot;
+
+		bool IsOn() const { return show && show->value > 0.0f; }
+	};
+	Ours_t gEntries[] = {
+		{ Unlockables.row, "Statistics", "madsimon/menu/entry.tga", "madsimon/menu/entry_red.tga" },
+		{ 6, "Co-op with Bots", "madsimon/menu/entry_bots.tga", "madsimon/menu/entry_bots_red.tga" } };
+
+	// How many of ours are below what the game has in this row
+	int Added(int row, bool including = true)
+	{
+		int count = 0;
+		for (const auto &ours : gEntries)
+			count += ours.IsOn() && (including ? ours.row <= row : ours.row < row);
+		return count;
+	}
+
 	BYTE *gClient;
 	bool gIsOpen, gIsPressed, gIsMoved;
 	size_t gChosen; // 0 is all of them together
@@ -62,16 +85,17 @@ namespace
 		return ItsMenu();
 	}
 
-	// Our entry, for as long as the game keeps this menu
-	void *gEntry, *gEntryMenu, *gWhite, *gRed;
+	// Ours stay for as long as the game keeps this menu.
+	void *gEntryMenu;
 	void(__thiscall *pfnSetPicture)(void *, void *);
 
-	void MakeEntry(void *menu)
+	void MakeEntries(void *menu)
 	{
 		if (gEntryMenu == menu)
 			return;
 		gEntryMenu = menu;
-		gEntry = nullptr;
+		for (auto &ours : gEntries)
+			ours.panel = nullptr;
 
 		const auto find = [](const char *name) { return reinterpret_cast<void *>(GetProcAddress(GetModuleHandleA("vgui.dll"), name)); };
 		const auto construct = reinterpret_cast<void *(__thiscall *)(void *, void *)>(find("??0ImagePanel@vgui@@QAE@PAVImage@1@@Z"));
@@ -79,16 +103,19 @@ namespace
 		const auto load = reinterpret_cast<void *(__cdecl *)(const char *)>(gClient + 0x8640);
 		if (!construct || !pfnSetPicture)
 			return;
-		gWhite = load("madsimon/menu/entry.tga");
-		gRed = load("madsimon/menu/entry_red.tga");
-		const auto panel = gWhite && gRed ? reinterpret_cast<void *(__cdecl *)(size_t)>(gClient + 0xB44CB)(PanelSize) : nullptr;
-		if (!panel)
-			return;
-		memset(panel, 0, PanelSize);
-		construct(panel, gWhite);
-		Virtual(panel, SetParent, menu);
-		Virtual(panel, SetVisible, false);
-		gEntry = panel;
+		for (auto &ours : gEntries)
+		{
+			ours.white_image = load(ours.white);
+			ours.red_image = load(ours.red);
+			const auto panel = ours.white_image && ours.red_image ? reinterpret_cast<void *(__cdecl *)(size_t)>(gClient + 0xB44CB)(PanelSize) : nullptr;
+			if (!panel)
+				continue;
+			memset(panel, 0, PanelSize);
+			construct(panel, ours.white_image);
+			Virtual(panel, SetParent, menu);
+			Virtual(panel, SetVisible, false);
+			ours.panel = panel;
+		}
 	}
 
 	bool IsAt(void *panel, int y)
@@ -106,30 +133,33 @@ namespace
 			Virtual(panel, SetPos, x, y);
 	}
 
-	// Where our entry is, in pixels
-	struct Spot_t { int x, y; };
+	// Where the entries are, in pixels
+	struct Rows_t
+	{
+		int x, quit, tall;
 
-	Spot_t Arrange(void *menu, bool also_pictures = false)
+		int Y(const Ours_t &ours) const { return quit - tall * (ours.row - Quit.row + Added(ours.row, false)); }
+	};
+
+	Rows_t Arrange(void *menu, bool also_pictures = false)
 	{
 		int x, quit, extras;
 		Virtual(Member<void *>(menu, Quit.button), GetPos, &x, &quit);
 		Virtual(Member<void *>(menu, Extras.button), GetPos, &x, &extras);
-		const int tall = (quit - extras) / (Extras.row - Quit.row), moved = gShow->value > 0.0f ? tall : 0;
-
-		int now;
-		Virtual(Member<void *>(menu, Unlockables.button), GetPos, &x, &now);
+		const int tall = (quit - extras) / (Extras.row - Quit.row), moved = tall * Added(c_entries[0].row);
 		if (!moved && !std::exchange(gIsMoved, false))
-			return { x, now }; // The menu is as the game made it
+			return { x, quit, tall }; // The menu is as the game made it
 		gIsMoved = moved > 0;
-		const int wanted = quit - tall * (Unlockables.row - Quit.row) - moved;
-		if (also_pictures || now != wanted || !IsAt(Member<void *>(menu, Unlockables.picture), wanted))
+
+		const auto wanted = [&](const Entry_t &entry) { return quit - tall * (entry.row - Quit.row + Added(entry.row)); };
+		const auto is_right = [&](const Entry_t &entry) { return IsAt(Member<void *>(menu, entry.button), wanted(entry)) && IsAt(Member<void *>(menu, entry.picture), wanted(entry)); };
+		if (also_pictures || !is_right(Unlockables) || !is_right(c_entries[0]))
 		{
 			for (const auto &entry : c_entries)
-				if (entry.row >= OurRow)
+				if (entry.row >= Unlockables.row)
 				{
-					const int y = quit - tall * (entry.row - Quit.row) - moved;
-					Place(Member<void *>(menu, entry.picture), y);
-					Place(Member<void *>(menu, entry.button), y);
+					Place(Member<void *>(menu, entry.picture), wanted(entry));
+					Place(Member<void *>(menu, entry.button), wanted(entry));
 				}
 
 			// On small screens the highest entry would be on the logo.
@@ -139,7 +169,7 @@ namespace
 			const int top = quit - tall * (c_entries[0].row - Quit.row) - moved, normal = screen_high / 2 - high * 3;
 			Place(Member<void *>(menu, Logo), moved ? max(min(normal, top - high), 0) : normal);
 		}
-		return { x, quit - tall * (OurRow - Quit.row) };
+		return { x, quit, tall };
 	}
 
 	void(__fastcall *orgResetPositions)(void *);
@@ -169,10 +199,10 @@ namespace
 		if (!menu)
 			gIsOpen = gIsPressed = false;
 		else
-			MakeEntry(menu);
+			MakeEntries(menu);
 		if (!menu || P::gameui->IsGameUIActive() || Ui::IsOpen() || !Virtual<bool>(menu, IsVisible))
 			return nullptr;
-		return gIsOpen || (gShow->value > 0.0f && Virtual<bool>(Member<void *>(menu, Unlockables.button), IsVisible)) ? menu : nullptr;
+		return gIsOpen || (Added(c_entries[0].row) && Virtual<bool>(Member<void *>(menu, Unlockables.button), IsVisible)) ? menu : nullptr;
 	}
 
 	void Open(void *menu, bool is_open)
@@ -266,7 +296,7 @@ namespace
 
 void Statistics::RegisterPage()
 {
-	gShow = Settings::Register("smn_menu_statistics", "1");
+	gEntries[0].show = Settings::Register("smn_menu_statistics", "1");
 }
 
 bool Statistics::InstallPage()
@@ -275,13 +305,14 @@ bool Statistics::InstallPage()
 	if (memcmp(client.At<BYTE>(0x2EA30), "\x55\x8B\xEC\x83\xEC\x1C\x53\x56", 8) || memcmp(client.At<BYTE>(0x2EEB0), "\x55\x8B\xEC\x81\xEC\x0C\x01", 7)
 		|| !client.Hook(0x2EA30, hkResetPositions, &orgResetPositions))
 		return false;
+	gEntries[1].show = G::Engine.pfnGetCvarPointer("smn_menu_bots");
 	gClient = client.At<BYTE>(0);
 	return true;
 }
 
 bool Statistics::IsPageHere()
 {
-	if (gIsMoved && gShow->value <= 0.0f)
+	if (gIsMoved && !Added(c_entries[0].row))
 		if (const auto menu = GameMenu())
 			Arrange(menu, true);
 
@@ -292,12 +323,13 @@ bool Statistics::IsPageHere()
 		Open(menu, true);
 	}
 	// Not over the list of campaigns
-	if (gEntry && (menu || (menu = GameMenu())) && menu == gEntryMenu)
-	{
-		const bool is_shown = !gIsOpen && gShow->value > 0.0f && Virtual<bool>(Member<void *>(menu, Unlockables.button), IsVisible);
-		if (Virtual<bool>(gEntry, IsVisible) != is_shown)
-			Virtual(gEntry, SetVisible, is_shown);
-	}
+	if ((menu || (menu = GameMenu())) && menu == gEntryMenu)
+		for (const auto &ours : gEntries)
+		{
+			const bool is_shown = !gIsOpen && ours.IsOn() && Virtual<bool>(Member<void *>(menu, Unlockables.button), IsVisible);
+			if (ours.panel && Virtual<bool>(ours.panel, IsVisible) != is_shown)
+				Virtual(ours.panel, SetVisible, is_shown);
+		}
 	return Here() != nullptr;
 }
 
@@ -312,16 +344,32 @@ bool Statistics::PageInput(UINT msg, WPARAM key, LPARAM pos)
 	const int x = static_cast<short>(LOWORD(pos)), y = static_cast<short>(HIWORD(pos));
 	if (!gIsOpen)
 	{
-		const auto [left, top] = Arrange(menu);
-		const bool is_on = msg != WM_KEYDOWN && x >= left && x < left + EntryWidth && y >= top && y < top + EntryHeight;
-		if (msg == WM_LBUTTONUP && std::exchange(gIsPressed, false) && is_on)
+		if (msg == WM_KEYDOWN)
+			return false;
+		const auto rows = Arrange(menu);
+		bool is_used = false;
+		for (auto &ours : gEntries)
 		{
-			gChosen = 0;
-			Open(menu, true);
+			const int top = rows.Y(ours);
+			const bool is_on = ours.IsOn() && x >= rows.x && x < rows.x + EntryWidth && y >= top && y < top + EntryHeight;
+			is_used |= is_on;
+			if (msg != WM_LBUTTONUP)
+				ours.is_pressed = is_on;
+			else if (std::exchange(ours.is_pressed, false) && is_on)
+			{
+				if (&ours == gEntries)
+				{
+					gChosen = 0;
+					Open(menu, true);
+				}
+				else
+				{
+					Ui::PlaySound("ui/3d_click.wav");
+					G::Engine.pfnClientCmd("smn_bots_menu");
+				}
+			}
 		}
-		else if (is_on)
-			gIsPressed = msg != WM_LBUTTONUP;
-		return is_on;
+		return is_used;
 	}
 
 	if (msg == WM_KEYDOWN)
@@ -364,29 +412,31 @@ void Statistics::DrawPage()
 
 	if (!gIsOpen)
 	{
-		static bool was_hot;
-		const auto [x, y] = Arrange(menu);
-		const bool is_hot = mx >= x && mx < x + EntryWidth && my >= y && my < y + EntryHeight;
-		if (is_hot && !was_hot)
-			Ui::PlaySound("ui/3d_rollover.wav");
-		if (gEntry && is_hot != was_hot)
-			pfnSetPicture(gEntry, is_hot ? gRed : gWhite);
-		was_hot = is_hot;
+		const auto rows = Arrange(menu);
+		for (auto &ours : gEntries)
+		{
+			if (!ours.IsOn())
+				continue;
+			const int x = rows.x, y = rows.Y(ours);
+			const bool is_hot = mx >= x && mx < x + EntryWidth && my >= y && my < y + EntryHeight;
+			if (is_hot && !ours.is_hot)
+				Ui::PlaySound("ui/3d_rollover.wav");
+			if (ours.panel && is_hot != ours.is_hot)
+				pfnSetPicture(ours.panel, is_hot ? ours.red_image : ours.white_image);
+			ours.is_hot = is_hot;
 
-		// The game shakes the one under the mouse.
-		const int shake = is_hot ? G::Engine.pfnRandomLong(-3, 3) : 0;
-		if (gEntry)
-		{
-			Virtual(gEntry, SetPos, x + shake, y);
-			return;
-		}
-		const char *const art = is_hot ? "madsimon/menu/entry_red.tga" : "madsimon/menu/entry.tga";
-		if (PictureWidth(art, EntryHeight * unit) > 0.0f)
-			Picture(art, (x + shake) * unit, y * unit, EntryHeight * unit);
-		else
-		{
-			const int size = max(static_cast<int>(20 * unit + 0.5f), 7);
-			Text((x + shake + EntryWidth / 2) * unit - TextWidth("Statistics", size) / 2, (y + 8) * unit, "Statistics", size, is_hot ? Color(203, 0, 0) : White);
+			// The game shakes the one under the mouse.
+			const int shake = is_hot ? G::Engine.pfnRandomLong(-3, 3) : 0;
+			const char *const art = is_hot ? ours.red : ours.white;
+			if (ours.panel)
+				Virtual(ours.panel, SetPos, x + shake, y);
+			else if (PictureWidth(art, EntryHeight * unit) > 0.0f)
+				Picture(art, (x + shake) * unit, y * unit, EntryHeight * unit);
+			else
+			{
+				const int size = max(static_cast<int>(20 * unit + 0.5f), 7);
+				Text((x + shake + EntryWidth / 2) * unit - TextWidth(ours.words, size) / 2, (y + 8) * unit, ours.words, size, is_hot ? Color(203, 0, 0) : White);
+			}
 		}
 		return;
 	}

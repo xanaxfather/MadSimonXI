@@ -1,5 +1,7 @@
 #include "events.hpp"
 
+#include "bots/bots.hpp"
+
 #include <algorithm>
 #include <Windows.h>
 #include <gl/GL.h>
@@ -387,6 +389,8 @@ void Blood::EndWipe()
 static int hkDrawModel(int flags)
 {
 	const auto held = gStudio->GetCurrentEntity();
+	if (held && Bots::IsDrawnAsPlayer(held->index))
+		return Bots::DrawCompanion(flags);
 	const bool is_held = (flags & STUDIO_RENDER) && held && held == gStudio->GetViewEntity() && held->model;
 
 	const int dropped = !is_held && (flags & STUDIO_RENDER) && held && held->model
@@ -474,6 +478,8 @@ void Models::Init()
 
 	gInterface = reinterpret_cast<r_studio_interface_t *>(client + 0x18F830);
 	gStudio = reinterpret_cast<engine_studio_api_t *>(client + 0x5457B0);
+
+	Bots::InitDrawing(gStudio, gInterface);
 
 	orgDrawPlayer = gInterface->StudioDrawPlayer;
 	U::Memory::CreateMemoryBackup(&gInterface->StudioDrawPlayer, sizeof(void *));

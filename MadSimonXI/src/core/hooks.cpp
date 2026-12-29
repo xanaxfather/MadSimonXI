@@ -14,6 +14,7 @@
 #include "player/weapons.hpp"
 #include "discord/presence.hpp"
 #include "stats/statistics.hpp"
+#include "bots/bots.hpp"
 #include "npc/npc.hpp"
 #include "picture/fire_light.hpp"
 #include "picture/picture.hpp"
@@ -409,7 +410,8 @@ static int hkHUD_Redraw(float Time, int Intermission)
 
 	if (!is_playing)
 	{
-		Menu::Close();
+		if (!Menu::IsOverMainMenu())
+			Menu::Close();
 		Outfits::Reset();
 		Blood::Reset();
 		Weapons::Reset();
@@ -428,6 +430,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Highlight::DrawLabels();
 		Camera::Draw();
 		Npc::Draw();
+		Bots::Draw();
 		EventLog::Draw();
 		EntEdit::DrawInspector();
 		Chaos::DrawHud();
@@ -625,6 +628,7 @@ static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 	NewGamePlus::OnMapStart();
 	Ghost::OnMapStart();
 	OwnEntities::OnMapStart(!World::IsRestored());
+	Bots::OnMapStart();
 	World::Place(edicts, count, max_clients);
 	Chaos::OnServerActivate();
 	Movement::OnMapStart();
@@ -648,6 +652,10 @@ static void hkSave(edict_t *ent, SAVERESTOREDATA *data)
 	// What was just removed is only gone on the next frame. If it ends up in the
 	// saved game, the game crashes some time after loading it.
 	if (ent && (ent->v.flags & FL_KILLME))
+		return;
+
+	// The partners are only there with this tool, and come back on their own.
+	if (Bots::IsCompanion(ent))
 		return;
 
 	G::EntityInterface.pfnSave(ent, data);
@@ -676,6 +684,12 @@ static int hkAddToFullPack(entity_state_s *state, int e, edict_t *ent, edict_t *
 	return is_sent;
 }
 
+static void hkStartFrame()
+{
+	Bots::ServerFrame();
+	G::EntityInterface.pfnStartFrame();
+}
+
 static void hkDispatchTouch(edict_t *pentTouched, edict_t *pentOther)
 {
 	EventLog::OnTouch(pentTouched, pentOther);
@@ -693,6 +707,7 @@ static void __cdecl hkFireTargets(const char *targetName, CBaseEntity *pActivato
 static void hkServerDeactivate()
 {
 	NewGamePlus::OnMapEnd();
+	Bots::OnMapEnd();
 	Ghost::OnMapEnd();
 
 	Items::ResetHud();
@@ -988,6 +1003,7 @@ void ApplyHooks()
 	Fixes::Check("inventory", Inventory::Install());
 	Fixes::Check("weapon controls", Weapons::Install());
 	Fixes::Check("enemy control", Npc::Install());
+	Fixes::Check("bots", Bots::Install());
 	Fixes::Check("monster skins", Skins::Install());
 	Fixes::Check("world", World::Install());
 	Fixes::Check("New Game+", NewGamePlus::Install(Fixes::Module(M::GetClient())));
@@ -1022,6 +1038,7 @@ void ApplyHooks()
 	U::Memory::WritePointer(&P::EntityInterface->pfnParmsChangeLevel, hkParmsChangeLevel);
 	U::Memory::WritePointer(&P::EntityInterface->pfnServerDeactivate, hkServerDeactivate);
 	U::Memory::WritePointer(&P::EntityInterface->pfnTouch, hkDispatchTouch);
+	U::Memory::WritePointer(&P::EntityInterface->pfnStartFrame, hkStartFrame);
 	U::Memory::WritePointer(&P::EntityInterface->pfnAddToFullPack, hkAddToFullPack);
 
 	U::Memory::Splice(P::ViewPunch, hkCBasePlayer_ViewPunch, &orgCBasePlayer_ViewPunch, false);

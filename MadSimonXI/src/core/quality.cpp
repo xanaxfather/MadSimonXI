@@ -479,7 +479,7 @@ void Quality::Shutdown()
 static void FinishUnlocks()
 {
 	MainMenu::Frame();
-	if (!U::Gfx::IsReady() || (!Menu::UnlockScreen() && !Statistics::IsPageHere()) || !gl.GetCurrentContext()) return;
+	if (!U::Gfx::IsReady() || (!Menu::UnlockScreen() && !Statistics::IsPageHere() && !Menu::IsOverMainMenu()) || !gl.GetCurrentContext()) return;
 	auto &draw = U::Gfx::gl;
 	U::Gfx::Begin();
 	gl.Disable(GL_SCISSOR_TEST);
@@ -492,6 +492,8 @@ static void FinishUnlocks()
 	gl.LoadIdentity();
 	Menu::DrawUnlocks();
 	Statistics::DrawPage();
+	if (Menu::IsOverMainMenu())
+		Menu::Draw();
 	gl.PopMatrix();
 	draw.MatrixMode(GL_PROJECTION);
 	gl.PopMatrix();

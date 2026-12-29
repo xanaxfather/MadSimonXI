@@ -15,6 +15,7 @@
 #include "common/settings.hpp"
 #include "discord/presence.hpp"
 #include "npc/npc.hpp"
+#include "bots/bots.hpp"
 #include "common/content.hpp"
 #include "entities/own_entities.hpp"
 #include "outfits.hpp"
@@ -572,6 +573,7 @@ std::string Menu::PageName()
 		return U::Catalog::Kind(gPage).name;
 	if (gTab == TAB_ENTITY)
 		return "NPC and enemy control";
+	if (gTab == TAB_WORLD && gPage == PAGE_BOTS) return "Bots and co-op";
 	if (gTab == TAB_WORLD && gPage == PAGE_ENDINGS) return "Ending selector";
 	if (gTab == TAB_WORLD && gPage >= PAGE_ROUTE) return "Ending 0" + std::to_string(gPage - PAGE_ROUTE + 1);
 	if (gTab == TAB_WORLD)
@@ -1049,8 +1051,109 @@ void Menu::DrawStory(float x, float y, Color accent)
 	Text(x + 18, y + 230, "Choices can still change.", 12, Dim);
 }
 
+// Partners
+
+static std::vector<World::Map_t> CoopMaps()
+{
+	std::vector<World::Map_t> maps;
+	for (auto &&map : World::Maps())
+	{
+		if (map.name.starts_with("cof_campaign") || map.name.starts_with("cof_manhunt") || map.name.starts_with("cof_suicide") || map.name.starts_with("c_cof_"))
+			maps.push_back(map);
+	}
+
+	// The campaigns first. The others all have the same title, so they show their own name.
+	std::stable_partition(maps.begin(), maps.end(), [](auto &&map) { return map.name.starts_with("cof_"); });
+	for (auto &map : maps)
+	{
+		const auto &name = map.name;
+		if (name.starts_with("c_cof_"))
+			map.title = name.substr(6);
+		else if (const auto part = name.find("_p"); part != std::string::npos)
+			map.title = "Co-op campaign " + name.substr(part + 2);
+		else if (name.starts_with("cof_suicide"))
+			map.title = "Suicide mode " + name.substr(11);
+	}
+	return maps;
+}
+
+static void AddBots()
+{
+	const bool is_coop = Bots::IsCoop();
+	const auto bots = Bots::List();
+	const std::string count = std::to_string(bots.size()) + (bots.size() == 1 ? " bot" : " bots");
+
+	AddSection("Partners", "They follow you, fight, talk and help. F2 gives an order a key.");
+	if (is_coop)
+	{
+		AddAction("Add a bot", "smn_bot add", count, "Comes into this co-op game. Four players are the most that the game allows.");
+		AddAction("Remove a bot", "smn_bot remove", count, "The last one leaves the game.");
+	}
+	else
+	{
+		AddChoice("Partners in the story", "smn_bots_story", { { 0, "None" }, { 1, "1" }, { 2, "2" }, { 3, "3" } },
+			"They come along in any campaign, through every door. They are never in your saved games.");
+	}
+	for (auto &&bot : bots)
+	{
+		const int id = bot.id, skill = bot.skill;
+		auto set = [=](int dir) { Ui::Run("smn_bot skill " + std::to_string(id) + " " + std::to_string((skill + 1 + dir + 6) % 6 - 1)); };
+		gRows.push_back({ bot.name, std::string("<  ") + Bots::SkillName(skill) + "  >", bot.state + ". " + std::to_string(bot.kills) + (bot.kills == 1 ? " kill" : " kills") + ". Left and right give this one a skill of its own.",
+			[set] { set(1); }, set });
+	}
+	AddAction("Follow or wait", "smn_bots_order toggle", "", "They stay where they are, or come along again.");
+	AddAction("Go there", "smn_bots_order go", "", "They walk to the place that you look at, and wait there.");
+	AddAction("Attack this", "smn_bots_order attack", "", "Everybody on the enemy that you look at, also if they hold their fire.");
+	AddAction("Come here", "smn_bots_order come", "", "They stand next to you at once.");
+	AddAction("New names", "smn_bot names", "", "Picks others. You can write your own into madsimon/bot_names.txt.");
+
+	AddSection("Co-op with bots", "Starts a co-op game with bots in the free places.");
+	static size_t s_map;
+	const auto maps = CoopMaps();
+	if (!maps.empty())
+	{
+		s_map = min(s_map, maps.size() - 1);
+		const auto &map = maps[s_map];
+		const auto amount = static_cast<int>(maps.size());
+		auto set = [amount](int dir) { s_map = (s_map + dir + amount) % amount; };
+		gRows.push_back({ "Start co-op", "Enter", "Leaves this game. The bots join on their own, and say that they are ready in the lobby.",
+			[name = map.name] { Close(); Ui::Run("smn_coop_start " + name); } });
+		gRows.push_back({ "Co-op map", "<  " + (map.title.empty() ? map.name : map.title) + "  >", map.name, [set] { set(1); }, set });
+		gRows.back().preview = map.picture;
+		AddChoice("Bots at the start", "smn_bots_count", { { 0, "None" }, { 1, "1" }, { 2, "2" }, { 3, "3" } }, "The game has four places. Leave one free for every friend who wants to join.");
+	}
+
+	AddSection("How they are", "From helpless to frightening.");
+	AddChoice("Skill", "smn_bots_skill", { { 0, "Noob" }, { 1, "Rookie" }, { 2, "Regular" }, { 3, "Veteran" }, { 4, "Aimbot" }, { 5, "Mixed" } },
+		"Noobs miss, freeze and panic. An aimbot sees everything and never misses. Mixed gives everybody another one.");
+	AddChoice("Behavior", "smn_bots_style", { { 0, "Mixed" }, { 1, "Balanced" }, { 2, "Careful" }, { 3, "Bold" } }, "Careful ones stay close and keep away from enemies. Bold ones look for them.");
+	AddNumber("Distance to you", "smn_bots_distance", 20, 60, 600, "How far behind they stay.");
+	AddChoice("Weapons", "smn_bots_weapons", { { 0, "Pistols" }, { 1, "Random" }, { 2, "Big guns" }, { 3, "Melee only" } }, "For the next bot that comes. The row below changes it now.");
+	AddAction("Change weapons now", "smn_bot weapons", "", "Everybody gets something else of this kind.");
+	AddChoice("Damage", "smn_bots_damage", { { 0, "None" }, { 0.5f, "x0.5" }, { 1, "x1" }, { 2, "x2" }, { 5, "x5" } }, "Of partners in the story. In co-op they have the weapons of the game.");
+	AddToggle("Hold fire", "smn_bots_hold_fire", "They only shoot at what you order them to attack.");
+	AddToggle("Enemies go for them", "smn_bots_hunted", "Off, the enemies of the story ignore your partners.");
+	AddToggle("Partners never fall", "smn_bots_immortal", "Nothing hurts them in the story.");
+
+	AddSection("Friendly fire", "Who can hurt whom.");
+	AddToggle("You can hurt them", "smn_bots_hurt_by_you", "Your shots hit the bots. Off, they do no harm.");
+	AddToggle("They can hurt you", "smn_bots_hurt_you", "Stray shots of the bots hit you. Good ones look out for you, noobs do not.");
+
+	AddSection("Helping", "What they do between the fights.");
+	AddToggle("Revive players", "smn_bots_revive", "In co-op they run to whoever lies on the ground.");
+	AddToggle("Morphine for Simon", "smn_bots_medic", "In the story one of them helps when you are badly hurt, every 90 seconds.");
+	AddChoice("Pick things up", "smn_bots_loot", { { 0, "Never" }, { 1, "What you leave" }, { 2, "Everything" } }, "In co-op. They only take weapons, ammunition and morphine.");
+	AddChoice("Come to you when lost", "smn_bots_catch_up", { { 0, "Only far away" }, { 1, "Normal" }, { 2, "At once" } }, "If they are stuck, or you went through a door that they can not use.");
+
+	AddSection("Talking", "What you read and hear of them.");
+	AddChoice("They talk", "smn_bots_talk", { { 0, "Never" }, { 1, "Sometimes" }, { 2, "A lot" } }, "With the voices of the officers.");
+	AddToggle("Names over their heads", "smn_bots_names", "With their health.");
+	AddToggle("Bots in the main menu", "smn_menu_bots", "The entry Co-op with bots, which opens this page.");
+}
+
 static void AddWorld()
 {
+	AddPage("Bots and co-op", PAGE_BOTS, ">", "Partners who follow and help you in the story, and co-op games that are never empty.");
 	AddPage("Ending selector", PAGE_ENDINGS, ">", "Compare live campaign choices with the five endings. Contains spoilers.");
 	AddPage("Chapters", PAGE_CHAPTERS, ">", "Starts at any chapter of the story or of another campaign.");
 	AddPage("Map browser", PAGE_MAPS, ">", "Every map that is installed, with a picture.");
@@ -1395,7 +1498,8 @@ static void BuildTab()
 	case TAB_ENTITY: gPage == PAGE_NPC ? AddEnemies() : AddEntity(); break;
 
 	case TAB_WORLD:
-		if (gPage >= PAGE_ENDINGS) AddStory();
+		if (gPage == PAGE_BOTS) AddBots();
+		else if (gPage >= PAGE_ENDINGS) AddStory();
 		else gPage == PAGE_CHAPTERS ? AddChapters() : gPage == PAGE_MAPS ? AddMaps() : AddWorld();
 		break;
 
@@ -1467,6 +1571,7 @@ static void SearchAll()
 		collect(i, -1);
 	collect(TAB_PLAYER, PAGE_INVENTORY);
 	collect(TAB_ENTITY, PAGE_NPC);
+	collect(TAB_WORLD, PAGE_BOTS);
 	collect(TAB_SETUP, PAGE_CONTENT);
 	collect(TAB_SETUP, PAGE_PRESENCE);
 	collect(TAB_CHAOS, PAGE_TIMING);

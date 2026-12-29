@@ -1,4 +1,6 @@
 #include "npc_internal.hpp"
+
+#include "bots/bots.hpp"
 #include "entities/own_entities.hpp"
 
 #include "world/new_game_plus.hpp"
@@ -113,6 +115,8 @@ static int __fastcall hkRelation(void *self, int, void *target)
 		return orgRelation(self, target);
 
 	auto other = EntOf(target);
+	if (Bots::IsCompanion(other))
+		return Bots::AreHunted() && SideOf(ent) != SIDE_ALLY && SideOf(ent) != SIDE_PASSIVE ? DISLIKED : IGNORED;
 	const auto side = SideOf(ent), its_side = SideOf(other);
 	if (side == SIDE_NORMAL && its_side == SIDE_NORMAL)
 		return orgRelation(self, target);
@@ -168,6 +172,9 @@ static float Share(const edict_t *victim, const entvars_t *attacker)
 
 static int __fastcall hkTakeDamage(void *self, int, entvars_t *inflictor, entvars_t *attacker, float damage, int bits)
 {
+	if (!Bots::MayHurt(EntOf(self), attacker ? attacker->pContainingEntity : nullptr))
+		return 0;
+	const Bots::Kill_t kill(EntOf(self), attacker ? attacker->pContainingEntity : nullptr);
 	if (IsSinglePlayer())
 	{
 		if (auto ent = EntOf(self); IsAlive(ent))
@@ -183,6 +190,9 @@ static int __fastcall hkTakeDamage(void *self, int, entvars_t *inflictor, entvar
 
 static int __fastcall hkPlayerDamage(void *self, int, entvars_t *inflictor, entvars_t *attacker, float damage, int bits)
 {
+	if (!Bots::MayHurt(EntOf(self), attacker ? attacker->pContainingEntity : nullptr))
+		return 0;
+	const Bots::Hurt_t hurt(EntOf(self), attacker ? attacker->pContainingEntity : nullptr);
 	if (IsSinglePlayer())
 	{
 		const float share = Share(EntOf(self), attacker);

@@ -166,6 +166,31 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_outline_xray`, `smn_outline_names` | 1, 0 | Through walls, and with names |
 | `smn_outline_width`, `smn_outline_range` | 2, 2000 | How thick, and how far away |
 
+## Bots
+
+See [Bots](bots.md).
+
+| Command | |
+|---|---|
+| `smn_coop_start [map] [bots]` | Starts a co-op game with bots. Without anything it is the co-op campaign, with as many as `smn_bots_count` says. |
+| `smn_bot <add\|remove\|names\|weapons\|list>` | Adds or removes one, picks other names or weapons, shows what everybody does |
+| `smn_bot skill <number> <0-4>` | The skill of one bot, -1 is the one of all. The number is in `smn_bot list`. |
+| `smn_bots_order <follow\|come\|wait\|go\|attack\|toggle>` | Orders. `go` and `attack` are for what you look at, `toggle` changes between follow and wait. |
+| `smn_bots_menu` | Opens their page of the menu |
+| `smn_bots_story` | Partners in the story, 0 to 3. 0 by default. |
+| `smn_bots_count` | Bots at the start of a co-op game, 3 by default |
+| `smn_bots_skill` | 0 noob, 1 rookie, 2 regular (default), 3 veteran, 4 aimbot, 5 mixed |
+| `smn_bots_style` | 0 mixed (default), 1 balanced, 2 careful, 3 bold |
+| `smn_bots_distance` | How far behind you they stay, 140 by default |
+| `smn_bots_weapons` | 0 pistols (default), 1 random, 2 big guns, 3 melee only |
+| `smn_bots_hurt_by_you`, `smn_bots_hurt_you` | Friendly fire, both 0 by default |
+| `smn_bots_damage`, `smn_bots_immortal`, `smn_bots_hunted` | Only in the story: their damage (1), nothing hurts them (0), enemies go for them (1) |
+| `smn_bots_hold_fire` | 1: they only shoot at what you order them to attack |
+| `smn_bots_revive`, `smn_bots_medic`, `smn_bots_loot` | Revive players (1), morphine for Simon (1), pick things up: 0 never, 1 what you leave (default), 2 everything |
+| `smn_bots_catch_up` | When they come to you at once: 0 only far away, 1 when stuck (default), 2 sooner |
+| `smn_bots_talk`, `smn_bots_names` | How much they talk, 0 to 2 (1), and names over their heads (1) |
+| `smn_menu_bots` | 1 by default. **Co-op with Bots** in the main menu and in the pause menu |
+
 ## Other
 
 | Command | What it does |

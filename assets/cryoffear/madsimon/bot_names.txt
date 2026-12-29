@@ -1,0 +1,55 @@
+# Names of the bots, one in each line. Add your own or take some out.
+Erik
+Johan
+Lena
+Sven
+Astrid
+Mikael
+Karin
+Oskar
+Linnea
+Anders
+Ingrid
+Nils
+Gustav
+Freja
+Henrik
+Elin
+Lars
+Maja
+Viktor
+Saga
+Emil
+Annika
+Torsten
+Bjorn
+Rasmus
+Sofie
+Kjell
+Tove
+Isak
+Britta
+Officer Lund
+Officer Berg
+Officer Holm
+Sergeant Ek
+Night Shift
+Coffee Break
+Badge 217
+Last Bus Home
+Wrong Station
+Lost My Phone
+Flashlight Guy
+Out of Batteries
+Two Bullets Left
+Not Simon
+Simon's Neighbour
+Doctor Who Left
+Stuck in a Door
+Definitely Not Lost
+Heard a Noise
+Behind You
+Hold My Morphine
+Afraid of Stairs
+Saw It First
+Always Reloading

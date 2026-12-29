@@ -96,6 +96,7 @@ namespace Menu
 		PAGE_CHAPTERS = 250,
 		PAGE_MAPS,
 		PAGE_ENDINGS, PAGE_ROUTE, // five route pages
+		PAGE_BOTS = 260,
 		PAGE_CONTENT = 280, // What the player has added
 		PAGE_SOUNDS, PAGE_OUTFITS,
 		PAGE_PRESENCE,

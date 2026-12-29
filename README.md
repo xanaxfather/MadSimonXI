@@ -49,6 +49,7 @@ Mad Simon XI is the continuation of [MadSimonX](https://github.com/kohtep/MadSim
 - **[Statistics](docs/statistics.md)**: a page in the main menu with your playtime, kills, deaths, boss fights and favorite weapon, for each campaign.
 - **[Discord profile](docs/discord.md)**: friends see your map, playtime, health and more. You choose what is on the card, with a live preview.
 - **[Spawn menu](docs/menu.md#spawn-menu)**: weapons, monsters and items with turning 3D previews.
+- **[Bots](docs/bots.md)**: partners who follow you, fight and help in every campaign, and co-op games that are never empty. From noob to aimbot.
 - **[Enemy control](docs/menu.md#npc-and-enemy-control)**: play as a monster, let teams fight, make enemies friendly, freeze them.
 - **[World and camera](docs/world-camera.md)**: chapters, maps, weather, time, photo mode and outlines.
 - **[Practice tools](docs/practice-tools.md)**: saved positions, triggers, hitboxes and an event log.
@@ -107,6 +108,8 @@ All comparisons are under [picture options](docs/world-camera.md#comparison).
 Most of the bug fixes are based on [ReCoF](https://github.com/caixax/ReCoF) and [DeCoF](https://github.com/caixax/DeCoF) by caixax, under the [MIT License](MadSimonXI/src/fixes/LICENSE).
 
 The fonts in `assets/cryoffear/madsimon/fonts` are Public Sans and IBM Plex Mono, under the SIL Open Font License that is beside them.
+
+The idea of the [bots](docs/bots.md) comes from the CoF Bots in [CryOfFear-Coop-Mods](https://github.com/gitAngelHub123/CryOfFear-Coop-Mods) by Angel (gitAngelHub123). The code here is new.
 
 The custom monsters and weapon sounds in `assets/cryoffear/madsimon/skins/arielkruger` are from the [Modding Pack](https://www.moddb.com/mods/modding-pack) by ArielKruger on ModDB, which collects the work of several authors. The credit for the skins and models belongs to their original creators. They are not covered by the license of this project.
 

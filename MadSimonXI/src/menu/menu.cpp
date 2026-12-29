@@ -1,5 +1,6 @@
 #include "menu.hpp"
 #include "menu_internal.hpp"
+#include "main_menu.hpp"
 #include "common/console_commands.hpp"
 
 #include <algorithm>
@@ -259,12 +260,40 @@ static void Toggle()
 	Ui::PlaySound("inventory/inventory_open.wav");
 }
 
+static bool gIsOverMainMenu;
+
+bool Menu::IsOverMainMenu() { return gIsOverMainMenu && IsOpen() && gPage == PAGE_BOTS && !gGlobal && MainMenu::Menu(); }
+
+// From the menu of the engine, which would lie over ours, or from the 3D menu
+static void ShowBots()
+{
+	if (*P::cstate != ca_active)
+		return;
+	P::gameui->HideGameUI();
+	if (!gIsOpen)
+	{
+		gIsOpen = true;
+		Ui::OnOpen();
+	}
+	SetTab(TAB_WORLD);
+	OpenPage(PAGE_BOTS);
+	gIsOverMainMenu = MainMenu::Menu() != nullptr;
+	Invalidate();
+	if (!gIsOverMainMenu)
+		return;
+	// Enter is enough there.
+	RefreshRows();
+	for (size_t i = 0; i < gRows.size(); i++)
+		if (gRows[i].label == "Start co-op")
+			SetRow(static_cast<int>(i));
+}
+
 void Menu::Close()
 {
 	if (gIsOpen)
 		Ui::PlaySound("inventory/inventory_close.wav");
 
-	gIsOpen = false;
+	gIsOpen = gIsOverMainMenu = false;
 	gBinding = nullptr;
 	gTyping = nullptr;
 }
@@ -584,4 +613,5 @@ void Menu::Register()
 		cheat.key = Settings::Register(cheat.keyName, "0");
 	G::Engine.pfnAddCommand("smn_reset_cheats", ResetCheats);
 	G::Engine.pfnAddCommand("smn_menu", Toggle);
+	G::Engine.pfnAddCommand("smn_bots_menu", ShowBots);
 }

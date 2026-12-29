@@ -1,0 +1,518 @@
+#include "bots_internal.hpp"
+
+#include <algorithm>
+#include <queue>
+#include <unordered_map>
+
+#include "utils/ent_utils.hpp"
+
+using namespace Bots;
+
+//
+// Finding the way. Whoever walks through the map leaves a trail, and the bots go
+// along it: where a player has been, a bot can go as well. For everything beside the
+// trail there is a search on a grid.
+//
+
+struct Crumb_t
+{
+	Vector feet;
+	bool is_ladder = false, is_ducked = false;
+	bool is_warp = false; // The player was put here, there is no way from the one before
+};
+
+struct Trail_t
+{
+	std::deque<Crumb_t> crumbs;
+	int first = 0; // Number of the oldest one
+	float moved = 0.0f;
+
+	int Last() const { return first + static_cast<int>(crumbs.size()) - 1; }
+	bool Has(int i) const { return i >= first && i <= Last(); }
+	const Crumb_t &At(int i) const { return crumbs[i - first]; }
+};
+
+constexpr size_t MaxCrumbs = 400;
+static Trail_t gTrails[5];
+
+void Bots::ResetTrails()
+{
+	for (auto &&trail : gTrails)
+		trail = {};
+}
+
+void Bots::LeaveTrails()
+{
+	for (int i = 1; i <= min((*P::gGlobals)->maxClients, 4); i++)
+	{
+		auto ent = U::Ent::Get(i);
+		if (!IsPerson(ent) || !IsUp(ent) || ent->v.movetype == MOVETYPE_NOCLIP)
+			continue;
+
+		auto &trail = gTrails[i];
+		const bool is_ladder = ent->v.movetype == MOVETYPE_FLY;
+		if (!is_ladder && !(ent->v.flags & FL_ONGROUND))
+			continue;
+
+		Crumb_t crumb{ Feet(ent), is_ladder, (ent->v.flags & FL_DUCKING) != 0 };
+		if (!trail.crumbs.empty())
+		{
+			const float dist = (trail.crumbs.back().feet - crumb.feet).Length();
+			if (dist < 40.0f)
+			{
+				trail.moved = Now();
+				continue;
+			}
+			// Nobody runs that far, so it was a door to somewhere else. A long fall is slower.
+			crumb.is_warp = dist > 160.0f + 700.0f * (Now() - trail.moved);
+		}
+		trail.moved = Now();
+		trail.crumbs.push_back(crumb);
+		if (trail.crumbs.size() > MaxCrumbs)
+		{
+			trail.crumbs.pop_front();
+			trail.first++;
+		}
+	}
+	for (auto &&trail : gTrails)
+	{
+		if (!trail.crumbs.empty() && Now() - trail.moved < 0.0f)
+			trail.moved = Now();
+	}
+}
+
+// Traces
+
+static void Hull(const Vector &from, const Vector &to, bool ducked, TraceResult &tr)
+{
+	const Vector up(0.0f, 0.0f, ducked ? 18.0f : 36.0f);
+	G::Server.pfnTraceHull(from + up, to + up, ignore_monsters, ducked ? head_hull : human_hull, nullptr, &tr);
+	tr.vecEndPos = tr.vecEndPos - up;
+}
+
+bool Bots::Fits(const Vector &feet, bool ducked)
+{
+	TraceResult tr;
+	Hull(feet + Vector(0.0f, 0.0f, 1.0f), feet + Vector(0.0f, 0.0f, 1.0f), ducked, tr);
+	return !tr.fStartSolid && !tr.fAllSolid;
+}
+
+// One step of up to 32 units: up, across and down again.
+bool Bots::StepTo(const Vector &from, const Vector &to, Vector &end, bool ducked)
+{
+	TraceResult tr;
+	Vector at = from + Vector(0.0f, 0.0f, 1.0f);
+	Hull(at, at + Vector(0.0f, 0.0f, StepHeight), ducked, tr);
+	if (tr.fStartSolid)
+		return false;
+	const Vector high = tr.vecEndPos;
+
+	Vector across(to.x, to.y, high.z);
+	Hull(high, across, ducked, tr);
+	if (tr.flFraction < 1.0f)
+		return false;
+
+	Hull(across, across - Vector(0.0f, 0.0f, 90.0f), ducked, tr);
+	if (tr.fStartSolid || tr.flFraction >= 1.0f || tr.vecPlaneNormal.z < 0.7f)
+		return false;
+	end = tr.vecEndPos;
+	return true;
+}
+
+bool Bots::CanWalk(const Vector &from, const Vector &to)
+{
+	Vector way = to - from;
+	const float height = way.z;
+	way.z = 0.0f;
+	const float dist = way.Length();
+	if (dist > 700.0f || fabsf(height) > 40.0f + dist)
+		return false;
+	if (dist < 1.0f)
+		return fabsf(height) < 40.0f;
+
+	const Vector dir = way / dist;
+	Vector at = from;
+	for (float gone = 0.0f; gone < dist;)
+	{
+		const float step = min(28.0f, dist - gone);
+		if (!StepTo(at, at + dir * step, at))
+			return false;
+		gone += step;
+	}
+	return fabsf(at.z - to.z) < 40.0f;
+}
+
+// A free place near to somebody, best where he does not look
+bool Bots::SpotBeside(const edict_t *person, Vector &feet)
+{
+	const Vector at = Feet(person);
+	const float yaw = person->v.v_angle.y;
+	for (float dist : { 70.0f, 110.0f, 45.0f })
+	{
+		for (float turn : { 180.0f, 140.0f, -140.0f, 95.0f, -95.0f, 40.0f, -40.0f, 0.0f })
+		{
+			const Vector there = at + Forward(Vector(0.0f, yaw + turn, 0.0f)) * dist;
+			Vector end;
+			if (!StepTo(at, at + (there - at) * 0.5f, end) || !StepTo(end, there, end))
+				continue;
+
+			bool is_taken = false;
+			for (auto &&other : gBots)
+				is_taken |= other->Ent() && (Feet(other->Ent()) - end).Length() < 34.0f;
+			for (int i = 1; i <= (*P::gGlobals)->maxClients; i++)
+			{
+				auto ent = U::Ent::Get(i);
+				is_taken |= ent && ent != person && IsUp(ent) && (Feet(ent) - end).Length() < 34.0f;
+			}
+			if (is_taken)
+				continue;
+			feet = end;
+			return true;
+		}
+	}
+
+	// In a narrow place. Partners of the story can stand inside each other, players can not.
+	if (IsCoop() || !Fits(at, false))
+		return false;
+	feet = at;
+	return true;
+}
+
+//
+// The search: A*, a few steps in each frame, for one bot at a time
+//
+
+struct Node_t
+{
+	Vector feet;
+	int from;
+	float cost;
+	bool is_done;
+};
+
+static struct
+{
+	int bot = 0; // Its id, 0 if nobody is searching
+	Vector goal = Vector(0, 0, 0);
+	std::vector<Node_t> nodes;
+	std::unordered_map<long long, int> known;
+	std::priority_queue<std::pair<float, int>, std::vector<std::pair<float, int>>, std::greater<>> open;
+	int best = 0;
+	float best_dist = 0.0f;
+} gSearch;
+
+constexpr float Grid = 32.0f;
+constexpr size_t MaxNodes = 1600;
+constexpr int StepsPerFrame = 16;
+
+static long long KeyOf(const Vector &feet)
+{
+	const auto part = [](float v, float size) { return static_cast<long long>(floorf(v / size) + 4096.0f) & 0x3FFF; };
+	return part(feet.x, Grid) | part(feet.y, Grid) << 14 | part(feet.z, 48.0f) << 28;
+}
+
+static void StartSearch(Bot_t &bot, const Vector &goal)
+{
+	if (gSearch.bot)
+		return; // Its turn comes
+	gSearch.bot = bot.id;
+	gSearch.goal = goal;
+	gSearch.nodes.clear();
+	gSearch.known.clear();
+	gSearch.open = {};
+	const Vector feet = Feet(bot.Ent());
+	gSearch.nodes.push_back({ feet, -1, 0.0f, false });
+	gSearch.known[KeyOf(feet)] = 0;
+	gSearch.best = 0;
+	gSearch.best_dist = (goal - feet).Length();
+	gSearch.open.push({ gSearch.best_dist, 0 });
+	bot.path_time = Now();
+	bot.path_goal = goal;
+}
+
+static void EndSearch()
+{
+	for (auto &&bot : gBots)
+	{
+		if (bot->id != gSearch.bot)
+			continue;
+		std::vector<Vector> path;
+		for (int i = gSearch.best; i > 0; i = gSearch.nodes[i].from)
+			path.push_back(gSearch.nodes[i].feet);
+		std::reverse(path.begin(), path.end());
+		bot->path = std::move(path);
+		bot->path_step = 0;
+	}
+	gSearch.bot = 0;
+}
+
+void Bots::Search()
+{
+	if (!gSearch.bot)
+		return;
+
+	static constexpr float c_dirs[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
+	for (int step = 0; step < StepsPerFrame; step++)
+	{
+		if (gSearch.open.empty() || gSearch.nodes.size() >= MaxNodes)
+			return EndSearch();
+
+		const int now = gSearch.open.top().second;
+		gSearch.open.pop();
+		if (std::exchange(gSearch.nodes[now].is_done, true))
+			continue;
+
+		const Vector feet = gSearch.nodes[now].feet;
+		const float left = (gSearch.goal - feet).Length();
+		if (left < gSearch.best_dist)
+		{
+			gSearch.best_dist = left;
+			gSearch.best = now;
+		}
+		if (left < Grid * 1.5f)
+		{
+			gSearch.best = now;
+			return EndSearch();
+		}
+
+		for (auto &&dir : c_dirs)
+		{
+			Vector end;
+			if (!StepTo(feet, feet + Vector(dir[0] * Grid, dir[1] * Grid, 0.0f), end))
+				continue;
+			const float cost = gSearch.nodes[now].cost + (end - feet).Length();
+			const auto [it, is_new] = gSearch.known.try_emplace(KeyOf(end), static_cast<int>(gSearch.nodes.size()));
+			if (is_new)
+				gSearch.nodes.push_back({ end, now, cost, false });
+			else if (gSearch.nodes[it->second].is_done || gSearch.nodes[it->second].cost <= cost)
+				continue;
+			else
+				gSearch.nodes[it->second] = { end, now, cost, false };
+			gSearch.open.push({ cost + (gSearch.goal - end).Length() * 1.2f, it->second });
+		}
+	}
+}
+
+// Walking
+
+static void Head(Bot_t &bot, const Vector &to, float speed, Command_t &command)
+{
+	Vector way = to - Feet(bot.Ent());
+	way.z = 0.0f;
+	const float dist = way.Length();
+	if (dist > 1.0f)
+		command.move = way / dist;
+	command.speed = speed;
+}
+
+static float Flat(const Vector &a, const Vector &b)
+{
+	return Vector(a.x - b.x, a.y - b.y, 0.0f).Length();
+}
+
+// Along what the search has found. False if there is nothing.
+static bool AlongPath(Bot_t &bot, const Vector &goal, float speed, Command_t &command)
+{
+	const Vector feet = Feet(bot.Ent());
+	while (bot.path_step < bot.path.size() && Flat(bot.path[bot.path_step], feet) < 20.0f)
+		bot.path_step++;
+
+	const bool is_old = (bot.path_goal - goal).Length() > 120.0f || bot.path_step >= bot.path.size();
+	if (is_old && Now() - bot.path_time > 1.2f)
+		StartSearch(bot, goal);
+
+	if (bot.path_step >= bot.path.size())
+		return false;
+	Head(bot, bot.path[bot.path_step], speed, command);
+	return true;
+}
+
+bool Bots::WalkTo(Bot_t &bot, const Vector &goal, float distance, Command_t &command)
+{
+	const Vector feet = Feet(bot.Ent());
+	if (Flat(goal, feet) < distance && fabsf(goal.z - feet.z) < 72.0f)
+		return true;
+
+	if (Now() > bot.walk_check)
+	{
+		bot.walk_check = Now() + 0.25f;
+		bot.is_direct = CanWalk(feet, goal);
+	}
+	if (bot.is_direct)
+		Head(bot, goal, 320.0f, command);
+	else if (!AlongPath(bot, goal, 320.0f, command) && !gSearch.bot)
+		Head(bot, goal, 200.0f, command);
+	return false;
+}
+
+bool Bots::CatchUp(Bot_t &bot)
+{
+	auto leader = LeaderOf(bot);
+	auto ent = bot.Ent();
+	Vector feet;
+	if (!leader || !ent || !SpotBeside(leader, feet))
+		return false;
+
+	if (bot.is_client)
+	{
+		G::Server.pfnSetOrigin(ent, feet + Vector(0.0f, 0.0f, 37.0f));
+		ent->v.velocity = Vector(0.0f, 0.0f, 0.0f);
+	}
+	else
+	{
+		PlaceAt(bot, feet);
+	}
+	bot.path.clear();
+	bot.crumb = -1;
+	bot.stuck_total = 0.0f;
+	bot.stuck_at = feet;
+	bot.lost_since = 0.0f;
+	bot.last_warp = Now();
+	bot.walk_check = 0.0f;
+	return true;
+}
+
+void Bots::Follow(Bot_t &bot, edict_t *leader, float distance, Command_t &command)
+{
+	auto ent = bot.Ent();
+	const Vector feet = Feet(ent), goal = Feet(leader);
+	const float dist = (goal - feet).Length();
+	const int whose = U::Ent::IndexOf(leader);
+	auto &trail = gTrails[std::clamp(whose, 0, 4)];
+	if (bot.trail != whose)
+	{
+		bot.trail = whose;
+		bot.crumb = -1;
+	}
+
+	if (Now() > bot.walk_check)
+	{
+		bot.walk_check = Now() + 0.2f;
+		bot.is_direct = CanWalk(feet, goal);
+
+		// Cut corners, but never past a ladder or a door to somewhere else.
+		if (!bot.is_direct && trail.Has(bot.crumb))
+		{
+			for (int ahead = 6; ahead > 0; ahead -= 2)
+			{
+				bool is_plain = trail.Has(bot.crumb + ahead);
+				for (int i = bot.crumb; is_plain && i <= bot.crumb + ahead; i++)
+					is_plain = !trail.At(i).is_warp && !trail.At(i).is_ladder;
+				if (is_plain && CanWalk(feet, trail.At(bot.crumb + ahead).feet))
+				{
+					bot.crumb += ahead;
+					break;
+				}
+			}
+		}
+		else if (!bot.is_direct)
+		{
+			// Back to the trail, where it is the newest
+			int tries = 0;
+			for (int i = trail.Last(); i >= trail.first && tries < 12; i--)
+			{
+				if ((trail.At(i).feet - feet).Length() > 400.0f)
+					continue;
+				tries++;
+				if (CanWalk(feet, trail.At(i).feet))
+				{
+					bot.crumb = i;
+					break;
+				}
+			}
+		}
+	}
+
+	const float speed = dist > distance * 2.5f ? 320.0f : dist > distance * 1.5f ? 240.0f : 150.0f;
+	if (bot.is_direct)
+	{
+		bot.crumb = -1;
+		bot.lost_since = 0.0f;
+		if (Flat(goal, feet) > distance)
+			Head(bot, goal, speed, command);
+		return;
+	}
+
+	// It stands above or below, like on stairs
+	if (trail.Has(bot.crumb))
+	{
+		const auto *crumb = &trail.At(bot.crumb);
+		if (Flat(crumb->feet, feet) < 24.0f && fabsf(crumb->feet.z - feet.z) < (crumb->is_ladder ? 20.0f : 56.0f))
+		{
+			bot.crumb++;
+			if (trail.Has(bot.crumb) && trail.At(bot.crumb).is_warp)
+			{
+				CatchUp(bot);
+				return;
+			}
+		}
+		if (trail.Has(bot.crumb))
+		{
+			crumb = &trail.At(bot.crumb);
+			Head(bot, crumb->feet, 320.0f, command);
+			command.duck |= crumb->is_ducked;
+			if (crumb->is_ladder || (bot.crumb > trail.first && trail.At(bot.crumb - 1).is_ladder))
+				command.climb = crumb->feet.z > feet.z + 4.0f ? 1.0f : crumb->feet.z < feet.z - 4.0f ? -1.0f : 0.0f;
+			bot.lost_since = 0.0f;
+			return;
+		}
+		bot.crumb = -1;
+	}
+
+	if (!bot.lost_since)
+		bot.lost_since = Now();
+	if (!AlongPath(bot, goal, 320.0f, command) && !gSearch.bot && dist > distance)
+		Head(bot, goal, 200.0f, command);
+}
+
+// A door in the way that belongs to nobody's plan
+static bool OpenDoor(Bot_t &bot, const Vector &dir)
+{
+	auto ent = bot.Ent();
+	TraceResult tr;
+	G::Server.pfnTraceLine(Middle(ent), Middle(ent) + dir * 72.0f, ignore_monsters, ent, &tr);
+	auto door = tr.flFraction < 1.0f ? tr.pHit : nullptr;
+	if (!door || door->free || !door->pvPrivateData || strncmp(U::Ent::Str(door->v.classname), "func_door", 9) || door->v.targetname || door->v.target)
+		return false;
+	auto who = bot.is_client ? ent : LeaderOf(bot);
+	if (who)
+		G::EntityInterface.pfnUse(door, who);
+	return true;
+}
+
+void Bots::Unstick(Bot_t &bot, Command_t &command)
+{
+	auto ent = bot.Ent();
+	const Vector feet = Feet(ent);
+	const bool wants = command.speed > 50.0f && command.move.Length() > 0.1f;
+
+	if (!wants || (feet - bot.stuck_at).Length() > 24.0f)
+	{
+		bot.stuck_at = feet;
+		bot.stuck_time = Now();
+		if (wants)
+			bot.stuck_total = max(0.0f, bot.stuck_total - 0.5f);
+	}
+	else if (Now() - bot.stuck_time > 0.6f)
+	{
+		bot.stuck_time = Now();
+		bot.stuck_total += 0.6f;
+
+		if (!OpenDoor(bot, command.move))
+		{
+			// Something else each time
+			switch (static_cast<int>(bot.stuck_total / 0.6f) % 4)
+			{
+			case 1: bot.jump_until = Now() + 0.1f; break;
+			case 2: bot.side = Random(0.0f, 1.0f) < 0.5f ? 1.0f : -1.0f; bot.side_until = Now() + 0.5f; break;
+			case 3: bot.duck_until = Now() + 0.9f; break;
+			default: bot.path.clear(); bot.path_time = -100.0f; bot.crumb = -1; break;
+			}
+		}
+	}
+
+	if (Now() < bot.side_until)
+		command.move = (command.move * 0.4f + Vector(-command.move.y, command.move.x, 0.0f) * bot.side).Normalize();
+	command.jump |= Now() < bot.jump_until;
+	command.duck |= Now() < bot.duck_until;
+}

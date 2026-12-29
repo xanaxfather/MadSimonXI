@@ -6,6 +6,7 @@
 #include <string_view>
 #include <vector>
 
+#include "bots/bots.hpp"
 #include "common/settings.hpp"
 #include "common/simon.h"
 
@@ -89,7 +90,7 @@ static void Entity_KillAll_f()
 		auto ent = U::Ent::Get(i);
 
 		// Whoever cannot be hurt belongs to the story.
-		if (!ent || ent == me || !ent->pvPrivateData || !(ent->v.flags & FL_MONSTER) || ent->v.takedamage == DAMAGE_NO || ent->v.deadflag != DEAD_NO ||
+		if (!ent || ent == me || Bots::IsCompanion(ent) || !ent->pvPrivateData || !(ent->v.flags & FL_MONSTER) || ent->v.takedamage == DAMAGE_NO || ent->v.deadflag != DEAD_NO ||
 			strncmp(U::Ent::Str(ent->v.classname), "monster_", 8) || (ent->v.origin - me->v.origin).Length() > 2500.0f)
 			continue;
 

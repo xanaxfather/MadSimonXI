@@ -52,6 +52,9 @@
     <Filter Include="src\skins">
       <UniqueIdentifier>{3c7b1d52-64ef-4a0b-9d21-b8e05f7a6c13}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\bots">
+      <UniqueIdentifier>{6d0f2c1e-54b7-4c0e-9a35-1f7be2a4c0b5}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\npc">
       <UniqueIdentifier>{8d2f4e16-90ab-4c53-8e7a-1f6b3d5c2a94}</UniqueIdentifier>
     </Filter>
@@ -170,6 +173,24 @@
     </ClCompile>
     <ClCompile Include="..\src\inventory\inventory.cpp">
       <Filter>src\inventory</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\bots\bots.cpp">
+      <Filter>src\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\bots\brain.cpp">
+      <Filter>src\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\bots\companion.cpp">
+      <Filter>src\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\bots\navigation.cpp">
+      <Filter>src\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\bots\party.cpp">
+      <Filter>src\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\bots\talk.cpp">
+      <Filter>src\bots</Filter>
     </ClCompile>
     <ClCompile Include="..\src\npc\npc.cpp">
       <Filter>src\npc</Filter>

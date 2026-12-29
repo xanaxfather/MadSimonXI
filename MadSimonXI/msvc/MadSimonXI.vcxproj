@@ -137,6 +137,12 @@
     <ClCompile Include="..\src\inventory\clear.cpp" />
     <ClCompile Include="..\src\inventory\gear.cpp" />
     <ClCompile Include="..\src\inventory\game_inventory.cpp" />
+    <ClCompile Include="..\src\bots\bots.cpp" />
+    <ClCompile Include="..\src\bots\brain.cpp" />
+    <ClCompile Include="..\src\bots\companion.cpp" />
+    <ClCompile Include="..\src\bots\navigation.cpp" />
+    <ClCompile Include="..\src\bots\party.cpp" />
+    <ClCompile Include="..\src\bots\talk.cpp" />
     <ClCompile Include="..\src\npc\npc.cpp" />
     <ClCompile Include="..\src\menu\favorites.cpp" />
     <ClCompile Include="..\src\menu\presets.cpp" />

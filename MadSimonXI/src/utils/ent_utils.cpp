@@ -193,7 +193,12 @@ void U::Ent::OpenDonatorWeapons()
 
 bool U::Ent::Give(const char *name)
 {
-	auto player = CSimon::Instance().GetPlayer();
+	return GiveTo(Get(1), name);
+}
+
+bool U::Ent::GiveTo(edict_t *ent, const char *name)
+{
+	auto player = ent ? reinterpret_cast<CBasePlayer *>(ent->pvPrivateData) : nullptr;
 
 	// What the map does not use is not loaded yet.
 	if (!player || !Exists(name) || !LateLoading::HasRoom())

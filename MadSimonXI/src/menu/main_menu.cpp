@@ -5,7 +5,7 @@
 #include "fixes/patch.hpp"
 
 //
-// "Statistics" in the menu of the engine, which the game also shows when it is paused, and the
+// "Statistics" and "Co-op with bots" in the menu of the engine, which the game also shows when it is paused, and the
 // Unlockables over the 3D menu instead of over a black picture.
 //
 
@@ -17,7 +17,7 @@ namespace
 	constexpr int SetVisible = 9, IsVisible = 10;
 	constexpr uintptr_t EngineMenu = 0xB4; // CTaskbar::m_pGameMenu
 
-	cvar_t *gStatistics, *gBackground;
+	cvar_t *gStatistics, *gBackground, *gBots;
 	BYTE *gClient, *gGameUI;
 
 	MainMenu::Page gWanted;
@@ -68,7 +68,9 @@ namespace
 	}
 
 	// The menu of the engine is made from GameMenu.res. The file stays as it is.
-	bool gHasEntry;
+	int gEntries = -1; // Which ones it has
+	int WantedEntries() { return (gStatistics->value > 0.0f ? 1 : 0) | (gBots->value > 0.0f ? 2 : 0); }
+
 	void *(__fastcall *orgLoadMenu)(void *, int, void *);
 	void(__fastcall *orgUpdateMenus)(void *);
 
@@ -80,19 +82,26 @@ namespace
 
 	void *__fastcall hkLoadMenu(void *taskbar, int, void *file)
 	{
-		gHasEntry = gStatistics && gStatistics->value > 0.0f;
-		for (auto item = gHasEntry ? Call<void *>(0x735C4, file) : nullptr; item; item = Call<void *>(0x735D5, item))
+		gEntries = gStatistics && gBots ? WantedEntries() : 0;
+		for (auto item = gEntries ? Call<void *>(0x735C4, file) : nullptr; item; item = Call<void *>(0x735D5, item))
 		{
 			const char *command = Call<const char *>(0x7383D, item, "command", "");
 			if (!command || strcmp(command, "engine unlockablescmd"))
 				continue;
-			if (const auto ours = Call<void *>(0x74077, item))
-			{
-				Call(0x73DAB, ours, "label", "Statistics (discard progress)");
-				Call(0x73DAB, ours, "command", "engine smn_page_statistics");
-				Call(0x7353E, ours, Call<void *>(0x735D5, item));
-				Call(0x7353E, item, ours);
-			}
+			const auto add = [&](const char *label, const char *command)
+				{
+					if (const auto ours = Call<void *>(0x74077, item))
+					{
+						Call(0x73DAB, ours, "label", label);
+						Call(0x73DAB, ours, "command", command);
+						Call(0x7353E, ours, Call<void *>(0x735D5, item));
+						Call(0x7353E, item, ours);
+					}
+				};
+			if (gEntries & 1)
+				add("Statistics (discard progress)", "engine smn_page_statistics");
+			if (gEntries & 2)
+				add("Co-op with bots", "engine smn_bots_menu");
 			break;
 		}
 		return orgLoadMenu(taskbar, 0, file);
@@ -101,7 +110,7 @@ namespace
 	// The engine makes its menu before this is loaded, so it is made again, also when the option changes.
 	void __fastcall hkUpdateMenus(void *taskbar)
 	{
-		if (gStatistics && gHasEntry != (gStatistics->value > 0.0f))
+		if (gStatistics && gBots && gEntries != WantedEntries())
 		{
 			const auto old = Member<void *>(taskbar, EngineMenu);
 			Call(0x3D157, taskbar);
@@ -132,6 +141,7 @@ namespace
 void MainMenu::Register()
 {
 	gBackground = Settings::Register("smn_menu_background", "1");
+	gBots = Settings::Register("smn_menu_bots", "1");
 	G::Engine.pfnAddCommand(const_cast<char *>("smn_page_statistics"), Statistics_f);
 }
 

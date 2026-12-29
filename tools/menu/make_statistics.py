@@ -1,5 +1,5 @@
 """Makes the pictures of the page "Statistics" out of the ones of the game, so that they look the same:
-the entry of the main menu in white and in red, and the plate of the Unlockables with another title.
+the entry of the main menu in white and in red, the one of the bots, and the plate of the Unlockables with another title.
 
     python tools/menu/make_statistics.py <cryoffear folder> <folder for the pictures>
 """
@@ -49,12 +49,13 @@ def save(picture, name):
 
 off, size, line, reach, part = fit()
 print('letters of %d, on line %d, trail %d x %.1f, %.2f off' % (size, line, reach, part, off))
-word = letters(WORD, size, (280, 38), (140, line))
-alpha = np.maximum(word, smear(word, reach) * part)
-for name, like in (('entry.tga', 'unlockables.TGA'), ('entry_red.tga', 'unlockables_mo.TGA')):
-    color = np.asarray(Image.open(os.path.join(menu, like)).convert('RGBA'))[line - 5, 140, :3]
-    entry = np.dstack([np.full((38, 280, 3), color, np.uint8), alpha.round().astype(np.uint8)])
-    save(Image.fromarray(entry, 'RGBA'), name)
+for text, file in ((WORD, 'entry'), ('Co-op with Bots', 'entry_bots')):
+    word = letters(text, size, (280, 38), (140, line))
+    alpha = np.maximum(word, smear(word, reach) * part)
+    for name, like in ((file + '.tga', 'unlockables.TGA'), (file + '_red.tga', 'unlockables_mo.TGA')):
+        color = np.asarray(Image.open(os.path.join(menu, like)).convert('RGBA'))[line - 5, 140, :3]
+        entry = np.dstack([np.full((38, 280, 3), color, np.uint8), alpha.round().astype(np.uint8)])
+        save(Image.fromarray(entry, 'RGBA'), name)
 
 # The title is painted over with the plate next to it, softly at its edges.
 plate = np.asarray(Image.open(os.path.join(game, 'gfx', 'vgui', 'unlockables', 'unlockables_menu.tga')).convert('RGB'), float)
