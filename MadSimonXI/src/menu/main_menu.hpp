@@ -12,5 +12,6 @@ namespace MainMenu
 	extern void *Menu();        // Null anywhere else than in the 3D menu
 	extern void *Unlockables(); // The page of the game, null while it is closed
 	extern void CloseUnlockables();
+	extern bool CloseBook(); // The hint pages, back to the page before. False while they are closed.
 	extern bool IsWaiting(Page page); // True once, when the 3D menu is there and "page" shall open
 }

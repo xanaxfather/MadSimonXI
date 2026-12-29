@@ -76,7 +76,7 @@ Open the console and type them in. Other pages have their own lists: [menu](menu
 | Command | Effect |
 |---|---|
 | `smn_ending` | Read the current route and story flags. Append 1–5 to change the route in the main campaign. |
-| `smn_unlock_progress` | Print the profile unlock flags. Main Menu → Unlockables → Information shows the named rewards. |
+| `smn_unlock_progress` | Print the unlock flags, and those that the page of the game shows. Main Menu → Unlockables → Information shows the named rewards. |
 | `smn_random_items`, `smn_random_enemies` | Set either to 1 to shuffle eligible positions on fresh maps, 0 to disable. |
 | `smn_reshuffle items`, `smn_reshuffle enemies` | Shuffle the current map once. |
 
@@ -200,6 +200,9 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_wet_state` | Shows how wet the ground is, and whether you stand in the open. |
 | `smn_eyes` | 1 by default. How bright the eyes of monsters shine in the flashlight, up to 2. |
 | `smn_eyes_state` | Shows how many eyes shine right now. |
+| `smn_eyes_places` | Prints where each eye is in the picture, from 0 to 1, to check the eyes of a new skin. |
+| `smn_smooth_sky` | 1 by default. Clouds straight above go on evenly instead of meeting in a star of hard wedges. 0 is the original sky. |
+| `smn_smooth_sky_state` | Shows how many pictures of the sky are smoothed. |
 | `smn_lights` | Shows how many lamps have a beam right now, the mist and the fires. |
 | `smn_statistics` | Lists what you have done in each campaign. The same is [in the main menu](statistics.md) |
 | `smn_menu_statistics` | 1 by default. **Statistics** in the main menu and in the pause menu |

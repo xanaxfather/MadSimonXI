@@ -44,6 +44,7 @@ namespace OwnEntities
 		bool glows = false;
 		Vector glow;
 		std::vector<Pose_t> poses;
+		std::vector<Vector> eyes;	// Of a .skin: where its face has them, seen from the bone of the head
 		std::vector<std::pair<std::string, std::string>> textures;
 
 		std::vector<std::pair<std::string, std::string>> keys;		// Like in the level editor

@@ -69,6 +69,14 @@ texture head_tex.bmp withdrawal_head.bmp
 pose    "Bip01 Head" 1.08 0 -8 15 0.31
 ```
 
+[Eyes in the dark](world-camera.md) knows the heads of the game and of both packs. If you paint the eyes in another place on such a head, add a line `eyes` with three numbers for each of one or two eyes. They are seen from the bone of the head, before its pose:
+
+```
+eyes    1.47 6.87 4.79 -1.25 6.88 4.79
+```
+
+`smn_eyes_places` prints where they end up in the picture.
+
 ### Ariel Kruger's Modding Pack
 
 It comes with the [assets](installation.md), in `skins\arielkruger`: the monsters and weapon sounds of the [Modding Pack](https://www.moddb.com/mods/modding-pack) by ArielKruger on ModDB. The pack itself collects work of others: its author gives the credit for the skins and models to their original creators.

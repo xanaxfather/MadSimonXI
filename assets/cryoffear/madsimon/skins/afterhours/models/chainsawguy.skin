@@ -6,3 +6,4 @@ texture bodyT_closed.bmp laststop_body.bmp
 texture chainsawtex1.bmp laststop_saw.bmp
 pose    "Bip01 Head" 1.12 2 12 18 0.22
 pose    "eye" 1.2 0 0 0 0
+eyes    1.47 6.87 4.79 -1.25 6.88 4.79

@@ -128,6 +128,7 @@
     <ClCompile Include="..\src\picture\light_shafts.cpp" />
     <ClCompile Include="..\src\picture\auto_quality.cpp" />
     <ClCompile Include="..\src\picture\glowing_eyes.cpp" />
+    <ClCompile Include="..\src\picture\sky_dome.cpp" />
     <ClCompile Include="..\src\picture\materials.cpp" />
     <ClCompile Include="..\src\picture\fire_light.cpp" />
     <ClCompile Include="..\src\log\crash.cpp" />

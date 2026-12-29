@@ -1,13 +1,16 @@
 #include "glowing_eyes.hpp"
+#include "eye_faces.hpp"
 #include "picture_internal.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 #include "common/settings.hpp"
+#include "entities/own_entities.hpp"
+#include "skins/skins.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
 
@@ -17,53 +20,28 @@
 // strong enough to show the body. Up close they fade, and the face of the model is enough.
 //
 // The game knows nothing about eyes, so the places are measured from the models, seen from
-// the bone of the head. Monsters without eyes that one could see are not in the list.
+// the bone of the head: eye_faces.hpp has them for the game and the skin packs. Faces without
+// eyes that one could see are not in the list.
 //
+
+using Eyes::Face_t;
+using Eyes::c_faces;
 
 namespace
 {
-	struct Kind_t
-	{
-		const char *model;
-		BYTE color[3];
-		Vector ahead; // Where the face looks
-		std::vector<Vector> eyes;
-	};
-
-	const std::vector<Kind_t> c_kinds = {
-		{ "slower3", { 225, 245, 215 }, { 0.01f, 1.00f, 0.08f }, { { 3.88f, 2.46f, 2.09f }, { 3.76f, 2.77f, -0.75f } } },
-		{ "slower2", { 255, 190, 90 }, { -0.13f, 0.99f, 0.05f }, { { 3.75f, 3.69f, -0.69f } } },
-		{ "slowerno", { 255, 120, 90 }, { 0.01f, 1.00f, 0.08f }, { { 2.26f, -1.86f, 7.97f }, { 2.20f, -1.05f, 6.43f }, { 2.13f, -0.65f, 4.87f }, { 3.96f, 3.51f, 2.06f }, { 5.18f, 3.72f, 0.58f }, { 3.84f, 3.59f, -0.66f }, { 4.72f, 2.72f, -2.21f }, { 3.54f, 3.41f, -3.71f } } },
-		{ "faster", { 225, 245, 215 }, { -0.00f, 0.88f, 0.47f }, { { -2.30f, 5.29f, 5.03f }, { 1.65f, 5.39f, 5.08f } } },
-		{ "sawrunner", { 255, 205, 130 }, { 0.33f, 0.92f, 0.21f }, { { 6.95f, 4.30f, 1.70f }, { 9.16f, 4.14f, -0.63f } } },
-		{ "taller", { 225, 245, 215 }, { 0.22f, -0.87f, 0.43f }, { { 4.17f, -6.63f, 15.28f }, { -1.45f, -7.41f, 15.45f } } },
-		{ "krypande", { 235, 240, 255 }, { 0.14f, 0.90f, 0.42f }, { { 3.81f, 3.37f, 2.14f } } },
-		{ "krypandenej", { 225, 245, 215 }, { 0.14f, 0.90f, 0.42f }, { { 4.16f, 5.56f, -1.68f }, { 2.01f, 4.72f, -3.81f } } },
-		{ "children", { 235, 240, 255 }, { -0.41f, 0.75f, 0.52f }, { { -3.53f, 2.85f, 1.52f }, { -0.49f, 4.67f, 1.53f } } },
-		{ "citalopram", { 225, 245, 215 }, { -0.97f, -0.24f, -0.05f }, { { -6.51f, 0.35f, 7.15f }, { -6.18f, 3.77f, 4.92f } } },
-		{ "faceless3", { 225, 245, 215 }, { 0.04f, -0.96f, -0.28f }, { { 2.63f, -8.79f, -0.17f }, { -0.44f, -8.87f, 0.01f } } },
-		{ "sewmo", { 225, 245, 215 }, { 0.11f, -0.02f, 0.99f }, { { -1.65f, -1.72f, 7.06f }, { 1.62f, -1.54f, 6.74f } } },
-		{ "doctor_boss", { 200, 225, 255 }, { -0.00f, -1.00f, -0.03f }, { { 1.81f, -6.77f, 3.20f }, { -2.01f, -6.70f, 3.20f } } },
-		{ "chainsawguy", { 225, 245, 215 }, { 0.00f, 0.95f, 0.30f }, { { -2.38f, 6.38f, 3.98f }, { 2.70f, 6.36f, 3.98f } } },
-		{ "hookedhead", { 225, 245, 215 }, { -0.00f, -0.00f, 1.00f }, { { 1.87f, 1.59f, 3.64f }, { -1.38f, 1.59f, 3.54f } } },
-		{ "dreamer", { 225, 245, 215 }, { -1.00f, 0.08f, -0.03f }, { { -7.21f, -1.49f, 4.41f }, { -7.49f, 0.83f, 5.07f } } },
-		{ "david_monster", { 225, 245, 215 }, { 0.20f, 0.98f, 0.00f }, { { 8.62f, 3.80f, 1.77f }, { 8.83f, 4.15f, -0.64f } } },
-		{ "duorunner", { 255, 205, 130 }, { 0.33f, 0.92f, 0.21f }, { { 0.74f, 5.88f, 2.63f }, { 2.63f, 5.81f, 0.37f } } },
-		{ "slowerno_boss", { 255, 90, 60 }, { 0.01f, 1.00f, 0.08f }, { { 2.27f, -1.86f, 7.95f }, { 2.21f, -1.04f, 6.42f }, { 2.14f, -0.60f, 4.85f }, { 3.97f, 3.51f, 2.05f }, { 5.18f, 3.72f, 0.57f }, { 3.85f, 3.59f, -0.67f }, { 4.73f, 2.69f, -2.22f }, { 3.55f, 3.41f, -3.71f } } },
-	};
-
 	struct Known_t
 	{
-		const Kind_t *kind;
+		const Face_t *kind;
 		int head;
 	};
 
 	struct Pair_t
 	{
 		int index;
-		const Kind_t *kind;
+		const Face_t *kind;
 		Vector ahead;
 		Vector eyes[8];
+		size_t count;
 	};
 
 	struct Lamp_t
@@ -73,12 +51,13 @@ namespace
 	};
 
 	cvar_t *gOn;
-	std::unordered_map<const model_s *, Known_t> gKnown;
+	std::map<std::pair<const model_s *, int>, Known_t> gKnown; // With the version of the body
 	std::vector<Pair_t> gPairs;
 	std::vector<Lamp_t> gLamps;
 	Vector gView, gRight, gUp;
 	int gShown;
 	float gStrongest;
+	bool gWantsPlaces;
 
 	bool IsOn() { return gOn && gOn->value > 0.0f; }
 
@@ -88,28 +67,51 @@ namespace
 		return part * part * (3.0f - 2.0f * part);
 	}
 
-	Known_t Look(const model_s *model, const studiohdr_t *header)
+	// The same for all files with this shape, whatever they and their pictures are called
+	unsigned long long FaceShape(const studiohdr_t *header, const mstudiomodel_t &version)
 	{
-		std::string name = model->name;
-		if (const size_t slash = name.find_last_of("/\\"); slash != name.npos)
-			name.erase(0, slash + 1);
-		if (name.size() > 4)
-			name.resize(name.size() - 4);
+		const size_t size = version.numverts * sizeof(Vector);
+		if (version.numverts <= 0 || version.vertindex <= 0 || version.vertindex + size > static_cast<size_t>(header->length))
+			return 0;
 
-		for (const auto &kind : c_kinds)
+		unsigned long long hash = 0xcbf29ce484222325;
+		const auto data = reinterpret_cast<const BYTE *>(header) + version.vertindex;
+		for (size_t i = 0; i < size; i++)
+			hash = (hash ^ data[i]) * 0x100000001b3;
+		return hash;
+	}
+
+	int HeadOf(const studiohdr_t *header)
+	{
+		const auto bones = reinterpret_cast<const mstudiobone_t *>(reinterpret_cast<const BYTE *>(header) + header->boneindex);
+		for (int i = 0; i < header->numbones; i++)
 		{
-			if (_stricmp(kind.model, name.c_str()))
-				continue;
+			std::string bone(bones[i].name, strnlen(bones[i].name, sizeof(bones[i].name)));
+			for (char &c : bone)
+				c = char(tolower(c));
+			if (bone.find("head") != bone.npos && bone.find("nub") == bone.npos)
+				return i;
+		}
+		return -1;
+	}
 
-			const auto bones = reinterpret_cast<const mstudiobone_t *>(reinterpret_cast<const BYTE *>(header) + header->boneindex);
-			for (int i = 0; i < header->numbones; i++)
-			{
-				std::string bone(bones[i].name, strnlen(bones[i].name, sizeof(bones[i].name)));
-				for (char &c : bone)
-					c = char(tolower(c));
-				if (bone.find("head") != bone.npos && bone.find("nub") == bone.npos)
-					return { &kind, i };
-			}
+	Known_t Look(const studiohdr_t *header, int body)
+	{
+		const int head = HeadOf(header);
+		if (head < 0)
+			return {};
+
+		const auto data = reinterpret_cast<const BYTE *>(header);
+		const auto parts = reinterpret_cast<const mstudiobodyparts_t *>(data + header->bodypartindex);
+		for (int i = 0; i < header->numbodyparts; i++)
+		{
+			if (parts[i].nummodels <= 0)
+				continue;
+			const auto versions = reinterpret_cast<const mstudiomodel_t *>(data + parts[i].modelindex);
+			const auto shape = FaceShape(header, versions[max(body, 0) / max(parts[i].base, 1) % parts[i].nummodels]);
+			for (const auto &face : c_faces)
+				if (shape && face.shape == shape)
+					return { &face, head };
 		}
 		return {};
 	}
@@ -125,6 +127,7 @@ namespace
 void Eyes::Register()
 {
 	gOn = Settings::Register("smn_eyes", "1");
+	G::Engine.pfnAddCommand("smn_eyes_places", [] { gWantsPlaces = true; });
 	G::Engine.pfnAddCommand("smn_eyes_state", []
 		{
 			G::Engine.Con_Printf("Eyes: %d heads drawn, %d lamps, %d eyes shine, the brightest %.2f\n", int(gPairs.size()), int(gLamps.size()), gShown, gStrongest);
@@ -168,9 +171,9 @@ void Eyes::Seen(const cl_entity_s *entity, const model_s *model, const studiohdr
 	if (gLamps.empty() || !IsOn() || !entity || !model || !header || !bones || entity->index <= G::Engine.GetMaxClients())
 		return;
 
-	const auto [it, is_new] = gKnown.try_emplace(model);
+	const auto [it, is_new] = gKnown.try_emplace({ model, entity->curstate.body });
 	if (is_new)
-		it->second = Look(model, header);
+		it->second = Look(header, entity->curstate.body);
 	const auto [kind, head] = it->second;
 	if (!kind || head >= header->numbones)
 		return;
@@ -190,9 +193,13 @@ void Eyes::Seen(const cl_entity_s *entity, const model_s *model, const studiohdr
 	Pair_t pair;
 	pair.index = entity->index;
 	pair.kind = kind;
-	pair.ahead = turn(kind->ahead);
-	for (size_t i = 0; i < kind->eyes.size() && i < std::size(pair.eyes); i++)
-		pair.eyes[i] = turn(kind->eyes[i]) + Vector(m[0][3], m[1][3], m[2][3]);
+	pair.ahead = turn(kind->ahead).Normalize(); // A skin can make the head bigger
+	// The same head can have another face painted on it
+	const auto skin = Skins::WornSkin(entity->index);
+	const auto &eyes = skin && !skin->eyes.empty() ? skin->eyes : kind->eyes;
+	pair.count = min(eyes.size(), std::size(pair.eyes));
+	for (size_t i = 0; i < pair.count; i++)
+		pair.eyes[i] = turn(eyes[i]) + Vector(m[0][3], m[1][3], m[2][3]);
 	gPairs.push_back(pair);
 }
 
@@ -200,6 +207,19 @@ void Eyes::DrawWorld()
 {
 	gShown = 0;
 	gStrongest = 0.0f;
+	if (gWantsPlaces)
+	{
+		// To see on a picture of the game whether the eyes of a new skin are where its face has them
+		gWantsPlaces = false;
+		for (const auto &pair : gPairs)
+			for (size_t i = 0; i < pair.count; i++)
+			{
+				float from[3] = { pair.eyes[i].x, pair.eyes[i].y, pair.eyes[i].z }, to[3] = {};
+				if (!G::Engine.pTriAPI->WorldToScreen(from, to))
+					G::Engine.Con_Printf("Eye of %d: %.4f %.4f, looks at you %.2f\n", pair.index, to[0] * 0.5f + 0.5f, 0.5f - to[1] * 0.5f,
+						DotProduct((gView - pair.eyes[i]).Normalize(), pair.ahead));
+			}
+	}
 	if (gPairs.empty() || !IsOn())
 		return;
 
@@ -229,7 +249,7 @@ void Eyes::DrawWorld()
 		const float high = max(around[0], max(around[1], around[2]));
 		const float dark = 1.0f - 0.7f * Smooth(0.15f, 0.6f, high > 1.0f ? high / 255.0f : high);
 
-		const size_t count = min(pair.kind->eyes.size(), std::size(pair.eyes));
+		const size_t count = pair.count;
 		for (size_t i = 0; i < count; i++)
 		{
 			const Vector &eye = pair.eyes[i];

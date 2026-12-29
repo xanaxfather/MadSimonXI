@@ -883,12 +883,16 @@ static int ButtonAt(int x, int y)
 bool Menu::UnlockInput(UINT msg, WPARAM key, LPARAM pos)
 {
 	if (msg != WM_LBUTTONDOWN && msg != WM_LBUTTONUP && msg != WM_KEYDOWN) return false;
-	if (!UnlockScreen()) return false;
-	if (msg == WM_KEYDOWN)
+	const bool is_escape = msg == WM_KEYDOWN && key == VK_ESCAPE;
+	if (!UnlockScreen())
+		return is_escape && P::gameui && !P::gameui->IsGameUIActive() && !Menu::IsOpen() && MainMenu::CloseBook();
+	if (is_escape)
 	{
-		if (progress && key == VK_ESCAPE) { progress = false; return true; }
-		return false;
+		if (progress) progress = false;
+		else { Ui::PlaySound("ui/3d_click.wav"); MainMenu::CloseUnlockables(); }
+		return true;
 	}
+	if (msg == WM_KEYDOWN) return false;
 	const int x = short(LOWORD(pos)) - int(U::Gfx::Width()*U::Gfx::Scale())/2 + 400;
 	const int y = short(HIWORD(pos)) - int(720*U::Gfx::Scale())/2 + 300;
 	const int button = ButtonAt(x,y);

@@ -7,6 +7,7 @@
 #include "core/global.hpp"
 
 namespace OwnEntities { struct Own_t; }
+struct cl_entity_s;
 
 //
 // Enemies in the skins of a pack, see packs.hpp. Nothing of the game is overwritten, so both
@@ -45,6 +46,7 @@ namespace Skins
 	};
 	extern std::vector<Preview_t> Previews(const std::string &file, int body);
 	extern const OwnEntities::Own_t *WornSkin(int index);
+	extern void PoseBones(const cl_entity_s *entity, const studiohdr_t *header, float (*bones)[3][4]); // Also of the entities of the player
 	extern void ReloadPacks(); // Files have come or gone
 	extern std::string WeaponFolder(); // Of the pack whose weapon sounds are heard, or empty
 }

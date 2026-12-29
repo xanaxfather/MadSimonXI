@@ -2,6 +2,7 @@
 
 #include "light_shafts.hpp"
 #include "glowing_eyes.hpp"
+#include "sky_dome.hpp"
 #include "materials.hpp"
 #include "fire_light.hpp"
 #include "rain.hpp"
@@ -47,6 +48,7 @@ void Picture::Register()
 	RegisterAir();
 	Flames::Register();
 	Eyes::Register();
+	SkyDome::Register();
 	Wet::Register();
 	Rain::Register();
 	Shine::Register();

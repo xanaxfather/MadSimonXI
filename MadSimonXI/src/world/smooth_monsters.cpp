@@ -7,6 +7,8 @@
 
 #include "common/settings.hpp"
 #include "picture/glowing_eyes.hpp"
+#include "picture/sky_dome.hpp"
+#include "skins/skins.hpp"
 #include "feel/feel.hpp"
 #include "fixes/patch.hpp"
 
@@ -328,7 +330,10 @@ void SmoothMonsters::GlideView(ref_params_t *view)
 static void __fastcall hkSetupBones(void *that)
 {
 	SmoothBones(that);
+	// Before the light, which both ways to draw a model and the eyes below take from the bones
+	Skins::PoseBones(EntityOf(that), Member<const studiohdr_t *>(that, 0x44), Member<Matrix_t *>(that, 0x40A8));
 	LookForClimber(EntityOf(that), Member<const studiohdr_t *>(that, 0x44), Member<const Matrix_t *>(that, 0x40A8));
+	SkyDome::Seen(Member<const model_t *>(that, 0x34), Member<const studiohdr_t *>(that, 0x44));
 	Eyes::Seen(EntityOf(that), Member<const model_t *>(that, 0x34), Member<const studiohdr_t *>(that, 0x44), Member<const Matrix_t *>(that, 0x40A8));
 }
 

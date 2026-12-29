@@ -102,6 +102,20 @@ static const char *ReadLine(Own_t &own, const std::vector<std::string> &words)
 		own.poses.push_back({ words[1], scale, lift, angle, swing, hz });
 		return nullptr;
 	}
+	if (key == "eyes")
+	{
+		if (count != 3 && count != 6)
+			return "needs three numbers for each of one or two eyes: seen from the bone of the head";
+		std::vector<Vector> eyes;
+		for (int i = 1; i <= count; i += 3)
+		{
+			eyes.emplace_back(number(i), number(i + 1), number(i + 2));
+			if (!(eyes.back().Length() <= 64.0f)) // Also what is no number
+				return "eyes are too far from the head";
+		}
+		own.eyes = eyes;
+		return nullptr;
+	}
 	if (key == "glow")
 	{
 		if (count != 3)
@@ -237,7 +251,7 @@ std::shared_ptr<const Own_t> OwnEntities::ReadSkin(const std::string &path, cons
 		if (words.empty())
 			continue;
 		const auto key = U::Text::Lower(words[0]);
-		if ((key != "name" && key != "texture" && key != "pose") || ReadLine(*skin, words))
+		if ((key != "name" && key != "texture" && key != "pose" && key != "eyes") || ReadLine(*skin, words))
 			return {};
 	}
 	if (!skin->textures.empty())

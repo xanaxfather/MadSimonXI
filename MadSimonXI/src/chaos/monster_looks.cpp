@@ -66,7 +66,6 @@ static int hkDrawPlayer(int flags, entity_state_t *state)
 static void (*orgEntityLight)(alight_s *light);
 
 static const ModelFx_t *gCurrent;
-static const OwnEntities::Own_t *gPosed;
 
 static bool IsAffected(const cl_entity_t *ent)
 {
@@ -103,6 +102,26 @@ static int FindIn(studiohdr_t *header, const char *part)
 	return -1;
 }
 
+// The heads and hands that a .skin or an entity of the player turns. Right after the bones are set up:
+// for the renderer of the game, which has the lamps and never gets to hkEntityLight, for the shadows,
+// which are drawn without hkDrawModel, and for the eyes.
+void Skins::PoseBones(const cl_entity_t *entity, const studiohdr_t *header, float (*bones)[3][4])
+{
+	if (!entity || entity->index < 2 || !header || !bones || !gStudio || entity == gStudio->GetViewEntity() || header->numbones > MAXSTUDIOBONES)
+		return;
+
+	auto pose = WornSkin(entity->index);
+	if (!pose && !OwnEntities::All().empty())
+		pose = OwnEntities::Of(U::Ent::Get(entity->index));
+	if (!pose || pose->poses.empty())
+		return;
+
+	const auto names = reinterpret_cast<const mstudiobone_t *>(reinterpret_cast<const byte *>(header) + header->boneindex);
+	const float time = G::Engine.GetClientTime() + entity->index * .37f;
+	for (int i = 0; i < header->numbones; i++)
+		OwnEntities::PoseBone(*pose, names[i].name, bones[i], time);
+}
+
 // Called after the bones are set up and before they are used.
 static void hkEntityLight(alight_s *light)
 {
@@ -115,7 +134,7 @@ static void hkEntityLight(alight_s *light)
 		light->color = { 1.0f, 1.0f, 1.0f };
 	}
 
-	if (!gPosed && (!gCurrent || gCurrent->head == 1.0f))
+	if (!gCurrent || gCurrent->head == 1.0f)
 		return;
 
 	auto header = GetHeader(gStudio->GetCurrentEntity()->model);
@@ -124,15 +143,6 @@ static void hkEntityLight(alight_s *light)
 
 	auto names = reinterpret_cast<mstudiobone_t *>(reinterpret_cast<byte *>(header) + header->boneindex);
 	auto bones = *reinterpret_cast<float(*)[MAXSTUDIOBONES][3][4]>(gStudio->StudioGetBoneTransform());
-
-	if (gPosed)
-	{
-		const float time = G::Engine.GetClientTime() + gStudio->GetCurrentEntity()->index * .37f;
-		for (int i = 0; i < header->numbones; i++)
-			OwnEntities::PoseBone(*gPosed, names[i].name, bones[i], time);
-		if (!gCurrent || gCurrent->head == 1.0f)
-			return;
-	}
 
 	int head = -1;
 	for (int i = 0; i < header->numbones && head < 0; i++)
@@ -400,14 +410,10 @@ static int hkDrawModel(int flags)
 	static cvar_t *const s_renderer = G::Engine.pfnGetCvarPointer("gl_modelrenderer");
 	const auto own = !is_held && held && held->index >= 2 && (flags & STUDIO_RENDER) && !OwnEntities::All().empty()
 		? OwnEntities::Of(U::Ent::Get(held->index)) : nullptr;
-	const auto skin = !is_held && held && held->index >= 2 && (flags & STUDIO_RENDER) ? Skins::WornSkin(held->index) : nullptr;
-	const auto pose = skin ? skin : own;
-	const auto previous = std::exchange(gPosed, pose && !pose->poses.empty() ? pose : nullptr);
-	const bool plain = s_renderer && (gPosed || (own && held->curstate.renderfx == kRenderFxGlowShell));
+	const bool plain = s_renderer && own && held->curstate.renderfx == kRenderFxGlowShell;
 	const float renderer = plain ? std::exchange(s_renderer->value, 0.0f) : 0.0f;
 
 	const int result = DrawHeld(flags, is_held);
-	gPosed = previous;
 	if (plain)
 		s_renderer->value = renderer;
 	if (wiping)

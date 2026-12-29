@@ -180,6 +180,18 @@ void MainMenu::CloseUnlockables()
 	reinterpret_cast<void(__thiscall *)(void *, int)>(gClient + 0x35950)(page, 50);
 }
 
+bool MainMenu::CloseBook()
+{
+	if (!P::cstate || *P::cstate != ca_active)
+		return false;
+	const auto book = Panel(0x1494);
+	const auto signal = gClient + 0x1F060; // CBookMenu::ActionSignal
+	if (!book || !Virtual<bool>(book, IsVisible) || memcmp(signal, "\x55\x8B\xEC\x8B\x45\x08\x83\xE8\x01", 9))
+		return false;
+	reinterpret_cast<void(__thiscall *)(void *, int)>(signal)(book, 3); // Its button with the cross
+	return true;
+}
+
 bool MainMenu::IsWaiting(Page page)
 {
 	// The level is still the old one right after the command.

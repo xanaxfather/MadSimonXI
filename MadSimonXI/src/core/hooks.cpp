@@ -32,6 +32,7 @@
 #include "utils/rendering.hpp"
 #include "utils/gfx.hpp"
 #include "picture/glowing_eyes.hpp"
+#include "picture/sky_dome.hpp"
 #include "picture/materials.hpp"
 #include "picture/wet_ground.hpp"
 #include "world/ghost_races.hpp"
@@ -711,6 +712,7 @@ static void hkServerDeactivate()
 	Feel::Reset();
 	Speed::StopNextMaps();
 	Eyes::Reset();
+	SkyDome::Reset();
 	Wet::Reset();
 	Picture::ResetAround();
 	Shine::Reset();

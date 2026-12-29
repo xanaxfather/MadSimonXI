@@ -114,7 +114,8 @@ How the game looks is set in the game's own menu, under **Options → Gameplay**
 | **Shiny materials and wet blood** | Tiles, glass, metal and wood each catch the flashlight in their own way, and plaster stays dull. Fresh blood is dark and glossy, mirrors what is around it, and dries from its edges within about a minute |
 | **Rain drops on the screen** | Drops land on the picture while Simon looks up into the rain, pull together, run down and dry |
 | **Better rain** | Rain falls in thin lines that keep their direction when Simon looks up, instead of flat wedges, and there is more of it |
-| **Eyes in the dark** | The eyes of monsters catch the flashlight before you see the rest of them. In bright light they hardly show |
+| **Eyes in the dark** | The eyes of monsters catch the flashlight before you see the rest of them, also those of the skin packs. In bright light they hardly show |
+| **Smooth sky above** | The clouds go on evenly when Simon looks straight up, instead of meeting in a star of hard wedges |
 | **Hit feedback** | A melee hit stops the weapon for a moment and kicks the view, enemies jerk back, and blood, sparks, splinters or dust fly off, as it fits what you hit. Damage stays the same |
 | **Keep buttons that were pressed too early** | A reload, a jump, an attack or a dodge that you press a moment too early still happens |
 | **Race against your ghost** | See [Ghost races](new-game-plus.md#ghost-races). Off at first |

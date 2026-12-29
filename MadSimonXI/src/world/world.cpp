@@ -445,14 +445,23 @@ unsigned World::Unlocks()
 {
 	static unsigned bits;
 	static DWORD checked;
+
+	// What the server told the game, which is all that its own page of the unlockables looks at. The
+	// function below can only be asked while there is a player.
+	unsigned told = 0;
+	const Fixes::Module client(M::GetClient());
+	const auto message = client.At<BYTE>(0x71A16); // CHud::MsgFunc_Unlocks
+	if (!memcmp(message, "\x8B\x4D\x08\x89\x81\x38\x03\x00\x00", 9))
+		told = *client.At<unsigned>(0x18A0C0 + 0x338);
+
 	auto p = CSimon::Instance().GetPlayer();
 	if (!p || (*P::gGlobals)->maxClients != 1)
-		return 0;
+		return told;
 	if (!checked || GetTickCount() - checked > 5000)
 	{
 		const auto check = Fixes::Module(M::GetModLib()).At<BYTE>(0xDD000);
 		if (memcmp(check, "\x55\x8b\xec\x6a\xff", 5) || memcmp(check + 0x341, "\xc2\x0c\x00", 3))
-			return 0;
+			return told;
 		checked = GetTickCount();
 		bits = 0;
 		auto earned = reinterpret_cast<bool(__thiscall *)(void *, int, bool, bool)>(check);
@@ -460,7 +469,7 @@ unsigned World::Unlocks()
 			if (earned(p, 1u << i, false, false))
 				bits |= 1u << i;
 	}
-	return bits;
+	return bits | told;
 }
 
 int World::Moved(bool enemies) { return gMoved[enemies]; }
@@ -515,7 +524,9 @@ void World::Register()
 	gEnemies = MakeOption("smn_random_enemies", "0");
 	G::Engine.pfnAddCommand("smn_reshuffle", Reshuffle);
 	G::Engine.pfnAddCommand("smn_ending", Ending);
-	G::Engine.pfnAddCommand("smn_unlock_progress", [] { G::Engine.Con_Printf("Unlock flags: %08x\n", World::Unlocks()); });
+	G::Engine.pfnAddCommand("smn_unlock_progress", [] { 
+		const unsigned all = World::Unlocks(), told = *Fixes::Module(M::GetClient()).At<unsigned>(0x18A0C0 + 0x338);
+		G::Engine.Con_Printf("Unlock flags: %08x (the game's own page: %08x)\n", all, told); });
 	RegisterMaps();
 }
 

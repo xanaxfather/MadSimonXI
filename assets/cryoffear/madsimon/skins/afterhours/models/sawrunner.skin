@@ -10,3 +10,4 @@ texture chainsawtex1.bmp wrongnumber_saw.bmp
 texture skoside_2.bmp wrongnumber_shoe.bmp
 texture sko_under.bmp wrongnumber_sole.bmp
 pose    "Bip01 Head" 1.16 2 -8 17 2.3
+eyes    7.06 3.98 1.95 5.94 3.69 -1.93

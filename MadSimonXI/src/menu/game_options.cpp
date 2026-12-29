@@ -24,6 +24,7 @@ static const char c_options[] =
 	"\"smn_better_rain\" { \"Better rain\" { BOOL } { \"1\" } }"
 	"\"smn_rain_drops\" { \"Rain drops on the screen\" { BOOL } { \"1\" } }"
 	"\"smn_eyes\" { \"Eyes in the dark\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"2\" } { \"1\" } }"
+	"\"smn_smooth_sky\" { \"Smooth sky above\" { BOOL } { \"1\" } }"
 	"\"smn_light_shafts\" { \"Light shafts\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"2\" } { \"1\" } }"
 	"\"smn_better_fog\" { \"Better fog\" { LIST \"Off\" \"0\" \"Weak\" \"0.5\" \"Normal\" \"1\" \"Strong\" \"2\" } { \"1\" } }"
 	"\"smn_better_fire\" { \"Better muzzle flashes and fire\" { BOOL } { \"1\" } }"

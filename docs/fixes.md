@@ -61,6 +61,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Keypads and computers no longer take what you type into another program while the game is behind it | B068 |
 | The page of the unlockables takes clicks at once. It compared them with a time that was never set | B155 |
 | The 3D menu stays visible around the unlockables instead of a black screen. `smn_menu_background 0` brings the black back | own |
+| **Esc** also leaves the unlockables, their Information page and the book with the unlocked hints | own |
 | Sounds of the player in a recording (demo) are played as loud as they were | B230 |
 | After one failed start, the game no longer stays without the graphics card for good. The launcher puts this right as well | B279 |
 

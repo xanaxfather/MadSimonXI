@@ -144,6 +144,9 @@
     <ClCompile Include="..\src\picture\glowing_eyes.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\picture\sky_dome.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\materials.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>
