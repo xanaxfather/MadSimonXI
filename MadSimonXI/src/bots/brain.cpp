@@ -79,6 +79,8 @@ static void LookForFoes(Bot_t &bot)
 				return;
 
 			float score = dist - (foe == current ? 120.0f : 0.0f) - (is_ordered ? 5000.0f : 0.0f);
+			if (IsKind(foe, KIND_SAW) && foe->v.skin == 1)
+				score -= 2000.0f; // Now or never
 			if (leader)
 				score -= max(0.0f, 300.0f - (middle - Middle(leader)).Length());
 			if (score >= best_score)
@@ -102,10 +104,10 @@ static void LookForFoes(Bot_t &bot)
 		auto ordered = bot.ordered.Get();
 		if (ordered && !IsFoe(ordered))
 			bot.ordered = {}, ordered = nullptr;
-		for (int i = (*P::gGlobals)->maxClients + 1; i < U::Ent::Count(); i++)
+		for (auto &&ref : Foes())
 		{
-			auto foe = U::Ent::Get(i);
-			if (!IsFoe(foe) || (gHoldFire->value > 0.0f && foe != ordered))
+			auto foe = ref.Get();
+			if (!IsFoe(foe) || (foe != ordered && (gHoldFire->value > 0.0f || !MayFight(foe))))
 				continue;
 			if (Now() < bot.ignored_until && foe == bot.ignored.Get())
 				continue;
@@ -229,6 +231,8 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 	const bool is_free = !is_blocked || (Now() - bot.blocked_since > 1.2f && gHurtPlayer->value <= 0.0f);
 	if (can_fire && is_seen && is_free && off < wide && Now() - bot.target_since > talent.reaction && Now() > bot.freeze_until && (!is_melee || dist < reach))
 		command.attack = true;
+	if (command.attack && is_melee && Now() - bot.swung_at > 0.8f)
+		bot.swung_at = Now();
 	if (!command.attack)
 		bot.target_hurt += Passed(); // That it is not hurt says nothing then
 
@@ -243,10 +247,13 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 	if (Now() < bot.freeze_until)
 		return;
 
+	const bool is_ready = bot.is_client ? can_fire : Now() >= bot.next_shot - 0.25f;
+	if (FightByPlan(bot, foe, command, reach, is_ready))
+		return;
+
 	if (is_melee)
 	{
 		// In for the hit, and out again while the weapon is swung back
-		const bool is_ready = bot.is_client ? can_fire : Now() >= bot.next_shot - 0.25f;
 		if (dist > reach - 14.0f && (is_ready || dist > reach + 60.0f))
 			WalkTo(bot, Feet(foe), 30.0f, command);
 		else if (!is_ready && talent.strafe > 0.3f)
@@ -254,6 +261,7 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 		return;
 	}
 
+	bot.stuck_time = Now(); // A step aside does not have to arrive anywhere, so nobody hops in a corner
 	if (is_blocked)
 	{
 		// Around the enemy, until nobody is in the way
@@ -271,7 +279,7 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 		return;
 	}
 
-	const float close = style == STYLE_BOLD ? 130.0f : style == STYLE_CAREFUL ? 330.0f : 210.0f;
+	const float close = max(style == STYLE_BOLD ? 130.0f : style == STYLE_CAREFUL ? 330.0f : 210.0f, KeepsFrom(foe));
 	if (dist < close)
 	{
 		command.move = away;
@@ -476,8 +484,6 @@ static bool Loot(Bot_t &bot, Command_t &command)
 	if (Vector(way.x, way.y, 0.0f).Length() < 48.0f && fabsf(way.z) < 70.0f)
 	{
 		U::Ent::PickUp(item, ent);
-		if (item->pvPrivateData && !item->free && !(item->v.flags & FL_KILLME) && !item->v.owner && !(item->v.effects & EF_NODRAW))
-			G::EntityInterface.pfnUse(item, ent);
 	}
 	else
 	{
@@ -555,17 +561,18 @@ static void KeepApart(Bot_t &bot, const edict_t *leader, Command_t &command)
 	}
 }
 
-void Bots::Think(Bot_t &bot, Command_t &command)
+static void Decide(Bot_t &bot, edict_t *leader, Command_t &command)
 {
 	auto ent = bot.Ent();
-	auto leader = LeaderOf(bot);
 	const auto &talent = TalentOf(bot);
 	const auto style = StyleOf(bot);
 
 	LookForFoes(bot);
 	auto foe = bot.target.Get();
-	TendWeapons(bot, foe != nullptr);
+	bot.is_client ? TendWeapons(bot, foe) : TendHands(bot, foe);
 
+	if (!bot.is_reviving && RunAway(bot, leader, command))
+		return LookAround(bot, command);
 	if (Revive(bot, command) || Heal(bot, command))
 		return;
 
@@ -575,7 +582,7 @@ void Bots::Think(Bot_t &bot, Command_t &command)
 	// In a fight they do not run too far away.
 	const float leash = distance + (style == STYLE_BOLD ? 900.0f : style == STYLE_CAREFUL ? 300.0f : 550.0f);
 	const bool must_stay = bot.order == ORDER_WAIT;
-	const bool must_come = !must_stay && leader && from_leader > leash;
+	const bool must_come = !must_stay && !bot.is_ashore && leader && from_leader > leash;
 
 	if (foe)
 	{
@@ -613,10 +620,20 @@ void Bots::Think(Bot_t &bot, Command_t &command)
 		LookAround(bot, command);
 		return;
 	}
+	if (bot.is_ashore)
+	{
+		KeepApart(bot, nullptr, command);
+		LookAround(bot, command);
+		return;
+	}
 	if (Medic(bot, command) || Loot(bot, command) || !leader)
 		return;
+	if (Fetch(bot, leader, command))
+		return LookAround(bot, command);
 
 	Follow(bot, leader, distance, command);
+	if (from_leader > (bot.is_client ? 350.0f : 550.0f))
+		Hurry(bot, command);
 
 	// Out of the way of somebody who wants through
 	if (from_leader < 60.0f && command.speed < 60.0f && leader->v.velocity.Length() > 40.0f)
@@ -634,4 +651,12 @@ void Bots::Think(Bot_t &bot, Command_t &command)
 	KeepApart(bot, leader, command);
 	command.duck |= (leader->v.flags & FL_DUCKING) && from_leader < 250.0f && command.climb == 0.0f;
 	LookAround(bot, command);
+}
+
+void Bots::Think(Bot_t &bot, Command_t &command)
+{
+	auto leader = LeaderOf(bot);
+	Decide(bot, leader, command);
+	if (!bot.is_reviving)
+		UseTricks(bot, leader, command);
 }

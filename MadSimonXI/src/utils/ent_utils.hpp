@@ -11,6 +11,7 @@ namespace U::Ent
 	enum VirtualSlot_t
 	{
 		SLOT_PRECACHE = 12,
+		SLOT_TRACEATTACK = 24,
 		SLOT_TAKEDAMAGE = 25,
 		SLOT_KILLED = 27,
 		SLOT_SET_ACTIVITY = 108, // Monsters only

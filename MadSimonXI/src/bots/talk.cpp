@@ -57,6 +57,7 @@ static const std::vector<const char *> c_lines[SAY_COUNT] = {
 	{ "Which way are we going?", "Is this thing loaded?", "Can we go home now?", "I think I dropped something.", "Was that you?" },
 	{ "Hold still. This will help.", "Morphine. Take it easy for a moment." },
 	{ "Oh no. No no no!", "Get it away from me!", "What IS that?!" },
+	{ "Here, I found this.", "You left this behind.", "This looks important. Take it." },
 };
 
 struct Line_t
@@ -77,7 +78,7 @@ void Bots::Say(Bot_t &bot, Say_t what, float chance)
 {
 	const int mode = static_cast<int>(gTalk->value);
 	auto ent = bot.Ent();
-	const bool is_important = what == SAY_DOWN || what == SAY_THANKS || what == SAY_MEDIC || what == SAY_FOLLOW || what == SAY_WAIT;
+	const bool is_important = what == SAY_DOWN || what == SAY_THANKS || what == SAY_MEDIC || what == SAY_FOLLOW || what == SAY_WAIT || what == SAY_GIFT;
 	if (mode <= 0 || !ent || (!is_important && (Now() < gNextLine || Now() < bot.next_say)) || Random(0.0f, 1.0f) > chance * (mode > 1 ? 2.0f : 1.0f))
 		return;
 	bot.next_say = Now() + (mode > 1 ? 6.0f : 14.0f);

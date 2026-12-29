@@ -42,13 +42,20 @@ static const Weapon_t c_weapons[] = {
 	{ "Sledgehammer", "sledgehammer", "sledgehammer_idle", "sledgehammer_attack", "", "weapons/melee_swing.wav", 0, 0, 45.0f, 2.60f, 0.0f, 0.0f, 66.0f, 2 },
 };
 constexpr int WeaponCount = static_cast<int>(std::size(c_weapons));
+constexpr int Spare = 7; // Everybody has a nightstick, too
+constexpr const char *LightModel = "models/weapons/flashlight/p_flashlight.mdl";
 
 static BYTE *gGame;
 
-static const Weapon_t &WeaponOf(const Bot_t &bot) { return c_weapons[std::clamp(bot.weapon, 0, WeaponCount - 1)]; }
+static const Weapon_t &OwnOf(const Bot_t &bot) { return c_weapons[std::clamp(bot.weapon, 0, WeaponCount - 1)]; }
+static const Weapon_t &WeaponOf(const Bot_t &bot) { return bot.uses_melee ? c_weapons[Spare] : OwnOf(bot); } // In its hand
+static int ClipOf(const Bot_t &bot) { return OwnOf(bot).clip * (bot.is_dual ? 2 : 1); }
 bool Bots::IsMelee(const Bot_t &bot) { return WeaponOf(bot).group == 2; }
-float Bots::Loaded(const Bot_t &bot) { return WeaponOf(bot).clip ? static_cast<float>(bot.clip) / WeaponOf(bot).clip : 1.0f; }
-const char *Bots::WeaponName(const Bot_t &bot) { return WeaponOf(bot).name; }
+bool Bots::OwnsGun(const Bot_t &bot) { return OwnOf(bot).group != 2; }
+bool Bots::IsBig(const Bot_t &bot) { return WeaponOf(bot).group == 1; }
+float Bots::Loaded(const Bot_t &bot) { return OwnOf(bot).clip ? static_cast<float>(bot.clip) / ClipOf(bot) : 1.0f; }
+const char *Bots::WeaponName(const Bot_t &bot) { return OwnOf(bot).name; }
+const char *Bots::HandsOf(const Bot_t &bot) { return bot.is_dual ? "two pistols" : WeaponOf(bot).name; }
 
 void Bots::ChooseWeapon(Bot_t &bot)
 {
@@ -61,13 +68,33 @@ void Bots::ChooseWeapon(Bot_t &bot)
 			fitting.push_back(i);
 	}
 	bot.weapon = fitting[static_cast<size_t>(Random(0.0f, static_cast<float>(fitting.size()) - 0.01f))];
-	bot.clip = WeaponOf(bot).clip;
+	bot.uses_melee = bot.is_dual = false;
+	bot.clip = ClipOf(bot);
 	bot.reload_until = 0.0f;
 }
 
-static std::string HandModel(const Bot_t &bot)
+// The nightstick for what is not worth a bullet, and a second pistol for what needs many
+void Bots::TendHands(Bot_t &bot, const edict_t *foe)
 {
-	const std::string part = WeaponOf(bot).part;
+	if (Now() < bot.next_weapon || Now() < bot.act_until)
+		return;
+	const bool uses_melee = OwnsGun(bot) && foe && PrefersMelee(bot, foe);
+	const bool is_dual = OwnOf(bot).group == 0 && !uses_melee && !bot.has_light && foe && NeedsTwoGuns(bot, foe);
+	if (uses_melee == bot.uses_melee && (is_dual == bot.is_dual || (foe && bot.is_dual && !bot.has_light && !uses_melee)))
+		return;
+	bot.next_weapon = Now() + 1.5f;
+	bot.reload_until = 0.0f;
+	bot.uses_melee = uses_melee;
+	if (is_dual != bot.is_dual)
+	{
+		bot.is_dual = is_dual;
+		bot.clip = is_dual ? bot.clip + OwnOf(bot).clip : min(bot.clip, OwnOf(bot).clip);
+	}
+}
+
+static std::string HandModel(const Weapon_t &weapon)
+{
+	const std::string part = weapon.part;
 	return "police/models/weapons/" + part + "/p_" + part + ".mdl";
 }
 
@@ -80,13 +107,15 @@ static std::string BodyModel(const Bot_t &bot)
 static bool Load(const Bot_t &bot)
 {
 	const bool is_first = std::none_of(gBots.begin(), gBots.end(), [](auto &&other) { return other->Ent() != nullptr; });
-	if (!U::Ent::LateLoading::HasRoom(3, is_first ? 40 : 2))
-		return U::Ent::LateLoading::FindModel(HandModel(bot).c_str()) && U::Ent::LateLoading::FindModel(BodyModel(bot).c_str());
+	if (!U::Ent::LateLoading::HasRoom(5, is_first ? 40 : 2))
+		return U::Ent::LateLoading::FindModel(HandModel(OwnOf(bot)).c_str()) && U::Ent::LateLoading::FindModel(BodyModel(bot).c_str());
 	U::Ent::LateLoading loading;
-	const auto model = HandModel(bot);
-	if (!U::Ent::LateLoading::FindModel(model.c_str()))
-		G::Server.pfnPrecacheModel(const_cast<char *>(U::Ent::KeepName(model.c_str())));
-	for (auto sound : { WeaponOf(bot).sound, "weapons/melee_hit.wav", "weapons/weapon_fire_empty.wav", "common/npc_step1.wav", "common/npc_step2.wav", "common/npc_step3.wav", "common/npc_step4.wav",
+	for (auto &&model : { HandModel(OwnOf(bot)), HandModel(c_weapons[Spare]), std::string(LightModel) })
+	{
+		if (!U::Ent::LateLoading::FindModel(model.c_str()))
+			G::Server.pfnPrecacheModel(const_cast<char *>(U::Ent::KeepName(model.c_str())));
+	}
+	for (auto sound : { OwnOf(bot).sound, "weapons/melee_hit.wav", "weapons/weapon_fire_empty.wav", "common/npc_step1.wav", "common/npc_step2.wav", "common/npc_step3.wav", "common/npc_step4.wav",
 		"player/police/MorphineInjection/Morphine1.wav", "player/police/Pain/Pain1.wav", "player/police/Pain/Pain2.wav", "player/police/Pain/Pain3.wav", "player/police/Death/death1.wav" })
 		G::Server.pfnPrecacheSound(const_cast<char *>(sound));
 	for (int i = 1; i <= 7; i++)
@@ -171,6 +200,7 @@ bool Bots::Appear(Bot_t &bot, edict_t *leader)
 
 void Bots::Vanish(Bot_t &bot)
 {
+	PutBack(bot);
 	if (auto ent = bot.Ent())
 	{
 		ent->v.owner = nullptr;
@@ -270,6 +300,30 @@ struct Pass_t
 	~Pass_t() { ent->v.owner = owner; }
 };
 
+void Bots::ShootAs(edict_t *ent, int pellets, const Vector &from, const Vector &dir, float spread, float range, float damage)
+{
+	using Fire_t = void(__thiscall *)(void *, unsigned long, Vector, Vector, Vector, float, int, int, int, entvars_t *);
+	reinterpret_cast<Fire_t>(gGame + 0x884F0)(ent->pvPrivateData, pellets, from, dir, Vector(spread, spread, spread), range, 3, 2, max(static_cast<int>(damage + 0.5f), 1), &ent->v);
+}
+
+// The saw counts the blows until it falls. Lying there, it is only hurt from behind.
+static void HitSaw(Bot_t &bot, edict_t *saw, float damage)
+{
+	auto ent = bot.Ent();
+	constexpr int Melee = DMG_CLUB | 1 << 26;
+	if (saw->v.skin == 1)
+	{
+		if (DotProduct(Forward(Vector(0.0f, saw->v.angles.y, 0.0f)), Middle(ent) - Middle(saw)) < 0.0f)
+			U::Ent::CallVirtual<int>(saw->pvPrivateData, U::Ent::SLOT_TAKEDAMAGE, &ent->v, &ent->v, damage * 2.0f, Melee);
+		return;
+	}
+	TraceResult tr = {};
+	tr.vecEndPos = Middle(saw);
+	tr.pHit = saw;
+	tr.iHitgroup = 2; // The chest
+	U::Ent::CallVirtual<void>(saw->pvPrivateData, U::Ent::SLOT_TRACEATTACK, &ent->v, damage, Forward(bot.view), &tr, Melee);
+}
+
 static void Fire(Bot_t &bot)
 {
 	auto ent = bot.Ent();
@@ -279,13 +333,13 @@ static void Fire(Bot_t &bot)
 
 	if (weapon.group != 2 && bot.clip <= 0)
 	{
-		bot.reload_until = Now() + weapon.reload_time;
+		bot.reload_until = Now() + weapon.reload_time * (bot.is_dual ? 1.6f : 1.0f);
 		Act(bot, weapon.reload);
 		bot.act_until = bot.reload_until;
 		return;
 	}
 
-	bot.next_shot = Now() + weapon.gap + TalentOf(bot).pause * Random(0.6f, 1.4f);
+	bot.next_shot = Now() + (weapon.gap + TalentOf(bot).pause * Random(0.6f, 1.4f)) * (bot.is_dual ? 0.55f : 1.0f);
 	Act(bot, weapon.shoot);
 	Sound(ent, CHAN_WEAPON, weapon.sound);
 
@@ -298,7 +352,9 @@ static void Fire(Bot_t &bot)
 		if (!target || (Middle(target) - from).Length() > weapon.range + 24.0f + target->v.size.x * 0.5f)
 			return;
 		Sound(ent, CHAN_ITEM, "weapons/melee_hit.wav");
-		if (damage > 0.0f)
+		if (damage > 0.0f && IsKind(target, KIND_SAW))
+			HitSaw(bot, target, damage);
+		else if (damage > 0.0f)
 			U::Ent::CallVirtual<int>(target->pvPrivateData, U::Ent::SLOT_TAKEDAMAGE, &ent->v, &ent->v, damage, static_cast<int>(DMG_CLUB));
 		return;
 	}
@@ -309,9 +365,7 @@ static void Fire(Bot_t &bot)
 	const Pass_t pass(ent, gHurtPlayer->value > 0.0f);
 	if (damage <= 0.0f)
 		return;
-	using Fire_t = void(__thiscall *)(void *, unsigned long, Vector, Vector, Vector, float, int, int, int, entvars_t *);
-	reinterpret_cast<Fire_t>(gGame + 0x884F0)(ent->pvPrivateData, weapon.pellets, from, dir, Vector(weapon.spread, weapon.spread, weapon.spread),
-		weapon.range, 3, 2, max(static_cast<int>(damage + 0.5f), 1), &ent->v);
+	ShootAs(ent, weapon.pellets, from, dir, weapon.spread * (bot.is_dual ? 1.5f : 1.0f), weapon.range, damage);
 }
 
 // Walking. The game moves monsters in another way, which gets stuck too easily.
@@ -369,8 +423,19 @@ void Bots::MoveCompanion(Bot_t &bot, const Command_t &command)
 	Vector at = start;
 	const Vector wanted = bot.is_down ? Vector(0.0f, 0.0f, 0.0f) : command.move * (ducks ? min(command.speed, 110.0f) : command.speed);
 	const Vector change = wanted - bot.speed;
-	const float most = 1400.0f * dt, size = change.Length();
+	// In the air it keeps its speed. Chaos can make the ground slippery, and people light.
+	static cvar_t *const s_friction = G::Engine.pfnGetCvarPointer("sv_friction"), *const s_gravity = G::Engine.pfnGetCvarPointer("sv_gravity");
+	const float grip = s_friction ? std::clamp(s_friction->value / 4.0f, 0.06f, 1.0f) : 1.0f;
+	const float most = (bot.on_ground ? 1400.0f * grip : bot.speed.Length() > wanted.Length() ? 150.0f : 900.0f) * dt, size = change.Length();
 	bot.speed = size > most ? bot.speed + change * (most / size) : wanted;
+	bot.stamina = min(bot.stamina + 7.0f * dt, 100.0f);
+	if (command.leap.Length() > 0.1f && Now() > bot.leap_at && bot.stamina >= 15.0f && !bot.is_down && !ducks)
+	{
+		bot.leap_at = Now() + 1.0f;
+		bot.stamina -= 15.0f;
+		bot.speed = command.leap * 600.0f;
+		Sound(ent, CHAN_BODY, "weapons/melee_swing.wav", 0.5f);
+	}
 	const Vector way = bot.speed * dt;
 
 	if (command.climb != 0.0f && !bot.is_down)
@@ -400,8 +465,9 @@ void Bots::MoveCompanion(Bot_t &bot, const Command_t &command)
 
 		if (command.jump && bot.on_ground && !bot.is_down)
 		{
-			bot.fall = 270.0f;
+			bot.fall = IsDeep(feet) ? 110.0f : 270.0f;
 			bot.on_ground = false;
+			bot.stamina = max(bot.stamina - 8.0f, 0.0f);
 		}
 
 		TraceResult tr;
@@ -421,7 +487,7 @@ void Bots::MoveCompanion(Bot_t &bot, const Command_t &command)
 		}
 		if (!bot.on_ground)
 		{
-			bot.fall = max(bot.fall - PlayerFall * dt, -900.0f);
+			bot.fall = IsDeep(feet) ? min(bot.fall + 300.0f * dt, 90.0f) : max(bot.fall - (s_gravity ? s_gravity->value : PlayerFall) * dt, -900.0f);
 			Trace(bot, at, at + Vector(0.0f, 0.0f, bot.fall * dt), tr);
 			if (!tr.fStartSolid)
 				at = tr.vecEndPos;
@@ -453,7 +519,7 @@ void Bots::MoveCompanion(Bot_t &bot, const Command_t &command)
 
 	if (!bot.is_down)
 	{
-		if (command.reload && WeaponOf(bot).group != 2 && Now() > bot.reload_until && bot.clip < WeaponOf(bot).clip)
+		if (command.reload && WeaponOf(bot).group != 2 && Now() > bot.reload_until && bot.clip < ClipOf(bot))
 		{
 			bot.clip = 0;
 			bot.next_shot = 0.0f;
@@ -466,7 +532,7 @@ void Bots::MoveCompanion(Bot_t &bot, const Command_t &command)
 		if (bot.reload_until && Now() > bot.reload_until)
 		{
 			bot.reload_until = 0.0f;
-			bot.clip = WeaponOf(bot).clip;
+			bot.clip = ClipOf(bot);
 		}
 	}
 	Animate(bot);
@@ -575,6 +641,84 @@ bool Bots::IsDrawnAsPlayer(int index)
 	return false;
 }
 
+// The second gun: the officers have no animation for it, so the left arm is turned to the
+// side, and the gun is drawn once more with nothing of the body but the hand.
+enum Pose_t { POSE_NONE, POSE_ARM, POSE_SECOND };
+static Pose_t gPose;
+static Vector gBeam; // Where the light in the hand has to point, or 0 for a gun
+
+// The flashlight is made to hit with, so it is turned from there to the front.
+static void TurnLight(float (*hand)[4])
+{
+	const Vector tip(0.044f, -0.019f, 0.999f); // As the hand sees it
+	Vector from;
+	for (int row = 0; row < 3; row++)
+		from[row] = hand[row][0] * tip.x + hand[row][1] * tip.y + hand[row][2] * tip.z;
+	const Vector half = (from + gBeam).Normalize();
+	for (int column = 0; column < 3; column++)
+	{
+		// Half a turn about the middle of both directions
+		const Vector axis(hand[0][column], hand[1][column], hand[2][column]);
+		const Vector turned = half * (2.0f * DotProduct(half, axis)) - axis;
+		for (int row = 0; row < 3; row++)
+			hand[row][column] = turned[row];
+	}
+}
+
+void Bots::PoseBones(const studiohdr_t *header, float (*bones)[3][4])
+{
+	if (gPose == POSE_NONE || !header || !bones)
+		return;
+	const auto names = reinterpret_cast<const mstudiobone_t *>(reinterpret_cast<const BYTE *>(header) + header->boneindex);
+	int shoulder = -1, left = -1, right = -1;
+	for (int i = 0; i < header->numbones; i++)
+	{
+		if (!strcmp(names[i].name, "Bip01 L Arm1"))
+			shoulder = i;
+		else if (!strcmp(names[i].name, "Bip01 L Hand"))
+			left = i;
+		else if (!strcmp(names[i].name, "Bip01 R Hand"))
+			right = i;
+	}
+	if (shoulder < 0 || left < 0 || right < 0)
+		return;
+
+	constexpr float Turn = 0.7f; // About 40 degrees
+	const float c = cosf(Turn), s = sinf(Turn), x = bones[shoulder][0][3], y = bones[shoulder][1][3];
+	for (int i = shoulder; i < header->numbones; i++)
+	{
+		int parent = i;
+		while (parent > shoulder)
+			parent = names[parent].parent;
+		if (parent != shoulder)
+			continue;
+		bones[i][0][3] -= x;
+		bones[i][1][3] -= y;
+		for (int k = 0; k < 4; k++)
+		{
+			const float a = bones[i][0][k], b = bones[i][1][k];
+			bones[i][0][k] = a * c - b * s;
+			bones[i][1][k] = a * s + b * c;
+		}
+		bones[i][0][3] += x;
+		bones[i][1][3] += y;
+	}
+	if (gPose != POSE_SECOND)
+		return;
+	for (int i = 0; i < header->numbones; i++)
+	{
+		for (int row = 0; row < 3; row++)
+		{
+			if (i != right)
+				bones[i][row][0] = bones[i][row][1] = bones[i][row][2] = 0.0f;
+			if (i != left)
+				bones[i][row][3] = bones[left][row][3];
+		}
+	}
+	if (gBeam.Length() > 0.1f)
+		TurnLight(bones[right]);
+}
+
 int Bots::DrawCompanion(int flags)
 {
 	auto ent = gStudio->GetCurrentEntity();
@@ -588,14 +732,28 @@ int Bots::DrawCompanion(int flags)
 	entity_state_s state = ent->curstate;
 	state.number = 1;
 	state.gaitsequence = bot.gait;
-	state.weaponmodel = bot.is_down ? 0 : U::Ent::LateLoading::FindModel(HandModel(bot).c_str());
+	state.weaponmodel = bot.is_down ? 0 : U::Ent::LateLoading::FindModel(HandModel(WeaponOf(bot)).c_str());
 	state.velocity = bot.speed;
 
 	gDrawnModel = ent->model;
 	gDrawnInfo = &gInfos[number];
 	const auto model = std::exchange(gStudio->SetupPlayerModel, reinterpret_cast<decltype(gStudio->SetupPlayerModel)>(OurModel));
 	const auto info = std::exchange(gStudio->PlayerInfo, reinterpret_cast<decltype(gStudio->PlayerInfo)>(OurInfo));
+	const bool holds_light = bot.has_light && WeaponOf(bot).group == 0;
+	const bool has_second = !bot.is_down && Now() >= bot.reload_until && (bot.is_dual || holds_light);
+	player_info_t copy = *gDrawnInfo; // Or the legs would go twice as fast
+	gPose = has_second ? POSE_ARM : POSE_NONE;
 	const int result = gRenderer->StudioDrawPlayer(flags, &state);
+	if (has_second && result && (flags & STUDIO_RENDER))
+	{
+		gDrawnInfo = &copy;
+		gPose = POSE_SECOND;
+		gBeam = holds_light ? Forward(bot.view) : Vector(0.0f, 0.0f, 0.0f);
+		if (holds_light)
+			state.weaponmodel = U::Ent::LateLoading::FindModel(LightModel);
+		gRenderer->StudioDrawPlayer(STUDIO_RENDER, &state);
+	}
+	gPose = POSE_NONE;
 	gStudio->SetupPlayerModel = model;
 	gStudio->PlayerInfo = info;
 	return result;

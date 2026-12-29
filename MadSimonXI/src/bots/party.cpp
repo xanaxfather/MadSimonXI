@@ -83,6 +83,7 @@ void Bots::Leave(Bot_t &bot)
 {
 	if (bot.is_leaving)
 		return;
+	PutBack(bot);
 	bot.is_leaving = true;
 
 	// The game stops with an error when somebody leaves while the lobby counts down.
@@ -236,6 +237,11 @@ bool Bots::HasGun(edict_t *ent)
 	return has;
 }
 
+static bool HasMelee(edict_t *ent)
+{
+	return std::any_of(std::begin(c_melee), std::end(c_melee), [=](auto name) { return SlotOf(ent, name) >= 0; });
+}
+
 static void Arm(Bot_t &bot)
 {
 	auto ent = bot.Ent();
@@ -245,6 +251,8 @@ static void Arm(Bot_t &bot)
 		U::Ent::GiveTo(ent, Random(0.0f, 1.0f) < 0.5f ? "weapon_nightstick" : "weapon_sledgehammer");
 		return;
 	}
+	if (!HasMelee(ent))
+		U::Ent::GiveTo(ent, "weapon_nightstick");
 	if (loadout == 0 && HasGun(ent))
 		return;
 
@@ -257,9 +265,28 @@ static void Arm(Bot_t &bot)
 		U::Ent::GiveTo(ent, gun[1]);
 }
 
-void Bots::TendWeapons(Bot_t &bot, bool in_fight)
+bool Bots::HasBullets(const Bot_t &bot)
 {
-	if (!bot.is_client || Now() < bot.next_weapon || Now() < bot.heal_until || bot.is_reviving)
+	if (!bot.is_client)
+		return OwnsGun(bot);
+	bool has = false;
+	ForItems(bot.Ent(), [&](CBasePlayerWeapon *gun) { has |= GunOf(gun->m_iId) && AmmoOf(bot.Ent(), gun) > 0; });
+	return has;
+}
+
+bool Bots::HoldsBigGun(const Bot_t &bot)
+{
+	if (!bot.is_client)
+		return IsBig(bot);
+	auto held = U::Ent::HeldItem(bot.Ent());
+	auto gun = held ? GunOf(held->m_iId) : nullptr;
+	return gun && gun->is_big;
+}
+
+void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
+{
+	const bool in_fight = foe != nullptr;
+	if (Now() < bot.next_weapon || Now() < bot.heal_until || bot.is_reviving)
 		return;
 	auto ent = bot.Ent();
 	bot.next_weapon = Now() + (in_fight ? 0.7f : 2.0f);
@@ -271,8 +298,8 @@ void Bots::TendWeapons(Bot_t &bot, bool in_fight)
 		Arm(bot);
 	}
 
-	// The strong ones are kept for a fight.
-	const bool only_melee = gLoadout->value == 3.0f;
+	// The strong ones are kept for a fight, and no bullets are spent on the weak.
+	const bool only_melee = gLoadout->value == 3.0f || (foe && PrefersMelee(bot, foe) && HasMelee(ent));
 	const Gun_t *best = nullptr;
 	int best_rank = -100;
 	ForItems(ent, [&](CBasePlayerWeapon *item)
@@ -396,6 +423,17 @@ void Bots::Move(Bot_t &bot, const Command_t &command)
 		buttons |= IN_USE;
 	if (command.reload)
 		buttons |= IN_RELOAD;
+	if (command.sprint)
+		buttons |= IN_RUN;
+	if (command.leap.Length() > 0.1f && Now() > bot.leap_at)
+	{
+		// The game knows four directions, as seen from the player.
+		static constexpr const char *c_dodges[] = { "dodgeforward", "dodgeleft", "dodgebackward", "dodgeright" };
+		const float turn = Difference(AnglesTo(G::ZeroVec, command.leap).y, bot.view.y);
+		bot.leap_at = Now() + 1.05f;
+		ent->v.v_angle = bot.view;
+		Speak(ent, c_dodges[static_cast<int>(floorf((turn + 405.0f) / 90.0f)) % 4]);
+	}
 
 	float forward = 0.0f, side = 0.0f;
 	if (command.speed > 1.0f && command.move.Length() > 0.1f)

@@ -111,12 +111,14 @@ void Npc::ApplyMode(edict_t *ent)
 static int __fastcall hkRelation(void *self, int, void *target)
 {
 	auto ent = EntOf(self);
+	if (target && Bots::AreSpared(ent, EntOf(target)))
+		return IGNORED;
 	if (!target || !IsSinglePlayer() || !IsEnemy(ent))
 		return orgRelation(self, target);
 
 	auto other = EntOf(target);
 	if (Bots::IsCompanion(other))
-		return Bots::AreHunted() && SideOf(ent) != SIDE_ALLY && SideOf(ent) != SIDE_PASSIVE ? DISLIKED : IGNORED;
+		return SideOf(ent) != SIDE_ALLY && SideOf(ent) != SIDE_PASSIVE ? DISLIKED : IGNORED;
 	const auto side = SideOf(ent), its_side = SideOf(other);
 	if (side == SIDE_NORMAL && its_side == SIDE_NORMAL)
 		return orgRelation(self, target);

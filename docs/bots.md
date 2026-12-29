@@ -10,6 +10,8 @@ Set **Partners in the story** to 1, 2 or 3. They come along in every campaign fo
 - They come to you after doors, level changes and cutscenes, when they are stuck, and when they are too far away. During a cutscene in which you can't move they don't shoot.
 - When one of them falls, hold the use key beside them for three seconds. After 45 seconds they get up alone.
 - They are never in your saved games. Without this tool, or with 0 partners, a saved game is as it always was.
+- They bring you what you have left behind: puzzle items, and in the story also ammunition and morphine. **Bring me that** sends one for what you look at. If your pockets are full, it stays at your feet.
+- When you dive, they wait on land, and they are with you again when you are back up.
 - Doors and switches of the story are still up to you.
 
 ## In co-op
@@ -35,6 +37,23 @@ Choose a map and press **Start co-op**. The bots join on their own, and in the l
 
 Left and right on the name of a bot give it a skill of its own.
 
+## What they know about the game
+
+The better their skill, the more of this they do, and the better their timing. Noobs know almost nothing of it.
+
+- **Suiciders** shoot themselves when somebody stands right in front of them. So the bots run up to them, also when they have no bullets left.
+- **The saw boss** is hit with melee weapons. They keep away from it, come in while it is after somebody else, and leave again before it strikes. When it is down, all of them go for its back.
+- **Saw runners** are never fought. Everybody runs, with you, by sprinting, dodging and jumping. **Saw crazies** are not fought either, but kept away from while the others are dealt with. You can still order an attack.
+- **Mace**: they jump right before the charge of the generator.
+- **Carcass**: they shoot the heads that come close first, and use their guns, not their fists.
+- Weak enemies such as babies and the drowned, and a single slow one, get the nightstick. That saves bullets.
+- They dodge the blows of the others, too.
+- They run and jump to catch up with you.
+- Where it is dark, they switch on a light, but not with a big gun in a fight.
+- In the story they take a second pistol when there are many enemies or a strong one. In co-op the game itself doesn't allow two weapons.
+
+Enemies go for the bots like for you. **Enemies go for them** can leave out the annoying ones: saw runners, saw crazies, tallers, strangers and the drowned. In [chaos mode](chaos-mode.md) they are pushed, hurt, healed and confused like you, which **Chaos hits them, too** turns off.
+
 **Behavior** decides how far they go: careful ones stay close to you and keep away from enemies, bold ones look for them. You can also choose how far behind you they stay, their weapons, whether they pick things up, how much they talk, and whether enemies go for them.
 
 ## Friendly fire
@@ -43,7 +62,7 @@ Two switches, both off at first: **You can hurt them** and **They can hurt you**
 
 ## Orders
 
-**Follow or wait**, **Go there**, **Attack this** and **Come here**. Press F2 on one of them to give it a key. With **Hold fire** they only shoot at what you order them to attack.
+**Follow or wait**, **Go there**, **Attack this**, **Bring me that** and **Come here**. Press F2 on one of them to give it a key. With **Hold fire** they only shoot at what you order them to attack.
 
 ## Names
 

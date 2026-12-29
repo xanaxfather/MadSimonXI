@@ -1,4 +1,5 @@
 #include "npc_internal.hpp"
+#include "bots/bots.hpp"
 #include "entities/own_entities.hpp"
 
 #include "world/new_game_plus.hpp"
@@ -179,7 +180,7 @@ static void __fastcall hkThink(void *self, int)
 	if (state->held)
 		PutRateBack(ent, *state);
 
-	orgThink(self);
+	Bots::ThinkWithPartners(ent, orgThink);
 
 	if (ent->free || ent->pvPrivateData != self)
 		return;

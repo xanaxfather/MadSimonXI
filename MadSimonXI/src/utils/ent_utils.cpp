@@ -213,7 +213,14 @@ bool U::Ent::GiveTo(edict_t *ent, const char *name)
 void U::Ent::PickUp(edict_t *item, edict_t *player)
 {
 	NoUnlocks no_unlocks;
-	G::EntityInterface.pfnTouch(item, player);
+	if (item->v.iuser4 == 1) // Only what is given takes a touch
+		return G::EntityInterface.pfnTouch(item, player);
+
+	// What lies in a map looks whether the player holds the key.
+	const int buttons = player->v.button;
+	player->v.button |= IN_USE;
+	G::EntityInterface.pfnUse(item, player);
+	player->v.button = buttons;
 }
 
 CBasePlayerItem *U::Ent::HeldItem(const edict_t *ent)

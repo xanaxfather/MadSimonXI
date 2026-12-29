@@ -301,6 +301,9 @@ namespace Chaos
 	// While an event runs these are its own requests. They are blended with the
 	// ones of the other events afterwards.
 	extern Frame_t gFrame;
+	extern bool IsSteering(); // Something is wrong with the keys or the mouse
+	extern void Steer(float &forward, float &side, int &buttons);
+	extern void Turn(Vector &view);
 	extern void Blend(Frame_t &to, const Frame_t &with);
 
 	// Puts the old value back as soon as it is not asked for.

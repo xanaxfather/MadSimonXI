@@ -175,7 +175,7 @@ See [Bots](bots.md).
 | `smn_coop_start [map] [bots]` | Starts a co-op game with bots. Without anything it is the co-op campaign, with as many as `smn_bots_count` says. |
 | `smn_bot <add\|remove\|names\|weapons\|list>` | Adds or removes one, picks other names or weapons, shows what everybody does |
 | `smn_bot skill <number> <0-4>` | The skill of one bot, -1 is the one of all. The number is in `smn_bot list`. |
-| `smn_bots_order <follow\|come\|wait\|go\|attack\|toggle>` | Orders. `go` and `attack` are for what you look at, `toggle` changes between follow and wait. |
+| `smn_bots_order <follow\|come\|wait\|go\|attack\|fetch\|toggle>` | Orders. `go`, `attack` and `fetch` are for what you look at, `toggle` changes between follow and wait. |
 | `smn_bots_menu` | Opens their page of the menu |
 | `smn_bots_story` | Partners in the story, 0 to 3. 0 by default. |
 | `smn_bots_count` | Bots at the start of a co-op game, 3 by default |
@@ -184,7 +184,10 @@ See [Bots](bots.md).
 | `smn_bots_distance` | How far behind you they stay, 140 by default |
 | `smn_bots_weapons` | 0 pistols (default), 1 random, 2 big guns, 3 melee only |
 | `smn_bots_hurt_by_you`, `smn_bots_hurt_you` | Friendly fire, both 0 by default |
-| `smn_bots_damage`, `smn_bots_immortal`, `smn_bots_hunted` | Only in the story: their damage (1), nothing hurts them (0), enemies go for them (1) |
+| `smn_bots_damage`, `smn_bots_immortal` | Only in the story: their damage (1), nothing hurts them (0) |
+| `smn_bots_hunted` | Enemies go for them: 0 never, 1 all (default), 2 all but the annoying ones |
+| `smn_bots_fetch` | They bring you things: 0 only if told, 1 what you leave (default), 2 everything |
+| `smn_bots_light`, `smn_bots_chaos` | Lights in the dark (1), chaos mode hits them, too (1) |
 | `smn_bots_hold_fire` | 1: they only shoot at what you order them to attack |
 | `smn_bots_revive`, `smn_bots_medic`, `smn_bots_loot` | Revive players (1), morphine for Simon (1), pick things up: 0 never, 1 what you leave (default), 2 everything |
 | `smn_bots_catch_up` | When they come to you at once: 0 only far away, 1 when stuck (default), 2 sooner |

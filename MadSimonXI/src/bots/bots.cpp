@@ -13,19 +13,19 @@ using namespace Bots;
 
 std::vector<std::unique_ptr<Bot_t>> Bots::gBots;
 cvar_t *Bots::gCount, *Bots::gStory, *Bots::gSkill, *Bots::gStyle, *Bots::gDistance, *Bots::gLoadout, *Bots::gLoot, *Bots::gRevive, *Bots::gMedic, *Bots::gDamage, *Bots::gImmortal,
-	*Bots::gCatchUp, *Bots::gTalk, *Bots::gNames, *Bots::gHoldFire, *Bots::gHunted, *Bots::gHurtBots, *Bots::gHurtPlayer;
+	*Bots::gCatchUp, *Bots::gTalk, *Bots::gNames, *Bots::gHoldFire, *Bots::gHunted, *Bots::gHurtBots, *Bots::gHurtPlayer, *Bots::gLight, *Bots::gFetch, *Bots::gChaos;
 
 static int gNextId = 1;
 static float gNow, gPassed, gNextAppear;
 static bool gIsMapRunning;
 
 static constexpr Talent_t c_talents[] = {
-	//  name      reaction turn    error pause  sight    view    strafe heal  panic  head   leads  tidy
-	{ "Noob",	  1.10f, 150.0f, 9.0f, 0.55f,  800.0f,  55.0f, 0.0f, 15.0f, 0.55f, false, false, false },
-	{ "Rookie",	  0.60f, 240.0f, 5.0f, 0.30f, 1200.0f,  65.0f, 0.2f, 25.0f, 0.20f, false, false, false },
-	{ "Regular",  0.35f, 380.0f, 2.6f, 0.14f, 1800.0f,  80.0f, 0.5f, 35.0f, 0.04f, false, false, true },
-	{ "Veteran",  0.16f, 640.0f, 1.0f, 0.05f, 2600.0f, 110.0f, 0.8f, 45.0f, 0.00f, true,  true,  true },
-	{ "Aimbot",	  0.00f, 9000.0f, 0.0f, 0.00f, 4096.0f, 181.0f, 1.0f, 60.0f, 0.00f, true, true, true },
+	//  name      reaction turn    error pause  sight    view    strafe heal  panic  head   leads  tidy   wits
+	{ "Noob",	  1.10f, 150.0f, 9.0f, 0.55f,  800.0f,  55.0f, 0.0f, 15.0f, 0.55f, false, false, false, 0 },
+	{ "Rookie",	  0.60f, 240.0f, 5.0f, 0.30f, 1200.0f,  65.0f, 0.2f, 25.0f, 0.20f, false, false, false, 1 },
+	{ "Regular",  0.35f, 380.0f, 2.6f, 0.14f, 1800.0f,  80.0f, 0.5f, 35.0f, 0.04f, false, false, true,  2 },
+	{ "Veteran",  0.16f, 640.0f, 1.0f, 0.05f, 2600.0f, 110.0f, 0.8f, 45.0f, 0.00f, true,  true,  true,  3 },
+	{ "Aimbot",	  0.00f, 9000.0f, 0.0f, 0.00f, 4096.0f, 181.0f, 1.0f, 60.0f, 0.00f, true, true, true, 4 },
 };
 
 // Small things
@@ -97,8 +97,6 @@ bool Bots::IsCompanion(const edict_t *ent)
 	auto bot = BotOf(ent);
 	return bot && !bot->is_client;
 }
-
-bool Bots::AreHunted() { return gHunted->value > 0.0f; }
 
 static bool IsPlayerBot(const edict_t *ent)
 {
@@ -211,7 +209,8 @@ edict_t *Bots::LeaderOf(const Bot_t &bot)
 bool Bots::IsFoe(const edict_t *ent)
 {
 	if (!ent || !ent->pvPrivateData || !(ent->v.flags & FL_MONSTER) || (ent->v.flags & (FL_CLIENT | FL_KILLME | FL_GODMODE)) || ent->v.deadflag != DEAD_NO || ent->v.health <= 0.0f
-		|| ent->v.takedamage == DAMAGE_NO || (ent->v.effects & EF_NODRAW) || (ent->v.rendermode != kRenderNormal && ent->v.renderamt < 10.0f) || !Chaos::IsMonsterName(U::Ent::Str(ent->v.classname)))
+		|| ent->v.takedamage == DAMAGE_NO || (ent->v.effects & EF_NODRAW) || (ent->v.rendermode != kRenderNormal && ent->v.renderamt < 10.0f) 
+		|| (!Chaos::IsMonsterName(U::Ent::Str(ent->v.classname)) && strcmp(U::Ent::Str(ent->v.classname), "roofboss_head")))
 		return false;
 	if (IsCoop())
 		return true;
@@ -260,6 +259,7 @@ void Bots::OnMapStart()
 {
 	ResetTrails();
 	ForgetTalk();
+	ForgetDangers();
 	for (auto &&bot : gBots)
 		Forget(*bot);
 	std::erase_if(gBots, [](auto &&bot) { return bot->is_leaving; });
@@ -326,12 +326,30 @@ static void StayTogether(Bot_t &bot)
 		return;
 
 	const float dist = (Middle(leader) - Middle(ent)).Length();
+	if (IsSwimming(leader))
+	{
+		// He dives. They stay on land until he is back, wherever that is.
+		bot.is_ashore = true;
+		bot.closer_at = Now();
+		bot.stuck_total = bot.lost_since = 0.0f;
+		return;
+	}
+	if (bot.is_ashore && (leader->v.flags & FL_ONGROUND))
+	{
+		bot.is_ashore = false;
+		if (dist > 250.0f || !Sees(Eyes(ent), Eyes(leader), ent))
+		{
+			if (!CatchUp(bot))
+				bot.is_ashore = true;
+			return;
+		}
+	}
 	const int mode = static_cast<int>(gCatchUp->value);
 	const float patience = mode >= 2 ? 0.4f : 1.0f;
 	const bool is_far = dist > (mode >= 2 ? 900.0f : 1500.0f);
 	const bool is_stuck = mode > 0 && dist > 150.0f && bot.stuck_total > 4.0f * patience;
 	const bool is_lost = mode > 0 && dist > 150.0f && bot.lost_since && Now() - bot.lost_since > 4.0f * patience;
-	const bool is_in_wall = !Fits(Feet(ent), true);
+	const bool is_in_wall = !Fits(Feet(ent), true) || (IsDeep(Feet(ent)) && !IsDeep(Feet(leader)));
 
 	// Jumping and stepping aside in front of something is no way ahead.
 	if (dist < max(150.0f, gDistance->value * 1.3f) || dist < bot.closest - 32.0f || dist > bot.closest + 200.0f || bot.target || bot.item)
@@ -345,6 +363,83 @@ static void StayTogether(Bot_t &bot)
 		if (!CatchUp(bot))
 			bot.last_warp = Now() - 0.5f; // No room there, soon again
 	}
+}
+
+// Chaos
+
+void Bots::PushAll(const Vector &velocity)
+{
+	if (gChaos->value <= 0.0f)
+		return;
+	for (auto &&bot : gBots)
+	{
+		auto ent = bot->Ent();
+		if (!ent || !IsBotUp(*bot))
+			continue;
+		if (bot->is_client)
+		{
+			ent->v.velocity = ent->v.velocity + velocity;
+			if (velocity.z > 0.0f)
+				ent->v.flags &= ~FL_ONGROUND;
+			continue;
+		}
+		bot->speed = bot->speed + Vector(velocity.x, velocity.y, 0.0f);
+		if (velocity.z != 0.0f)
+		{
+			bot->fall += velocity.z;
+			bot->on_ground &= velocity.z < 0.0f;
+		}
+	}
+}
+
+void Bots::HurtAll(float damage, bool may_kill)
+{
+	if (gChaos->value <= 0.0f)
+		return;
+	for (auto &&bot : gBots)
+	{
+		auto ent = bot->Ent();
+		if (!ent || !IsBotUp(*bot))
+			continue;
+		const float health = bot->is_client ? ent->v.health : bot->health;
+		const float taken = may_kill && !bot->is_client ? damage : min(damage, health - 1.0f); // Players of a co-op game only die by the rules of the game
+		if (taken > 0.0f)
+			ent->v.health -= taken;
+	}
+}
+
+void Bots::HealAll(float amount)
+{
+	if (gChaos->value <= 0.0f)
+		return;
+	for (auto &&bot : gBots)
+	{
+		auto ent = bot->Ent();
+		if (!ent || !IsBotUp(*bot))
+			continue;
+		auto &health = bot->is_client ? ent->v.health : bot->health;
+		health = std::clamp(health + amount, 1.0f, max(health, 100.0f));
+	}
+}
+
+// The events that take over the keys and the mouse of the player
+static void Confuse(Bot_t &bot, Command_t &command)
+{
+	if (gChaos->value <= 0.0f || command.climb != 0.0f || !Chaos::IsSteering())
+		return;
+	const Vector ahead = Forward(Vector(0.0f, bot.view.y, 0.0f)), right(ahead.y, -ahead.x, 0.0f);
+	float forward = DotProduct(command.move, ahead) * command.speed, side = DotProduct(command.move, right) * command.speed;
+	int buttons = (command.attack ? IN_ATTACK : 0) | (command.jump ? IN_JUMP : 0) | (command.duck ? IN_DUCK : 0) | (command.reload ? IN_RELOAD : 0);
+	Chaos::Steer(forward, side, buttons);
+	Chaos::Turn(bot.view);
+
+	const Vector way = ahead * forward + right * side;
+	command.speed = min(way.Length(), 330.0f);
+	command.move = command.speed > 1.0f ? way.Normalize() : Vector(0.0f, 0.0f, 0.0f);
+	command.attack = (buttons & IN_ATTACK) != 0;
+	command.jump = (buttons & IN_JUMP) != 0;
+	command.duck = (buttons & IN_DUCK) != 0;
+	command.reload = (buttons & IN_RELOAD) != 0;
 }
 
 void Bots::ServerFrame()
@@ -365,12 +460,15 @@ void Bots::ServerFrame()
 
 	LeaveTrails();
 	Search();
+	LookAtDangers();
 
 	for (size_t i = 0; i < gBots.size(); i++)
 	{
 		auto &bot = *gBots[i];
 		if (!bot.Ent())
 			continue;
+		TendLight(bot);
+		CarryGift(bot);
 
 		Command_t command;
 		if (bot.is_client)
@@ -393,6 +491,7 @@ void Bots::ServerFrame()
 				StayTogether(bot);
 				Think(bot, command);
 				Unstick(bot, command);
+				Confuse(bot, command);
 				if (ent->v.health < bot.last_health && ent->v.health < 40.0f && ent->v.health > 0.0f)
 					Say(bot, SAY_HURT, 0.5f);
 				if (Now() > bot.heal_until)
@@ -425,6 +524,7 @@ void Bots::ServerFrame()
 			else
 				Think(bot, command);
 			Unstick(bot, command);
+			Confuse(bot, command);
 		}
 		else if (auto leader = LeaderOf(bot); leader && (Middle(leader) - Middle(bot.Ent())).Length() > 600.0f && Now() - bot.down_since > 8.0f)
 		{
@@ -440,6 +540,7 @@ void Bots::Draw()
 {
 	if (gBots.empty() || !*P::sv_edicts || !gIsMapRunning)
 		return;
+	MeasureLight();
 	DrawTalk();
 }
 
@@ -477,6 +578,8 @@ static void Order(const std::string &what)
 		TraceResult tr;
 		const Vector eyes = Eyes(me);
 		G::Server.pfnTraceLine(eyes, eyes + Forward(me->v.v_angle) * 4000.0f, dont_ignore_monsters, me, &tr);
+		if (BotOf(tr.pHit))
+			G::Server.pfnTraceLine(eyes, eyes + Forward(me->v.v_angle) * 4000.0f, ignore_monsters, me, &tr); // One of them is in the way
 		target = IsFoe(tr.pHit) ? tr.pHit : IsFoe(EntEdit::GetTarget()) ? EntEdit::GetTarget() : nullptr;
 		TraceResult down;
 		const Vector back = tr.vecEndPos + tr.vecPlaneNormal * 20.0f;
@@ -487,6 +590,39 @@ static void Order(const std::string &what)
 			G::Engine.Con_Printf("Look at an enemy.\n");
 			return;
 		}
+	}
+
+	if (what == "fetch")
+	{
+		// The nearest one goes for it.
+		TraceResult tr;
+		const Vector eyes = Eyes(me), dir = Forward(me->v.v_angle);
+		G::Server.pfnTraceLine(eyes, eyes + dir * 1500.0f, dont_ignore_monsters, me, &tr);
+		edict_t *item = nullptr;
+		float best = 60.0f;
+		for (int i = (*P::gGlobals)->maxClients + 1; i < U::Ent::Count(); i++)
+		{
+			auto other = U::Ent::Get(i);
+			if (!other || !other->pvPrivateData || !CanBring(*gBots[0], other) || (other->v.origin - tr.vecEndPos).Length() > best)
+				continue;
+			item = other;
+			best = (other->v.origin - tr.vecEndPos).Length();
+		}
+		Bot_t *who = nullptr;
+		for (auto &&bot : gBots)
+		{
+			if (item && IsBotUp(*bot) && (!who || (Middle(bot->Ent()) - item->v.origin).Length() < (Middle(who->Ent()) - item->v.origin).Length()))
+				who = bot.get();
+		}
+		if (!who)
+		{
+			G::Engine.Con_Printf("Look at a puzzle item, ammunition or morphine.\n");
+			return;
+		}
+		who->order = ORDER_FOLLOW;
+		BringThis(*who, item);
+		Say(*who, SAY_FOLLOW);
+		return;
 	}
 
 	bool has_answered = false;
@@ -506,6 +642,14 @@ static void Order(const std::string &what)
 		{
 			bot->order = ORDER_WAIT;
 			bot->place = what == "go" ? at : Feet(ent);
+			if (what == "go" && bot != gBots[0])
+			{
+				// Side by side, not all in one place
+				const Vector ahead = Forward(Vector(0.0f, me->v.v_angle.y, 0.0f)), side = Vector(-ahead.y, ahead.x, 0.0f) * (bot == gBots[1] ? 44.0f : -44.0f);
+				Vector end;
+				if (StepTo(at, at + side * 0.5f, end) && StepTo(end, end + side * 0.5f, end))
+					bot->place = end;
+			}
 			bot->path.clear();
 		}
 		else if (what == "attack")
@@ -521,9 +665,9 @@ static void Order(const std::string &what)
 static void Order_f()
 {
 	const std::string what = G::Engine.Cmd_Argc() > 1 ? G::Engine.Cmd_Argv(1) : "";
-	if (what != "follow" && what != "come" && what != "wait" && what != "go" && what != "attack" && what != "toggle")
+	if (what != "follow" && what != "come" && what != "wait" && what != "go" && what != "attack" && what != "fetch" && what != "toggle")
 	{
-		G::Engine.Con_Printf("Syntax: smn_bots_order <follow|come|wait|go|attack|toggle>\n");
+		G::Engine.Con_Printf("Syntax: smn_bots_order <follow|come|wait|go|attack|fetch|toggle>\n");
 		return;
 	}
 	if (what == "toggle")
@@ -591,9 +735,10 @@ static void Bot_f()
 			auto leader = LeaderOf(*bot);
 			auto held = ent && bot->is_client ? U::Ent::HeldItem(ent) : nullptr;
 			auto foe = bot->target.Get();
-			G::Engine.Con_Printf("%d %s: %s, %s, %d, %d kills, at %.0f %.0f %.0f, %.0f away, %s, target %s%s\n", bot->id, bot->name.c_str(), TalentOf(*bot).name,
+			G::Engine.Con_Printf("%d %s: %s, %s, %d, %d kills, at %.0f %.0f %.0f, %.0f away, %s%s, target %s%s\n", bot->id, bot->name.c_str(), TalentOf(*bot).name,
 				!ent ? "not here" : IsBotUp(*bot) ? "up" : "down", ent ? static_cast<int>(bot->is_client ? ent->v.health : bot->health) : 0, bot->kills, at.x, at.y, at.z,
-				ent && leader ? (leader->v.origin - at).Length() : -1.0f, held && held->pev ? U::Ent::Str(held->pev->classname) : bot->is_client ? "no weapon" : WeaponName(*bot),
+				ent && leader ? (leader->v.origin - at).Length() : -1.0f, held && held->pev ? U::Ent::Str(held->pev->classname) : bot->is_client ? "no weapon" : HandsOf(*bot),
+				bot->carries ? " with something for you" : bot->has_light ? " with a light" : "",
 				foe ? U::Ent::Str(foe->v.classname) : "none", bot->is_reviving ? ", helping" : bot->order == ORDER_WAIT ? ", waiting" : "");
 		}
 		for (auto &&bot : gBots)
@@ -635,6 +780,9 @@ void Bots::Register()
 	gHunted = Settings::Register("smn_bots_hunted", "1");
 	gHurtBots = Settings::Register("smn_bots_hurt_by_you", "0");
 	gHurtPlayer = Settings::Register("smn_bots_hurt_you", "0");
+	gLight = Settings::Register("smn_bots_light", "1");
+	gFetch = Settings::Register("smn_bots_fetch", "1");
+	gChaos = Settings::Register("smn_bots_chaos", "1");
 
 	G::Engine.pfnAddCommand("smn_bot", Bot_f);
 	G::Engine.pfnAddCommand("smn_bots_order", Order_f);

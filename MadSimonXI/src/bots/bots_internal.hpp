@@ -38,9 +38,10 @@ namespace Bots
 		float heal_at;	// Health
 		float panic;	// Chance to lose the head when somebody is close
 		bool head, leads, tidy; // Aims at heads, ahead of who runs, reloads in time
+		int wits;		// How many tricks it knows, see tactics.cpp
 	};
 
-	enum Say_t { SAY_HELLO, SAY_SPOT, SAY_KILL, SAY_HURT, SAY_DOWN, SAY_HELPING, SAY_THANKS, SAY_FOLLOW, SAY_WAIT, SAY_IDLE, SAY_NOOB, SAY_MEDIC, SAY_PANIC, SAY_COUNT };
+	enum Say_t { SAY_HELLO, SAY_SPOT, SAY_KILL, SAY_HURT, SAY_DOWN, SAY_HELPING, SAY_THANKS, SAY_FOLLOW, SAY_WAIT, SAY_IDLE, SAY_NOOB, SAY_MEDIC, SAY_PANIC, SAY_GIFT, SAY_COUNT };
 
 	// What a bot wants to do in this frame
 	struct Command_t
@@ -48,7 +49,22 @@ namespace Bots
 		Vector move = Vector(0, 0, 0); // Direction on the ground
 		float speed = 0.0f;
 		float climb = 0.0f; // Up or down on a ladder
-		bool jump = false, duck = false, use = false, attack = false, reload = false;
+		bool jump = false, duck = false, use = false, attack = false, reload = false, sprint = false;
+		Vector leap = Vector(0, 0, 0); // The dodge of the game, in this direction
+	};
+
+	// Enemies that need more than to be shot at
+	enum Kind_flags_t
+	{
+		KIND_CHASER = 1 << 0,	// Never fought, everybody runs
+		KIND_DEADLY = 1 << 1,	// Never fought, but kept away from
+		KIND_SAW = 1 << 2,
+		KIND_SHOCK = 1 << 3,	// Only electricity hurts it
+		KIND_SUICIDER = 1 << 4,
+		KIND_FAR = 1 << 5,		// Only with a gun
+		KIND_WEAK = 1 << 6,		// Not worth a bullet
+		KIND_SLOW = 1 << 7,		// Not worth one either, if it is alone
+		KIND_ANNOYING = 1 << 8,
 	};
 
 	struct Bot_t
@@ -110,6 +126,24 @@ namespace Bots
 		float left_until[4] = {};
 		float medic_at = 0.0f;
 
+		// Tricks
+		float way_until = 0.0f, clear_check = 0.0f, leap_at = 0.0f, stamina = 100.0f;
+		Vector way_out = Vector(0, 0, 0);
+		bool is_clear = false;	// Nothing is in the way of a leap
+		float swing = 0.0f;		// No other blow to look for until then
+		float swung_at = 0.0f;	// Its own
+		float shock = 0.0f, shock_jump = 0.0f;
+		bool is_ashore = false;	// The player dives
+
+		// What it carries
+		bool has_light = false, is_dark = false;
+		float dark_check = 0.0f;
+		Ref_t gift, old_gift;
+		float gift_look = 0.0f, gift_since = 0.0f;
+		bool carries = false;
+		Vector gift_home = Vector(0, 0, 0);
+		int gift_solid = 0, gift_movetype = 0;
+
 		// Hands
 		float next_shot = 0.0f, next_weapon = 0.0f, heal_until = 0.0f, reload_at = 0.0f;
 		bool was_attacking = false, was_armed = false;
@@ -121,6 +155,7 @@ namespace Bots
 		// Only the ones of the story
 		float health = 100.0f, hurt_at = -100.0f;
 		int weapon = -1, clip = 0;
+		bool uses_melee = false, is_dual = false;
 		float reload_until = 0.0f, act_until = 0.0f, fall = 0.0f, step_at = 0.0f;
 		bool is_down = false, is_ducked = false, on_ground = true;
 		float help = 0.0f; // Seconds that the player has helped
@@ -133,7 +168,7 @@ namespace Bots
 	};
 
 	extern std::vector<std::unique_ptr<Bot_t>> gBots;
-	extern cvar_t *gCount, *gStory, *gSkill, *gStyle, *gDistance, *gLoadout, *gLoot, *gRevive, *gMedic, *gDamage, *gImmortal, *gCatchUp, *gTalk, *gNames, *gHoldFire, *gHunted, *gHurtBots, *gHurtPlayer;
+	extern cvar_t *gCount, *gStory, *gSkill, *gStyle, *gDistance, *gLoadout, *gLoot, *gRevive, *gMedic, *gDamage, *gImmortal, *gCatchUp, *gTalk, *gNames, *gHoldFire, *gHunted, *gHurtBots, *gHurtPlayer, *gLight, *gFetch, *gChaos;
 
 	// bots.cpp
 	extern float Now();
@@ -168,11 +203,37 @@ namespace Bots
 	extern void Follow(Bot_t &bot, edict_t *leader, float distance, Command_t &command);
 	extern bool WalkTo(Bot_t &bot, const Vector &goal, float distance, Command_t &command); // True at the goal
 	extern void Search(); // Looks for the ways, a little each frame
+	extern bool IsSwimming(const edict_t *ent);
+	extern bool IsDeep(const Vector &feet); // Over the head
 	extern void Unstick(Bot_t &bot, Command_t &command);
 	extern bool CatchUp(Bot_t &bot);
 
 	// brain.cpp
 	extern void Think(Bot_t &bot, Command_t &command);
+
+	// tactics.cpp
+	extern void LookAtDangers(); // Once in each frame
+	extern void ForgetDangers();
+	extern const std::vector<Ref_t> &Foes();
+	extern bool IsKind(const edict_t *ent, unsigned flags);
+	extern bool MayFight(const edict_t *foe);
+	extern float KeepsFrom(const edict_t *foe);
+	extern bool PrefersMelee(const Bot_t &bot, const edict_t *foe);
+	extern bool NeedsTwoGuns(const Bot_t &bot, const edict_t *foe);
+	extern bool FightByPlan(Bot_t &bot, edict_t *foe, Command_t &command, float reach, bool is_ready);
+	extern bool RunAway(Bot_t &bot, edict_t *leader, Command_t &command);
+	extern void UseTricks(Bot_t &bot, edict_t *leader, Command_t &command);
+	extern void Hurry(Bot_t &bot, Command_t &command);
+	extern float StaminaOf(const Bot_t &bot);
+
+	// carry.cpp
+	extern void MeasureLight();
+	extern void TendLight(Bot_t &bot);
+	extern bool Fetch(Bot_t &bot, edict_t *leader, Command_t &command);
+	extern void CarryGift(Bot_t &bot);
+	extern void PutBack(Bot_t &bot);
+	extern void BringThis(Bot_t &bot, edict_t *item);
+	extern bool CanBring(const Bot_t &bot, const edict_t *item);
 
 	// party.cpp: players of a co-op game
 	extern void UpdateParty();
@@ -183,9 +244,11 @@ namespace Bots
 	extern void StartCoop(const std::string &map, int bots);
 	extern int &Wanted();
 	extern bool HasGun(edict_t *ent);
-	extern void TendWeapons(Bot_t &bot, bool in_fight);
+	extern void TendWeapons(Bot_t &bot, const edict_t *foe);
 	extern bool CanFire(Bot_t &bot, bool &reload, bool &is_melee);
 	extern bool NeedsReload(const Bot_t &bot);
+	extern bool HasBullets(const Bot_t &bot);
+	extern bool HoldsBigGun(const Bot_t &bot);
 	extern bool Heal(Bot_t &bot, Command_t &command);
 
 	// companion.cpp: allies of the story
@@ -194,10 +257,15 @@ namespace Bots
 	extern void MoveCompanion(Bot_t &bot, const Command_t &command);
 	extern void UpdateCompanion(Bot_t &bot);
 	extern bool IsMelee(const Bot_t &bot);
+	extern bool IsBig(const Bot_t &bot);
+	extern bool OwnsGun(const Bot_t &bot);
+	extern void TendHands(Bot_t &bot, const edict_t *foe);
+	extern void ShootAs(edict_t *ent, int pellets, const Vector &from, const Vector &dir, float spread, float range, float damage);
 	extern float Loaded(const Bot_t &bot); // Share of the magazine
 	extern void PlaceAt(Bot_t &bot, const Vector &feet);
 	extern void ChooseWeapon(Bot_t &bot);
 	extern const char *WeaponName(const Bot_t &bot);
+	extern const char *HandsOf(const Bot_t &bot); // Now
 
 	// talk.cpp
 	extern std::string NewName();

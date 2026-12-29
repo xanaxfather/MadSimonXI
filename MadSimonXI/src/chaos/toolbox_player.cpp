@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "bots/bots.hpp"
 #include "common/simon.h"
 #include "player/weapons.hpp"
 
@@ -73,6 +74,7 @@ bool Chaos::OnGround()
 // The player stays on the ground if he does not go up faster than 180.
 void Chaos::Push(const Vector &velocity)
 {
+	Bots::PushAll(velocity);
 	Me()->v.velocity = Me()->v.velocity + velocity;
 
 	if (velocity.z > 0.0f)
@@ -122,6 +124,7 @@ void TakeDamage(void *entity, entvars_t *by, float damage, int bits)
 
 void Chaos::Hurt(float damage)
 {
+	Bots::HurtAll(damage, CanKill());
 	auto &&v = Me()->v;
 	if (v.health <= 0.0f || (v.flags & FL_GODMODE))
 		return;
@@ -148,6 +151,7 @@ void Chaos::Hurt(float damage)
 
 void Chaos::Heal(float amount)
 {
+	Bots::HealAll(amount);
 	auto &&v = Me()->v;
 	if (v.health > 0.0f)
 		v.health = std::clamp(v.health + amount, 1.0f, max(v.health, v.max_health > 0.0f ? v.max_health : 100.0f));

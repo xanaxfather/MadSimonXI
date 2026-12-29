@@ -1104,6 +1104,7 @@ static void AddBots()
 	AddAction("Follow or wait", "smn_bots_order toggle", "", "They stay where they are, or come along again.");
 	AddAction("Go there", "smn_bots_order go", "", "They walk to the place that you look at, and wait there.");
 	AddAction("Attack this", "smn_bots_order attack", "", "Everybody on the enemy that you look at, also if they hold their fire.");
+	AddAction("Bring me that", "smn_bots_order fetch", "", "One of them gets the puzzle item that you look at. In the story also ammunition and morphine.");
 	AddAction("Come here", "smn_bots_order come", "", "They stand next to you at once.");
 	AddAction("New names", "smn_bot names", "", "Picks others. You can write your own into madsimon/bot_names.txt.");
 
@@ -1132,7 +1133,8 @@ static void AddBots()
 	AddAction("Change weapons now", "smn_bot weapons", "", "Everybody gets something else of this kind.");
 	AddChoice("Damage", "smn_bots_damage", { { 0, "None" }, { 0.5f, "x0.5" }, { 1, "x1" }, { 2, "x2" }, { 5, "x5" } }, "Of partners in the story. In co-op they have the weapons of the game.");
 	AddToggle("Hold fire", "smn_bots_hold_fire", "They only shoot at what you order them to attack.");
-	AddToggle("Enemies go for them", "smn_bots_hunted", "Off, the enemies of the story ignore your partners.");
+	AddChoice("Enemies go for them", "smn_bots_hunted", { { 0, "Never" }, { 1, "All" }, { 2, "Not the annoying ones" } },
+		"The annoying ones are saw runners, saw crazies, tallers, strangers and the drowned. They only go for you then.");
 	AddToggle("Partners never fall", "smn_bots_immortal", "Nothing hurts them in the story.");
 
 	AddSection("Friendly fire", "Who can hurt whom.");
@@ -1143,6 +1145,9 @@ static void AddBots()
 	AddToggle("Revive players", "smn_bots_revive", "In co-op they run to whoever lies on the ground.");
 	AddToggle("Morphine for Simon", "smn_bots_medic", "In the story one of them helps when you are badly hurt, every 90 seconds.");
 	AddChoice("Pick things up", "smn_bots_loot", { { 0, "Never" }, { 1, "What you leave" }, { 2, "Everything" } }, "In co-op. They only take weapons, ammunition and morphine.");
+	AddChoice("Bring you things", "smn_bots_fetch", { { 0, "Only if told" }, { 1, "What you leave" }, { 2, "Everything" } }, "Puzzle items, and in the story also ammunition and morphine.");
+	AddToggle("Lights in the dark", "smn_bots_light", "They switch a flashlight on where they see nothing. Noobs do not think of it.");
+	AddToggle("Chaos hits them, too", "smn_bots_chaos", "In chaos mode they are pushed, hurt, healed and confused like you.");
 	AddChoice("Come to you when lost", "smn_bots_catch_up", { { 0, "Only far away" }, { 1, "Normal" }, { 2, "At once" } }, "If they are stuck, or you went through a door that they can not use.");
 
 	AddSection("Talking", "What you read and hear of them.");

@@ -180,6 +180,12 @@
     <ClCompile Include="..\src\bots\brain.cpp">
       <Filter>src\bots</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\bots\tactics.cpp">
+      <Filter>src\bots</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\bots\carry.cpp">
+      <Filter>src\bots</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\bots\companion.cpp">
       <Filter>src\bots</Filter>
     </ClCompile>

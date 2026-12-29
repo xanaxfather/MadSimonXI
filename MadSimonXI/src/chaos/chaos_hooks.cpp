@@ -116,6 +116,40 @@ void Chaos::BeforeCreateMove()
 	G::Engine.GetViewAngles(gAnglesBefore);
 }
 
+// The part that the bots share with the player, see events.hpp
+
+bool Chaos::IsSteering()
+{
+	const Frame_t &f = gFrame;
+	return gIsPlaying && (f.swap_move || f.force_move || f.forward_scale != 1.0f || f.side_scale != 1.0f || f.add_forward != 0.0f || f.add_side != 0.0f
+		|| f.press || f.release || f.add_yaw != 0.0f || f.add_pitch != 0.0f);
+}
+
+void Chaos::Steer(float &forward, float &side, int &buttons)
+{
+	const Frame_t &f = gFrame;
+	if (f.swap_move)
+		std::swap(forward, side);
+
+	forward *= f.forward_scale;
+	side *= f.side_scale;
+
+	if (f.force_move)
+		forward = side = 0.0f;
+
+	forward = std::clamp(forward + f.add_forward, -900.0f, 900.0f);
+	side = std::clamp(side + f.add_side, -900.0f, 900.0f);
+
+	buttons |= f.press;
+	buttons &= ~f.release;
+}
+
+void Chaos::Turn(Vector &view)
+{
+	view.x = std::clamp(view.x + gFrame.add_pitch, -88.0f, 88.0f);
+	view.y = remainderf(view.y + gFrame.add_yaw, 360.0f);
+}
+
 void Chaos::AfterCreateMove(float frametime, usercmd_t *cmd)
 {
 	if (!gIsPlaying)
@@ -143,22 +177,9 @@ void Chaos::AfterCreateMove(float frametime, usercmd_t *cmd)
 
 	// Movement
 
-	float forward = cmd->forwardmove, side = cmd->sidemove;
-
-	if (f.swap_move)
-		std::swap(forward, side);
-
-	forward *= f.forward_scale;
-	side *= f.side_scale;
-
-	if (f.force_move)
-		forward = side = 0.0f;
-
-	cmd->forwardmove = std::clamp(forward + f.add_forward, -900.0f, 900.0f);
-	cmd->sidemove = std::clamp(side + f.add_side, -900.0f, 900.0f);
-
-	cmd->buttons |= f.press;
-	cmd->buttons &= ~f.release;
+	int buttons = cmd->buttons;
+	Steer(cmd->forwardmove, cmd->sidemove, buttons);
+	cmd->buttons = static_cast<unsigned short>(buttons);
 }
 
 void Chaos::DrawWorld()

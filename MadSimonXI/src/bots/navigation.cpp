@@ -26,6 +26,7 @@ struct Trail_t
 	std::deque<Crumb_t> crumbs;
 	int first = 0; // Number of the oldest one
 	float moved = 0.0f;
+	bool was_away = false; // Under water, where nobody follows
 
 	int Last() const { return first + static_cast<int>(crumbs.size()) - 1; }
 	bool Has(int i) const { return i >= first && i <= Last(); }
@@ -50,6 +51,11 @@ void Bots::LeaveTrails()
 			continue;
 
 		auto &trail = gTrails[i];
+		if (IsSwimming(ent))
+		{
+			trail.was_away = true;
+			continue;
+		}
 		const bool is_ladder = ent->v.movetype == MOVETYPE_FLY;
 		if (!is_ladder && !(ent->v.flags & FL_ONGROUND))
 			continue;
@@ -57,14 +63,18 @@ void Bots::LeaveTrails()
 		Crumb_t crumb{ Feet(ent), is_ladder, (ent->v.flags & FL_DUCKING) != 0 };
 		if (!trail.crumbs.empty())
 		{
-			const float dist = (trail.crumbs.back().feet - crumb.feet).Length();
-			if (dist < 40.0f)
+			const auto &before = trail.crumbs.back();
+			const float dist = (before.feet - crumb.feet).Length(), height = crumb.feet.z - before.feet.z;
+			if (dist < 40.0f && !trail.was_away)
 			{
 				trail.moved = Now();
 				continue;
 			}
 			// Nobody runs that far, so it was a door to somewhere else. A long fall is slower.
-			crumb.is_warp = dist > 160.0f + 700.0f * (Now() - trail.moved);
+			crumb.is_warp = std::exchange(trail.was_away, false) || dist > 160.0f + 700.0f * (Now() - trail.moved);
+			// Many ladders are a scene that ends at the other side, and nobody jumps that high.
+			if (!is_ladder && !before.is_ladder)
+				crumb.is_warp |= height > 70.0f || (height < -90.0f && Now() - trail.moved > 2.5f);
 		}
 		trail.moved = Now();
 		trail.crumbs.push_back(crumb);
@@ -88,6 +98,19 @@ static void Hull(const Vector &from, const Vector &to, bool ducked, TraceResult 
 	const Vector up(0.0f, 0.0f, ducked ? 18.0f : 36.0f);
 	G::Server.pfnTraceHull(from + up, to + up, ignore_monsters, ducked ? head_hull : human_hull, nullptr, &tr);
 	tr.vecEndPos = tr.vecEndPos - up;
+}
+
+static bool IsWater(const Vector &at)
+{
+	const int contents = G::Server.pfnPointContents(at);
+	return (contents <= CONTENTS_WATER && contents >= CONTENTS_LAVA) || (contents <= -9 && contents >= -14); // Or a current
+}
+
+bool Bots::IsDeep(const Vector &feet) { return IsWater(feet + Vector(0.0f, 0.0f, 58.0f)); }
+
+bool Bots::IsSwimming(const edict_t *ent)
+{
+	return ent->v.waterlevel > 2 || (ent->v.waterlevel == 2 && !(ent->v.flags & FL_ONGROUND));
 }
 
 bool Bots::Fits(const Vector &feet, bool ducked)
@@ -115,6 +138,8 @@ bool Bots::StepTo(const Vector &from, const Vector &to, Vector &end, bool ducked
 	Hull(across, across - Vector(0.0f, 0.0f, 90.0f), ducked, tr);
 	if (tr.fStartSolid || tr.flFraction >= 1.0f || tr.vecPlaneNormal.z < 0.7f)
 		return false;
+	if (IsDeep(tr.vecEndPos) && !IsDeep(from))
+		return false; // They stay on land
 	end = tr.vecEndPos;
 	return true;
 }
@@ -515,4 +540,5 @@ void Bots::Unstick(Bot_t &bot, Command_t &command)
 		command.move = (command.move * 0.4f + Vector(-command.move.y, command.move.x, 0.0f) * bot.side).Normalize();
 	command.jump |= Now() < bot.jump_until;
 	command.duck |= Now() < bot.duck_until;
+	command.jump |= IsDeep(feet); // Up, where the air is
 }

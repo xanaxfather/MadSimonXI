@@ -658,6 +658,7 @@ static void hkSave(edict_t *ent, SAVERESTOREDATA *data)
 	if (Bots::IsCompanion(ent))
 		return;
 
+	const Bots::AtHome_t home(ent);
 	G::EntityInterface.pfnSave(ent, data);
 }
 
