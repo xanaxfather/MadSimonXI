@@ -1,0 +1,11 @@
+# What the Spawn menu tells about each monster of this pack: the name of its file, a colon and
+# the text. "slower 2: text" is only about the second look inside of slower.mdl.
+
+chainsawguy: Drove the night bus for nineteen years. Kids found him in the depot, still in his uniform, sanding his own face flat because the passengers kept staring at it.
+citalopram: She came off the pills on a Friday and by Monday she could see things. She taped her eyes shut. She still saw them, so she stitched her mouth to stop talking to them.
+sawrunner: Road worker. Somebody kept phoning the house at night and breathing, so he went out to find who it was. The mask is leather. We never asked where he got the leather.
+
+facedown: The night nurse strapped him under the bed and went home. Nobody checked for three weeks. All his blood had run down into his face by then, and his eyes had swollen shut.
+lightsout: He lived under a little girl's bed for years and only came out to eat what she left. Her brother pushed the glow stars into his eyes. The skin grew over the edges.
+bedridden2: They sewed him into the mattress because he kept getting up. He was awake for it. You can see where he sucked the cloth into his mouth trying to get some air.
+bedridden: The bed got sores before he did. When the orderly cut the mattress open there was hair and a set of teeth in it, and somebody had already sewn buttons on for eyes.

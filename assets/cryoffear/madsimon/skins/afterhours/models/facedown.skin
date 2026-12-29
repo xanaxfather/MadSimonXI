@@ -1,0 +1,6 @@
+name    "Face Down"
+texture tex1.bmp facedown_bed.bmp
+texture tex2.bmp facedown_body.bmp
+pose    "joint11" 1.06 0 0 3 0.13
+pose    "joint7" 1.2 0 0 2 0.2
+pose    "joint10" 1.2 0 0 2 0.2

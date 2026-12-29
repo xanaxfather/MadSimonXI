@@ -43,6 +43,7 @@ namespace Skins
 		std::string file, pack;
 		int body;
 		std::shared_ptr<const OwnEntities::Own_t> skin;
+		std::string story; // What the menu tells about it, from descriptions.txt of the pack
 	};
 	extern std::vector<Preview_t> Previews(const std::string &file, int body);
 	extern const OwnEntities::Own_t *WornSkin(int index);

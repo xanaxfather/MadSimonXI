@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <map>
+#include <sstream>
 
 #include "chaos/chaos.hpp"
 #include "entities/own_entities.hpp"
@@ -119,12 +120,31 @@ std::string Menu::PreviewSource()
 	return "<  " + std::to_string(gPreviewIndex + 1) + " / " + std::to_string(gPreviews.size()) + "  >   " + gPreviews[gPreviewIndex].pack;
 }
 
+std::string Menu::PreviewStory()
+{
+	return gPreviews[gPreviewIndex].story;
+}
+
 bool Menu::DrawSpawnModel(const U::Catalog::Entry_t &entry, float x, float y, float size)
 {
 	SelectPreview(entry);
 	const auto &preview = gPreviews[gPreviewIndex];
 	return !preview.file.empty() && U::Gfx::Turntable(preview.file, x, y, size, entry.kind == U::Catalog::KIND_MONSTER,
 		preview.body, preview.skin ? preview.skin : entry.own);
+}
+
+static std::vector<std::string> WrapText(const std::string &text, int size, float width)
+{
+	std::vector<std::string> lines;
+	std::istringstream words(text);
+	for (std::string word; words >> word;)
+	{
+		if (lines.empty() || U::Gfx::TextWidth((lines.back() + " " + word).c_str(), size) > width)
+			lines.push_back(word);
+		else
+			lines.back() += " " + word;
+	}
+	return lines;
 }
 
 static void DrawSpawn(const Row_t &row)
@@ -136,7 +156,11 @@ static void DrawSpawn(const Row_t &row)
 	if (path.empty()) return;
 	SelectPreview(*row.entry);
 	const auto source = PreviewSource();
-	Panel(x, PanelY, size, size + (source.empty() ? 32 : 52));
+	const auto story = WrapText(PreviewStory(), 12, size - 26);
+	const float bottom = size + (source.empty() ? 32 : 52);
+	Panel(x, PanelY, size, bottom + (story.empty() ? 0 : story.size() * 17 + 8));
+	for (size_t i = 0; i < story.size(); i++)
+		Text(x + 13, PanelY + bottom + i * 17, story[i].c_str(), 12, White);
 	Rect(x + 8, PanelY + 8, size - 16, size - 16, Color(0,0,0), .58f);
 	if (!DrawSpawnModel(*row.entry, x + 10, PanelY + 10, size - 20))
 	{

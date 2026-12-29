@@ -1,0 +1,6 @@
+name    "Bedridden V2"
+texture tex1.bmp bedridden2_bed.bmp
+texture tex2.bmp bedridden2_body.bmp
+pose    "joint11" 1.06 0 4 4 0.17
+pose    "joint7" 1.3 0 0 3 0.25
+pose    "joint10" 1.3 0 0 3 0.25

@@ -1,0 +1,6 @@
+name    "Lights Out"
+texture tex1.bmp lightsout_bed.bmp
+texture tex2.bmp lightsout_body.bmp
+pose    "joint11" 1.12 0 0 9 0.22
+pose    "joint7" 1.35 0 0 5 0.35
+pose    "joint10" 1.35 0 0 5 0.35

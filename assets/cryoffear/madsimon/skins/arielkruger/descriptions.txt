@@ -1,0 +1,108 @@
+# What the Spawn menu tells about each monster of this pack: the name of its file, a colon and
+# the text. "slower 2: text" is only about the second look inside of slower.mdl.
+# The stories are made up for Mad Simon XI. The models belong to their creators.
+
+baby: They tied a pillowcase over its head so they would not have to look at it. It kept growing. The pillowcase did not, and it has been wet on the inside for a long time.
+children 1: He was at a birthday party when it started. The red on the gown is mostly not his. He still wants to show you the knife he got.
+children 2: Her brother dared her to stay in the butcher's cold room overnight. She got hungry around four. There was plenty hanging in there, and one of them was the butcher.
+crazywoman: She stopped washing her hair after the funeral and it has grown over her face. If you get close enough to smell it, she has already got the knife in you.
+
+slower 1: He put his axe down once, to scratch his face, and most of the face came off. He has not put it down since.
+slower 2: Worked at the slaughterhouse. The jacket used to be blue all over. When it rains you can still wring something out of the sleeves.
+slower 3: Had a carton of milk and a hammer with him when the neighbours saw him last. His skin has gone like the skin on old milk too, and it slides when he turns his head.
+sloweraxe 1: His mother knitted the sweater. He wore it to the woods with her one autumn, came back alone, and told everybody the red stripes had always been there.
+sloweraxe 2: That sweater was white. He chopped wood for half the street, and then one winter the wood ran out and he kept on chopping.
+sloweraxe 3: Pulled out of the canal with the axe still in his hand. The fish had been at his eyes. He got up off the stretcher while they were looking for a sheet.
+slowerhammer 1: He was putting up a shelf and the wall would not take the nail. His head did. There were eleven in it before he felt any better.
+slowerhammer 2: Roofer. Fell four floors, landed on his face and went back up to finish the job. The owner found bits of cheek in the gutter for weeks.
+slowerhammer 3: He fixes doors. If yours is locked he will fix that too, and then he will want to be paid, and he does not take money.
+slowercrawler 1: A train took the use of his legs. He dragged himself home along the rails, and you could follow the trail all the way back to the station.
+slowercrawler 2: Something chewed through the back of his neck and he has not stood up since. The rag in his mouth is there because of the noise he made.
+slowercrawler 3: He crawled into the vents to get away from the smell. It came along with him. By the time he worked out it was his own legs, he was used to it.
+slower2 1: He died with his head pushed through the bars of a drain, and that is the only way it will turn now. He looks at you upside down and drools into his own hair.
+slower2 2: He did children's parties until one of them pulled at the green hair and the scalp came with it. He put it back on himself, a bit crooked.
+slower2 3: They put a bucket over his head so he would stop biting. You can hear his teeth on the inside of it when he comes along the floor.
+slower3 1: Blue shirt, clean jeans, new shoes. He was dressed for a date. She bit him first and he has had something of hers in his mouth ever since.
+slower3 2: Slept under the bridge in every coat he owned. When they peeled the coats off, the last two came away with skin on them, so they left it at that.
+slower3 3: He got into a fight over a parking space and lost an eye. He went home, got the pipe, and has been looking for the car since. He thinks it might be yours.
+slowermad: He clawed his own scalp off during the night and had no idea in the morning. He asked his wife why the pillow was red. She is not around any more.
+slowerno 1: There were three brothers in one small room and nobody came to let them out. You can see how they kept warm. The one in the middle does the walking.
+slowerno 2: The middle one found a pipe. The other two hang there and go bad, and now and then one of them bites him on the ear.
+tenslower 1: He pulled the skin down off his skull to see what was scratching. It was only bone. He points at people now, and you do not want to be there for the rest.
+tenslower 2: Hung in a smokehouse next to the hams for a whole summer. He came out dry and thin, with one arm stuck out in front of him from reaching for the door.
+tenslower2: They nailed him to the wall with whatever was in the shed. The metal has rusted through him since then, and it squeaks when he breathes.
+tenslower4 1: He pushed his head through a window to scream at somebody down in the street. He still has the glass in. It moves a little when he swallows.
+tenslower4 2: Somebody unwrapped his bandages too early and his jaw was stuck to them. He carries on without it. Most of his supper ends up down his shirt.
+tenslower4 3: His face slid to the left while he was asleep. He found it like that in the mirror, and he has been hammering mirrors ever since.
+
+krypande: He has been wiping his nose on that sleeve all day and it will not stop, because it is not coming out of his nose. He crawls so it has less far to drip.
+krypandenej: Old man from the ground floor. He slipped in the bath in October and they found him in March, and by then he had learned to get about without his skin sticking to things.
+
+faceless 1: Burned all over and wrapped by somebody who had never done it before. The gauze grew in. He pulls at the loose ends when he is nervous.
+faceless 2: He tore the bandages off to have a scratch, and it felt so good that he kept going. That brown colour is as far down as he got.
+faceless 3: Went into the tar pit after his dog. The dog got out. When he opens his mouth it is black in there too, and it runs.
+faceless2: He broke his back on the stairs and folded up wrong. He can still move all of it. He moves it all at once, and it cracks.
+faceless3: That grin was cut in with a bread knife and he did it himself, for a photograph. He is very proud of how straight the left side came out.
+faceless4: His face melted and ran down his neck, and it set there. If you see the hole in it move, he is trying to say hello.
+
+faster: Those are not dreadlocks. Something laid its eggs in his scalp and they have done well. He runs because it itches less.
+faster3: He used to pull the worms off one at a time. Then he noticed they bled when he did it, and that it was his own blood.
+faster4: She wore that dress to the school play. The skirt is the only clean thing left on her, and she sharpened her own arms on the kerb.
+
+psycho 1: He cut a face out of cardboard so nobody would know him, and then his real one stuck to the back of it. He tried to take it off once.
+psycho 2: Ate glue as a boy, then worse things. They gagged him with a towel at the hospital and he has chewed it halfway through since.
+psycho 3: Turned up at the funeral in his good suit with a paper bag on his head. The blood soaked through where his eyes are. He stayed for the coffee.
+psycho4 1: He hides his face when he hits you. He used to be shy about it. If you get a look between his hands, you will understand why.
+psycho4 2: The girl at the shop said she could see his brain. She was joking, but he went home and checked. He has held his head together with his hands since then.
+psycho4 3: He swings that bat with his eyes shut because he does not like the sight of it. He does like the sound, and he will tell you so.
+
+runningcrazy: She has been bleeding from under her hair for years and there is no bottom to it. She runs up to people to ask if they can see where it comes from.
+runningcrazy3: They locked her in the cellar in her slip. She got out by going through the door face first. It took her two days and the door was oak.
+crazyrumpel2: He keeps a sack over his head, stiff with whatever dried in it. There is a corner he lifts to eat, and that is a good time to look away.
+citalopram: There was something in the tap water on the third floor. Her lips went first. Now her mouth just hangs open and the red keeps coming down her hair.
+citalopram2: He wears somebody's scalp for a hood and it has shrunk in the wash. You can still make out the ear on the left side.
+
+sawrunner: She borrowed the saw from her father to cut her hair. It caught. She never got it untangled and she never got it switched off either.
+sawrunner2: He keeps the saw up over his head so it does not drip on him. It drips on him. He has got used to the taste by now.
+sawrunner3: The mask is off a toy pig. His own nose is in the pocket of his trousers, wrapped in a napkin, in case somebody can put it back on.
+sawrunner4: She cut herself open to find out why it hurt and did not find anything. Now she is having a look in other people.
+sawpsycho: The dentist packed his mouth with cotton and went out for a smoke. He finished the job without him. There is not one tooth left in there.
+sawpsycho2: He bit down on a towel before he started on his own leg. The leg got better. He kept the towel, and nobody has washed it.
+sawcrazy 1: She worked with pigs. She says people are quicker, there is less fat to clog the chain, and they hardly make any more noise.
+sawcrazy 2: Same family as the pig farm up the road. The jacket is her uncle's. So are the buttons, if you look at them closely.
+sawcrazy2: She sawed the front door open because her keys were on the inside. So was her husband, standing right behind it.
+sawcrazy3: She talks to the saw when it stalls. She fills it up from a jar under the sink, and whatever is in that jar is not petrol.
+
+chainsawguy: Every nail in his head is for somebody he remembers. He hits them in himself, a bit further each year on the day. He is running out of room.
+chainsawguy2: His wife turned up the light one night to see why the bed was wet. He had been putting nails in again. He said he slept better that way.
+craig: The nails went in to keep his face on. It has slipped down over his chin anyway, and he has to hold his mouth up with his hand when he eats.
+craig2: He had been dead a week when he pulled the nails out to have a look at them, and he put every one back in the same hole. Two of them go through his eyes.
+sewer_boss: He fell in a vat at the tannery and they fished out what they could. He is the colour of an old saddle and he creaks like one.
+mace2: They poured hot pitch over him and he walked off with the iron ball they had chained to his foot. He broke the foot off to get it loose.
+carcassboss: He could not stop eating, so they chained him to a chair. He started on his own lap. There is a bucket under the seat and it is always full.
+carcassbossrotten 1: Nobody dared to go in and see whether he was dead. He went green up there on his chains. Some of him has slid down through the seat.
+carcassbossrotten 2: He burst in the summer and it did not kill him. The flies go in on one side and come out on the other, and he hums along with them.
+
+flygare: She tipped her bed over in the middle of the night and never got out from under it. She is all white and black now, like a negative, and she floats.
+sewmo 1: He could not get his arms out of the strait jacket, so he went on pulling until they came out at the shoulder. Underneath he is all stitches.
+sewmo 2: The leather has been on him so long that it healed in. When he spreads his arms you can hear it tear, and he does it again every time.
+spitter 1: It looks like something you would pull out of a blocked sink. The pink is new skin. It sheds, and it eats what it sheds.
+spitter 2: It lay in the bottom of a pond until it turned green right through. What it spits at you is what it had for dinner, and it was not finished with it.
+spitter 3: This one froze in the lake and thawed again, a few winters in a row. You can see its insides through the belly, and one of them is still kicking.
+
+stranger 1: He watched television for so long that his head stopped being needed. The set is still warm at the back, and it smells of hair.
+stranger 2: The picture went black one evening and he kept on watching. If you put your ear against the glass there is somebody in there, asking for his mother.
+stranger 3: The box fell off and nothing came out except a bit of steam. He stands there and waits for you to give it back.
+suicider 1: He pulled a stocking over his face for a robbery and it grew on. The till had four hundred in it. He has never been able to spend any.
+suicider 2: The circus let him go after the thing with the balloons. They were not balloons. He kept the green wig and he kept the gun.
+suicider2 1: He was the fourth man on a job for three. They shut him in the boot and he had plenty of time to rub his face away on the carpet.
+suicider2 2: There used to be a nose there. He sneezed a lot that winter. The jacket has never dried and it goes stiff when he stands still.
+suicider2 3: Undertaker's boy, still in the suit. He used to practise make-up on the customers, and one day he practised on himself, with the knife.
+suicider3: He had a pumpkin on his head for a joke and it rotted there because he would not take it off. It has got into his ears and he does not hear you beg.
+taller 1: He was a normal height when they hung him up by the neck to drain. He stretched. They took him down in spring and he could look in at the first floor.
+taller 2: They had to break his neck in two places to get him into the coffin. It healed long. He can put his face right up to yours without taking a step.
+taller2 1: Came out of the oven like that. They had put him in to make him fit the urn, and he pushed the door open from the inside.
+taller2 2: Skinned from the top down, and whoever did it got tired around the knees. He leaves wet patches where he leans on things.
+dreamer: She sleepwalks, and she eats while she does it. Her mother locked the kitchen, so she started on what was in the bedrooms.
+dreamer_scare: She stands at the end of the bed until you wake up. She has been chewing on something and there is a wedding ring in it.
+upper: He hangs by his feet because that is how they left him. His face has filled up like a bag, and if you bump into him it sloshes.

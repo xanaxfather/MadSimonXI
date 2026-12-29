@@ -160,6 +160,7 @@ namespace Menu
 	extern bool CycleSkin(const U::Catalog::Entry_t &entry, int direction);
 	extern std::string PreviewName(const Row_t &row);
 	extern std::string PreviewSource();
+	extern std::string PreviewStory(); // Empty if its pack tells nothing about it
 	extern void RefreshRows();
 	extern void Invalidate();
 

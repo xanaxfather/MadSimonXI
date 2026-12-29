@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <atomic>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <thread>
@@ -101,6 +102,7 @@ namespace
 		Model_t model;
 		bool is_read = false, is_good = false;
 		std::shared_ptr<const OwnEntities::Own_t> skin;
+		std::map<int, std::string> stories; // By the number of the look, 0 for all of them
 	};
 }
 
@@ -189,18 +191,50 @@ static bool Read(Custom_t &custom)
 	return custom.is_good = true;
 }
 
+//
+// "slower 2: text" is about the second look inside of slower.mdl, "slower: text" about all
+// of them. Only the menu shows it.
+//
+static std::map<std::string, std::string> ReadStories(const Pack_t &pack)
+{
+	std::map<std::string, std::string> stories;
+	std::ifstream file(U::File::InMod(pack.root + "descriptions.txt"));
+	for (std::string line; std::getline(file, line);)
+	{
+		const auto colon = line.find(':');
+		if (line.empty() || line[0] == '#' || colon == std::string::npos)
+			continue;
+
+		std::string name, number;
+		std::istringstream(Tidy(line.substr(0, colon).c_str())) >> name >> number;
+		const auto start = line.find_first_not_of(" \t", colon + 1), end = line.find_last_not_of(" \t\r");
+		if (!name.empty() && start != std::string::npos)
+			stories[number.empty() ? name : name + " " + number] = line.substr(start, end - start + 1);
+	}
+	return stories;
+}
+
 static void ReadVariants(const Pack_t &pack, Customs_t &customs)
 {
+	const auto stories = ReadStories(pack);
 	const auto has = [&](const std::string &file) { return pack.files.count(file) != 0; };
-	const auto add = [&](std::vector<Custom_t> &mine, const std::string &file)
+	// A skin without a model of its own changes the pictures of the original one.
+	const auto add = [&](std::vector<Custom_t> &mine, const std::string &file, const std::string &original)
 	{
 		const auto spec = file.substr(0, file.size() - 4) + ".skin";
-		const auto model = has(file) ? pack.root + file : file;
+		const auto model = has(file) ? pack.root + file : original;
 		const auto skin = has(spec) ? OwnEntities::ReadSkin(pack.root + spec, model) : nullptr;
 		if (!skin && !has(file))
 			return false;
 		mine.push_back({ skin ? skin->model : model });
 		mine.back().skin = skin;
+
+		const auto name = file.substr(7, file.size() - 11); // Without "models/" and ".mdl"
+		if (const auto all = stories.find(name); all != stories.end())
+			mine.back().stories[0] = all->second;
+		for (int i = 1; i <= 16; i++)
+			if (const auto one = stories.find(name + " " + std::to_string(i)); one != stories.end())
+				mine.back().stories[i] = one->second;
 		return true;
 	};
 
@@ -222,7 +256,7 @@ static void ReadVariants(const Pack_t &pack, Customs_t &customs)
 			// "cutscene/both=slower,slowerhammer"
 			std::istringstream parts(name);
 			std::getline(parts, name, '=');
-			if (!add(mine, "models/" + name + ".mdl"))
+			if (!add(mine, "models/" + name + ".mdl", "models/" + original + ".mdl"))
 				continue;
 
 			for (std::string twin; std::getline(parts, twin, ',');)
@@ -240,9 +274,9 @@ static void ReadVariants(const Pack_t &pack, Customs_t &customs)
 
 		// "slower~2.mdl" and so on are more of the same, without a line in the list.
 		auto &mine = customs[file];
-		add(mine, file);
+		add(mine, file, file);
 		for (int i = 2; i <= 16; i++)
-			add(mine, file.substr(0, file.size() - 4) + "~" + std::to_string(i) + ".mdl");
+			add(mine, file.substr(0, file.size() - 4) + "~" + std::to_string(i) + ".mdl", file);
 	}
 }
 
@@ -686,7 +720,10 @@ std::vector<Preview_t> Skins::Previews(const std::string &file, int body)
 			for (int group = 0; group < groups; group++)
 			{
 				const int version = known ? Translate(original.model, custom.model, body, group) : 0;
-				result.push_back({ custom.file, PackName(pack), version, custom.skin });
+				auto story = custom.stories.find(group + 1);
+				if (story == custom.stories.end())
+					story = custom.stories.find(0);
+				result.push_back({ custom.file, PackName(pack), version, custom.skin, story == custom.stories.end() ? "" : story->second });
 			}
 		}
 	}

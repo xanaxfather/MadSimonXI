@@ -508,10 +508,10 @@ static void DrawInfo(const Window_t &w)
 	RoundOutline(x, y, width, width, 12.0f, Paper, 0.1f);
 
 	GlassText(x + 2.0f, y + width + 10.0f, PreviewName(row), 16.0f, Ink, true, width);
-	const auto source = PreviewSource();
+	const auto source = PreviewSource(), story = PreviewStory(); // The row's own help is also at the bottom
 	if (!source.empty())
 		GlassText(x + 2.0f, y + width + 33.0f, source, 12.0f, Ink, false, width);
-	GlassParagraph(x + 2.0f, y + width + (source.empty() ? 36.0f : 53.0f), row.help, 12.0f, Soft, width - 4.0f, source.empty() ? 5 : 4);
+	GlassParagraph(x + 2.0f, y + width + (source.empty() ? 36.0f : 53.0f), story.empty() ? row.help : story, 12.0f, Soft, width - 4.0f, source.empty() ? 7 : 6);
 
 	const float by = w.list_y + VisibleRows * LineHeight - 30.0f;
 	const float half = row.adjust ? (width - 8.0f) / 2.0f : width;
