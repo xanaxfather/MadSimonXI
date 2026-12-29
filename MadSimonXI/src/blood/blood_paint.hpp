@@ -47,7 +47,7 @@ namespace Blood
 		bool pickaxe = false;
 		bool pickup = false;
 		int hammerGrip = -1;
-		enum class Layout { Projected, Axe, Branch, Shovel };
+		enum class Layout { Projected, Axe, Branch, Shovel, Nightstick };
 		std::vector<Layout> layouts;
 	};
 

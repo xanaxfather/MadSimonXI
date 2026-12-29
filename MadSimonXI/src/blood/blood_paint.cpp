@@ -89,6 +89,29 @@ TextureKind_t Blood::KindOf(const char *texture)
 	return Has(name, { "finger", "glove", "hand", "diffuse" }) ? TEXTURE_HAND : TEXTURE_WEAPON;
 }
 
+// Whether the triangles lie on the picture as in the game's own nightstick.
+// Its ready-made blood would land anywhere on the model of someone else.
+static bool IsStockNightstick(const Shape_t &shape, int texture)
+{
+	uint32_t sum = 0;
+	for (const auto &triangle : shape.triangles)
+	{
+		if (triangle.texture != texture)
+			continue;
+
+		std::array<uint32_t, 3> points;
+		for (int i = 0; i < 3; i++)
+			points[i] = uint32_t(std::lround(triangle.uv[i][0] * 512)) * 521 + uint32_t(std::lround(triangle.uv[i][1] * 512));
+		std::sort(points.begin(), points.end());
+
+		uint32_t hash = 1;
+		for (auto point : points)
+			hash = hash * 31 + point;
+		sum += hash;
+	}
+	return sum == 3972173144u || sum == 2018454029u; // In the hand, and lying on the ground
+}
+
 std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &model, const std::string &name, int body,
 	const OwnEntities::Own_t *own, float time)
 {
@@ -262,6 +285,11 @@ std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &mode
 
 	if (is_preview)
 		return shape;
+
+	if (shape->has_two_ends)
+		for (int i = 0; i < header->numtextures; i++)
+			if (U::Text::Lower(textures[i].name) == "nightstick.bmp" && IsStockNightstick(*shape, i))
+				shape->layouts[i] = Layout::Nightstick;
 
 	// Pickup models have no hands. Measure the shaft in the rigid model's
 	// local coordinates and use the striking end of each stock mesh.
@@ -995,6 +1023,72 @@ static void DetailShovel(Image_t &image)
 		}
 }
 
+// How thick the blood of the nightstick is at a stage, 1024 x 1024. Empty if it is missing.
+static std::vector<uint8_t> NightstickBlood(int stage)
+{
+	constexpr size_t size = 1024 * 1024;
+	auto module = reinterpret_cast<HMODULE>(&__ImageBase);
+	auto resource = FindResourceA(module, "NIGHTSTICK_BLOOD", MAKEINTRESOURCEA(10));
+	auto data = resource ? static_cast<const uint8_t *>(LockResource(LoadResource(module, resource))) : nullptr;
+	if (!data)
+		return {};
+
+	// Stages 2 to 7 follow each other. A run of zeros is a zero and its length.
+	const auto end = data + SizeofResource(module, resource);
+	const size_t first = size * (stage - 2);
+	std::vector<uint8_t> result(size);
+	size_t at = 0;
+	while (data < end && at < first + size)
+	{
+		if (*data)
+		{
+			if (at >= first)
+				result[at - first] = *data;
+			at++, data++;
+			continue;
+		}
+		if (end - data < 2)
+			break;
+		at += data[1];
+		data += 2;
+	}
+	return at >= first + size ? result : std::vector<uint8_t>{};
+}
+
+// Thin blood stains the rubber under it, thick blood covers it and gets nearly black.
+static void PaintNightstick(Image_t &image, const std::vector<uint8_t> &blood)
+{
+	for (size_t i = 0; i < blood.size(); i++)
+	{
+		if (!blood[i])
+			continue;
+
+		const float thick = blood[i] / 255.0f;
+		const uint32_t pixel = image.pixels[i];
+		const float rgb[] = { float(pixel & 255), float(pixel >> 8 & 255), float(pixel >> 16 & 255) };
+		const float light = 0.7f + std::min((rgb[0] + rgb[1] + rgb[2]) / 240.0f, 1.5f) * 0.5f;
+		const float body = std::clamp((thick - 0.28f) / 0.38f, 0.0f, 1.0f);
+		const float clot = std::clamp((thick - 0.74f) / 0.22f, 0.0f, 1.0f);
+		const float alpha = std::min(thick * 2.6f, 1.0f) * 0.96f;
+
+		uint32_t noise = uint32_t(i) * 2654435761u;
+		noise = (noise ^ noise >> 15) * 2246822519u;
+		const float grain = 0.95f + (noise >> 24) / 255.0f * 0.1f;
+
+		static constexpr float c_stain[] = { 0.86f, 0.34f, 0.27f }, c_add[] = { 20.0f, 3.5f, 2.5f };
+		static constexpr float c_body[] = { 74.0f, 9.0f, 8.0f }, c_clot[] = { 30.0f, 5.0f, 5.0f };
+
+		uint32_t result = pixel & 0xFF000000;
+		for (int c = 0; c < 3; c++)
+		{
+			const float film = rgb[c] * c_stain[c] + c_add[c];
+			const float color = Mix(Mix(film, c_body[c] * light, body), c_clot[c] * light, clot) * grain;
+			result |= uint32_t(std::clamp(Mix(rgb[c], color, alpha), 0.0f, 255.0f)) << (c * 8);
+		}
+		image.pixels[i] = result;
+	}
+}
+
 std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, const Image_t &source)
 {
 	std::vector<Image_t> result;
@@ -1015,6 +1109,22 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 		return result;
 	}
 
+	if (layout == Shape_t::Layout::Nightstick && source.w == source.h && 1024 % source.w == 0)
+	{
+		const auto blood = NightstickBlood(std::clamp(stage, 2, 7));
+		if (!blood.empty())
+		{
+			if (w != 1024)
+				image = Enlarge(source, 1024);
+			PaintNightstick(image, blood);
+			while (image.w > w)
+				image = Halve(image);
+			while (result.back().w > 1 || result.back().h > 1)
+				result.push_back(Halve(result.back()));
+			return result;
+		}
+	}
+
 	const TextureKind_t kind = shape.kinds[texture];
 	Stage_t look = c_stages[std::clamp(stage, 2, 7) - 2];
 	const Vec3 axis = (shape.grip - shape.end) * (1.0f / shape.length);
@@ -1024,7 +1134,7 @@ std::vector<Image_t> Blood::Paint(const Shape_t &shape, int texture, int stage, 
 
 	// Only two scanlines are needed for the diagonal highlight. Avoid
 	// allocating a full 2048-square array of points per background job.
-	if (layout != Shape_t::Layout::Projected)
+	if (layout != Shape_t::Layout::Projected && layout != Shape_t::Layout::Nightstick)
 	{
 		const auto edges = layout == Shape_t::Layout::Axe ? BladeEdges(shape, texture, w, h) : std::vector<uint8_t>{};
 		std::vector<Point_t> row(w), below(w);

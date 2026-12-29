@@ -28,4 +28,5 @@ BEGIN
 END
 BLOOD_MASK RCDATA "blood.gray"
 SHOVEL_DETAIL RCDATA "shovel.gray"
+NIGHTSTICK_BLOOD RCDATA "nightstick.rle"
 3 RT_MANIFEST "themes.manifest"

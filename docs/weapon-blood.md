@@ -8,7 +8,7 @@ All seven weapons use a stain layer at least 1024 pixels on its longest side. A 
 
 ## How the weapons change
 
-- **Nightstick (baton)** — Blood collects at both ends. Broken streaks run along the shaft, with finer droplets around the ribbed grip. Thick drops catch the light.
+- **Nightstick (baton)** — Blood starts at the end that you see while you hold it, then at the other one. Fine mist, thrown drops and wiped streaks build up mark by mark, and dark residue settles in the grooves. A nightstick with another model gets its blood painted like the other weapons.
 - **Axe, branch, sledgehammer, pickaxe and shovel** — The first splash lands near the striking end. Later hits spread flecks and smears toward the handle, leaving some of the wood grain and metal visible.
 - **Switchblade** — Stages 1–4 use the original textures. Stages 5–7 deepen the existing stains and add separate splashes near the hinge, clip and grip.
 
