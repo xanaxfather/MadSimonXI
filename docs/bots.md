@@ -13,6 +13,7 @@ Set **Partners in the story** to 1, 2 or 3. They come along in every campaign fo
 - They bring you what you have left behind: puzzle items, and in the story also ammunition and morphine. **Bring me that** sends one for what you look at. If your pockets are full, it stays at your feet.
 - When you dive, they wait on land, and they are with you again when you are back up.
 - Doors and switches of the story are still up to you.
+- In the endings Simon comes home alone: they are gone as soon as he is there.
 
 ## In co-op
 
@@ -52,7 +53,7 @@ The better their skill, the more of this they do, and the better their timing. N
 - Where it is dark, they switch on a light, but not with a big gun in a fight.
 - In the story they take a second pistol when there are many enemies or a strong one. In co-op the game itself doesn't allow two weapons.
 
-Enemies go for the bots like for you. **Enemies go for them** can leave out the annoying ones: saw runners, saw crazies, tallers, strangers and the drowned. In [chaos mode](chaos-mode.md) they are pushed, hurt, healed and confused like you, which **Chaos hits them, too** turns off.
+Enemies go for the bots like for you. **Enemies go for them** can leave out the annoying ones: saw runners, saw crazies, tallers, strangers and the drowned. **Sawrunner goes for them** and **Saw crazy goes for them** are switches for just these two. Who doesn't go for the bots doesn't hurt them either, not even with a blow that was meant for you. In [chaos mode](chaos-mode.md) they are pushed, hurt, healed and confused like you, which **Chaos hits them, too** turns off.
 
 **Behavior** decides how far they go: careful ones stay close to you and keep away from enemies, bold ones look for them. You can also choose how far behind you they stay, their weapons, whether they pick things up, how much they talk, and whether enemies go for them.
 

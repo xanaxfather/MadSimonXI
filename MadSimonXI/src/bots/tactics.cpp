@@ -444,10 +444,15 @@ void Bots::ForgetDangers()
 
 bool Bots::AreSpared(const edict_t *monster, const edict_t *target)
 {
-	const int mode = static_cast<int>(gHunted->value);
-	if (mode == 1 || gBots.empty() || !BotOf(target))
+	if (gBots.empty() || !BotOf(target))
 		return false;
-	return mode <= 0 || IsKind(monster, KIND_ANNOYING);
+	const int mode = static_cast<int>(gHunted->value);
+	unsigned spared = mode > 1 ? KIND_ANNOYING : 0;
+	if (gRunnerHunts->value <= 0.0f)
+		spared |= KIND_CHASER;
+	if (gCrazyHunts->value <= 0.0f)
+		spared |= KIND_DEADLY;
+	return mode <= 0 || (spared && IsKind(monster, spared));
 }
 
 // The saw takes everybody it hits for a player, and starts a scene with him that a

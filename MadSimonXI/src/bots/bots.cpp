@@ -13,7 +13,7 @@ using namespace Bots;
 
 std::vector<std::unique_ptr<Bot_t>> Bots::gBots;
 cvar_t *Bots::gCount, *Bots::gStory, *Bots::gSkill, *Bots::gStyle, *Bots::gDistance, *Bots::gLoadout, *Bots::gLoot, *Bots::gRevive, *Bots::gMedic, *Bots::gDamage, *Bots::gImmortal,
-	*Bots::gCatchUp, *Bots::gTalk, *Bots::gNames, *Bots::gHoldFire, *Bots::gHunted, *Bots::gHurtBots, *Bots::gHurtPlayer, *Bots::gLight, *Bots::gFetch, *Bots::gChaos;
+	*Bots::gCatchUp, *Bots::gTalk, *Bots::gNames, *Bots::gHoldFire, *Bots::gHunted, *Bots::gRunnerHunts, *Bots::gCrazyHunts, *Bots::gHurtBots, *Bots::gHurtPlayer, *Bots::gLight, *Bots::gFetch, *Bots::gChaos;
 
 static int gNextId = 1;
 static float gNow, gPassed, gNextAppear;
@@ -107,6 +107,8 @@ bool Bots::MayHurt(const edict_t *victim, const edict_t *attacker)
 {
 	if (gBots.empty() || !attacker || attacker == victim)
 		return true;
+	if (AreSpared(attacker, victim))
+		return false; // Not even by a blow that was meant for somebody else
 	const bool from_bot = IsPlayerBot(attacker) || IsCompanion(attacker);
 	if (!(victim->v.flags & FL_CLIENT) && !IsCompanion(victim))
 		return true;
@@ -283,9 +285,12 @@ static bool IsMenuMap()
 	return !strncmp(map, "c_game_menu", 11) || !strcmp(map, "c_difficulty_settings") || !strcmp(map, "c_unlockables") || !strcmp(map, "c_server_settings");
 }
 
+// Simon comes home alone. All five endings start in his house.
+static bool IsEnding() { return !strncmp(STRING((*P::gGlobals)->mapname), "c_ending", 8); }
+
 static void UpdateStory()
 {
-	const int wanted = std::clamp(static_cast<int>(gStory->value), 0, MaxBots);
+	const int wanted = IsEnding() ? 0 : std::clamp(static_cast<int>(gStory->value), 0, MaxBots);
 	while (static_cast<int>(gBots.size()) > wanted)
 	{
 		Vanish(*gBots.back());
@@ -778,6 +783,8 @@ void Bots::Register()
 	gNames = Settings::Register("smn_bots_names", "1");
 	gHoldFire = Settings::Register("smn_bots_hold_fire", "0");
 	gHunted = Settings::Register("smn_bots_hunted", "1");
+	gRunnerHunts = Settings::Register("smn_bots_hunted_sawrunner", "1");
+	gCrazyHunts = Settings::Register("smn_bots_hunted_sawcrazy", "1");
 	gHurtBots = Settings::Register("smn_bots_hurt_by_you", "0");
 	gHurtPlayer = Settings::Register("smn_bots_hurt_you", "0");
 	gLight = Settings::Register("smn_bots_light", "1");

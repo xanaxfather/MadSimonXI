@@ -186,6 +186,7 @@ See [Bots](bots.md).
 | `smn_bots_hurt_by_you`, `smn_bots_hurt_you` | Friendly fire, both 0 by default |
 | `smn_bots_damage`, `smn_bots_immortal` | Only in the story: their damage (1), nothing hurts them (0) |
 | `smn_bots_hunted` | Enemies go for them: 0 never, 1 all (default), 2 all but the annoying ones |
+| `smn_bots_hunted_sawrunner`, `smn_bots_hunted_sawcrazy` | 0: this one ignores the bots, whatever `smn_bots_hunted` says. Both 1 by default. |
 | `smn_bots_fetch` | They bring you things: 0 only if told, 1 what you leave (default), 2 everything |
 | `smn_bots_light`, `smn_bots_chaos` | Lights in the dark (1), chaos mode hits them, too (1) |
 | `smn_bots_hold_fire` | 1: they only shoot at what you order them to attack |

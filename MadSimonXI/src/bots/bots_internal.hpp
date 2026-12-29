@@ -168,7 +168,7 @@ namespace Bots
 	};
 
 	extern std::vector<std::unique_ptr<Bot_t>> gBots;
-	extern cvar_t *gCount, *gStory, *gSkill, *gStyle, *gDistance, *gLoadout, *gLoot, *gRevive, *gMedic, *gDamage, *gImmortal, *gCatchUp, *gTalk, *gNames, *gHoldFire, *gHunted, *gHurtBots, *gHurtPlayer, *gLight, *gFetch, *gChaos;
+	extern cvar_t *gCount, *gStory, *gSkill, *gStyle, *gDistance, *gLoadout, *gLoot, *gRevive, *gMedic, *gDamage, *gImmortal, *gCatchUp, *gTalk, *gNames, *gHoldFire, *gHunted, *gRunnerHunts, *gCrazyHunts, *gHurtBots, *gHurtPlayer, *gLight, *gFetch, *gChaos;
 
 	// bots.cpp
 	extern float Now();

@@ -1135,6 +1135,8 @@ static void AddBots()
 	AddToggle("Hold fire", "smn_bots_hold_fire", "They only shoot at what you order them to attack.");
 	AddChoice("Enemies go for them", "smn_bots_hunted", { { 0, "Never" }, { 1, "All" }, { 2, "Not the annoying ones" } },
 		"The annoying ones are saw runners, saw crazies, tallers, strangers and the drowned. They only go for you then.");
+	AddToggle("Sawrunner goes for them", "smn_bots_hunted_sawrunner", "Off: it only goes for you, and its saw does nothing to the bots.");
+	AddToggle("Saw crazy goes for them", "smn_bots_hunted_sawcrazy", "Off: it only goes for you, and its saw does nothing to the bots.");
 	AddToggle("Partners never fall", "smn_bots_immortal", "Nothing hurts them in the story.");
 
 	AddSection("Friendly fire", "Who can hurt whom.");
