@@ -880,6 +880,20 @@ static void __declspec(naked) hkSetEcho()
 	}
 }
 
+// The names of the lobby come from a list that is only filled when somebody's points change. Whoever
+// comes in after that has a "-" instead of a name until the game begins.
+static int(__cdecl *orgMsgLobby)(const char *, int, void *);
+
+static int __cdecl hkMsgLobby(const char *name, int size, void *data)
+{
+	const int result = orgMsgLobby(name, size, data);
+	const Fixes::Module client(M::GetClient());
+	void *const viewport = *client.At<void *>(0x1B2600);
+	if (viewport && Fixes::Member<void *>(viewport, 0x13E0) /* the list of points */)
+		reinterpret_cast<void(__thiscall *)(void *)>(client.At(0xA8F80))(viewport);
+	return result;
+}
+
 void Fixes::InstallCoop()
 {
 	const Module server(M::GetModLib());
@@ -892,6 +906,11 @@ void Fixes::InstallCoop()
 
 	for (auto &&state : gStates)
 		CopyState(state, true);
+
+	const auto message = client.At<BYTE>(0x39F40), refill = client.At<BYTE>(0xA8F80);
+	Check("lobby names", message[0] == 0x55 && message[3] == 0xA1 && *reinterpret_cast<void **>(message + 4) == client.At(0x1B2600)
+		&& !memcmp(refill, "\x53\x56\x57\x8B\xD9\xBF\x01\x00\x00\x00\xBE", 11)
+		&& client.Hook(0x39F40, hkMsgLobby, &orgMsgLobby));
 
 	// BackupOriginalCode() has a copy of these.
 	P::EntityInterface->pfnCmdStart = hkCmdStart;

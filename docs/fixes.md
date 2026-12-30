@@ -169,7 +169,9 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | What a guest does no longer changes the room echo of the host | B329 |
 | The lamps of the players are set up once per picture, not for every model, and don't shine in scenes | B176 |
 | Cutscenes in co-op can be skipped: the host presses Enter | own |
-| With bots, the lobby shows the name of everybody and who is ready, also after a slow start. The game only repeated that for the first player | own |
+| The lobby shows the name of everybody. Its list was only filled when somebody's points changed, so whoever came in later had a "-" instead | own |
+| With bots, the lobby shows who is ready, also after a slow start. The game only repeated that for the first player | own |
+| What is said in a cutscene stops when it is skipped, also with Enter in the story, and so do its subtitles. The sound that was playing went on, and `smn_skip_cutscenes` and `smn_skip_scene` left the lines that were still to come | own |
 | The host can hold two weapons in co-op, as in the story. The game ignored it, and did not take the pair into the hands. `smn_coop_dual 0` is the original | own |
 
 ## Picture

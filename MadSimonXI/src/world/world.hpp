@@ -103,6 +103,7 @@ namespace CoopScenes
 {
 	extern bool IsOn();
 	extern bool Skip(); // The one that is running
+	extern void Hush(edict_t *camera); // Nothing that belongs to this scene is said any more
 	extern float Fade(); // How black the game has made the screen, from 0 to 1
 	extern void Update();
 	extern void Reset();

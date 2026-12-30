@@ -53,16 +53,11 @@ void Bots::TellLobby()
 			const auto code = reinterpret_cast<const BYTE *>(M::GetModLib().Handle) + 0xC8EFD;
 			return code[0] == 0xA1 && code[5] == 0x85 && code[6] == 0xC0 ? *reinterpret_cast<const int *const *>(code + 1) : nullptr;
 		}();
-	static int s_count;
-	const std::string count = std::to_string(++s_count % 100);
 	for (int i = 1; i <= (*P::gGlobals)->maxClients; i++)
 	{
 		auto ent = U::Ent::Get(i);
 		if (!ent || !ent->pvPrivateData || !(ent->v.flags & FL_CLIENT))
 			continue;
-		// The engine sends the name again when something about a player has changed.
-		if (std::any_of(gBots.begin(), gBots.end(), [=](auto &&bot) { return bot->is_client && bot->Ent() == ent; }))
-			G::Server.pfnSetClientKeyValue(i, G::Server.pfnGetInfoKeyBuffer(ent), const_cast<char *>("told"), const_cast<char *>(count.c_str()));
 		if (!s_message || !*s_message)
 			continue;
 		G::Server.pfnMessageBegin(MSG_ALL, *s_message, nullptr, nullptr);

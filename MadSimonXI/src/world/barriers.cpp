@@ -138,6 +138,7 @@ static bool SkipScene()
 	if (Camera::ViewEntity() <= 1 || !ent || !ent->pvPrivateData || !Is(ent, "trigger_camera"))
 		return false;
 
+	CoopScenes::Hush(ent);
 	Fixes::Module server(M::GetModLib());
 	reinterpret_cast<void(__thiscall *)(void *)>(server.At(0x110340))(ent->pvPrivateData);
 	return true;

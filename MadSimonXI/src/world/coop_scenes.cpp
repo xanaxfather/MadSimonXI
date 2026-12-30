@@ -1,6 +1,8 @@
 #include "world_internal.hpp"
 
 #include <algorithm>
+#include <set>
+#include <string>
 
 #include "bots/bots.hpp"
 #include "utils/ent_utils.hpp"
@@ -125,11 +127,114 @@ static void Silence()
 			else
 				P::Server->pfnEmitAmbientSound(ent, ent->v.origin, U::Ent::Str(ent->v.message), 0.0f, 0.0f, Stop, 100);
 		}
+		else if (!strcmp(U::Ent::Str(ent->v.classname), "cof_simonspeak") && ent->v.noise)
+		{
+			P::Server->pfnEmitSound(U::Ent::Get(1), ent->v.iuser1, U::Ent::Str(ent->v.noise), 0.0f, 0.0f, Stop, 100);
+		}
+		else if (!strcmp(U::Ent::Str(ent->v.classname), "subtitle_multiple") && ent->v.nextthink > 0.0f)
+		{
+			reinterpret_cast<void(__thiscall *)(void *)>(Fixes::Module(M::GetModLib()).At(0x17AD0))(ent->pvPrivateData); // DontThink
+		}
 		else if (ent->v.flags & FL_MONSTER)
 		{
 			P::Server->pfnEmitSound(ent, CHAN_VOICE, "common/null.wav", 1.0f, ATTN_NORM, 0, 100);
 		}
 	}
+}
+
+//
+// The game leaves a scene by letting go of the camera. The multi_managers that run it go on, and
+// have the rest said when nobody is there any more. So the speech that they would still start is
+// left out, until the scene would have been over. What the player starts himself is heard.
+//
+
+static std::set<std::string> gHushed; // Names of entities
+static float gHushedUntil;
+static void(__cdecl *orgFireTargets)(const char *, void *, void *, int, float);
+
+static bool IsSpeech(const edict_t *ent)
+{
+	const char *const name = U::Ent::Str(ent->v.classname);
+	return (!strcmp(name, "ambient_generic") && ent->v.spawnflags & 32 /* not looping */) || !strcmp(name, "cof_simonspeak") || !strncmp(name, "subtitle_", 9);
+}
+
+static void CollectSpeech(const char *name, std::set<int> &seen);
+
+static void CollectFrom(edict_t *ent, std::set<int> &seen)
+{
+	if (!ent->pvPrivateData || !seen.insert(U::Ent::IndexOf(ent)).second)
+		return;
+	const char *const kind = U::Ent::Str(ent->v.classname);
+	if (!strcmp(kind, "multi_manager"))
+	{
+		for (int i = 0; i < min(Member<int>(ent->pvPrivateData, 0xE0), 16); i++)
+			CollectSpeech(U::Ent::Str(Member<string_t>(ent->pvPrivateData, 0xEC + i * 4)), seen);
+	}
+	else if (!strcmp(kind, "trigger_relay"))
+	{
+		CollectSpeech(U::Ent::Str(ent->v.target), seen);
+	}
+}
+
+static void CollectSpeech(const char *name, std::set<int> &seen)
+{
+	if (name && (*name == '+' || *name == '-'))
+		name++;
+	if (!name || !*name)
+		return;
+	for (int i = (*P::gGlobals)->maxClients + 1; i < U::Ent::Count(); i++)
+	{
+		auto ent = U::Ent::Get(i);
+		if (!ent || !ent->pvPrivateData || !ent->v.targetname || strcmp(U::Ent::Str(ent->v.targetname), name))
+			continue;
+		if (IsSpeech(ent))
+			gHushed.insert(name);
+		else
+			CollectFrom(ent, seen);
+	}
+}
+
+static void __cdecl hkFireTargets(const char *name, void *activator, void *caller, int type, float value)
+{
+	if (!gHushed.empty() && name)
+	{
+		if ((*P::gGlobals)->time > gHushedUntil)
+			gHushed.clear();
+		else if (gHushed.contains(*name == '+' || *name == '-' ? name + 1 : name))
+			return;
+	}
+	orgFireTargets(name, activator, caller, type, value);
+}
+
+void CoopScenes::Hush(edict_t *camera)
+{
+	if (!camera || !camera->pvPrivateData || strcmp(U::Ent::Str(camera->v.classname), "trigger_camera") || IsEndless(camera))
+		return;
+	Silence();
+	if (!orgFireTargets)
+		return;
+	const float now = (*P::gGlobals)->time, end = Member<float>(camera->pvPrivateData, 0x108);
+	if (now > gHushedUntil)
+		gHushed.clear();
+	gHushedUntil = max(gHushedUntil, std::clamp(end, now, now + Longest));
+	std::set<int> seen;
+	for (int i = (*P::gGlobals)->maxClients + 1; i < U::Ent::Count(); i++)
+	{
+		auto ent = U::Ent::Get(i);
+		if (ent && ent->pvPrivateData && ent->v.nextthink > 0.0f && !strcmp(U::Ent::Str(ent->v.classname), "multi_manager"))
+			CollectFrom(ent, seen);
+	}
+}
+
+// Enter in the story lets the time run faster. The game starts nothing new then, but what is being
+// said goes on.
+static void WatchStory()
+{
+	static bool s_was_fast;
+	const bool is_fast = !Bots::IsCoop() && Camera::ViewEntity() > 1 && G::Engine.pfnGetCvarFloat("host_framerate") == 2.0f;
+	if (is_fast != s_was_fast)
+		Silence();
+	s_was_fast = is_fast;
 }
 
 bool CoopScenes::IsOn() { return SceneCamera() != nullptr; }
@@ -139,7 +244,10 @@ bool World::InstallCoopScenes()
 	const auto engine = GetModuleHandleA("hw.dll");
 	if (!engine)
 		return false;
-	const Fixes::Module hw(engine);
+	const Fixes::Module hw(engine), server(M::GetModLib());
+	// FireTargets, and the function that takes the next step from an entity
+	if (!memcmp(server.At(0x101FF0), "\x55\x8B\xEC\x83\xEC\x68\xA1", 7) && !server.Hook(0x101FF0, hkFireTargets, &orgFireTargets))
+		orgFireTargets = nullptr;
 	// "fadd qword ptr [host_frametime]" and "fstp qword ptr [sv.time]", right behind the call
 	const auto code = hw.At<BYTE>(0xE3618);
 	if (code[0] != 0xE8 || code[5] != 0xDD || code[6] != 0x05 || code[11] != 0xDC || code[12] != 0x05)
@@ -159,11 +267,13 @@ bool CoopScenes::Skip()
 	gDone = 0.0f;
 	gStartedAt = gCameraAt = GetTickCount64();
 	Silence();
+	Hush(camera);
 	return true;
 }
 
 void CoopScenes::Update()
 {
+	WatchStory();
 	if (!gIsHurrying)
 	{
 		// The next part of the same scene, after a longer break
@@ -186,7 +296,12 @@ void CoopScenes::Update()
 	}
 }
 
-void CoopScenes::Reset() { gIsHurrying = gIsArmed = false; }
+void CoopScenes::Reset()
+{
+	gIsHurrying = gIsArmed = false;
+	gHushed.clear();
+	gHushedUntil = 0.0f;
+}
 
 bool CoopScenes::ProcessInput(UINT msg, WPARAM wParam)
 {
