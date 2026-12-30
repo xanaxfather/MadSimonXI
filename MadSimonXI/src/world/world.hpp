@@ -61,6 +61,12 @@ namespace World
 		std::vector<std::string> leads_to;
 	};
 
+	struct Custom_t
+	{
+		std::string first, name, author; // The map it begins with
+	};
+
+	extern const std::vector<Custom_t> &Customs(); // The installed ones, sorted by name
 	extern const Story_t *StoryOf(const std::string &map); // Null until all maps are read
 }
 

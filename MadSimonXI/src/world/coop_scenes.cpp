@@ -108,6 +108,30 @@ static void hkPhysics()
 	P::Server->pfnEmitAmbientSound = ambient;
 }
 
+// What was being said when the scene was skipped goes on for up to a minute. Rain and wind are
+// loops, and stay.
+static void Silence()
+{
+	constexpr int NotLooping = 32, FromPlayer = 64, Stop = 1 << 5;
+	for (int i = (*P::gGlobals)->maxClients + 1; i < U::Ent::Count(); i++)
+	{
+		auto ent = U::Ent::Get(i);
+		if (!ent || !ent->pvPrivateData)
+			continue;
+		if (!strcmp(U::Ent::Str(ent->v.classname), "ambient_generic") && (ent->v.spawnflags & NotLooping) && ent->v.message)
+		{
+			if (ent->v.spawnflags & FromPlayer)
+				P::Server->pfnEmitSound(U::Ent::Get(1), CHAN_STATIC, U::Ent::Str(ent->v.message), 0.0f, 0.0f, Stop, 100);
+			else
+				P::Server->pfnEmitAmbientSound(ent, ent->v.origin, U::Ent::Str(ent->v.message), 0.0f, 0.0f, Stop, 100);
+		}
+		else if (ent->v.flags & FL_MONSTER)
+		{
+			P::Server->pfnEmitSound(ent, CHAN_VOICE, "common/null.wav", 1.0f, ATTN_NORM, 0, 100);
+		}
+	}
+}
+
 bool CoopScenes::IsOn() { return SceneCamera() != nullptr; }
 
 bool World::InstallCoopScenes()
@@ -134,6 +158,7 @@ bool CoopScenes::Skip()
 	gIsHurrying = true;
 	gDone = 0.0f;
 	gStartedAt = gCameraAt = GetTickCount64();
+	Silence();
 	return true;
 }
 

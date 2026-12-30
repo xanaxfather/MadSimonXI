@@ -139,6 +139,8 @@
     <ClCompile Include="..\src\inventory\game_inventory.cpp" />
     <ClCompile Include="..\src\bots\bots.cpp" />
     <ClCompile Include="..\src\bots\brain.cpp" />
+    <ClCompile Include="..\src\bots\aim.cpp" />
+    <ClCompile Include="..\src\bots\rescue.cpp" />
     <ClCompile Include="..\src\bots\tactics.cpp" />
     <ClCompile Include="..\src\bots\carry.cpp" />
     <ClCompile Include="..\src\bots\companion.cpp" />

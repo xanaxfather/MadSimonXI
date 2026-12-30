@@ -222,7 +222,14 @@ namespace
 		Open(menu, false);
 		const int command = answer == Bots::PAGE_NEW_GAME ? 1 : answer == Bots::PAGE_LOAD ? 2 : answer == Bots::PAGE_CUSTOM ? 3 : 0;
 		if (command && !memcmp(gClient + 0x2EBC0, "\xFF\x71\x08\x8B\x49\x04\xE8", 7))
-			reinterpret_cast<void(__thiscall *)(void *, int)>(gClient + 0x2D8D0)(menu, command);
+		{
+			const auto act = reinterpret_cast<void(__thiscall *)(void *, int)>(gClient + 0x2D8D0);
+			// A campaign is a new game with another first map, which the panel of the difficulty reads here.
+			const auto campaign = answer == Bots::PAGE_CUSTOM ? Bots::ChosenCampaign() : nullptr;
+			act(menu, campaign ? 1 : command);
+			if (campaign)
+				Member<const char *>(menu, 0xC6A4) = campaign;
+		}
 	}
 
 	std::vector<const Statistics::Campaign_t *> Played()

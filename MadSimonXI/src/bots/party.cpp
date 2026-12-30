@@ -36,6 +36,43 @@ bool Bots::IsInLobby()
 	return IsCoop() && rules && rules[InLobby];
 }
 
+// Whoever loads slowly misses who has joined meanwhile, and the game only repeats the sign of
+// the first player. So everybody is told again, as long as they wait.
+void Bots::TellLobby()
+{
+	static float s_next;
+	if (s_next > Now() + 2.0f)
+		s_next = 0.0f; // Another map
+	if (Now() < s_next || !IsInLobby())
+		return;
+	s_next = Now() + 1.0f;
+
+	static const int *const s_message = []() -> const int *
+		{
+			// "mov eax, [gmsgLobby]", where the game tells who has come in
+			const auto code = reinterpret_cast<const BYTE *>(M::GetModLib().Handle) + 0xC8EFD;
+			return code[0] == 0xA1 && code[5] == 0x85 && code[6] == 0xC0 ? *reinterpret_cast<const int *const *>(code + 1) : nullptr;
+		}();
+	static int s_count;
+	const std::string count = std::to_string(++s_count % 100);
+	for (int i = 1; i <= (*P::gGlobals)->maxClients; i++)
+	{
+		auto ent = U::Ent::Get(i);
+		if (!ent || !ent->pvPrivateData || !(ent->v.flags & FL_CLIENT))
+			continue;
+		// The engine sends the name again when something about a player has changed.
+		if (std::any_of(gBots.begin(), gBots.end(), [=](auto &&bot) { return bot->is_client && bot->Ent() == ent; }))
+			G::Server.pfnSetClientKeyValue(i, G::Server.pfnGetInfoKeyBuffer(ent), const_cast<char *>("told"), const_cast<char *>(count.c_str()));
+		if (!s_message || !*s_message)
+			continue;
+		G::Server.pfnMessageBegin(MSG_ALL, *s_message, nullptr, nullptr);
+		G::Server.pfnWriteByte(i);
+		G::Server.pfnWriteByte(Rules()[Ready + i] ? 1 : 0);
+		G::Server.pfnWriteByte(0);
+		G::Server.pfnMessageEnd();
+	}
+}
+
 void Bots::Speak(edict_t *ent, const std::string &command)
 {
 	// The game asks the engine for the words of the command.
@@ -359,6 +396,8 @@ void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
 	// The next one is often only a moment away
 	if (!foe && in_hand && !gun_now && bot.target_seen > 0.0f && Now() - bot.target_seen < 4.0f && HasMelee(ent))
 		return;
+	const float dist = foe ? (Middle(foe) - Middle(ent)).Length() : 0.0f;
+	const auto rank_of = [=](const Gun_t &gun) { return !in_fight ? -gun.rank : gun.id == 4 && dist > 650.0f ? 0 : gun.rank; }; // Pellets are nothing for far away
 	const Gun_t *best = nullptr;
 	int best_rank = -100;
 	ForItems(ent, [&](CBasePlayerWeapon *item)
@@ -366,7 +405,7 @@ void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
 			auto gun = GunOf(item->m_iId);
 			if (!gun || only_melee || AmmoOf(ent, item) <= 0)
 				return;
-			const int rank = in_fight ? gun->rank : -gun->rank;
+			const int rank = rank_of(*gun);
 			if (rank > best_rank)
 			{
 				best = gun;
@@ -378,7 +417,7 @@ void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
 		auto held = U::Ent::HeldItem(ent);
 		const auto now = held ? GunOf(held->m_iId) : nullptr;
 		// Not to and fro in the middle of it
-		if (now && AmmoOf(ent, reinterpret_cast<CBasePlayerWeapon *>(held)) > 0 && (in_fight ? Now() - bot.target_since < 1.0f || now->rank >= best->rank : true))
+		if (now && AmmoOf(ent, reinterpret_cast<CBasePlayerWeapon *>(held)) > 0 && (in_fight ? Now() - bot.target_since < 1.0f || rank_of(*now) >= best_rank : true))
 			return;
 		if (!Holds(ent, best->name))
 			Ask(bot, best->name);
@@ -416,6 +455,29 @@ bool Bots::CanFire(Bot_t &bot, bool &reload, bool &is_melee)
 	if (held->m_flNextPrimaryAttack > Now() || Now() < bot.next_shot)
 		return false;
 	return true;
+}
+
+// How much of it hits, from Noob to Aimbot
+static constexpr float c_hits[] = { 0.2f, 0.4f, 0.7f, 0.9f, 1.0f };
+
+void Bots::AddFirepower(const Bot_t &bot, float dist, float &damage, float &rate)
+{
+	const auto &talent = TalentOf(bot);
+	const float hits = c_hits[talent.wits];
+	if (!bot.is_client)
+		return AddPartner(bot, dist, hits, damage, rate);
+	float best = 0.0f;
+	ForItems(bot.Ent(), [&](CBasePlayerWeapon *item)
+		{
+			auto gun = GunOf(item->m_iId);
+			const int bullets = gun ? AmmoOf(bot.Ent(), item) : 0;
+			if (bullets <= 0)
+				return;
+			const float shot = gun->damage * (gun->id == 4 ? dist < 300.0f ? 5.0f : 2.0f : 1.0f) * hits;
+			damage += shot * bullets;
+			best = max(best, shot / (gun->gap + talent.pause) * 0.7f); // It has to be loaded, too
+		});
+	rate += best;
 }
 
 bool Bots::NeedsReload(const Bot_t &bot)
@@ -503,7 +565,7 @@ static void TendSecond(Bot_t &bot)
 	G::Server.pfnEmitSound(ent, CHAN_BODY, U::Ent::KeepName(gun->sound), 0.9f, ATTN_NORM, 0, 97);
 	G::Server.pfnMakeVectors(bot.view);
 	const bool is_shotgun = gun->id == 4;
-	ShootAs(ent, is_shotgun ? 8 : 1, Eyes(ent), Forward(bot.view), is_shotgun ? 0.08f : 0.03f, 3000.0f, gun->damage);
+	ShootAs(ent, is_shotgun ? 8 : 1, Eyes(ent), Forward(bot.view), (is_shotgun ? 0.08f : 0.03f) * (is_shotgun ? 0.5f + 0.5f * SpreadOf(bot) : SpreadOf(bot)), 3000.0f, gun->damage);
 }
 
 // They never get tired. Waiting for them to catch their breath was no fun for anybody.
@@ -594,6 +656,14 @@ void Bots::Move(Bot_t &bot, const Command_t &command)
 	{
 		buttons |= forward > 20.0f ? IN_FORWARD : forward < -20.0f ? IN_BACK : 0;
 		buttons |= side > 20.0f ? IN_MOVERIGHT : side < -20.0f ? IN_MOVELEFT : 0;
+	}
+
+	if (bot.flight > 0.0f && command.climb == 0.0f && command.move.Length() > 0.1f && ent->v.waterlevel < 2)
+	{
+		// The ground takes a part of it away again. Not against a wall, there it is slow already.
+		const float along = DotProduct(ent->v.velocity, command.move), wanted = bot.flight + (ent->v.flags & FL_ONGROUND ? 28.0f : 0.0f);
+		if (along > 170.0f && along < wanted)
+			ent->v.velocity = ent->v.velocity + command.move * (wanted - along);
 	}
 
 	ent->v.v_angle = bot.view;

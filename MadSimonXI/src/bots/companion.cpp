@@ -51,6 +51,15 @@ static const Weapon_t &OwnOf(const Bot_t &bot) { return c_weapons[std::clamp(bot
 static const Weapon_t &WeaponOf(const Bot_t &bot) { return bot.uses_melee ? c_weapons[Spare] : OwnOf(bot); } // In its hand
 static int ClipOf(const Bot_t &bot) { return OwnOf(bot).clip * (bot.is_dual ? 2 : 1); }
 bool Bots::IsMelee(const Bot_t &bot) { return WeaponOf(bot).group == 2; }
+void Bots::AddPartner(const Bot_t &bot, float dist, float hits, float &damage, float &rate)
+{
+	const auto &weapon = OwnOf(bot);
+	if (weapon.group == 2)
+		return;
+	damage += 1e6f; // They never run out
+	const float shot = weapon.damage * (weapon.pellets > 1 ? weapon.pellets * (dist < 300.0f ? 0.6f : 0.25f) : 1.0f) * hits * gDamage->value;
+	rate += shot / (weapon.gap + TalentOf(bot).pause) * 0.7f;
+}
 bool Bots::OwnsGun(const Bot_t &bot) { return OwnOf(bot).group != 2; }
 bool Bots::IsBig(const Bot_t &bot) { return WeaponOf(bot).group == 1; }
 float Bots::Loaded(const Bot_t &bot) { return OwnOf(bot).clip ? static_cast<float>(bot.clip) / ClipOf(bot) : 1.0f; }
@@ -373,7 +382,7 @@ static void Fire(Bot_t &bot)
 	const Pass_t pass(ent, gHurtPlayer->value > 0.0f);
 	if (damage <= 0.0f)
 		return;
-	ShootAs(ent, weapon.pellets, from, dir, weapon.spread * (bot.is_dual ? 1.5f : 1.0f), weapon.range, damage);
+	ShootAs(ent, weapon.pellets, from, dir, weapon.spread * (bot.is_dual ? 1.5f : 1.0f) * (weapon.pellets > 1 ? 0.5f + 0.5f * SpreadOf(bot) : SpreadOf(bot)), weapon.range, damage);
 }
 
 // Walking. The game moves monsters in another way, which gets stuck too easily.

@@ -87,6 +87,12 @@ namespace
 		return maps;
 	}
 
+	const World::Custom_t *Custom()
+	{
+		const auto &customs = World::Customs();
+		return customs.empty() ? nullptr : &customs[min(gMap[CUSTOM], customs.size() - 1)];
+	}
+
 	void Set(const char *cvar, float value)
 	{
 		char text[16];
@@ -132,8 +138,13 @@ namespace
 			return rows;
 		}
 		rows.push_back({ "Play", c_modes[gMode], c_mode_help[gMode] });
-		if (IsStory())
-			rows.push_back({ "Map", gMode == STORY ? "From the start" : "Your choice", "You choose the difficulty, or a saved game, on the next page." });
+		if (gMode == STORY)
+			rows.push_back({ "Map", "From the start", "You choose the difficulty, or a saved game, on the next page." });
+		else if (gMode == CUSTOM)
+		{
+			const auto custom = Custom();
+			rows.push_back({ "Map", custom ? custom->name : "None", custom ? custom->author.empty() ? custom->first : "By " + custom->author + ". You choose the difficulty on the next page." : "No custom campaign is installed." });
+		}
 		else
 		{
 			const auto maps = MapsOf(gMode);
@@ -155,11 +166,11 @@ namespace
 		{
 			do
 				gMode = static_cast<int>(turn(gMode, MODE_COUNT));
-			while (!IsStory() && MapsOf(gMode).empty());
+			while ((!IsStory() && MapsOf(gMode).empty()) || (gMode == CUSTOM && World::Customs().empty()));
 			if (IsStory() && G::Engine.pfnGetCvarFloat(const_cast<char *>("smn_bots_story")) <= 0.0f)
 				Set("smn_bots_story", 2);
 		}
-		else if (const auto count = MapsOf(gMode).size(); !IsStory() && count)
+		else if (const auto count = gMode == CUSTOM ? World::Customs().size() : MapsOf(gMode).size(); gMode != STORY && count)
 			gMap[gMode] = turn(min(gMap[gMode], count - 1), count);
 		Ui::PlaySound("ui/3d_rollover.wav");
 	}
@@ -194,6 +205,12 @@ namespace
 		Ui::Run("smn_coop_start " + maps[min(gMap[gMode], maps.size() - 1)].name);
 		return PAGE_LEFT;
 	}
+}
+
+const char *Bots::ChosenCampaign()
+{
+	const auto custom = Custom(); // The list stays, so the game can keep the pointer
+	return custom ? custom->first.c_str() : nullptr;
 }
 
 PageAnswer_t Bots::ClickPage(int x, int y)
@@ -317,9 +334,11 @@ void Bots::DrawPage(int px, int py)
 		}
 		else if (gMode == STORY)
 			picture = World::PictureOf("c_start");
+		else if (const auto custom = Custom())
+			picture = World::PictureOf(custom->first);
 		if (!picture.empty())
 			FitPicture(picture, left + 411 * unit, top + 184 * unit, 294 * unit, 176 * unit, White);
-		text(558, 370, gMode >= CAMPAIGN ? rows[1].value : c_modes[gMode], 19, White, 0.5f, 290);
+		text(558, 370, gMode != STORY ? rows[1].value : c_modes[gMode], 19, White, 0.5f, 290);
 		if (hint.empty())
 			hint = c_mode_help[gMode];
 	}

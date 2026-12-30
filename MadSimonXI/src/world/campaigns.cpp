@@ -149,6 +149,44 @@ static void SpreadChapters(Stories_t &stories, const std::vector<std::string> &m
 	}
 }
 
+static Custom_t ReadCustom(const std::filesystem::path &path)
+{
+	std::ifstream file(path, std::ios::binary);
+	const std::string text((std::istreambuf_iterator<char>(file)), {});
+	std::string key, value;
+	Custom_t custom;
+	for (size_t at = 0; NextToken(text, at, key) && NextToken(text, at, value);)
+	{
+		if (!_stricmp(key.c_str(), "firstmap")) custom.first = U::Text::Lower(Trimmed(value));
+		else if (!_stricmp(key.c_str(), "description")) custom.name = Trimmed(value);
+		else if (!_stricmp(key.c_str(), "author")) custom.author = Trimmed(value);
+	}
+	return custom;
+}
+
+const std::vector<Custom_t> &World::Customs()
+{
+	// Only a handful of small files
+	static const std::vector<Custom_t> s_customs = []()
+		{
+			std::vector<Custom_t> customs;
+			std::error_code error;
+			const auto folder = std::filesystem::path(G::Engine.pfnGetGameDirectory()) / "maps";
+			for (std::filesystem::directory_iterator it(folder, error), end; !error && it != end; it.increment(error))
+			{
+				if (_wcsicmp(it->path().extension().wstring().c_str(), L".custom"))
+					continue;
+				auto custom = ReadCustom(it->path());
+				std::error_code missing;
+				if (!custom.first.empty() && !custom.name.empty() && std::filesystem::exists(folder / (custom.first + ".bsp"), missing))
+					customs.push_back(std::move(custom));
+			}
+			std::sort(customs.begin(), customs.end(), [](auto &&a, auto &&b) { return _stricmp(a.name.c_str(), b.name.c_str()) < 0; });
+			return customs;
+		}();
+	return s_customs;
+}
+
 static void ReadAll(const std::filesystem::path &folder)
 {
 	Stories_t stories;
@@ -162,16 +200,9 @@ static void ReadAll(const std::filesystem::path &folder)
 			ReadMap(ReadEntities(it->path()), stories[U::Text::Lower(it->path().stem().string())]);
 		else if (!_wcsicmp(extension.c_str(), L".custom"))
 		{
-			std::ifstream file(it->path(), std::ios::binary);
-			const std::string text((std::istreambuf_iterator<char>(file)), {});
-			std::string key, value, first, name;
-			for (size_t at = 0; NextToken(text, at, key) && NextToken(text, at, value);)
-			{
-				if (!_stricmp(key.c_str(), "firstmap")) first = U::Text::Lower(Trimmed(value));
-				else if (!_stricmp(key.c_str(), "description")) name = Trimmed(value);
-			}
-			if (!first.empty() && !name.empty())
-				campaigns[first] = name;
+			const auto custom = ReadCustom(it->path());
+			if (!custom.first.empty() && !custom.name.empty())
+				campaigns[custom.first] = custom.name;
 		}
 	}
 

@@ -20,12 +20,12 @@ static float gNow, gPassed, gNextAppear;
 static bool gIsMapRunning;
 
 static constexpr Talent_t c_talents[] = {
-	//  name      reaction turn    error pause  sight    view    strafe heal  panic  head   leads  tidy   wits
-	{ "Noob",	  1.10f, 150.0f, 9.0f, 0.55f,  800.0f,  55.0f, 0.0f, 15.0f, 0.55f, false, false, false, 0 },
-	{ "Rookie",	  0.60f, 240.0f, 5.0f, 0.30f, 1200.0f,  65.0f, 0.2f, 25.0f, 0.20f, false, false, false, 1 },
-	{ "Regular",  0.28f, 480.0f, 2.0f, 0.12f, 2000.0f,  90.0f, 0.6f, 40.0f, 0.02f, false, true,  true,  2 },
-	{ "Veteran",  0.10f, 900.0f, 0.5f, 0.03f, 3200.0f, 140.0f, 0.9f, 55.0f, 0.00f, true,  true,  true,  3 },
-	{ "Aimbot",	  0.00f, 9000.0f, 0.0f, 0.00f, 4096.0f, 181.0f, 1.0f, 60.0f, 0.00f, true, true, true, 4 },
+	//  name      reaction turn    error pause  sight    view    strafe heal  panic  head   tidy   wits
+	{ "Noob",	  0.90f, 170.0f, 7.0f, 0.50f,  800.0f,  55.0f, 0.0f, 15.0f, 0.55f, false, false, 0 },
+	{ "Rookie",	  0.50f, 270.0f, 3.0f, 0.25f, 1200.0f,  65.0f, 0.2f, 25.0f, 0.20f, false, false, 1 },
+	{ "Regular",  0.24f, 540.0f, 1.0f, 0.08f, 2000.0f,  90.0f, 0.6f, 40.0f, 0.02f, true,  true,  2 },
+	{ "Veteran",  0.08f, 1000.0f, 0.2f, 0.02f, 3200.0f, 140.0f, 0.9f, 55.0f, 0.00f, true, true,  3 },
+	{ "Aimbot",	  0.00f, 9000.0f, 0.0f, 0.00f, 4096.0f, 181.0f, 1.0f, 60.0f, 0.00f, true, true,  4 },
 };
 
 // Small things
@@ -212,8 +212,8 @@ bool Bots::IsFoe(const edict_t *ent)
 {
 	if (!ent || !ent->pvPrivateData || !(ent->v.flags & FL_MONSTER) || (ent->v.flags & (FL_CLIENT | FL_KILLME | FL_GODMODE)) || ent->v.deadflag != DEAD_NO || ent->v.health <= 0.0f
 		|| ent->v.takedamage == DAMAGE_NO || (ent->v.effects & EF_NODRAW) || (ent->v.rendermode != kRenderNormal && ent->v.renderamt < 10.0f) 
-		|| (!Chaos::IsMonsterName(U::Ent::Str(ent->v.classname)) && strcmp(U::Ent::Str(ent->v.classname), "roofboss_head")))
-		return false;
+		|| (!Chaos::IsMonsterName(U::Ent::Str(ent->v.classname)) && strcmp(U::Ent::Str(ent->v.classname), "roofboss_head") && strcmp(U::Ent::Str(ent->v.classname), "monster_nerd")))
+		return false; // The last one is the bed that flies
 	if (IsCoop())
 		return true;
 	const char *side = Npc::SideName(ent);
@@ -496,6 +496,7 @@ void Bots::ServerFrame()
 	LeaveTrails();
 	Search();
 	LookAtDangers();
+	TellLobby();
 
 	for (size_t i = 0; i < gBots.size(); i++)
 	{

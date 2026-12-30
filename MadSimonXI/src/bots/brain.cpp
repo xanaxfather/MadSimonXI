@@ -14,38 +14,6 @@ using namespace Bots;
 // for the allies of the story, only the bodies differ.
 //
 
-// The box around a monster says little about its body, many of them stoop. So this
-// asks where a bullet would hit: the head for the good ones, or else the chest.
-static Vector PointToHit(edict_t *me, edict_t *foe, const Vector &eyes, const Vector &seen, bool wants_head)
-{
-	const Vector middle = Middle(foe);
-	Vector body = seen;
-	bool has_body = false;
-	for (float height : { 0.90f, 0.80f, 0.70f, 0.60f, 0.50f, 0.35f, 0.20f })
-	{
-		if (!wants_head && height > 0.75f)
-			continue;
-		const Vector at(middle.x, middle.y, foe->v.absmin.z + foe->v.size.z * height);
-		TraceResult tr;
-		G::Server.pfnTraceLine(eyes, eyes + (at - eyes) * 1.2f, dont_ignore_monsters, me, &tr);
-		if (tr.pHit != foe)
-			continue;
-		if (tr.iHitgroup == 1) // The head
-		{
-			if (wants_head)
-				return at;
-		}
-		if (!has_body)
-		{
-			body = at;
-			has_body = true;
-			if (!wants_head)
-				break;
-		}
-	}
-	return body;
-}
-
 // What is worth shooting at the most
 static void LookForFoes(Bot_t &bot)
 {
@@ -74,19 +42,22 @@ static void LookForFoes(Bot_t &bot)
 				return;
 
 			// Those that have not noticed anybody are left alone, unless they are close.
-			const bool is_awake = Fixes::Member<edict_t *>(foe->pvPrivateData, 0x184) != nullptr;
+			// The flying ones notice everybody, and are gone before anybody was close.
+			const bool is_awake = EnemyOf(foe) || IsKind(foe, KIND_FLYER | KIND_CHASER | KIND_DEADLY);
 			if (!is_awake && !is_ordered && foe != current && style != STYLE_BOLD && dist > (style == STYLE_CAREFUL ? 250.0f : 500.0f))
 				return;
 
 			float score = dist - (foe == current ? 120.0f : 0.0f) - (is_ordered ? 5000.0f : 0.0f);
 			if (IsKind(foe, KIND_SAW) && foe->v.skin == 1)
 				score -= 2000.0f; // Now or never
+			if (IsKind(foe, KIND_CHASER | KIND_DEADLY))
+				score -= 700.0f; // It is only here if they can win, and only together
 			if (leader)
 				score -= max(0.0f, 300.0f - (middle - Middle(leader)).Length());
 			if (talent.wits >= 2)
 			{
 				// First who is after a person, who hits from far away, and who is nearly dead
-				if (IsPerson(Fixes::Member<edict_t *>(foe->pvPrivateData, 0x184)))
+				if (IsPerson(EnemyOf(foe)))
 					score -= 200.0f;
 				if (IsKind(foe, KIND_REACH) && dist < 900.0f)
 					score -= 350.0f;
@@ -94,6 +65,9 @@ static void LookForFoes(Bot_t &bot)
 					score -= 90.0f;
 				if (dist < 160.0f)
 					score -= 250.0f;
+				// Not three bullets for one head
+				if (foe != current && foe->v.health <= 60.0f && std::any_of(gBots.begin(), gBots.end(), [&](auto &&other) { return other.get() != &bot && other->target.Get() == foe; }))
+					score += 200.0f;
 			}
 			if (score >= best_score)
 				return;
@@ -136,7 +110,7 @@ static void LookForFoes(Bot_t &bot)
 	}
 
 	bot.target_seen = Now();
-	bot.aim = PointToHit(ent, best, eyes, best_at, talent.head) - Middle(best);
+	bot.can_hit = FindSpot(bot, best);
 	if (best == current)
 		return;
 
@@ -178,7 +152,7 @@ static bool IsFriendInLine(const Bot_t &bot, const Vector &from, const Vector &d
 	return std::any_of(gBots.begin(), gBots.end(), [&](auto &&other) { return !other->is_client && !other->is_down && check(other->Ent()); });
 }
 
-static void Turn(Bot_t &bot, const Vector &wanted, float speed)
+void Bots::Turn(Bot_t &bot, const Vector &wanted, float speed)
 {
 	const float most = speed * Passed();
 	bot.view.x = std::clamp(TurnTo(bot.view.x, wanted.x, most), -85.0f, 85.0f);
@@ -193,10 +167,8 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 	const auto style = StyleOf(bot);
 	const Vector eyes = Eyes(ent);
 
-	Vector at = Middle(foe) + bot.aim;
+	const Vector at = SpotNow(bot, foe);
 	const float dist = (at - eyes).Length();
-	if (talent.leads)
-		at = at + foe->v.velocity * 0.05f;
 
 	// The hand is never quite still. It gets better the longer it looks.
 	if (Now() - bot.error_time > 0.45f)
@@ -241,7 +213,9 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 
 	// It steps aside first. Where that takes too long and nobody can be hurt, it shoots all the same.
 	const bool is_free = !is_blocked || (Now() - bot.blocked_since > 1.2f && gHurtPlayer->value <= 0.0f);
-	if (can_fire && is_seen && is_free && foe->v.deadflag == DEAD_NO && foe->v.health > 0.0f && off < wide && Now() - bot.target_since > talent.reaction && Now() > bot.freeze_until && (!is_melee || dist < reach))
+	// Whoever knows anything about it only shoots if that hits. Beginners just shoot.
+	const auto is_worth = [&]() { return is_melee || !talent.wits ? off < wide : bot.can_hit && off < max(wide, 4.0f) && IsWorthIt(bot, foe); };
+	if (can_fire && is_seen && is_free && foe->v.deadflag == DEAD_NO && foe->v.health > 0.0f && Now() - bot.target_since > talent.reaction && Now() > bot.freeze_until && (!is_melee || dist < reach) && is_worth())
 		command.attack = true;
 	if (command.attack && is_melee && Now() - bot.swung_at > 0.8f)
 		bot.swung_at = Now();
@@ -317,93 +291,6 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 				bot.strafe = -bot.strafe;
 		}
 	}
-}
-
-// Somebody who lies on the ground
-static edict_t *FindPatient(Bot_t &bot)
-{
-	if (!bot.is_client || gRevive->value <= 0.0f || Now() < bot.patient_wait)
-		return nullptr;
-	auto ent = bot.Ent();
-	auto best = bot.patient.Get();
-	if (best && !IsUp(best) && best->v.fuser4 == 0.0f && best->v.fuser3 != 3.0f) // 3 is getting up
-		return best;
-
-	best = nullptr;
-	float best_dist = 2500.0f;
-	for (int i = 1; i <= (*P::gGlobals)->maxClients; i++)
-	{
-		auto other = U::Ent::Get(i);
-		if (!other || other == ent || !other->pvPrivateData || !(other->v.flags & FL_CLIENT) || IsUp(other) || other->v.fuser4 != 0.0f || other->v.fuser3 == 3.0f)
-			continue;
-		const float dist = (Middle(other) - Middle(ent)).Length();
-		// One helper is enough.
-		const bool is_taken = std::any_of(gBots.begin(), gBots.end(), [&](auto &&b) { return b.get() != &bot && IsBotUp(*b) && b->patient.Get() == other; });
-		if (!is_taken && dist < best_dist)
-		{
-			best = other;
-			best_dist = dist;
-		}
-	}
-	if (best)
-	{
-		bot.patient.Set(best);
-		bot.patient_since = Now();
-		bot.is_reviving = false;
-	}
-	return best;
-}
-
-static bool Revive(Bot_t &bot, Command_t &command)
-{
-	auto patient = FindPatient(bot);
-	if (!patient)
-	{
-		if (bot.is_reviving)
-			Say(bot, SAY_HELPING, 0.3f);
-		bot.patient = {};
-		bot.is_reviving = false;
-		return false;
-	}
-	auto ent = bot.Ent();
-	const float dist = (Middle(patient) - Middle(ent)).Length();
-	auto foe = bot.target.Get();
-	if (!bot.is_reviving && foe && (Middle(foe) - Middle(ent)).Length() < 280.0f)
-		return false; // First things first
-	if (Now() - bot.patient_since > 30.0f)
-	{
-		bot.patient = {};
-		bot.patient_wait = Now() + 6.0f;
-		bot.is_reviving = false;
-		return false;
-	}
-
-	if (dist > 56.0f && !bot.is_reviving)
-	{
-		WalkTo(bot, Feet(patient), 20.0f, command);
-		Turn(bot, AnglesTo(Eyes(ent), Eyes(ent) + command.move * 100.0f), 360.0f);
-		return true;
-	}
-
-	command = {};
-	command.use = true;
-	Turn(bot, AnglesTo(Eyes(ent), Middle(patient)), 720.0f);
-	if (!bot.is_reviving)
-	{
-		bot.is_reviving = true;
-		bot.use_since = Now();
-		bot.patient_since = Now() - 10.0f;
-	}
-	else if (Now() - bot.use_since > 0.15f && Now() - bot.use_since < 1.0f && ent->v.fuser3 != 2.0f && (patient->v.flags & FL_ONGROUND))
-	{
-		bot.use_since = Now() - 1.0f;
-		G::EntityInterface.pfnUse(patient, ent);
-	}
-	else if (Now() - bot.use_since > 3.0f && ent->v.fuser3 != 2.0f)
-	{
-		bot.use_since = Now(); // It did not work, once more
-	}
-	return true;
 }
 
 // A shot of morphine for Simon
@@ -592,9 +479,30 @@ static void Decide(Bot_t &bot, edict_t *leader, Command_t &command)
 	auto foe = bot.target.Get();
 	bot.is_client ? TendWeapons(bot, foe) : TendHands(bot, foe);
 
-	if (!bot.is_reviving && RunAway(bot, leader, command))
+	bot.flight = 0.0f;
+	if (Lure(bot, command))
+	{
+		if (auto deaf = bot.provoked.Get())
+		{
+			// A bullet, so that he looks this way
+			bot.target = bot.provoked;
+			bot.target_seen = bot.target_hurt = Now();
+			bot.can_hit = FindSpot(bot, deaf);
+			Fight(bot, deaf, command, false);
+		}
+		else if (foe && MayFight(foe))
+			Fight(bot, foe, command, false);
+		else
+			LookAround(bot, command);
+		return;
+	}
+	if (Revive(bot, command))
+		return;
+	if (!(foe && MayFight(foe)) && StandAside(bot, command))
 		return LookAround(bot, command);
-	if (Revive(bot, command) || Heal(bot, command))
+	if (RunAway(bot, leader, command))
+		return LookAround(bot, command);
+	if (Heal(bot, command))
 		return;
 
 	const float distance = std::clamp(gDistance->value, 50.0f, 600.0f) * (style == STYLE_CAREFUL ? 0.8f : 1.0f);

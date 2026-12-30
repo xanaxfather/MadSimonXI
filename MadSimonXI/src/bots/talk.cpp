@@ -61,6 +61,7 @@ static const std::vector<const char *> c_lines[SAY_COUNT] = {
 	{ "Hold still. This will help.", "Morphine. Take it easy for a moment." },
 	{ "Oh no. No no no!", "Get it away from me!", "What IS that?!" },
 	{ "Here, I found this.", "You left this behind.", "This looks important. Take it." },
+	{ "Hey! Over here!", "Follow me, you freak!", "I'll lead it away. Help them!", "Come on, catch me!" },
 };
 
 struct Line_t

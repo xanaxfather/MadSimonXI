@@ -1,4 +1,5 @@
 #include "weapons.hpp"
+#include "bots/bots.hpp"
 #include "common/settings.hpp"
 #include "feel/feel.hpp"
 #include "feel/controller.hpp"
@@ -147,6 +148,7 @@ static Vector *__fastcall Fire(void *self, int, Vector *result, unsigned shots, 
 		if (gSpread->value > 0)
 			spread = Vector(0, 0, 0);
 	}
+	Bots::SteadyShot(self, shots, from, aim, spread);
 	return orgFire(self, 0, result, shots, from, aim, spread, distance, type, tracer, damage, attacker, seed);
 }
 

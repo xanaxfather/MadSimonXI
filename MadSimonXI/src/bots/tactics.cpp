@@ -35,7 +35,7 @@ static constexpr Kind_t c_kinds[] = {
 	{ "monster_stranger", KIND_FAR | KIND_ANNOYING, 500.0f },
 	{ "monster_spitter", KIND_FAR, 0.0f },
 	{ "monster_watro", KIND_FAR, 0.0f },
-	{ "monster_nerd", KIND_FAR, 0.0f },
+	{ "monster_nerd", KIND_FAR | KIND_FLYER, 0.0f },
 	{ "monster_suicider", KIND_SUICIDER, 0.0f },
 	{ "monster_crazybitch", KIND_WEAK | KIND_ANNOYING, 0.0f }, // The drowned only takes over who holds a gun
 	{ "monster_baby", KIND_WEAK, 0.0f },
@@ -80,7 +80,7 @@ static void FindFoes()
 	}
 }
 
-static edict_t *EnemyOf(const edict_t *monster) { return Member<edict_t *>(monster->pvPrivateData, 0x184); }
+edict_t *Bots::EnemyOf(const edict_t *monster) { return Member<edict_t *>(monster->pvPrivateData, 0x184); }
 
 static float Flat(const Vector &a, const Vector &b) { return Vector(a.x - b.x, a.y - b.y, 0.0f).Length(); }
 
@@ -159,7 +159,7 @@ static Vector WayOut(Bot_t &bot, const Vector &from, const Vector &wish)
 	return bot.way_out = best;
 }
 
-static void Escape(Bot_t &bot, const edict_t *from, const Vector &wish, Command_t &command)
+void Bots::Escape(Bot_t &bot, const edict_t *from, const Vector &wish, Command_t &command)
 {
 	const Vector dir = WayOut(bot, Middle(from), wish);
 	if (dir.Length() < 0.1f)
@@ -303,11 +303,6 @@ bool Bots::NeedsTwoGuns(const Bot_t &bot, const edict_t *foe)
 	return TalentOf(bot).wits >= 2 && (foe->v.health > 130.0f || CloseTo(Middle(bot.Ent()), 700.0f) > 1);
 }
 
-bool Bots::MayFight(const edict_t *foe)
-{
-	return !IsKind(foe, KIND_CHASER | KIND_DEADLY | KIND_SHOCK);
-}
-
 // The saw is only hurt from behind while it lies there. Until then every blow brings
 // it closer to that, and one of its own is the end.
 static void FightSaw(Bot_t &bot, edict_t *foe, Command_t &command, float reach, bool is_ready)
@@ -392,12 +387,12 @@ bool Bots::FightByPlan(Bot_t &bot, edict_t *foe, Command_t &command, float reach
 
 float Bots::KeepsFrom(const edict_t *foe) { return KindOf(foe).keep; }
 
-// Nobody fights the one that hunts with the saw, it takes 2000 bullets. They run with the player.
+// The one that hunts with the saw takes a hundred bullets. They run with the player, unless they can win.
 bool Bots::RunAway(Bot_t &bot, edict_t *leader, Command_t &command)
 {
 	float dist = 900.0f;
 	auto hunter = Nearest(bot, KIND_CHASER, dist);
-	if (!hunter)
+	if (!hunter || MayFight(hunter))
 		return false;
 	auto ent = bot.Ent();
 	if (leader && bot.order == ORDER_FOLLOW)
@@ -417,7 +412,9 @@ void Bots::UseTricks(Bot_t &bot, edict_t *leader, Command_t &command)
 {
 	// Around those that are better left alone, whatever else it does
 	float dist = 480.0f;
-	if (auto foe = Nearest(bot, KIND_DEADLY | KIND_SHOCK, dist); foe && dist < KindOf(foe).keep && command.climb == 0.0f)
+	// The one who helps goes closer: somebody else is being hunted.
+	const float room = bot.is_helping ? 230.0f : 480.0f;
+	if (auto foe = IsBait(bot) ? nullptr : Nearest(bot, KIND_DEADLY | KIND_SHOCK | KIND_CHASER, dist); foe && dist < min(KindOf(foe).keep, room) && command.climb == 0.0f)
 	{
 		const Vector to = Direction(Middle(bot.Ent()), Middle(foe));
 		if (command.speed < 50.0f || DotProduct(command.move, to) > -0.3f)
@@ -444,10 +441,12 @@ void Bots::LookAtDangers()
 {
 	FindFoes();
 	LookForShock();
+	PlanRescue();
 }
 
 void Bots::ForgetDangers()
 {
+	ForgetRescue();
 	gFoes.clear();
 	gTimers.clear();
 	gFoesAt = gTimersAt = gShockAt = 0.0f;
@@ -459,6 +458,8 @@ bool Bots::AreSpared(const edict_t *monster, const edict_t *target)
 {
 	if (gBots.empty() || !BotOf(target))
 		return false;
+	if (IsBait(*BotOf(target)))
+		return false; // It wants to be hunted, or nobody could help the player
 	const int mode = static_cast<int>(gHunted->value);
 	unsigned spared = mode > 1 ? KIND_ANNOYING : 0;
 	if (gRunnerHunts->value <= 0.0f)

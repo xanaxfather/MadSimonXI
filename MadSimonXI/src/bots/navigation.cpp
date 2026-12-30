@@ -370,9 +370,10 @@ bool Bots::WalkTo(Bot_t &bot, const Vector &goal, float distance, Command_t &com
 	return false;
 }
 
-bool Bots::CatchUp(Bot_t &bot)
+bool Bots::CatchUp(Bot_t &bot, edict_t *leader)
 {
-	auto leader = LeaderOf(bot);
+	if (!leader)
+		leader = LeaderOf(bot);
 	auto ent = bot.Ent();
 	Vector feet;
 	if (!leader || !ent || !SpotBeside(leader, feet))
@@ -394,6 +395,43 @@ bool Bots::CatchUp(Bot_t &bot)
 	bot.lost_since = 0.0f;
 	bot.last_warp = Now();
 	bot.walk_check = 0.0f;
+	return true;
+}
+
+// Back along the way a player has come, which is known to lead somewhere. False if there is
+// none, or if the danger stands in it.
+bool Bots::RunBack(Bot_t &bot, int whose, const Vector &danger, Command_t &command)
+{
+	const auto &trail = gTrails[std::clamp(whose, 0, 4)];
+	const Vector feet = Feet(bot.Ent());
+	if (Now() > bot.back_check)
+	{
+		bot.back_check = Now() + 0.25f;
+		bot.back_crumb = -1;
+		int best = -1;
+		float best_dist = 400.0f;
+		for (int i = trail.Last(); i >= trail.first; i--)
+		{
+			const float dist = (trail.At(i).feet - feet).Length();
+			if (dist < best_dist)
+				best = i, best_dist = dist;
+		}
+		for (int back = 6; best >= 0 && back > 0; back -= back > 2 ? 2 : 1)
+		{
+			bool is_plain = trail.Has(best - back);
+			for (int i = best - back; is_plain && i <= best; i++)
+				is_plain = !trail.At(i).is_warp && !trail.At(i).is_ladder;
+			if (!is_plain || !CanWalk(feet, trail.At(best - back).feet))
+				continue;
+			const Vector way = trail.At(best - back).feet - feet, to = danger - feet;
+			if (way.x * to.x + way.y * to.y < 0.3f * way.Length() * to.Length())
+				bot.back_crumb = best - back;
+			break;
+		}
+	}
+	if (!trail.Has(bot.back_crumb))
+		return false;
+	Head(bot, trail.At(bot.back_crumb).feet, 330.0f, command);
 	return true;
 }
 

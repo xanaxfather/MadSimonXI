@@ -7,7 +7,7 @@ Partners who are played by the computer. Everything is in the menu under **World
 **Co-op with Bots** in the main menu, below **Host Server**, opens a page like the others of the game. Click on the arrows, or use the arrow keys, Tab for the next tab, Enter to start and Esc to go back.
 
 - **Play**: Simon's story, a custom campaign, the co-op campaign, Manhunt, the suicide modes, or any other co-op map that is installed. For a story, **Start** goes on to the difficulty, and **Load Game** to your saved games.
-- **Map**, how many bots, their skill, and whether cutscenes are skipped.
+- **Map**: also which of the installed custom campaigns. How many bots, their skill, and whether cutscenes are skipped.
 - **Bots**, **Fighting** and **Helping** have all their other options.
 
 Simon's story is played by one person, with partners. The game can't run it for several people.
@@ -29,11 +29,13 @@ Set **Partners in the story** to 1, 2 or 3. They come along in every campaign fo
 
 Choose a map and press **Start co-op**. The bots join on their own, and in the lobby they say that they are ready. They are real players of the game with real weapons and ammunition:
 
-- They revive you and each other, heal themselves, reload, and use their stronger guns in a fight.
+- They revive you and each other, you first. Where they can't get to you, they suddenly stand beside you, as long as **Catch up** is on.
+- If a saw runner or a saw crazy is next to whoever lies there, one of them becomes the bait: it shoots at him, runs, and keeps him busy far away. Another one waits until he is gone and helps. If he comes back too soon, they start over. A bot that is left alone has to do both, and that does not always work.
+- They heal themselves, reload, and use their stronger guns in a fight.
 - Good ones shoot a second gun with the other hand, of any kind. `smn_bots_dual 0` stops that.
 - They hand ammunition and weapons to whoever needs them, you or another bot, and keep enough for themselves. `smn_bots_share 0` stops that. In the story you get ammunition for weapons that you own.
 - You can hold two weapons yourself, which the game allows only in the story. That is for the one who hosts the game, and `smn_coop_dual 0` stops it. The game has pictures of Simon with two weapons only for its own pairs of small ones.
-- **Enter** skips the cutscene that is running, for everybody. Only the host can do it. With `smn_skip_cutscenes 1` all of them are skipped.
+- **Enter** skips the cutscene that is running, with what is being said, for everybody. Only the host can do it. With `smn_skip_cutscenes 1` all of them are skipped.
 - After a level change they are back with the same names and weapons.
 - Who falls and gets no help comes back alone after a bit more than a minute, as every player does, and gets new weapons.
 - **Add a bot** and **Remove a bot** work at any time, also in the lobby.
@@ -44,11 +46,13 @@ Choose a map and press **Start co-op**. The bots join on their own, and in the l
 | Skill | |
 |---|---|
 | Noob | Reacts late, misses a lot, freezes or runs to you when something comes close, and shoots without looking who is in the way |
-| Rookie | Slow and not very exact |
-| Regular | An ordinary player |
-| Veteran | Fast, aims at heads, reloads in time |
+| Rookie | Slow, aims at the body, and fights with the kick of the gun |
+| Regular | An ordinary player, who aims at heads |
+| Veteran | Fast, exact, and waits a moment longer for the head |
 | Aimbot | Sees all around, turns at once and does not miss |
 | Mixed | Everybody gets another one |
+
+From Rookie up they only shoot when the bullet would hit an enemy. They aim at the head as long as it can be hit, and else at the largest part of the body that can. The better they are, the less their guns spread and kick.
 
 Left and right on the name of a bot give it a skill of its own, in the menu while you play. A new skill for all takes that away again.
 
@@ -58,7 +62,8 @@ The better their skill, the more of this they do, and the better their timing. N
 
 - **Suiciders** shoot themselves when somebody stands right in front of them. So the bots run up to them, also when they have no bullets left.
 - **The saw boss** is hit with melee weapons. They keep away from it, come in while it is after somebody else, and leave again before it strikes. When it is down, all of them go for its back.
-- **Saw runners** are never fought. Everybody runs, with you, by sprinting, dodging and jumping. **Saw crazies** are not fought either, but kept away from while the others are dealt with. You can still order an attack.
+- **Saw runners** and **saw crazies** are fought if they can win: they add up the bullets and guns of all bots nearby, what their skill makes of them, his health, and how long they can stay away from him. For a saw crazy a few pistols are enough. A saw runner has 2000 health and takes good guns with a lot of ammunition. Otherwise everybody runs from him, with you, and keeps away from the saw crazy. You can still order an attack.
+- **Flying ones** lie under a bed of iron that stops bullets. They shoot past it, at the head if they can.
 - **Mace**: they jump right before the charge of the generator.
 - **Carcass**: they shoot the heads that come close first, and use their guns, not their fists.
 - Weak enemies such as babies and the drowned, and a single slow one, get the nightstick. That saves bullets.

@@ -34,6 +34,7 @@ namespace Bots
 
 	// Shots of players and bots at each other
 	extern bool MayHurt(const edict_t *victim, const edict_t *attacker);
+	extern void SteadyShot(const void *player, unsigned shots, const Vector &from, Vector &aim, Vector &spread);
 
 	// Chaos events do the same to the bots as to the player.
 	extern void PushAll(const Vector &velocity);
@@ -97,6 +98,7 @@ namespace Bots
 
 	// The page of the main menu, see page.cpp. In pixels of its plate of 800 by 600.
 	enum PageAnswer_t { PAGE_NOT_USED, PAGE_STAYS, PAGE_BACK, PAGE_LEFT, PAGE_NEW_GAME, PAGE_LOAD, PAGE_CUSTOM };
+	extern const char *ChosenCampaign(); // Its first map, or 0
 	extern void DrawPage(int x, int y);
 	extern PageAnswer_t ClickPage(int x, int y);
 	extern PageAnswer_t KeyOnPage(int key);
