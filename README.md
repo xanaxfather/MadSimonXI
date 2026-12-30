@@ -49,7 +49,7 @@ Mad Simon XI is the continuation of [MadSimonX](https://github.com/kohtep/MadSim
 - **[Statistics](docs/statistics.md)**: a page in the main menu with your playtime, kills, deaths, boss fights and favorite weapon, for each campaign.
 - **[Discord profile](docs/discord.md)**: friends see your map, playtime, health and more. You choose what is on the card, with a live preview.
 - **[Spawn menu](docs/menu.md#spawn-menu)**: weapons, monsters and items with turning 3D previews.
-- **[Bots](docs/bots.md)**: partners who follow you, fight and help in every campaign, and co-op games that are never empty. From noob to aimbot.
+- **[Bots](docs/bots.md)**: partners who follow you, fight and help in every campaign, and co-op games that are never empty. With a page of their own in the main menu, from noob to aimbot.
 - **[Enemy control](docs/menu.md#npc-and-enemy-control)**: play as a monster, let teams fight, make enemies friendly, freeze them.
 - **[World and camera](docs/world-camera.md)**: chapters, maps, weather, time, photo mode and outlines.
 - **[Practice tools](docs/practice-tools.md)**: saved positions, triggers, hitboxes and an event log.

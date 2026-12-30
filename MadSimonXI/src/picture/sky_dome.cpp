@@ -20,6 +20,9 @@
 // far as it is squeezed, and each triangle gets the piece that fits to its neighbours. The clouds
 // further down and the files stay as they are.
 //
+// Lightning is a second ball, sky_blixt.mdl, with a picture for each step of a flash. Its left and
+// right end do not fit, which was a hard line down the sky, so the ends of all of them are blended.
+//
 
 namespace
 {
@@ -38,6 +41,8 @@ namespace
 	cvar_t *gOn;
 	std::unordered_map<GLuint, Fixed_t> gFixed;
 	std::unordered_set<const model_s *> gSeen; // Of this map
+	std::unordered_map<GLuint, float> gBright; // The pictures of the lightning
+	float gFlash, gFlashTime;
 	bool gWasOn;
 
 	std::map<int, std::vector<Wedge_t>> FindWedges(const studiohdr_t *header)
@@ -54,33 +59,36 @@ namespace
 			const auto meshes = reinterpret_cast<const mstudiomesh_t *>(data + version->meshindex);
 			for (int k = 0; k < version->nummesh; k++)
 			{
-				const int number = skins[meshes[k].skinref];
-				if (number < 0 || number >= header->numtextures)
-					continue;
-				const float w = static_cast<float>(max(textures[number].width, 1)), h = static_cast<float>(max(textures[number].height, 1));
-
-				const auto add = [&](const short *a, const short *b, const short *c)
+				for (int family = 0; family < header->numskinfamilies; family++)
 				{
-					const short *all[] = { a, b, c };
-					for (int n = 0; n < 3; n++)
+					const int number = skins[family * header->numskinref + meshes[k].skinref];
+					if (number < 0 || number >= header->numtextures)
+						continue;
+					const float w = static_cast<float>(max(textures[number].width, 1)), h = static_cast<float>(max(textures[number].height, 1));
+
+					const auto add = [&](const short *a, const short *b, const short *c)
 					{
-						const auto pole = all[n], one = all[(n + 1) % 3], two = all[(n + 2) % 3];
-						if (one[3] != two[3] || one[2] == two[2] || pole[3] == one[3] || (pole[3] > 1 && pole[3] < h - 2))
-							continue;
-						const auto left = one[2] < two[2] ? one : two, right = left == one ? two : one;
-						const auto at = [&](const short *corner) { return Corner_t { corner[2] / w, corner[3] / h }; };
-						found[number].push_back({ at(pole), at(left), at(right) });
-					}
-				};
+						const short *all[] = { a, b, c };
+						for (int n = 0; n < 3; n++)
+						{
+							const auto pole = all[n], one = all[(n + 1) % 3], two = all[(n + 2) % 3];
+							if (one[3] != two[3] || one[2] == two[2] || pole[3] == one[3] || (pole[3] > 1 && pole[3] < h - 2))
+								continue;
+							const auto left = one[2] < two[2] ? one : two, right = left == one ? two : one;
+							const auto at = [&](const short *corner) { return Corner_t { corner[2] / w, corner[3] / h }; };
+							found[number].push_back({ at(pole), at(left), at(right) });
+						}
+					};
 
-				// Strips and fans, four numbers for each corner
-				auto command = reinterpret_cast<const short *>(data + meshes[k].triindex);
-				while (const int count = *command++)
-				{
-					const int corners = abs(count);
-					for (int n = 2; n < corners; n++)
-						add(command + (count < 0 ? 0 : (n - 2) * 4), command + (n - 1) * 4, command + n * 4);
-					command += corners * 4;
+					// Strips and fans, four numbers for each corner
+					auto command = reinterpret_cast<const short *>(data + meshes[k].triindex);
+					while (const int count = *command++)
+					{
+						const int corners = abs(count);
+						for (int n = 2; n < corners; n++)
+							add(command + (count < 0 ? 0 : (n - 2) * 4), command + (n - 1) * 4, command + n * 4);
+						command += corners * 4;
+					}
 				}
 			}
 		}
@@ -126,8 +134,37 @@ namespace
 		return Piece * 0.5f * part / max(std::sin(degrees * 0.017453293f), 0.001f) * w / 360.0f;
 	}
 
-	Pixels_t Improve(const Pixels_t &from, int w, int h, const std::vector<Wedge_t> &wedges)
+	// Both ends of a row meet half way, over a part of the sky that is too wide to see it
+	void JoinEnds(Pixels_t &pixels, int w, int h)
 	{
+		const int wide = w / 8, edge = max(w / 96, 1);
+		std::vector<float> steps(h * 3);
+		for (int y = 0; y < h; y++)
+			for (int x = 0; x < edge; x++)
+				for (int k = 0; k < 3; k++)
+					steps[y * 3 + k] += (pixels[(y * w + w - 1 - x) * 4 + k] - pixels[(y * w + x) * 4 + k]) / static_cast<float>(edge);
+		for (int y = 0; y < h; y++)
+			for (int k = 0; k < 3; k++)
+			{
+				float step = 0.0f;
+				int rows = 0;
+				for (int n = max(y - 4, 0); n <= min(y + 4, h - 1); n++, rows++)
+					step += steps[n * 3 + k];
+				step *= 0.5f / rows;
+				for (int x = 0; x < wide; x++)
+				{
+					const float part = 1.0f - static_cast<float>(x) / wide, add = step * part * part * (3.0f - 2.0f * part);
+					auto &left = pixels[(y * w + x) * 4 + k], &right = pixels[(y * w + w - 1 - x) * 4 + k];
+					left = static_cast<BYTE>(std::clamp(left + add + 0.5f, 0.0f, 255.0f));
+					right = static_cast<BYTE>(std::clamp(right - add + 0.5f, 0.0f, 255.0f));
+				}
+			}
+	}
+
+	Pixels_t Improve(const Pixels_t &source, int w, int h, const std::vector<Wedge_t> &wedges)
+	{
+		Pixels_t from = source;
+		JoinEnds(from, w, h);
 		Pixels_t to = from;
 		for (int y = 0; y < h; y++)
 		{
@@ -231,11 +268,21 @@ void SkyDome::Register()
 void SkyDome::Reset()
 {
 	gSeen.clear();
+	gFlash = 0.0f;
 }
 
-void SkyDome::Seen(const model_s *model, const studiohdr_t *header)
+float SkyDome::Flash()
 {
-	if (!model || !header || !gOn || _strnicmp(model->name, "models/props/sky_sphere", 23) || header->numtextures <= 0)
+	const float now = G::Engine.GetClientTime();
+	return now >= gFlashTime && now < gFlashTime + 0.2f ? gFlash : 0.0f;
+}
+
+void SkyDome::Seen(const cl_entity_s *entity, const model_s *model, const studiohdr_t *header)
+{
+	if (!model || !header || !gOn || _strnicmp(model->name, "models/props/sky_", 17) || header->numtextures <= 0)
+		return;
+	const bool is_flash = !_stricmp(model->name, "models/props/sky_blixt.mdl");
+	if (!is_flash && _strnicmp(model->name + 17, "sphere", 6))
 		return;
 
 	const bool wanted = gOn->value > 0.0f;
@@ -244,11 +291,28 @@ void SkyDome::Seen(const model_s *model, const studiohdr_t *header)
 		gWasOn = wanted;
 		gSeen.clear();
 	}
+	const auto textures = reinterpret_cast<const mstudiotexture_t *>(reinterpret_cast<const BYTE *>(header) + header->textureindex);
+	if (is_flash && entity)
+	{
+		const int skin = std::clamp(static_cast<int>(entity->curstate.skin), 0, max(header->numskinfamilies - 1, 0));
+		const int number = reinterpret_cast<const short *>(reinterpret_cast<const BYTE *>(header) + header->skinindex)[skin * header->numskinref];
+		const auto bright = number >= 0 && number < header->numtextures ? gBright.find(textures[number].index) : gBright.end();
+		gFlash = bright != gBright.end() ? bright->second : 0.0f;
+		gFlashTime = G::Engine.GetClientTime();
+	}
 	if (!gSeen.insert(model).second || !Picture::HasGl())
 		return;
 
-	const auto textures = reinterpret_cast<const mstudiotexture_t *>(reinterpret_cast<const BYTE *>(header) + header->textureindex);
 	for (const auto &[number, wedges] : FindWedges(header))
 		if (textures[number].index > 0)
+		{
 			Use(textures[number].index, wanted ? &wedges : nullptr, wanted);
+			if (const auto known = gFixed.find(textures[number].index); is_flash && known != gFixed.end())
+			{
+				double sum = 0.0;
+				for (size_t i = 0; i < known->second.original.size(); i += 4)
+					sum += known->second.original[i] + known->second.original[i + 1] + known->second.original[i + 2];
+				gBright[textures[number].index] = static_cast<float>(sum / (max(known->second.original.size() / 4, size_t(1)) * 765.0));
+			}
+		}
 }

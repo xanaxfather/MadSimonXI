@@ -72,7 +72,32 @@ full = plate.copy()
 full[y0:y1, x0:x1] = patch
 plate = plate * (1 - mask) + full * mask
 
-title = letters(WORD.upper(), 49, (800, 600), (400, 86), 'arialbd.ttf')[..., None] / 255
-light = np.roll(np.roll(title, 1, 0), 1, 1) * (1 - title)
-plate = plate * (1 - title * .88) + np.array([18, 15, 14]) * title * .88 + light * 16
-save(Image.fromarray(plate.clip(0, 255).astype(np.uint8)), 'statistics.tga')
+def titled(plate, words, size):
+    title = letters(words, size, (800, 600), (400, 86), 'arialbd.ttf')[..., None] / 255
+    light = np.roll(np.roll(title, 1, 0), 1, 1) * (1 - title)
+    return plate * (1 - title * .88) + np.array([18, 15, 14]) * title * .88 + light * 16
+
+
+def picture(pixels):
+    return Image.fromarray(pixels.clip(0, 255).astype(np.uint8))
+
+
+save(picture(titled(plate, WORD.upper(), 49)), 'statistics.tga')
+
+# The page of the bots has two or three buttons, so the one of the plate goes: the plate left of it, mirrored.
+bots = plate.copy()
+bx0, bx1, by0, by1 = 292, 508, 492, 568
+bots[by0:by1, bx0:bx1] = np.concatenate([plate[by0:by1, bx0 - 108:bx0][:, ::-1], plate[by0:by1, bx1:bx1 + 108][:, ::-1]], 1)
+save(picture(titled(bots, 'CO-OP WITH BOTS', 45)), 'bots.tga')
+
+# Its buttons: the one of the game with other words. The black between its letters is even enough to paint them over.
+back = np.asarray(Image.open(os.path.join(out, 'back.tga')).convert('RGB'), float)
+inner = back[9:45, 9:183]
+red = inner[..., 0] - inner[..., 1:].mean(-1)
+ink = np.median(inner[red >= np.percentile(red, 99.7)], 0)
+for words, name in (('START', 'start.tga'), ('LOAD GAME', 'load.tga')):
+    button = back.copy()
+    row = button[9:13, 9:183]
+    button[13:43, 9:183] = np.concatenate([row, row[::-1]] * 4)[:30]
+    word = letters(words, 23, (192, 54), (96, 35), 'arialbd.ttf')[..., None] / 255
+    save(picture(button * (1 - word) + ink * word), name)

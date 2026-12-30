@@ -1,0 +1,202 @@
+#include "world_internal.hpp"
+
+#include <algorithm>
+
+#include "bots/bots.hpp"
+#include "utils/ent_utils.hpp"
+#include "utils/gfx.hpp"
+
+using namespace World;
+
+//
+// Cutscenes of co-op. The game only lets Simon skip one, by letting the time run faster, and the
+// engine does not allow that with more than one player. So the server makes more steps in each
+// frame here, until the camera lets go of the player. Everything that a scene starts still
+// happens, in the same order: doors, chapters, who stands where.
+//
+
+constexpr float Step = 0.05f;		// Seconds of the game, as long as in a slow frame
+constexpr int StepsPerFrame = 14;
+constexpr float Longest = 420.0f;	// The intro has 250
+constexpr int Frozen = 1 << 12;	// Of the flags of a player
+constexpr float NoEnd = 666.0f;		// The game writes this for cameras that stay, as at the end
+
+static double *gFrameTime, *gServerTime; // Of the engine
+static void(*orgPhysics)();
+
+static bool gIsHurrying, gIsArmed;
+static float gDone, gHint;
+static ULONGLONG gStartedAt, gEndedAt, gCameraAt;
+
+static void NoSound(edict_t *, int, const char *, float, float, int, int) {}
+static void NoAmbientSound(edict_t *, float *, const char *, float, float, int, int) {}
+
+// The game has three kinds of cameras. The engine only knows of the first, the client of the game
+// of two. The third is a model that carries the view, which each player remembers.
+static int ViewEntity()
+{
+	static const int *const s_view = []() -> const int *
+		{
+			const auto client = reinterpret_cast<BYTE *>(M::GetClient().Handle);
+			return client && client[0x7271A] == 0x83 && client[0x7271B] == 0x3D ? *reinterpret_cast<int **>(client + 0x7271C) : nullptr;
+		}();
+	return Camera::ViewEntity() > 1 || !s_view ? Camera::ViewEntity() : *s_view;
+}
+
+static edict_t *SceneCamera()
+{
+	if (!Bots::IsCoop())
+		return nullptr;
+	if (ViewEntity() > 1)
+		return U::Ent::Get(ViewEntity());
+	const auto me = U::Ent::Get(1);
+	// "mov dword ptr [esi + 5ACh], 0" at the end of such a scene
+	static const bool s_is_known = !memcmp(reinterpret_cast<BYTE *>(M::GetModLib().Handle) + 0x9F56E, "\xC7\x86\xAC\x05\x00\x00", 6);
+	return s_is_known && me && me->pvPrivateData && me->v.health > 0.0f && Member<void *>(me->pvPrivateData, 0x5AC) ? me : nullptr;
+}
+
+// Counted like the engine does.
+float CoopScenes::Fade()
+{
+	screenfade_t fade{};
+	G::Engine.pfnGetScreenFade(&fade);
+	const float now = G::Engine.GetClientTime();
+	if (fade.fadeFlags & 4 /* stays */)
+		return fade.fadealpha / 255.0f;
+	if (now > fade.fadeReset && now > fade.fadeEnd)
+		return 0.0f;
+	const float alpha = fade.fadeSpeed * (fade.fadeEnd - now) + (fade.fadeFlags & 1 /* gets darker */ ? fade.fadealpha : 0);
+	return std::clamp(alpha, 0.0f, static_cast<float>(fade.fadealpha)) / 255.0f;
+}
+
+// Some scenes have a black screen without a camera between two parts, as the intro after its text
+static bool IsBetween()
+{
+	auto me = U::Ent::Get(1);
+	return CoopScenes::Fade() > 0.95f || (me && me->v.flags & Frozen);
+}
+
+static bool IsEndless(const edict_t *camera)
+{
+	return camera && camera->pvPrivateData && !strcmp(U::Ent::Str(camera->v.classname), "trigger_camera") && Member<float>(camera->pvPrivateData, 0x104) == NoEnd;
+}
+
+static void hkPhysics()
+{
+	orgPhysics();
+	// Between two cameras the time runs as always, as this may be the end
+	if (!gIsHurrying || (!SceneCamera() && !IsBetween()))
+		return;
+
+	// Speech and noise of four minutes at once is nothing for the ears
+	const auto sound = std::exchange(P::Server->pfnEmitSound, NoSound);
+	const auto ambient = std::exchange(P::Server->pfnEmitAmbientSound, NoAmbientSound);
+	const double frame = *gFrameTime;
+	const float passed = (*P::gGlobals)->frametime;
+	for (int i = 0; i < StepsPerFrame && gIsHurrying; i++)
+	{
+		*gServerTime += *gFrameTime;
+		*gFrameTime = Step;
+		(*P::gGlobals)->frametime = Step;
+		orgPhysics();
+		gDone += Step;
+	}
+	*gServerTime += Step - frame; // The engine adds the time of the frame itself
+	*gFrameTime = frame;
+	(*P::gGlobals)->frametime = passed;
+	P::Server->pfnEmitSound = sound;
+	P::Server->pfnEmitAmbientSound = ambient;
+}
+
+bool CoopScenes::IsOn() { return SceneCamera() != nullptr; }
+
+bool World::InstallCoopScenes()
+{
+	const auto engine = GetModuleHandleA("hw.dll");
+	if (!engine)
+		return false;
+	const Fixes::Module hw(engine);
+	// "fadd qword ptr [host_frametime]" and "fstp qword ptr [sv.time]", right behind the call
+	const auto code = hw.At<BYTE>(0xE3618);
+	if (code[0] != 0xE8 || code[5] != 0xDD || code[6] != 0x05 || code[11] != 0xDC || code[12] != 0x05)
+		return false;
+	gServerTime = *reinterpret_cast<double **>(code + 7);
+	gFrameTime = *reinterpret_cast<double **>(code + 13);
+	orgPhysics = hw.At<void()>(0xE8FDA);
+	return hw.Call(0xE3618, 0xE8FDA, hkPhysics);
+}
+
+bool CoopScenes::Skip()
+{
+	auto camera = SceneCamera();
+	if (!camera || gIsHurrying || !orgPhysics || IsEndless(camera))
+		return false;
+	gIsHurrying = true;
+	gDone = 0.0f;
+	gStartedAt = gCameraAt = GetTickCount64();
+	return true;
+}
+
+void CoopScenes::Update()
+{
+	if (!gIsHurrying)
+	{
+		// The next part of the same scene, after a longer break
+		if (gIsArmed && GetTickCount64() - gEndedAt > 8000)
+			gIsArmed = false;
+		else if (gIsArmed && SceneCamera())
+			gIsArmed = Skip();
+		return;
+	}
+	// The cameras of a scene follow each other, sometimes with a moment between them.
+	auto camera = SceneCamera();
+	if (camera || IsBetween())
+		gCameraAt = GetTickCount64();
+	if (IsEndless(camera) || !Bots::IsCoop() || GetTickCount64() - gCameraAt > 1500 || gDone > Longest || GetTickCount64() - gStartedAt > 30000)
+	{
+		G::Engine.Con_Printf("Skipped %.0f seconds.\n", gDone);
+		gIsHurrying = false;
+		gIsArmed = Bots::IsCoop() && !camera;
+		gEndedAt = GetTickCount64();
+	}
+}
+
+void CoopScenes::Reset() { gIsHurrying = gIsArmed = false; }
+
+bool CoopScenes::ProcessInput(UINT msg, WPARAM wParam)
+{
+	return msg == WM_KEYDOWN && wParam == VK_RETURN && Skip();
+}
+
+void CoopScenes::Draw()
+{
+	const float now = G::Engine.GetClientTime();
+	if (gIsHurrying)
+	{
+		U::Gfx::SetOpacity(1.0f);
+		U::Gfx::Rect(0.0f, 0.0f, U::Gfx::Width(), U::Gfx::Height, Color(0, 0, 0), 1.0f);
+		U::Gfx::Text(U::Gfx::Width() / 2.0f - U::Gfx::TextWidth("Skipping...", 20) / 2.0f, U::Gfx::Height / 2.0f - 10.0f, "Skipping...", 20, U::Gfx::Dim);
+		return;
+	}
+	// The text of an intro takes two seconds to fade, and that looks better on black
+	if (const float since = (GetTickCount64() - gEndedAt) / 1000.0f; since < 2.4f)
+		U::Gfx::Rect(0.0f, 0.0f, U::Gfx::Width(), U::Gfx::Height, Color(0, 0, 0), std::clamp(2.4f - since, 0.0f, 1.0f));
+
+	auto camera = SceneCamera();
+	static int s_scene = 0;
+	if (!camera || IsEndless(camera) || !orgPhysics)
+	{
+		s_scene = 0;
+		return;
+	}
+	if (!s_scene || now < gHint)
+		gHint = now;
+	s_scene = 1;
+	const float shown = now - gHint;
+	if (shown > 7.0f)
+		return;
+	const char *const text = "Enter: skip";
+	U::Gfx::SetOpacity(std::clamp(min(shown, 7.0f - shown), 0.0f, 1.0f) * 0.8f);
+	U::Gfx::Text(U::Gfx::Width() - U::Gfx::TextWidth(text, 16) - 32.0f, U::Gfx::Height - 44.0f, text, 16, U::Gfx::White);
+	U::Gfx::SetOpacity(1.0f);
+}

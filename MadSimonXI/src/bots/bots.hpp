@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/global.hpp"
+#include "world/world.hpp"
 
 #include <string>
 #include <vector>
@@ -14,6 +15,8 @@
 //
 namespace Bots
 {
+	struct Bot_t;
+
 	extern void Register();
 	extern bool Install();
 	extern void InitDrawing(void *studio, void *renderer); // The tables of the client
@@ -22,6 +25,7 @@ namespace Bots
 	extern void Draw();		// Names, and what they say
 	extern void OnMapStart();
 	extern void OnMapEnd();
+	extern void Frame(bool is_menu); // Every picture, also without a game
 
 	extern bool IsCompanion(const edict_t *ent); // One of the story
 	using MonsterThink_t = void(__thiscall *)(void *);
@@ -75,6 +79,9 @@ namespace Bots
 
 	extern bool IsDrawnAsPlayer(int index);
 	extern int DrawCompanion(int flags);
+	extern Bot_t *DrawnClient(int index); // The one of co-op that is this player, or 0
+	extern int DrawClient(Bot_t &bot, int flags, entity_state_s *state, int (*draw)(int, entity_state_s *));
+	extern void SeenActor(const cl_entity_s *entity, const studiohdr_t *header, const float (*bones)[3][4]); // Of a scene
 	extern void PoseBones(const studiohdr_t *header, float (*bones)[3][4]); // While it is drawn
 
 	// For the menu
@@ -87,6 +94,13 @@ namespace Bots
 	};
 
 	extern std::vector<Info_t> List();
+
+	// The page of the main menu, see page.cpp. In pixels of its plate of 800 by 600.
+	enum PageAnswer_t { PAGE_NOT_USED, PAGE_STAYS, PAGE_BACK, PAGE_LEFT, PAGE_NEW_GAME, PAGE_LOAD, PAGE_CUSTOM };
+	extern void DrawPage(int x, int y);
+	extern PageAnswer_t ClickPage(int x, int y);
+	extern PageAnswer_t KeyOnPage(int key);
+	extern std::vector<World::Map_t> CoopMaps();
 	extern const char *SkillName(int skill);
 	extern bool IsCoop();
 }

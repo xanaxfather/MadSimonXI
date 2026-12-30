@@ -1,5 +1,6 @@
 #include "rain.hpp"
 #include "picture_internal.hpp"
+#include "sky_dome.hpp"
 #include "wet_ground.hpp"
 
 #include <algorithm>
@@ -76,7 +77,9 @@ namespace
 			return;
 
 		const float light = Rain::Light(), range = max(gWeather->distance, 200.0f), top = gWeather->height;
-		Rain::Begin(light * 1.85f + 0.07f, light * 1.92f + 0.08f, light * 2.0f + 0.09f);
+		// Never darker than the sky behind it, or a flash of lightning is full of black lines
+		const float flash = SkyDome::Flash() * 1.35f;
+		Rain::Begin(max(light * 1.85f + 0.07f, flash), max(light * 1.92f + 0.08f, flash), max(light * 2.0f + 0.09f, flash));
 
 		// Looking up the few hundred of the game are too thin, as each is only a dash there
 		int count = 0;
@@ -159,7 +162,7 @@ void Rain::Begin(float red, float green, float blue, bool is_glowing)
 	for (int i = 0; i < 3; i++)
 	{
 		gColor[i] = BYTE(std::clamp(color[i], 0.0f, 1.0f) * 255.0f);
-		gRim[i] = gColor[i] * 2 / 5;
+		gRim[i] = SkyDome::Flash() > 0.02f ? gColor[i] : gColor[i] * 2 / 5;
 	}
 
 	const auto &draw = U::Gfx::gl;

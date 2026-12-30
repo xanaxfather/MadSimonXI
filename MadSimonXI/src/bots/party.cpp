@@ -166,6 +166,30 @@ void Bots::StartCoop(const std::string &map, int bots)
 	G::Engine.pfnClientCmd(text.data());
 }
 
+std::vector<World::Map_t> Bots::CoopMaps()
+{
+	std::vector<World::Map_t> maps;
+	for (auto &&map : World::Maps())
+	{
+		if (map.name.starts_with("cof_campaign") || map.name.starts_with("cof_manhunt") || map.name.starts_with("cof_suicide") || map.name.starts_with("c_cof_"))
+			maps.push_back(map);
+	}
+
+	// The campaigns first. The others all have the same title, so they show their own name.
+	std::stable_partition(maps.begin(), maps.end(), [](auto &&map) { return map.name.starts_with("cof_"); });
+	for (auto &map : maps)
+	{
+		const auto &name = map.name;
+		if (name.starts_with("c_cof_"))
+			map.title = name.substr(6);
+		else if (const auto part = name.find("_p"); part != std::string::npos)
+			map.title = "Co-op campaign " + name.substr(part + 2);
+		else if (name.starts_with("cof_suicide"))
+			map.title = "Suicide mode " + name.substr(11);
+	}
+	return maps;
+}
+
 // Hands. They have the real weapons of the game, with real ammo.
 
 struct Gun_t
@@ -174,11 +198,24 @@ struct Gun_t
 	const char *name;
 	int rank; // The best has the highest, melee weapons have none
 	bool is_big;
+	const char *ammo;
+	int clip;
+	float gap;		// Between two shots that are aimed
+	float damage;	// Of the second gun, which the game knows nothing about
+	const char *sound;
+	bool is_automatic;
 };
 
 static constexpr Gun_t c_guns[] = {
-	{ 9, "weapon_m16", 9, true }, { 14, "weapon_tmp", 8, true }, { 4, "weapon_shotgun", 7, true }, { 26, "weapon_g43", 6, true }, { 21, "weapon_revolver", 5, false },
-	{ 11, "weapon_rifle", 4, true }, { 19, "weapon_vp70", 3, false }, { 7, "weapon_p345", 2, false }, { 3, "weapon_glock", 1, false },
+	{ 9, "weapon_m16", 9, true, "ammo_m16", 30, 0.11f, 16.0f, "weapons/m16/m16_fire.wav", true },
+	{ 14, "weapon_tmp", 8, true, "ammo_tmp", 30, 0.09f, 11.0f, "weapons/tmp/tmp_shoot_end.wav", true },
+	{ 4, "weapon_shotgun", 7, true, "ammo_shells", 6, 0.90f, 5.0f, "weapons/shotgun/shoot.wav", false },
+	{ 26, "weapon_g43", 6, true, "ammo_g43", 10, 0.45f, 40.0f, "weapons/g43/g43_fire.wav", false },
+	{ 21, "weapon_revolver", 5, false, "ammo_revolver", 6, 0.55f, 40.0f, "weapons/revolver/revolver_fire.wav", false },
+	{ 11, "weapon_rifle", 4, true, "ammo_rifle", 5, 1.10f, 70.0f, "weapons/rifle/rifle_fire.wav", false },
+	{ 19, "weapon_vp70", 3, false, "ammo_vp70", 18, 0.24f, 15.0f, "weapons/vp70/vp70_fire.wav", false },
+	{ 7, "weapon_p345", 2, false, "ammo_p345", 8, 0.28f, 20.0f, "weapons/p345/p345_fire.wav", false },
+	{ 3, "weapon_glock", 1, false, "ammo_glock", 15, 0.24f, 13.0f, "weapons/glock/glock_fire.wav", false },
 };
 static constexpr const char *c_melee[] = { "weapon_sledgehammer", "weapon_axe", "weapon_nightstick", "weapon_branch", "weapon_switchblade" };
 
@@ -222,6 +259,19 @@ static void Equip(edict_t *ent, const char *name)
 {
 	if (const int slot = SlotOf(ent, name); slot >= 0)
 		reinterpret_cast<void(__thiscall *)(void *, int)>(reinterpret_cast<BYTE *>(M::GetModLib().Handle) + 0xE40E0)(ent->pvPrivateData, slot);
+}
+
+// The game clicks each time, also when it does not give the weapon. So nobody asks for long.
+static void Ask(Bot_t &bot, const char *name)
+{
+	const int slot = SlotOf(bot.Ent(), name);
+	bot.asks = slot == bot.asked_for ? bot.asks + 1 : 1;
+	bot.asked_for = slot;
+	bot.next_weapon = Now() + (bot.asks > 2 ? 10.0f : 1.6f);
+	if (bot.asks <= 3)
+		Equip(bot.Ent(), name);
+	if (bot.asks > 3)
+		bot.asks = 0;
 }
 
 static bool Holds(edict_t *ent, const char *name)
@@ -289,7 +339,7 @@ void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
 	if (Now() < bot.next_weapon || Now() < bot.heal_until || bot.is_reviving)
 		return;
 	auto ent = bot.Ent();
-	bot.next_weapon = Now() + (in_fight ? 0.7f : 2.0f);
+	bot.next_weapon = Now() + (in_fight ? 0.7f : 1.5f);
 	if (!bot.was_armed)
 	{
 		if (Now() - bot.born < 2.5f)
@@ -300,6 +350,15 @@ void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
 
 	// The strong ones are kept for a fight, and no bullets are spent on the weak.
 	const bool only_melee = gLoadout->value == 3.0f || (foe && PrefersMelee(bot, foe) && HasMelee(ent));
+	const auto in_hand = U::Ent::HeldItem(ent);
+	const auto gun_now = in_hand ? GunOf(in_hand->m_iId) : nullptr;
+	if (foe && gDual->value > 0.0f && gun_now && !bot.has_light && !only_melee && NeedsTwoGuns(bot, foe) && AmmoOf(ent, reinterpret_cast<CBasePlayerWeapon *>(in_hand)) > gun_now->clip)
+		bot.is_dual = true;
+	else if (!gun_now || only_melee || bot.has_light || (!foe && Now() - bot.target_seen > 6.0f))
+		bot.is_dual = false;
+	// The next one is often only a moment away
+	if (!foe && in_hand && !gun_now && bot.target_seen > 0.0f && Now() - bot.target_seen < 4.0f && HasMelee(ent))
+		return;
 	const Gun_t *best = nullptr;
 	int best_rank = -100;
 	ForItems(ent, [&](CBasePlayerWeapon *item)
@@ -322,7 +381,7 @@ void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
 		if (now && AmmoOf(ent, reinterpret_cast<CBasePlayerWeapon *>(held)) > 0 && (in_fight ? Now() - bot.target_since < 1.0f || now->rank >= best->rank : true))
 			return;
 		if (!Holds(ent, best->name))
-			Equip(ent, best->name);
+			Ask(bot, best->name);
 		return;
 	}
 	for (auto name : c_melee)
@@ -330,7 +389,7 @@ void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
 		if (SlotOf(ent, name) < 0)
 			continue;
 		if (!Holds(ent, name))
-			Equip(ent, name);
+			Ask(bot, name);
 		return;
 	}
 }
@@ -389,8 +448,7 @@ bool Bots::Heal(Bot_t &bot, Command_t &command)
 	{
 		if (Now() > bot.next_weapon)
 		{
-			bot.next_weapon = Now() + 1.0f;
-			Equip(ent, "weapon_syringe");
+			Ask(bot, "weapon_syringe");
 		}
 	}
 	else
@@ -401,9 +459,82 @@ bool Bots::Heal(Bot_t &bot, Command_t &command)
 	return true;
 }
 
+// Seconds until the next shot. Nobody hits anything by pulling the trigger as fast as he can.
+static float Pace(Bot_t &bot, const Gun_t &gun)
+{
+	auto foe = bot.target.Get();
+	const float dist = foe ? (Middle(foe) - Middle(bot.Ent())).Length() : 0.0f;
+	const float pause = gun.gap * (dist > 800.0f ? 2.0f : dist > 400.0f ? 1.35f : 1.0f) + TalentOf(bot).pause * Random(0.6f, 1.4f);
+	if (!gun.is_automatic)
+		return pause;
+	// Short bursts
+	if (++bot.burst < (dist < 200.0f ? 9 : dist < 500.0f ? 5 : 3))
+		return pause;
+	bot.burst = 0;
+	return pause + 0.35f;
+}
+
+// The second gun. The game only knows pistols for that, and nobody at all in co-op. So the first
+// one is real, and each shot of it is followed by one that takes its bullet from the pocket.
+static void TendSecond(Bot_t &bot)
+{
+	auto ent = bot.Ent();
+	auto held = reinterpret_cast<CBasePlayerWeapon *>(U::Ent::HeldItem(ent));
+	auto gun = held ? GunOf(held->m_iId) : nullptr;
+	const int id = gun ? gun->id : 0, clip = gun ? held->m_iClip : 0;
+	if (bot.is_dual && gun && id == bot.old_gun && clip < bot.old_clip)
+		bot.second_shot = Now() + 0.09f;
+	bot.old_gun = id;
+	bot.old_clip = clip;
+	if (!bot.second_shot || Now() < bot.second_shot)
+		return;
+	bot.second_shot = 0.0f;
+	const int type = gun ? held->m_iPrimaryAmmoType : -1;
+	if (!bot.is_dual || !gun || type < 0 || type >= 32 || !bot.target)
+		return;
+	auto &spare = Member<int>(ent->pvPrivateData, PlayerAmmo + type * 4);
+	if (spare <= 0)
+	{
+		bot.is_dual = false;
+		return;
+	}
+	spare--;
+	ent->v.effects |= EF_MUZZLEFLASH;
+	G::Server.pfnEmitSound(ent, CHAN_BODY, U::Ent::KeepName(gun->sound), 0.9f, ATTN_NORM, 0, 97);
+	G::Server.pfnMakeVectors(bot.view);
+	const bool is_shotgun = gun->id == 4;
+	ShootAs(ent, is_shotgun ? 8 : 1, Eyes(ent), Forward(bot.view), is_shotgun ? 0.08f : 0.03f, 3000.0f, gun->damage);
+}
+
+// They never get tired. Waiting for them to catch their breath was no fun for anybody.
+void Bots::KeepFit(Bot_t &bot) { Member<float>(bot.Ent()->pvPrivateData, 0x21F0) = 100.0f; }
+
+// What a good player does with the keys and the mouse in the air: pulling across the way it flies,
+// a little to the side it wants to go. That is where the speed of a bunny hop comes from.
+static bool PullInAir(Bot_t &bot, const Command_t &command, float &forward, float &side)
+{
+	auto ent = bot.Ent();
+	const Vector flat(ent->v.velocity.x, ent->v.velocity.y, 0.0f);
+	const float speed = flat.Length();
+	if (!command.hop || (ent->v.flags & FL_ONGROUND) || speed < 120.0f || command.move.Length() < 0.1f)
+		return false;
+	const float now = AnglesTo(G::ZeroVec, flat).y, turn = Difference(AnglesTo(G::ZeroVec, command.move).y, now);
+	const float to = fabsf(turn) > 5.0f ? (turn > 0.0f ? 1.0f : -1.0f) : bot.hop_side;
+	if (fabsf(turn) > 100.0f)
+		return false; // Rather slow down
+	// The game adds to the speed along the keys only up to 30
+	const float angle = speed > 520.0f ? 92.0f : acosf(std::clamp(18.0f / speed, 0.0f, 1.0f)) * 57.29578f;
+	const Vector pull = Forward(Vector(0.0f, now + to * angle, 0.0f)), ahead = Forward(Vector(0.0f, bot.view.y, 0.0f));
+	forward = DotProduct(pull, ahead) * 400.0f;
+	side = DotProduct(pull, Vector(ahead.y, -ahead.x, 0.0f)) * 400.0f;
+	return true;
+}
+
 void Bots::Move(Bot_t &bot, const Command_t &command)
 {
 	auto ent = bot.Ent();
+	KeepFit(bot);
+	TendSecond(bot);
 	int buttons = 0;
 	const bool is_syringe = Now() < bot.heal_until;
 
@@ -412,18 +543,29 @@ void Bots::Move(Bot_t &bot, const Command_t &command)
 	{
 		buttons |= IN_ATTACK;
 		if (!is_syringe)
-			bot.next_shot = Now() + TalentOf(bot).pause * Random(0.6f, 1.4f);
+		{
+			const auto held = U::Ent::HeldItem(ent);
+			const auto gun = held ? GunOf(held->m_iId) : nullptr;
+			bot.next_shot = Now() + (gun ? Pace(bot, *gun) : TalentOf(bot).pause * Random(0.6f, 1.4f));
+		}
 	}
 	bot.was_attacking = (buttons & IN_ATTACK) != 0;
-	if (command.jump)
+	// A key that is held does nothing on the ground. So it is pressed new for each landing.
+	const bool can_jump = (ent->v.flags & FL_ONGROUND) || ent->v.waterlevel > 1 || !command.hop;
+	if (command.jump && can_jump && (!command.hop || !bot.was_jumping))
+	{
 		buttons |= IN_JUMP;
+		if (command.hop)
+			bot.hop_side = -bot.hop_side;
+	}
+	bot.was_jumping = (buttons & IN_JUMP) != 0;
 	if (command.duck)
 		buttons |= IN_DUCK;
 	if (command.use)
 		buttons |= IN_USE;
 	if (command.reload)
 		buttons |= IN_RELOAD;
-	if (command.sprint)
+	if (command.sprint || command.speed > 260.0f)
 		buttons |= IN_RUN;
 	if (command.leap.Length() > 0.1f && Now() > bot.leap_at)
 	{
@@ -442,6 +584,7 @@ void Bots::Move(Bot_t &bot, const Command_t &command)
 		forward = DotProduct(command.move, ahead) * command.speed;
 		side = DotProduct(command.move, Vector(ahead.y, -ahead.x, 0.0f)) * command.speed;
 	}
+	PullInAir(bot, command, forward, side);
 	if (command.climb != 0.0f)
 	{
 		forward = 200.0f;
@@ -461,4 +604,185 @@ void Bots::Move(Bot_t &bot, const Command_t &command)
 	bot.msec_left = min(bot.msec_left - msec, 50.0f);
 	if (msec > 0)
 		G::Server.pfnRunPlayerMove(ent, bot.view, forward, side, 0.0f, static_cast<unsigned short>(buttons), 0, static_cast<byte>(msec));
+}
+
+// Sharing. Everybody knows what the others have in their pockets, so nobody has to ask.
+
+static int SpareOf(edict_t *ent, int type) { return type >= 0 && type < 32 ? max(Member<int>(ent->pvPrivateData, PlayerAmmo + type * 4), 0) : 0; }
+
+static CBasePlayerWeapon *FindItem(edict_t *ent, int id)
+{
+	CBasePlayerWeapon *found = nullptr;
+	ForItems(ent, [&](CBasePlayerWeapon *item) { if (item->m_iId == id) found = item; });
+	return found;
+}
+
+template <typename Func_t>
+static void ForOthers(const Bot_t &bot, Func_t func)
+{
+	for (int i = 1; i <= (*P::gGlobals)->maxClients; i++)
+		if (auto other = U::Ent::Get(i); other && other != bot.Ent() && other->pvPrivateData && IsUp(other))
+			func(other);
+}
+
+bool Bots::NeedsAmmo(const Bot_t &bot, const char *name)
+{
+	const auto gun = std::find_if(std::begin(c_guns), std::end(c_guns), [=](auto &&each) { return !strcmp(each.ammo, name); });
+	auto ent = bot.Ent();
+	if (gun == std::end(c_guns))
+		return false;
+	if (auto item = FindItem(ent, gun->id))
+		return AmmoOf(ent, item) < gun->clip * 5;
+	bool is_needed = false;
+	if (gShare->value > 0.0f)
+		ForOthers(bot, [&](edict_t *other)
+			{
+				auto item = FindItem(other, gun->id);
+				is_needed |= item && AmmoOf(other, item) < gun->clip * 3 && SpareOf(ent, item->m_iPrimaryAmmoType) < gun->clip * 2;
+			});
+	return is_needed;
+}
+
+// What it could give to somebody. The ones of the story have enough of everything, those of
+// co-op only what is in their pockets.
+static bool FindNeed(const Bot_t &bot, edict_t *other, int &gun_id, bool &gives_gun)
+{
+	auto ent = bot.Ent();
+	bool found = false;
+	int bullets = 0;
+	const auto has_another = [&](int id)
+		{
+			bool has = false;
+			ForItems(ent, [&](CBasePlayerWeapon *item)
+				{
+					auto gun = GunOf(item->m_iId);
+					has |= gun && gun->id != id && AmmoOf(ent, item) > gun->clip;
+				});
+			return has;
+		};
+	ForItems(other, [&](CBasePlayerWeapon *item)
+		{
+			auto gun = GunOf(item->m_iId);
+			if (!gun)
+				return;
+			const int has = AmmoOf(other, item);
+			bullets += has;
+			if (found || has >= gun->clip)
+				return;
+			// Its best gun must not go hungry for that
+			const bool uses_it = bot.is_client && FindItem(ent, gun->id) && !has_another(gun->id);
+			if (!bot.is_client || SpareOf(ent, item->m_iPrimaryAmmoType) >= gun->clip * (uses_it ? 2 : 1))
+			{
+				found = true;
+				gun_id = gun->id;
+				gives_gun = false;
+			}
+		});
+	if (found || bullets > 8 || !bot.is_client)
+		return found;
+
+	// Almost nothing to shoot with: the weaker one of two guns
+	const Gun_t *worst = nullptr;
+	int count = 0;
+	ForItems(ent, [&](CBasePlayerWeapon *item)
+		{
+			auto gun = GunOf(item->m_iId);
+			if (!gun || AmmoOf(ent, item) <= 0)
+				return;
+			count++;
+			if ((!worst || gun->rank < worst->rank) && !FindItem(other, gun->id))
+				worst = gun;
+		});
+	if (count < 2 || !worst)
+		return false;
+	gun_id = worst->id;
+	gives_gun = true;
+	return true;
+}
+
+static void HandOver(Bot_t &bot, edict_t *other)
+{
+	auto ent = bot.Ent();
+	auto gun = GunOf(bot.needed);
+	if (!gun)
+		return;
+	if (!bot.gives_gun)
+	{
+		auto item = FindItem(other, gun->id);
+		const int type = item ? item->m_iPrimaryAmmoType : -1, before = SpareOf(other, type);
+		U::Ent::GiveTo(other, gun->ammo);
+		if (bot.is_client && type >= 0 && type < 32)
+		{
+			auto &spare = Member<int>(ent->pvPrivateData, PlayerAmmo + type * 4);
+			spare = max(spare - max(SpareOf(other, type) - before, 0), 0);
+		}
+		G::Engine.Con_DPrintf("%s gives %s to player %d, who had %d and has %d.\n", bot.name.c_str(), gun->ammo, U::Ent::IndexOf(other), before, SpareOf(other, type));
+	}
+	else if (const int slot = SlotOf(ent, gun->name); slot >= 0)
+	{
+		Speak(ent, "inventorydrop " + std::to_string(slot));
+		edict_t *dropped = nullptr;
+		for (int i = (*P::gGlobals)->maxClients + 1; i < U::Ent::Count(); i++)
+		{
+			auto item = U::Ent::Get(i);
+			if (item && item->pvPrivateData && !item->v.owner && !strcmp(U::Ent::Str(item->v.classname), gun->name) && !(item->v.flags & FL_KILLME) && (item->v.origin - Middle(ent)).Length() < 90.0f)
+				dropped = item;
+		}
+		if (dropped)
+			U::Ent::PickUp(dropped, other);
+		G::Engine.Con_DPrintf("%s gives %s to player %d%s.\n", bot.name.c_str(), gun->name, U::Ent::IndexOf(other), dropped ? "" : ", but it is not there");
+	}
+	Say(bot, SAY_GIFT);
+}
+
+bool Bots::Share(Bot_t &bot, Command_t &command)
+{
+	static float s_story_next = 0.0f;
+	if (gShare->value <= 0.0f)
+		return false;
+	auto needy = bot.needy.Get();
+	if (needy && (!IsUp(needy) || Now() - bot.share_since > 12.0f || !FindNeed(bot, needy, bot.needed, bot.gives_gun)))
+	{
+		bot.needy = {};
+		bot.share_look = Now() + (Now() - bot.share_since > 12.0f ? 25.0f : 1.0f);
+		return false;
+	}
+	if (!needy)
+	{
+		if (Now() < bot.share_look)
+			return false;
+		bot.share_look = Now() + Random(0.9f, 1.4f);
+		if (s_story_next > Now() + 120.0f)
+			s_story_next = 0.0f; // Another game
+		if (!bot.is_client && Now() < s_story_next)
+			return false;
+		float best = 900.0f;
+		ForOthers(bot, [&](edict_t *other)
+			{
+				const float dist = (Middle(other) - Middle(bot.Ent())).Length();
+				const bool is_taken = std::any_of(gBots.begin(), gBots.end(), [&](auto &&mate) { return mate.get() != &bot && mate->needy.Get() == other; });
+				int gun = 0;
+				bool gives_gun = false;
+				if (is_taken || dist > best || !FindNeed(bot, other, gun, gives_gun))
+					return;
+				best = dist;
+				needy = other;
+				bot.needed = gun;
+				bot.gives_gun = gives_gun;
+			});
+		if (!needy)
+			return false;
+		bot.needy.Set(needy);
+		bot.share_since = Now();
+	}
+	if ((Middle(needy) - Middle(bot.Ent())).Length() > 90.0f)
+	{
+		Follow(bot, needy, 60.0f, command);
+		return true;
+	}
+	HandOver(bot, needy);
+	bot.needy = {};
+	bot.share_look = Now() + 4.0f;
+	s_story_next = Now() + 45.0f;
+	return true;
 }

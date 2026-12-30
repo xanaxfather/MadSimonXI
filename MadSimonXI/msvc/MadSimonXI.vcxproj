@@ -143,6 +143,7 @@
     <ClCompile Include="..\src\bots\carry.cpp" />
     <ClCompile Include="..\src\bots\companion.cpp" />
     <ClCompile Include="..\src\bots\navigation.cpp" />
+    <ClCompile Include="..\src\bots\page.cpp" />
     <ClCompile Include="..\src\bots\party.cpp" />
     <ClCompile Include="..\src\bots\talk.cpp" />
     <ClCompile Include="..\src\npc\npc.cpp" />
@@ -186,6 +187,7 @@
     <ClCompile Include="..\src\stats\statistics.cpp" />
     <ClCompile Include="..\src\stats\statistics_page.cpp" />
     <ClCompile Include="..\src\world\campaigns.cpp" />
+    <ClCompile Include="..\src\world\coop_scenes.cpp" />
     <ClCompile Include="..\src\world\maps.cpp" />
     <ClCompile Include="..\src\npc\bosses.cpp" />
     <ClCompile Include="..\src\npc\possess.cpp" />

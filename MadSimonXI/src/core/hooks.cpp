@@ -332,6 +332,7 @@ static void hkHUD_Frame(double time)
 	U::Catalog::Update(is_playing);
 	Statistics::Update(is_playing);
 	Presence::Update(is_playing);
+	Bots::Frame(*P::cstate == ca_disconnected || (*P::cstate == ca_active && IsInMainMenu()));
 
 	if (is_playing)
 	{
@@ -440,6 +441,7 @@ static int hkHUD_Redraw(float Time, int Intermission)
 		Ghost::DrawHud();
 		Session::Draw();
 		Outfits::Draw();
+		CoopScenes::Draw();
 		Graph::Draw();
 		if (!Graph::IsOn())
 			Sync::Draw();
@@ -832,6 +834,9 @@ static DWORD CALLBACK hkWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 		return 0;
 
 	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && Camera::ProcessInput(msg, wParam))
+		return 0;
+
+	if (*P::key_dest != 1 && !P::gameui->IsGameUIActive() && !Menu::IsOpen() && CoopScenes::ProcessInput(msg, wParam))
 		return 0;
 
 	if (msg == WM_KEYDOWN && *P::key_dest != 1 && Chaos::OnKeyDown(wParam))

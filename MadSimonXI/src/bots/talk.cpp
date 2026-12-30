@@ -7,6 +7,9 @@
 #include "utils/file_utils.hpp"
 #include "utils/gfx.hpp"
 #include "utils/rendering.hpp"
+#include "world/world.hpp"
+
+#include "hlsdk/engine/studio.h"
 
 using namespace Bots;
 
@@ -111,6 +114,61 @@ void Bots::Say(Bot_t &bot, Say_t what, float chance)
 	}
 }
 
+// In the scenes of co-op the players are played by dolls, one for each, and the real ones stand
+// somewhere else. So the names go to the heads of those.
+struct Head_t
+{
+	Vector at;
+	float time;
+};
+static Head_t gHeads[5];
+
+static bool IsScene()
+{
+	const auto client = reinterpret_cast<BYTE *>(M::GetClient().Handle);
+	return CoopScenes::IsOn() || Camera::ViewEntity() > 1 || (client && !memcmp(client + 0x72710, "\xFF\x15", 2) && reinterpret_cast<bool(*)()>(client + 0x72710)());
+}
+
+void Bots::SeenActor(const cl_entity_s *entity, const studiohdr_t *header, const float (*bones)[3][4])
+{
+	constexpr const char *Players = "models/player/police";
+	if (gBots.empty() || !entity || !entity->model || !header || !bones || entity->player || entity->index <= 4 || !IsCoop())
+		return;
+	if (_strnicmp(entity->model->name, Players, 20))
+		return;
+	const int number = entity->model->name[20] - '0';
+	if (number < 1 || number > 4)
+		return;
+	const auto names = reinterpret_cast<const mstudiobone_t *>(reinterpret_cast<const BYTE *>(header) + header->boneindex);
+	for (int i = 0; i < header->numbones; i++)
+	{
+		if (strcmp(names[i].name, "Bip01 Head"))
+			continue;
+		gHeads[number] = { Vector(bones[i][0][3], bones[i][1][3], bones[i][2][3]), G::Engine.GetClientTime() };
+		return;
+	}
+}
+
+static void DrawNamesOfScene()
+{
+	const float now = G::Engine.GetClientTime(), seen = 0.85f * (1.0f - CoopScenes::Fade());
+	if (seen < 0.02f)
+		return;
+	for (auto &&bot : gBots)
+	{
+		const int number = bot->body.index;
+		if (!bot->is_client || number < 1 || number > 4 || now < gHeads[number].time || now - gHeads[number].time > 0.1f)
+			continue;
+		Vector2D screen;
+		if (!U::Draw::ToScreen(gHeads[number].at + Vector(0.0f, 0.0f, 14.0f), &screen.x))
+			continue;
+		const float x = screen.x / U::Gfx::Scale(), y = screen.y / U::Gfx::Scale();
+		U::Gfx::SetOpacity(seen);
+		U::Gfx::Text(x - U::Gfx::TextWidth(bot->name.c_str(), 14) / 2.0f, y - 18.0f, bot->name.c_str(), 14, U::Gfx::White);
+	}
+	U::Gfx::SetOpacity(1.0f);
+}
+
 void Bots::DrawTalk()
 {
 	std::erase_if(gLines, [](auto &&line) { return Now() > line.until || Now() < line.until - 10.0f; });
@@ -130,6 +188,8 @@ void Bots::DrawTalk()
 
 	if (gNames->value <= 0.0f)
 		return;
+	if (IsCoop() && IsScene())
+		return DrawNamesOfScene();
 	auto me = U::Ent::Get(1);
 	for (auto &&bot : gBots)
 	{

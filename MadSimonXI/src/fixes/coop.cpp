@@ -159,6 +159,26 @@ static void hkThink(edict_t *ent)
 
 // B426: nobody could hear the others, as the game ignored the answer of their
 // voice chat.
+// In co-op the game only takes a new gun into the hands when it is heavier than the old one,
+// and a pair weighs nothing: it lay in the inventory and nothing happened.
+static void HoldPair(void *player)
+{
+	constexpr uintptr_t Items = 0x2514, Active = 0x252C;
+	auto bytes = reinterpret_cast<const BYTE *>(player);
+	for (int slot = 0; slot < 6; slot++)
+	{
+		auto item = *reinterpret_cast<CBasePlayerItem *const *>(bytes + Items + slot * 4);
+		for (int guard = 0; item && guard < 32; guard++, item = item->m_pNext)
+		{
+			if (strcmp(U::Ent::Str(item->pev->classname), "weapon_dualweapon"))
+				continue;
+			if (item != *reinterpret_cast<CBasePlayerItem *const *>(bytes + Active) && !memcmp(gServer + 0xF5E50, "\x55\x8B\xEC", 3))
+				reinterpret_cast<int(__thiscall *)(void *, void *)>(gServer + 0xF5E50)(player, item);
+			return;
+		}
+	}
+}
+
 static void hkClientCommand(edict_t *player)
 {
 	const char *command = G::Server.pfnCmd_Argv(0);
@@ -172,6 +192,21 @@ static void hkClientCommand(edict_t *player)
 			auto rules = *reinterpret_cast<void **>(gServer + 0x222EE4);
 			if (rules)
 				reinterpret_cast<int(__thiscall *)(void *, void *, const char *)>(gServer + 0xC7290)(rules, player->pvPrivateData, command);
+			return;
+		}
+
+		// Two weapons at once. The game ignores the wish in co-op, all of the rest is there. Only
+		// for the host: the game knows a single left hand, which two players would fight over.
+		static cvar_t *const s_dual = G::Engine.pfnGetCvarPointer("smn_coop_dual");
+		if (!_stricmp(command, "inventorydualwield") && s_dual && s_dual->value > 0.0f && player == U::Ent::Get(1) && !memcmp(gServer + 0xDE990, "\x55\x8B\xEC", 3))
+		{
+			// Places of the inventory. The game looks at them before it checks that they exist.
+			const int first = atoi(G::Server.pfnCmd_Argv(1)), second = atoi(G::Server.pfnCmd_Argv(2));
+			if (first >= 1 && first <= 6 && second >= 1 && second <= 6)
+			{
+				reinterpret_cast<void(__thiscall *)(void *, int, int)>(gServer + 0xDE990)(player->pvPrivateData, first, second);
+				HoldPair(player->pvPrivateData);
+			}
 			return;
 		}
 	}

@@ -478,6 +478,7 @@ void World::Update()
 {
 	UpdateBrightness();
 	UpdateLevel();
+	CoopScenes::Update();
 }
 
 void World::Reset()
@@ -486,6 +487,7 @@ void World::Reset()
 	gRestored = false;
 	gMoved[0] = gMoved[1] = 0;
 	ResetMaps();
+	CoopScenes::Reset();
 }
 
 void World::Register()
@@ -538,5 +540,7 @@ bool World::Install()
 	ok &= client.Hook(0x5A570, hkUploadLightmaps, &orgUploadLightmaps);
 	ok &= client.Hook(0x93BC0, hkRenderFog, &orgRenderFog);
 	ok &= client.Hook(0x92320, hkBlackFog, &orgBlackFog);
+	if (!InstallCoopScenes())
+		G::Engine.Con_Printf("Cutscenes of co-op can not be skipped.\n");
 	return InstallLevel() && ok;
 }

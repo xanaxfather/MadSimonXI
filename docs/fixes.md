@@ -168,6 +168,8 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | The announcements in the subway, the texts of the truck ride, "It's unlocked" and the fade to black and white reach everybody, not only the host | B102 |
 | What a guest does no longer changes the room echo of the host | B329 |
 | The lamps of the players are set up once per picture, not for every model, and don't shine in scenes | B176 |
+| Cutscenes in co-op can be skipped: the host presses Enter | own |
+| The host can hold two weapons in co-op, as in the story. The game ignored it, and did not take the pair into the hands. `smn_coop_dual 0` is the original | own |
 
 ## Picture
 
@@ -187,6 +189,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Next to more than four lamps, things and monsters no longer lose the light of the flashlight. The first lamps of a list won, now it is the flashlight and then the ones that shine the most | own |
 | Lamps that are only green light up walls | own |
 | Strong bloom no longer turns lit walls and windows plain white | own |
+| Lightning no longer shows the edges of the sky as lines, nor dark lines in the rain | own |
 
 ## Speed and memory
 

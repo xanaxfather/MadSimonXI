@@ -83,6 +83,18 @@ static void LookForFoes(Bot_t &bot)
 				score -= 2000.0f; // Now or never
 			if (leader)
 				score -= max(0.0f, 300.0f - (middle - Middle(leader)).Length());
+			if (talent.wits >= 2)
+			{
+				// First who is after a person, who hits from far away, and who is nearly dead
+				if (IsPerson(Fixes::Member<edict_t *>(foe->pvPrivateData, 0x184)))
+					score -= 200.0f;
+				if (IsKind(foe, KIND_REACH) && dist < 900.0f)
+					score -= 350.0f;
+				if (foe->v.health < 40.0f)
+					score -= 90.0f;
+				if (dist < 160.0f)
+					score -= 250.0f;
+			}
 			if (score >= best_score)
 				return;
 
@@ -229,7 +241,7 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 
 	// It steps aside first. Where that takes too long and nobody can be hurt, it shoots all the same.
 	const bool is_free = !is_blocked || (Now() - bot.blocked_since > 1.2f && gHurtPlayer->value <= 0.0f);
-	if (can_fire && is_seen && is_free && off < wide && Now() - bot.target_since > talent.reaction && Now() > bot.freeze_until && (!is_melee || dist < reach))
+	if (can_fire && is_seen && is_free && foe->v.deadflag == DEAD_NO && foe->v.health > 0.0f && off < wide && Now() - bot.target_since > talent.reaction && Now() > bot.freeze_until && (!is_melee || dist < reach))
 		command.attack = true;
 	if (command.attack && is_melee && Now() - bot.swung_at > 0.8f)
 		bot.swung_at = Now();
@@ -283,7 +295,7 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 	if (dist < close)
 	{
 		command.move = away;
-		command.speed = 260.0f;
+		command.speed = talent.wits >= 2 ? 320.0f : 240.0f;
 		Vector end;
 		if (!StepTo(feet, feet + away * 32.0f, end))
 			command.move = Vector(-away.y, away.x, 0.0f) * bot.side;
@@ -300,7 +312,7 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 			const Vector side = Vector(-away.y, away.x, 0.0f) * bot.strafe;
 			Vector end;
 			if (StepTo(feet, feet + side * 32.0f, end))
-				command.move = side, command.speed = 150.0f;
+				command.move = side, command.speed = talent.wits >= 3 ? 230.0f : 150.0f;
 			else
 				bot.strafe = -bot.strafe;
 		}
@@ -422,11 +434,11 @@ static bool Wants(const Bot_t &bot, const edict_t *item)
 	if (item->v.owner || !item->v.model || (item->v.effects & EF_NODRAW) || item->v.solid == SOLID_NOT)
 		return false;
 	if (!strncmp(name, "ammo_", 5))
-		return true;
+		return NeedsAmmo(bot, name);
 	if (!strcmp(name, "weapon_syringe"))
 		return !(bot.Ent()->v.weapons & (1 << 8));
 	static const std::pair<const char *, int> c_guns[] = { { "weapon_glock", 3 }, { "weapon_shotgun", 4 }, { "weapon_p345", 7 }, { "weapon_m16", 9 }, { "weapon_rifle", 11 },
-		{ "weapon_vp70", 19 }, { "weapon_revolver", 21 }, { "weapon_g43", 26 } };
+		{ "weapon_vp70", 19 }, { "weapon_revolver", 21 }, { "weapon_g43", 26 }, { "weapon_tmp", 14 } };
 	return std::any_of(std::begin(c_guns), std::end(c_guns), [&](auto &&gun) { return !strcmp(name, gun.first) && !(bot.Ent()->v.weapons & (1 << gun.second)); });
 }
 
@@ -481,20 +493,23 @@ static bool Loot(Bot_t &bot, Command_t &command)
 	}
 
 	const Vector way = item->v.origin - Middle(ent);
+	bool is_tried = false;
 	if (Vector(way.x, way.y, 0.0f).Length() < 48.0f && fabsf(way.z) < 70.0f)
 	{
+		// Once. With full pockets each try only makes a noise.
 		U::Ent::PickUp(item, ent);
+		is_tried = true;
 	}
 	else
 	{
 		WalkTo(bot, item->v.origin, 30.0f, command);
 		Turn(bot, AnglesTo(Eyes(ent), item->v.origin), 300.0f);
 	}
-	if (Now() - bot.item_since > 6.0f)
+	if (is_tried || Now() - bot.item_since > 6.0f)
 	{
 		const auto oldest = std::min_element(std::begin(bot.left_until), std::end(bot.left_until)) - std::begin(bot.left_until);
 		bot.left_item[oldest].Set(item);
-		bot.left_until[oldest] = Now() + 60.0f;
+		bot.left_until[oldest] = Now() + 120.0f;
 		bot.item = {};
 	}
 	return true;
@@ -507,7 +522,8 @@ static void LookAround(Bot_t &bot, const Command_t &command)
 	if (command.speed > 60.0f && command.move.Length() > 0.1f)
 	{
 		const Vector way = AnglesTo(G::ZeroVec, command.move);
-		Turn(bot, Vector(command.climb != 0.0f ? -60.0f * command.climb : 4.0f, way.y, 0.0f), 300.0f);
+		// In the air the eyes go along to the side it pulls to, like those of somebody with a mouse
+		Turn(bot, Vector(command.climb != 0.0f ? -60.0f * command.climb : 4.0f, way.y + (command.hop ? bot.hop_side * 14.0f : 0.0f), 0.0f), 300.0f);
 		bot.idle_until = 0.0f;
 		return;
 	}
@@ -536,12 +552,17 @@ static void KeepApart(Bot_t &bot, const edict_t *leader, Command_t &command)
 	if (command.speed > 60.0f || command.climb != 0.0f)
 		return;
 	auto ent = bot.Ent();
-	const edict_t *other = leader && (Middle(leader) - Middle(ent)).Length() < 40.0f ? leader : nullptr;
+	const auto stands_on = [&](const edict_t *body)
+	{
+		const Vector over = Middle(ent) - Middle(body);
+		return over.z > 30.0f && over.z < 90.0f && Vector(over.x, over.y, 0.0f).Length() < 34.0f;
+	};
+	const edict_t *other = leader && ((Middle(leader) - Middle(ent)).Length() < 44.0f || stands_on(leader)) ? leader : nullptr;
 	for (auto &&partner : gBots)
 	{
 		// One of the two stays.
-		auto body = partner->id < bot.id ? partner->Ent() : nullptr;
-		if (body && IsBotUp(*partner) && (Middle(body) - Middle(ent)).Length() < 34.0f)
+		auto body = partner.get() != &bot ? partner->Ent() : nullptr;
+		if (body && IsBotUp(*partner) && ((partner->id < bot.id && (Middle(body) - Middle(ent)).Length() < 44.0f) || stands_on(body)))
 			other = body;
 	}
 	if (!other)
@@ -626,13 +647,13 @@ static void Decide(Bot_t &bot, edict_t *leader, Command_t &command)
 		LookAround(bot, command);
 		return;
 	}
-	if (Medic(bot, command) || Loot(bot, command) || !leader)
+	if (Medic(bot, command) || Share(bot, command) || Loot(bot, command) || !leader)
 		return;
 	if (Fetch(bot, leader, command))
 		return LookAround(bot, command);
 
 	Follow(bot, leader, distance, command);
-	if (from_leader > (bot.is_client ? 350.0f : 550.0f))
+	if (from_leader > max(distance * 1.7f, 230.0f))
 		Hurry(bot, command);
 
 	// Out of the way of somebody who wants through

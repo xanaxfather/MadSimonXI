@@ -49,7 +49,7 @@ namespace Bots
 		Vector move = Vector(0, 0, 0); // Direction on the ground
 		float speed = 0.0f;
 		float climb = 0.0f; // Up or down on a ladder
-		bool jump = false, duck = false, use = false, attack = false, reload = false, sprint = false;
+		bool jump = false, duck = false, use = false, attack = false, reload = false, sprint = false, hop = false;
 		Vector leap = Vector(0, 0, 0); // The dodge of the game, in this direction
 	};
 
@@ -65,6 +65,7 @@ namespace Bots
 		KIND_WEAK = 1 << 6,		// Not worth a bullet
 		KIND_SLOW = 1 << 7,		// Not worth one either, if it is alone
 		KIND_ANNOYING = 1 << 8,
+		KIND_REACH = 1 << 9,	// Fought, but never within reach of its arms
 	};
 
 	struct Bot_t
@@ -127,7 +128,7 @@ namespace Bots
 		float medic_at = 0.0f;
 
 		// Tricks
-		float way_until = 0.0f, clear_check = 0.0f, leap_at = 0.0f, stamina = 100.0f;
+		float way_until = 0.0f, clear_check = 0.0f, leap_at = 0.0f;
 		Vector way_out = Vector(0, 0, 0);
 		bool is_clear = false;	// Nothing is in the way of a leap
 		float swing = 0.0f;		// No other blow to look for until then
@@ -146,6 +147,20 @@ namespace Bots
 
 		// Hands
 		float next_shot = 0.0f, next_weapon = 0.0f, heal_until = 0.0f, reload_at = 0.0f;
+		int burst = 0;			// Shots since the last rest
+		int asked_for = 0, asks = 0; // The weapon it wants in its hands, and how often it did not get it
+		float second_shot = 0.0f; // Of the other gun
+		int old_gun = 0, old_clip = 0;
+
+		// Sharing
+		Ref_t needy;
+		int needed = 0;			// The gun
+		bool gives_gun = false;
+		float share_look = 0.0f, share_since = 0.0f;
+
+		// Hopping
+		bool was_jumping = false;
+		float hop_side = 1.0f;
 		bool was_attacking = false, was_armed = false;
 		float msec_left = 0.0f;
 		float down_since = 0.0f;
@@ -168,7 +183,7 @@ namespace Bots
 	};
 
 	extern std::vector<std::unique_ptr<Bot_t>> gBots;
-	extern cvar_t *gCount, *gStory, *gSkill, *gStyle, *gDistance, *gLoadout, *gLoot, *gRevive, *gMedic, *gDamage, *gImmortal, *gCatchUp, *gTalk, *gNames, *gHoldFire, *gHunted, *gRunnerHunts, *gCrazyHunts, *gHurtBots, *gHurtPlayer, *gLight, *gFetch, *gChaos;
+	extern cvar_t *gCount, *gStory, *gSkill, *gStyle, *gDistance, *gLoadout, *gLoot, *gRevive, *gMedic, *gDamage, *gImmortal, *gCatchUp, *gTalk, *gNames, *gHoldFire, *gHunted, *gRunnerHunts, *gCrazyHunts, *gHurtBots, *gHurtPlayer, *gLight, *gFetch, *gChaos, *gShare, *gDual;
 
 	// bots.cpp
 	extern float Now();
@@ -224,11 +239,11 @@ namespace Bots
 	extern bool RunAway(Bot_t &bot, edict_t *leader, Command_t &command);
 	extern void UseTricks(Bot_t &bot, edict_t *leader, Command_t &command);
 	extern void Hurry(Bot_t &bot, Command_t &command);
-	extern float StaminaOf(const Bot_t &bot);
 
 	// carry.cpp
 	extern void MeasureLight();
 	extern void TendLight(Bot_t &bot);
+	extern void DrawLights();
 	extern bool Fetch(Bot_t &bot, edict_t *leader, Command_t &command);
 	extern void CarryGift(Bot_t &bot);
 	extern void PutBack(Bot_t &bot);
@@ -250,6 +265,9 @@ namespace Bots
 	extern bool HasBullets(const Bot_t &bot);
 	extern bool HoldsBigGun(const Bot_t &bot);
 	extern bool Heal(Bot_t &bot, Command_t &command);
+	extern bool NeedsAmmo(const Bot_t &bot, const char *name); // Itself, or somebody it could give it to
+	extern bool Share(Bot_t &bot, Command_t &command);
+	extern void KeepFit(Bot_t &bot);
 
 	// companion.cpp: allies of the story
 	extern bool Appear(Bot_t &bot, edict_t *leader);

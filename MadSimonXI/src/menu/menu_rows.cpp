@@ -1053,30 +1053,6 @@ void Menu::DrawStory(float x, float y, Color accent)
 
 // Partners
 
-static std::vector<World::Map_t> CoopMaps()
-{
-	std::vector<World::Map_t> maps;
-	for (auto &&map : World::Maps())
-	{
-		if (map.name.starts_with("cof_campaign") || map.name.starts_with("cof_manhunt") || map.name.starts_with("cof_suicide") || map.name.starts_with("c_cof_"))
-			maps.push_back(map);
-	}
-
-	// The campaigns first. The others all have the same title, so they show their own name.
-	std::stable_partition(maps.begin(), maps.end(), [](auto &&map) { return map.name.starts_with("cof_"); });
-	for (auto &map : maps)
-	{
-		const auto &name = map.name;
-		if (name.starts_with("c_cof_"))
-			map.title = name.substr(6);
-		else if (const auto part = name.find("_p"); part != std::string::npos)
-			map.title = "Co-op campaign " + name.substr(part + 2);
-		else if (name.starts_with("cof_suicide"))
-			map.title = "Suicide mode " + name.substr(11);
-	}
-	return maps;
-}
-
 static void AddBots()
 {
 	const bool is_coop = Bots::IsCoop();
@@ -1110,7 +1086,7 @@ static void AddBots()
 
 	AddSection("Co-op with bots", "Starts a co-op game with bots in the free places.");
 	static size_t s_map;
-	const auto maps = CoopMaps();
+	const auto maps = Bots::CoopMaps();
 	if (!maps.empty())
 	{
 		s_map = min(s_map, maps.size() - 1);
@@ -1126,11 +1102,13 @@ static void AddBots()
 
 	AddSection("How they are", "From helpless to frightening.");
 	AddChoice("Skill", "smn_bots_skill", { { 0, "Noob" }, { 1, "Rookie" }, { 2, "Regular" }, { 3, "Veteran" }, { 4, "Aimbot" }, { 5, "Mixed" } },
-		"Noobs miss, freeze and panic. An aimbot sees everything and never misses. Mixed gives everybody another one.");
+		"Counts for all, also for those with a skill of their own. Noobs miss, freeze and panic. An aimbot sees everything and never misses. Mixed gives everybody another one.");
 	AddChoice("Behavior", "smn_bots_style", { { 0, "Mixed" }, { 1, "Balanced" }, { 2, "Careful" }, { 3, "Bold" } }, "Careful ones stay close and keep away from enemies. Bold ones look for them.");
 	AddNumber("Distance to you", "smn_bots_distance", 20, 60, 600, "How far behind they stay.");
 	AddChoice("Weapons", "smn_bots_weapons", { { 0, "Pistols" }, { 1, "Random" }, { 2, "Big guns" }, { 3, "Melee only" } }, "For the next bot that comes. The row below changes it now.");
 	AddAction("Change weapons now", "smn_bot weapons", "", "Everybody gets something else of this kind.");
+	AddToggle("Two weapons at once", "smn_bots_dual", "Good ones take a second gun, of any kind.");
+	AddToggle("Two weapons for you in co-op", "smn_coop_dual", "The game does not allow it there. For the one who hosts the game.");
 	AddChoice("Damage", "smn_bots_damage", { { 0, "None" }, { 0.5f, "x0.5" }, { 1, "x1" }, { 2, "x2" }, { 5, "x5" } }, "Of partners in the story. In co-op they have the weapons of the game.");
 	AddToggle("Hold fire", "smn_bots_hold_fire", "They only shoot at what you order them to attack.");
 	AddChoice("Enemies go for them", "smn_bots_hunted", { { 0, "Never" }, { 1, "All" }, { 2, "Not the annoying ones" } },
@@ -1144,6 +1122,7 @@ static void AddBots()
 	AddToggle("They can hurt you", "smn_bots_hurt_you", "Stray shots of the bots hit you. Good ones look out for you, noobs do not.");
 
 	AddSection("Helping", "What they do between the fights.");
+	AddToggle("Hand things out", "smn_bots_share", "Ammunition and weapons, to you and each other, as soon as somebody needs them.");
 	AddToggle("Revive players", "smn_bots_revive", "In co-op they run to whoever lies on the ground.");
 	AddToggle("Morphine for Simon", "smn_bots_medic", "In the story one of them helps when you are badly hurt, every 90 seconds.");
 	AddChoice("Pick things up", "smn_bots_loot", { { 0, "Never" }, { 1, "What you leave" }, { 2, "Everything" } }, "In co-op. They only take weapons, ammunition and morphine.");
@@ -1155,7 +1134,7 @@ static void AddBots()
 	AddSection("Talking", "What you read and hear of them.");
 	AddChoice("They talk", "smn_bots_talk", { { 0, "Never" }, { 1, "Sometimes" }, { 2, "A lot" } }, "With the voices of the officers.");
 	AddToggle("Names over their heads", "smn_bots_names", "With their health.");
-	AddToggle("Bots in the main menu", "smn_menu_bots", "The entry Co-op with bots, which opens this page.");
+	AddToggle("Bots in the main menu", "smn_menu_bots", "The entry Co-op with Bots.");
 }
 
 static void AddWorld()

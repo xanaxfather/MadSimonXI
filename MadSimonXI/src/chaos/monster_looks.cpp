@@ -49,6 +49,8 @@ static int (*orgDrawPlayer)(int, entity_state_t *);
 
 static int hkDrawPlayer(int flags, entity_state_t *state)
 {
+	if (auto bot = state ? Bots::DrawnClient(state->number) : nullptr)
+		return Bots::DrawClient(*bot, flags, state, orgDrawPlayer);
 	const float scale = Movement::PlayerScale();
 	auto ent = gStudio->GetCurrentEntity();
 	if (scale == 1 || !ent || ent != G::Engine.GetLocalPlayer() || !state)

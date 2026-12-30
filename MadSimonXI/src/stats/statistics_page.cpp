@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 
+#include "bots/bots.hpp"
 #include "common/settings.hpp"
 #include "core/global.hpp"
 #include "fixes/patch.hpp"
@@ -14,7 +15,7 @@
 
 //
 // "Statistics" in the main menu, below "Unlockables", and the page behind it. "Co-op with Bots" is
-// below "Host Server" and opens our menu. The entries of the game above them move up. Ours are panels
+// below "Host Server", its page is in bots/page.cpp. The entries of the game above them move up. Ours are panels
 // of the menu like the others, so that they look the same. The page is drawn over the menu, in real
 // pixels like the menu.
 //
@@ -62,6 +63,7 @@ namespace
 
 	BYTE *gClient;
 	bool gIsOpen, gIsPressed, gIsMoved;
+	bool gIsBots; // The page of the bots is open, not the one of the statistics
 	size_t gChosen; // 0 is all of them together
 
 	struct Row_t { const char *name; std::string value, help; };
@@ -212,6 +214,17 @@ namespace
 		ShowEntries(menu, !is_open);
 	}
 
+	// The page of the bots is done, or wants one of the game
+	void Follow(void *menu, Bots::PageAnswer_t answer)
+	{
+		if (answer == Bots::PAGE_STAYS)
+			return;
+		Open(menu, false);
+		const int command = answer == Bots::PAGE_NEW_GAME ? 1 : answer == Bots::PAGE_LOAD ? 2 : answer == Bots::PAGE_CUSTOM ? 3 : 0;
+		if (command && !memcmp(gClient + 0x2EBC0, "\xFF\x71\x08\x8B\x49\x04\xE8", 7))
+			reinterpret_cast<void(__thiscall *)(void *, int)>(gClient + 0x2D8D0)(menu, command);
+	}
+
 	std::vector<const Statistics::Campaign_t *> Played()
 	{
 		std::vector<const Statistics::Campaign_t *> played;
@@ -357,19 +370,29 @@ bool Statistics::PageInput(UINT msg, WPARAM key, LPARAM pos)
 				ours.is_pressed = is_on;
 			else if (std::exchange(ours.is_pressed, false) && is_on)
 			{
-				if (&ours == gEntries)
-				{
-					gChosen = 0;
-					Open(menu, true);
-				}
-				else
-				{
-					Ui::PlaySound("ui/3d_click.wav");
-					G::Engine.pfnClientCmd("smn_bots_menu");
-				}
+				gIsBots = &ours != gEntries;
+				gChosen = 0;
+				Open(menu, true);
 			}
 		}
 		return is_used;
+	}
+
+	if (gIsBots)
+	{
+		const auto plate = OnPlate(x, y);
+		if (msg == WM_KEYDOWN)
+		{
+			const auto answer = Bots::KeyOnPage(static_cast<int>(key));
+			if (answer == Bots::PAGE_NOT_USED)
+				return false;
+			Follow(menu, answer);
+		}
+		else if (msg != WM_LBUTTONUP)
+			gIsPressed = true;
+		else if (std::exchange(gIsPressed, false))
+			Follow(menu, Bots::ClickPage(plate.x, plate.y));
+		return true;
 	}
 
 	if (msg == WM_KEYDOWN)
@@ -438,6 +461,13 @@ void Statistics::DrawPage()
 				Text((x + shake + EntryWidth / 2) * unit - TextWidth(ours.words, size) / 2, (y + 8) * unit, ours.words, size, is_hot ? Color(203, 0, 0) : White);
 			}
 		}
+		return;
+	}
+
+	if (gIsBots)
+	{
+		const auto plate = OnPlate(mx, my);
+		Bots::DrawPage(plate.x, plate.y);
 		return;
 	}
 

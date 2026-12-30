@@ -31,7 +31,7 @@ static constexpr Kind_t c_kinds[] = {
 	{ "monster_roofboss", KIND_FAR, 0.0f },
 	{ "roofboss_head", KIND_FAR, 0.0f },
 	{ "monster_doctorboss", KIND_FAR, 400.0f },
-	{ "monster_taller", KIND_FAR | KIND_ANNOYING, 320.0f },
+	{ "monster_taller", KIND_FAR | KIND_ANNOYING | KIND_REACH, 420.0f },
 	{ "monster_stranger", KIND_FAR | KIND_ANNOYING, 500.0f },
 	{ "monster_spitter", KIND_FAR, 0.0f },
 	{ "monster_watro", KIND_FAR, 0.0f },
@@ -169,11 +169,6 @@ static void Escape(Bot_t &bot, const edict_t *from, const Vector &wish, Command_
 	command.climb = 0.0f;
 }
 
-float Bots::StaminaOf(const Bot_t &bot)
-{
-	return bot.is_client ? Member<float>(bot.Ent()->pvPrivateData, 0x21F0) : bot.stamina;
-}
-
 // Running, and what is faster than that: the leap of the game, kept up by jumping
 void Bots::Hurry(Bot_t &bot, Command_t &command)
 {
@@ -181,21 +176,27 @@ void Bots::Hurry(Bot_t &bot, Command_t &command)
 	if (wits < 1 || command.speed < 200.0f || command.climb != 0.0f || command.duck)
 		return;
 	command.sprint = true;
-	if (wits < 3 || bot.Ent()->v.waterlevel > 0)
+	if (wits < 2 || bot.Ent()->v.waterlevel > 0)
 		return;
+	const Vector &speed = bot.is_client ? bot.Ent()->v.velocity : bot.speed;
+	const float fast = Vector(speed.x, speed.y, 0.0f).Length();
 	if (Now() > bot.clear_check)
 	{
 		bot.clear_check = Now() + 0.15f;
 		const Vector feet = Feet(bot.Ent());
-		bot.is_clear = CanWalk(feet, feet + command.move * 200.0f);
+		TraceResult tr;
+		G::Server.pfnTraceLine(feet + Vector(0.0f, 0.0f, 40.0f), feet + Vector(0.0f, 0.0f, 124.0f), ignore_monsters, bot.Ent(), &tr);
+		bot.is_clear = tr.flFraction >= 1.0f && CanWalk(feet, feet + command.move * max(220.0f, fast * 0.8f)); // Not in low rooms
 	}
 	if (!bot.is_clear)
 		return;
-	const float stamina = StaminaOf(bot);
-	if (Now() > bot.leap_at && stamina > 45.0f)
+	// The leap is only the start. From then on each landing is the next jump, and the speed is
+	// made in the air, by pulling to the side. See Move() and MoveCompanion().
+	// Only from a run: against a wall they went up and down on the spot.
+	if (wits >= 3 && Now() > bot.leap_at && fast > 150.0f && fast < 330.0f)
 		command.leap = command.move;
-	const Vector &speed = bot.is_client ? bot.Ent()->v.velocity : bot.speed;
-	command.jump |= stamina > 18.0f && (command.leap.Length() > 0.1f || Vector(speed.x, speed.y, 0.0f).Length() > 240.0f);
+	command.hop = command.leap.Length() > 0.1f || fast > 190.0f;
+	command.jump |= command.hop;
 }
 
 // Out of reach while somebody swings at it
@@ -293,7 +294,8 @@ bool Bots::PrefersMelee(const Bot_t &bot, const edict_t *foe)
 	if (flags & (KIND_SAW | KIND_WEAK))
 		return true;
 	const float health = bot.is_client ? bot.Ent()->v.health : bot.health;
-	return (flags & KIND_SLOW) && wits >= 2 && health > 45.0f && (Middle(foe) - Middle(bot.Ent())).Length() < 420.0f && CloseTo(Middle(foe), 300.0f) < 2;
+	// A bullet is better than a bruise, as long as there are some
+	return (flags & KIND_SLOW) && wits >= 2 && !HasBullets(bot) && health > 45.0f && (Middle(foe) - Middle(bot.Ent())).Length() < 420.0f && CloseTo(Middle(foe), 300.0f) < 2;
 }
 
 bool Bots::NeedsTwoGuns(const Bot_t &bot, const edict_t *foe)
@@ -421,6 +423,17 @@ void Bots::UseTricks(Bot_t &bot, edict_t *leader, Command_t &command)
 		if (command.speed < 50.0f || DotProduct(command.move, to) > -0.3f)
 			Escape(bot, foe, command.speed > 50.0f ? command.move : leader ? Direction(Middle(bot.Ent()), Middle(leader)) : G::ZeroVec, command);
 		if (dist < 280.0f)
+			Hurry(bot, command);
+	}
+	// Two blows of the long arms are the end. Whatever it does, it gets out of there first, and shoots
+	// on the way.
+	else if (float arms = 260.0f; auto tall = TalentOf(bot).wits && command.climb == 0.0f ? Nearest(bot, KIND_REACH, arms) : nullptr)
+	{
+		const Vector to = Direction(Middle(bot.Ent()), Middle(tall));
+		if (command.speed < 200.0f || DotProduct(command.move, to) > -0.3f)
+			Escape(bot, tall, leader ? Direction(Middle(bot.Ent()), Middle(leader)) : G::ZeroVec, command);
+		command.duck = command.use = false;
+		if (arms < 190.0f)
 			Hurry(bot, command);
 	}
 	DodgeSwing(bot, command);

@@ -92,6 +92,18 @@ namespace Camera
 	extern int ViewEntity();
 }
 
+// Skipping the cutscenes of co-op, see coop_scenes.cpp
+namespace CoopScenes
+{
+	extern bool IsOn();
+	extern bool Skip(); // The one that is running
+	extern float Fade(); // How black the game has made the screen, from 0 to 1
+	extern void Update();
+	extern void Reset();
+	extern void Draw();
+	extern bool ProcessInput(UINT msg, WPARAM wParam);
+}
+
 namespace SmoothMonsters
 {
 	extern void Register();

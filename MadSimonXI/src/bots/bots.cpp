@@ -13,7 +13,7 @@ using namespace Bots;
 
 std::vector<std::unique_ptr<Bot_t>> Bots::gBots;
 cvar_t *Bots::gCount, *Bots::gStory, *Bots::gSkill, *Bots::gStyle, *Bots::gDistance, *Bots::gLoadout, *Bots::gLoot, *Bots::gRevive, *Bots::gMedic, *Bots::gDamage, *Bots::gImmortal,
-	*Bots::gCatchUp, *Bots::gTalk, *Bots::gNames, *Bots::gHoldFire, *Bots::gHunted, *Bots::gRunnerHunts, *Bots::gCrazyHunts, *Bots::gHurtBots, *Bots::gHurtPlayer, *Bots::gLight, *Bots::gFetch, *Bots::gChaos;
+	*Bots::gCatchUp, *Bots::gTalk, *Bots::gNames, *Bots::gHoldFire, *Bots::gHunted, *Bots::gRunnerHunts, *Bots::gCrazyHunts, *Bots::gHurtBots, *Bots::gHurtPlayer, *Bots::gLight, *Bots::gFetch, *Bots::gChaos, *Bots::gShare, *Bots::gDual;
 
 static int gNextId = 1;
 static float gNow, gPassed, gNextAppear;
@@ -23,8 +23,8 @@ static constexpr Talent_t c_talents[] = {
 	//  name      reaction turn    error pause  sight    view    strafe heal  panic  head   leads  tidy   wits
 	{ "Noob",	  1.10f, 150.0f, 9.0f, 0.55f,  800.0f,  55.0f, 0.0f, 15.0f, 0.55f, false, false, false, 0 },
 	{ "Rookie",	  0.60f, 240.0f, 5.0f, 0.30f, 1200.0f,  65.0f, 0.2f, 25.0f, 0.20f, false, false, false, 1 },
-	{ "Regular",  0.35f, 380.0f, 2.6f, 0.14f, 1800.0f,  80.0f, 0.5f, 35.0f, 0.04f, false, false, true,  2 },
-	{ "Veteran",  0.16f, 640.0f, 1.0f, 0.05f, 2600.0f, 110.0f, 0.8f, 45.0f, 0.00f, true,  true,  true,  3 },
+	{ "Regular",  0.28f, 480.0f, 2.0f, 0.12f, 2000.0f,  90.0f, 0.6f, 40.0f, 0.02f, false, true,  true,  2 },
+	{ "Veteran",  0.10f, 900.0f, 0.5f, 0.03f, 3200.0f, 140.0f, 0.9f, 55.0f, 0.00f, true,  true,  true,  3 },
 	{ "Aimbot",	  0.00f, 9000.0f, 0.0f, 0.00f, 4096.0f, 181.0f, 1.0f, 60.0f, 0.00f, true, true, true, 4 },
 };
 
@@ -447,14 +447,44 @@ static void Confuse(Bot_t &bot, Command_t &command)
 	command.reload = (buttons & IN_RELOAD) != 0;
 }
 
+// Without a game there is no server frame, and those of the last one stayed in the menu.
+void Bots::Frame(bool is_menu)
+{
+	static float s_over;
+	static ULONGLONG s_last;
+	const ULONGLONG now = GetTickCount64();
+	// Not at once: a co-op game starts with a disconnect. A slow load is only one picture.
+	s_over = is_menu ? s_over + min(now - s_last, 100ull) * 0.001f : 0.0f;
+	s_last = now;
+	if (s_over < 1.5f)
+		return;
+	gBots.clear();
+	Wanted() = 0;
+}
+
 void Bots::ServerFrame()
 {
-	if (!*P::sv_edicts || IsMenuMap())
+	if (!*P::sv_edicts)
 		return;
+	if (IsMenuMap())
+	{
+		gBots.clear(); // The game is over, and so is their part in it
+		return;
+	}
 	gIsMapRunning = true; // The first map can be older than this tool
 	const float now = (*P::gGlobals)->time;
 	gPassed = std::clamp(now - gNow, 0.0f, 0.1f);
 	gNow = now;
+
+	// The skill for all is for all. One that was changed by itself long ago is not kept in secret.
+	static int s_skill = -100;
+	if (const int skill = static_cast<int>(gSkill->value); skill != s_skill)
+	{
+		if (s_skill != -100)
+			for (auto &&bot : gBots)
+				bot->skill = -1;
+		s_skill = skill;
+	}
 
 	if (IsCoop())
 		UpdateParty();
@@ -546,6 +576,7 @@ void Bots::Draw()
 	if (gBots.empty() || !*P::sv_edicts || !gIsMapRunning)
 		return;
 	MeasureLight();
+	DrawLights();
 	DrawTalk();
 }
 
@@ -770,6 +801,9 @@ void Bots::Register()
 	gCount = Settings::Register("smn_bots_count", "3");
 	gStory = Settings::Register("smn_bots_story", "0");
 	gSkill = Settings::Register("smn_bots_skill", "2");
+	gShare = Settings::Register("smn_bots_share", "1");
+	gDual = Settings::Register("smn_bots_dual", "1");
+	Settings::Register("smn_coop_dual", "1"); // See fixes/coop.cpp
 	gStyle = Settings::Register("smn_bots_style", "0");
 	gDistance = Settings::Register("smn_bots_distance", "140");
 	gLoadout = Settings::Register("smn_bots_weapons", "0");

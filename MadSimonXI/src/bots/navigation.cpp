@@ -448,7 +448,7 @@ void Bots::Follow(Bot_t &bot, edict_t *leader, float distance, Command_t &comman
 		}
 	}
 
-	const float speed = dist > distance * 2.5f ? 320.0f : dist > distance * 1.5f ? 240.0f : 150.0f;
+	const float speed = dist > distance * 1.6f ? 320.0f : dist > distance * 1.2f ? 240.0f : 160.0f;
 	if (bot.is_direct)
 	{
 		bot.crumb = -1;
@@ -510,8 +510,10 @@ void Bots::Unstick(Bot_t &bot, Command_t &command)
 	auto ent = bot.Ent();
 	const Vector feet = Feet(ent);
 	const bool wants = command.speed > 50.0f && command.move.Length() > 0.1f;
+	// A jump on the spot is no way out. It counted as one, so they jumped forever. Ladders go higher.
+	const Vector way = feet - bot.stuck_at;
 
-	if (!wants || (feet - bot.stuck_at).Length() > 24.0f)
+	if (!wants || Vector(way.x, way.y, 0.0f).Length() > 24.0f || fabsf(way.z) > 60.0f)
 	{
 		bot.stuck_at = feet;
 		bot.stuck_time = Now();

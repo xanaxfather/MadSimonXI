@@ -55,7 +55,7 @@ bool Bots::OwnsGun(const Bot_t &bot) { return OwnOf(bot).group != 2; }
 bool Bots::IsBig(const Bot_t &bot) { return WeaponOf(bot).group == 1; }
 float Bots::Loaded(const Bot_t &bot) { return OwnOf(bot).clip ? static_cast<float>(bot.clip) / ClipOf(bot) : 1.0f; }
 const char *Bots::WeaponName(const Bot_t &bot) { return OwnOf(bot).name; }
-const char *Bots::HandsOf(const Bot_t &bot) { return bot.is_dual ? "two pistols" : WeaponOf(bot).name; }
+const char *Bots::HandsOf(const Bot_t &bot) { return bot.is_dual ? "two guns" : WeaponOf(bot).name; }
 
 void Bots::ChooseWeapon(Bot_t &bot)
 {
@@ -73,13 +73,13 @@ void Bots::ChooseWeapon(Bot_t &bot)
 	bot.reload_until = 0.0f;
 }
 
-// The nightstick for what is not worth a bullet, and a second pistol for what needs many
+// The nightstick for what is not worth a bullet, and a second gun for what needs many
 void Bots::TendHands(Bot_t &bot, const edict_t *foe)
 {
 	if (Now() < bot.next_weapon || Now() < bot.act_until)
 		return;
 	const bool uses_melee = OwnsGun(bot) && foe && PrefersMelee(bot, foe);
-	const bool is_dual = OwnOf(bot).group == 0 && !uses_melee && !bot.has_light && foe && NeedsTwoGuns(bot, foe);
+	const bool is_dual = gDual->value > 0.0f && OwnOf(bot).group != 2 && !uses_melee && !bot.has_light && foe && NeedsTwoGuns(bot, foe);
 	if (uses_melee == bot.uses_melee && (is_dual == bot.is_dual || (foe && bot.is_dual && !bot.has_light && !uses_melee)))
 		return;
 	bot.next_weapon = Now() + 1.5f;
@@ -339,7 +339,15 @@ static void Fire(Bot_t &bot)
 		return;
 	}
 
-	bot.next_shot = Now() + (weapon.gap + TalentOf(bot).pause * Random(0.6f, 1.4f)) * (bot.is_dual ? 0.55f : 1.0f);
+	// Slower at what is far away, and automatic ones in short bursts
+	auto aimed = bot.target.Get();
+	const float dist = aimed ? (Middle(aimed) - Eyes(ent)).Length() : 0.0f;
+	bot.next_shot = Now() + (weapon.gap * (dist > 800.0f ? 1.8f : dist > 400.0f ? 1.3f : 1.0f) + TalentOf(bot).pause * Random(0.6f, 1.4f)) * (bot.is_dual ? 0.6f : 1.0f);
+	if (weapon.group == 1 && weapon.gap < 0.2f && ++bot.burst >= (dist < 200.0f ? 9 : dist < 500.0f ? 5 : 3))
+	{
+		bot.burst = 0;
+		bot.next_shot += 0.35f;
+	}
 	Act(bot, weapon.shoot);
 	Sound(ent, CHAN_WEAPON, weapon.sound);
 
@@ -427,12 +435,23 @@ void Bots::MoveCompanion(Bot_t &bot, const Command_t &command)
 	static cvar_t *const s_friction = G::Engine.pfnGetCvarPointer("sv_friction"), *const s_gravity = G::Engine.pfnGetCvarPointer("sv_gravity");
 	const float grip = s_friction ? std::clamp(s_friction->value / 4.0f, 0.06f, 1.0f) : 1.0f;
 	const float most = (bot.on_ground ? 1400.0f * grip : bot.speed.Length() > wanted.Length() ? 150.0f : 900.0f) * dt, size = change.Length();
-	bot.speed = size > most ? bot.speed + change * (most / size) : wanted;
-	bot.stamina = min(bot.stamina + 7.0f * dt, 100.0f);
-	if (command.leap.Length() > 0.1f && Now() > bot.leap_at && bot.stamina >= 15.0f && !bot.is_down && !ducks)
+	const float fast = bot.speed.Length();
+	const bool lands = bot.on_ground && command.jump;
+	if (command.hop && !bot.is_down && !ducks && fast > 150.0f && (!bot.on_ground || lands))
+	{
+		// A bunny hop: no ground slows it down, and pulling to the side in the air makes it faster
+		const float now = AnglesTo(G::ZeroVec, bot.speed).y, to = AnglesTo(G::ZeroVec, command.move).y;
+		bot.speed = Forward(Vector(0.0f, TurnTo(now, to, 190.0f * dt), 0.0f)) * (fast < 500.0f ? fast + 75.0f * dt : fast);
+		if (lands)
+			bot.hop_side = -bot.hop_side;
+	}
+	else
+	{
+		bot.speed = size > most ? bot.speed + change * (most / size) : wanted;
+	}
+	if (command.leap.Length() > 0.1f && Now() > bot.leap_at && !bot.is_down && !ducks)
 	{
 		bot.leap_at = Now() + 1.0f;
-		bot.stamina -= 15.0f;
 		bot.speed = command.leap * 600.0f;
 		Sound(ent, CHAN_BODY, "weapons/melee_swing.wav", 0.5f);
 	}
@@ -467,7 +486,6 @@ void Bots::MoveCompanion(Bot_t &bot, const Command_t &command)
 		{
 			bot.fall = IsDeep(feet) ? 110.0f : 270.0f;
 			bot.on_ground = false;
-			bot.stamina = max(bot.stamina - 8.0f, 0.0f);
 		}
 
 		TraceResult tr;
@@ -717,6 +735,45 @@ void Bots::PoseBones(const studiohdr_t *header, float (*bones)[3][4])
 	}
 	if (gBeam.Length() > 0.1f)
 		TurnLight(bones[right]);
+}
+
+Bot_t *Bots::DrawnClient(int index)
+{
+	if (!gStudio)
+		return nullptr;
+	for (auto &&bot : gBots)
+	{
+		if (bot->is_client && bot->body.index == index)
+			return bot->Ent() && (bot->is_dual || bot->has_light) && IsBotUp(*bot) ? bot.get() : nullptr;
+	}
+	return nullptr;
+}
+
+// A player of the game, with something in the left hand, too
+int Bots::DrawClient(Bot_t &bot, int flags, entity_state_s *state, int (*draw)(int, entity_state_s *))
+{
+	const bool holds_light = bot.has_light && !HoldsBigGun(bot);
+	const int second = holds_light ? U::Ent::LateLoading::FindModel(LightModel) : bot.is_dual ? state->weaponmodel : 0;
+	auto info = second ? gStudio->PlayerInfo(state->number - 1) : nullptr;
+	if (!info)
+		return draw(flags, state);
+
+	const player_info_t before = *info;
+	gPose = POSE_ARM;
+	const int result = draw(flags, state);
+	if (result && (flags & STUDIO_RENDER))
+	{
+		const player_info_t after = *info;
+		*info = before; // Or the legs would go twice as fast
+		gPose = POSE_SECOND;
+		gBeam = holds_light ? Forward(bot.view) : Vector(0.0f, 0.0f, 0.0f);
+		entity_state_s copy = *state;
+		copy.weaponmodel = second;
+		draw(STUDIO_RENDER, &copy);
+		*info = after;
+	}
+	gPose = POSE_NONE;
+	return result;
 }
 
 int Bots::DrawCompanion(int flags)

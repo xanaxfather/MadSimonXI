@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "bots/bots.hpp"
 #include "common/simon.h"
 #include "utils/ent_utils.hpp"
 
@@ -130,6 +131,9 @@ static float gSceneStart;
 
 static bool SkipScene()
 {
+	if (Bots::IsCoop())
+		return CoopScenes::Skip();
+
 	auto ent = U::Ent::Get(Camera::ViewEntity());
 	if (Camera::ViewEntity() <= 1 || !ent || !ent->pvPrivateData || !Is(ent, "trigger_camera"))
 		return false;

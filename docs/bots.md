@@ -1,6 +1,16 @@
 # Bots
 
-Partners who are played by the computer. Everything is in the menu under **World → Bots and co-op**. **Co-op with Bots** in the main menu, below **Host Server**, and in the pause menu opens the same page. In the main menu one more press of Enter starts a co-op game. `smn_menu_bots 0` takes both entries away.
+Partners who are played by the computer. Everything is in the menu under **World → Bots and co-op**. **Co-op with Bots** in the pause menu opens the same page. `smn_menu_bots 0` takes the entries of both menus away.
+
+## The page in the main menu
+
+**Co-op with Bots** in the main menu, below **Host Server**, opens a page like the others of the game. Click on the arrows, or use the arrow keys, Tab for the next tab, Enter to start and Esc to go back.
+
+- **Play**: Simon's story, a custom campaign, the co-op campaign, Manhunt, the suicide modes, or any other co-op map that is installed. For a story, **Start** goes on to the difficulty, and **Load Game** to your saved games.
+- **Map**, how many bots, their skill, and whether cutscenes are skipped.
+- **Bots**, **Fighting** and **Helping** have all their other options.
+
+Simon's story is played by one person, with partners. The game can't run it for several people.
 
 ## In the story
 
@@ -20,6 +30,10 @@ Set **Partners in the story** to 1, 2 or 3. They come along in every campaign fo
 Choose a map and press **Start co-op**. The bots join on their own, and in the lobby they say that they are ready. They are real players of the game with real weapons and ammunition:
 
 - They revive you and each other, heal themselves, reload, and use their stronger guns in a fight.
+- Good ones shoot a second gun with the other hand, of any kind. `smn_bots_dual 0` stops that.
+- They hand ammunition and weapons to whoever needs them, you or another bot, and keep enough for themselves. `smn_bots_share 0` stops that. In the story you get ammunition for weapons that you own.
+- You can hold two weapons yourself, which the game allows only in the story. That is for the one who hosts the game, and `smn_coop_dual 0` stops it. The game has pictures of Simon with two weapons only for its own pairs of small ones.
+- **Enter** skips the cutscene that is running, for everybody. Only the host can do it. With `smn_skip_cutscenes 1` all of them are skipped.
 - After a level change they are back with the same names and weapons.
 - Who falls and gets no help comes back alone after a bit more than a minute, as every player does, and gets new weapons.
 - **Add a bot** and **Remove a bot** work at any time, also in the lobby.
@@ -36,7 +50,7 @@ Choose a map and press **Start co-op**. The bots join on their own, and in the l
 | Aimbot | Sees all around, turns at once and does not miss |
 | Mixed | Everybody gets another one |
 
-Left and right on the name of a bot give it a skill of its own.
+Left and right on the name of a bot give it a skill of its own, in the menu while you play. A new skill for all takes that away again.
 
 ## What they know about the game
 
@@ -49,9 +63,10 @@ The better their skill, the more of this they do, and the better their timing. N
 - **Carcass**: they shoot the heads that come close first, and use their guns, not their fists.
 - Weak enemies such as babies and the drowned, and a single slow one, get the nightstick. That saves bullets.
 - They dodge the blows of the others, too.
-- They run and jump to catch up with you.
+- **Tallers** are shot from far away. When one comes close, everybody runs, and nobody stands still beside it.
+- They run and jump to catch up with you. Good ones jump again right as they land and turn in the air, which makes them faster, and they never get tired.
+- They shoot in short bursts, and slower at what is far away.
 - Where it is dark, they switch on a light, but not with a big gun in a fight.
-- In the story they take a second pistol when there are many enemies or a strong one. In co-op the game itself doesn't allow two weapons.
 
 Enemies go for the bots like for you. **Enemies go for them** can leave out the annoying ones: saw runners, saw crazies, tallers, strangers and the drowned. **Sawrunner goes for them** and **Saw crazy goes for them** are switches for just these two. Who doesn't go for the bots doesn't hurt them either, not even with a blow that was meant for you. In [chaos mode](chaos-mode.md) they are pushed, hurt, healed and confused like you, which **Chaos hits them, too** turns off.
 

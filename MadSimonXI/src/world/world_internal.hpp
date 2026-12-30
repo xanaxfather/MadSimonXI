@@ -27,6 +27,9 @@ namespace World
 	extern bool InstallLevel();
 	extern void UpdateLevel();
 
+	// coop_scenes.cpp
+	extern bool InstallCoopScenes();
+
 	// maps.cpp
 	extern void RegisterMaps();
 	extern void ResetMaps();

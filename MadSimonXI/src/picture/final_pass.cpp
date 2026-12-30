@@ -294,11 +294,14 @@ void Picture::DrawPolish()
 
 	if (parts[1] > 0.0f || parts[2] > 0.0f)
 	{
+		// The same part of the screen in every size. It was the same number of pixels, and so the
+		// contrast got weaker the larger the picture was.
+		const float reach = view.box[3] / 720.0f;
 		const bool ok = Pass(pick, COPY_COLOR, COPY_GLOW, view)
 			&& Pass(shrink, COPY_GLOW, COPY_WIDE, view)
-			&& Pass(spread, COPY_GLOW, COPY_GLOW_2, view, 4, 0) && Pass(spread, COPY_GLOW_2, COPY_GLOW, view, 0, 4)
-			&& Pass(spread, COPY_WIDE, COPY_WIDE_2, view, 16, 0) && Pass(spread, COPY_WIDE_2, COPY_WIDE, view, 0, 16)
-			&& Pass(spread, COPY_WIDE, COPY_WIDE_2, view, 32, 0) && Pass(spread, COPY_WIDE_2, COPY_WIDE, view, 0, 32);
+			&& Pass(spread, COPY_GLOW, COPY_GLOW_2, view, 4 * reach, 0) && Pass(spread, COPY_GLOW_2, COPY_GLOW, view, 0, 4 * reach)
+			&& Pass(spread, COPY_WIDE, COPY_WIDE_2, view, 16 * reach, 0) && Pass(spread, COPY_WIDE_2, COPY_WIDE, view, 0, 16 * reach)
+			&& Pass(spread, COPY_WIDE, COPY_WIDE_2, view, 32 * reach, 0) && Pass(spread, COPY_WIDE_2, COPY_WIDE, view, 0, 32 * reach);
 		has_failed = !ok;
 	}
 

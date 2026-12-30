@@ -192,6 +192,9 @@
     <ClCompile Include="..\src\bots\navigation.cpp">
       <Filter>src\bots</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\bots\page.cpp">
+      <Filter>src\bots</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\bots\party.cpp">
       <Filter>src\bots</Filter>
     </ClCompile>
@@ -313,6 +316,9 @@
       <Filter>src\world</Filter>
     </ClCompile>
     <ClCompile Include="..\src\world\campaigns.cpp">
+      <Filter>src\world</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\world\coop_scenes.cpp">
       <Filter>src\world</Filter>
     </ClCompile>
     <ClCompile Include="..\src\world\maps.cpp">

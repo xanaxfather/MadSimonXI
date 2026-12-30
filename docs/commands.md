@@ -137,7 +137,7 @@ The [menu](world-camera.md) has all of them. `smn_reset_cheats` takes them back.
 | `smn_map` | Starts a map as a new game |
 | `smn_open_door` | Opens the door you look at |
 | `smn_unlock_doors` | Unlocks every door of the map |
-| `smn_skip_scene` | Ends the cutscene that is running |
+| `smn_skip_scene` | Ends the cutscene that is running. In co-op only for the host, who can also press Enter |
 | `smn_light_add`, `smn_light_change` | Places a light where you look, or gives the settings to the nearest one |
 | `smn_light_remove`, `smn_light_clear` | Removes the nearest light, or all of yours |
 
@@ -177,6 +177,9 @@ See [Bots](bots.md).
 | `smn_bot skill <number> <0-4>` | The skill of one bot, -1 is the one of all. The number is in `smn_bot list`. |
 | `smn_bots_order <follow\|come\|wait\|go\|attack\|fetch\|toggle>` | Orders. `go`, `attack` and `fetch` are for what you look at, `toggle` changes between follow and wait. |
 | `smn_bots_menu` | Opens their page of the menu |
+| `smn_bots_share` | 1 by default. They hand ammunition and weapons to whoever needs them |
+| `smn_bots_dual` | 1 by default. Good ones shoot with two weapons, of any kind |
+| `smn_coop_dual` | 1 by default. You can hold two weapons in co-op, if you are the host |
 | `smn_bots_story` | Partners in the story, 0 to 3. 0 by default. |
 | `smn_bots_count` | Bots at the start of a co-op game, 3 by default |
 | `smn_bots_skill` | 0 noob, 1 rookie, 2 regular (default), 3 veteran, 4 aimbot, 5 mixed |
@@ -230,7 +233,7 @@ See [Bots](bots.md).
 | `smn_eyes` | 1 by default. How bright the eyes of monsters shine in the flashlight, up to 2. |
 | `smn_eyes_state` | Shows how many eyes shine right now. |
 | `smn_eyes_places` | Prints where each eye is in the picture, from 0 to 1, to check the eyes of a new skin. |
-| `smn_smooth_sky` | 1 by default. Clouds straight above go on evenly instead of meeting in a star of hard wedges. 0 is the original sky. |
+| `smn_smooth_sky` | 1 by default. Clouds straight above go on evenly instead of meeting in a star of hard wedges, and lightning shows no edges. 0 is the original sky. |
 | `smn_smooth_sky_state` | Shows how many pictures of the sky are smoothed. |
 | `smn_lights` | Shows how many lamps have a beam right now, the mist and the fires. |
 | `smn_statistics` | Lists what you have done in each campaign. The same is [in the main menu](statistics.md) |

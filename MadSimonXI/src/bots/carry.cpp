@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include "chaos/events.hpp"
+#include "picture/picture_internal.hpp"
 #include "utils/ent_utils.hpp"
 
 using namespace Bots;
@@ -35,25 +35,42 @@ void Bots::MeasureLight()
 
 void Bots::TendLight(Bot_t &bot)
 {
-	constexpr int Slot = 7300; // Of the lights of this tool
-	auto ent = bot.Ent();
-	if (gLight->value <= 0.0f || !IsBotUp(bot) || !TalentOf(bot).wits)
-	{
-		bot.has_light = false;
-		return;
-	}
 	// Big guns need both hands.
-	bot.has_light = bot.is_dark && !(bot.target && HoldsBigGun(bot));
-	if (!bot.has_light)
-		return;
+	bot.has_light = gLight->value > 0.0f && IsBotUp(bot) && TalentOf(bot).wits && bot.is_dark && !(bot.target && HoldsBigGun(bot));
+}
 
-	const Vector eyes = Eyes(ent), dir = Forward(bot.view);
-	TraceResult tr;
-	G::Server.pfnTraceLine(eyes, eyes + dir * 700.0f, dont_ignore_monsters, ent, &tr);
-	const float dist = (tr.vecEndPos - eyes).Length();
-	const float left = 1.0f - dist / 900.0f;
-	const Color color(static_cast<int>(235 * left), static_cast<int>(222 * left), static_cast<int>(190 * left));
-	Chaos::Light(Slot + bot.id % 100, tr.vecEndPos - dir * min(20.0f, dist * 0.5f), 70.0f + dist * 0.35f, color, 0.1f);
+// The light of the game itself, as other players have it: a cone with the picture of the lamp.
+// Picture::ImproveFlashlight() treats it like that of Simon.
+void Bots::DrawLights()
+{
+	using Allocate_t = Picture::Light_t *(__cdecl *)(int);
+	static const auto s_client = reinterpret_cast<BYTE *>(M::GetClient().Handle);
+	static const bool s_is_known = s_client && !memcmp(s_client + 0x5C0F0, "\x55\x8B\xEC", 3);
+	static cvar_t *const s_low = G::Engine.pfnGetCvarPointer("cl_lowflashlight");
+	if (!s_is_known)
+		return;
+	int number = 0;
+	for (auto &&bot : gBots)
+	{
+		number++;
+		auto ent = bot->Ent();
+		if (!bot->has_light || !ent)
+			continue;
+		const Vector dir = Forward(bot->view), side(dir.y, -dir.x, 0.0f), eyes = Eyes(ent);
+		TraceResult tr;
+		G::Server.pfnTraceLine(eyes, eyes + dir * 18.0f - side * 7.0f - Vector(0.0f, 0.0f, 10.0f), ignore_monsters, ent, &tr);
+
+		auto light = reinterpret_cast<Allocate_t>(s_client + 0x5C0F0)(-600 - number);
+		if (!light)
+			return;
+		light->origin = eyes + (tr.vecEndPos - eyes) * 0.9f;
+		light->angles = Vector(bot->view.x, bot->view.y, 0.0f);
+		light->radius = 700.0f;
+		light->color = Vector(0.7f, 0.65f, 0.65f);
+		light->die = G::Engine.GetClientTime() + 0.1f;
+		light->cone[0] = light->cone[1] = 50.0f;
+		strcpy_s(light->picture, s_low && s_low->value == 1.0f ? "gfx/low/flashlight2.tga" : "gfx/flashlight2.tga");
+	}
 }
 
 // Things for the player
