@@ -1,3 +1,4 @@
+#include "utils/ent_utils.hpp"
 #include "fixes.hpp"
 
 #include <algorithm>
@@ -355,6 +356,32 @@ static void __fastcall hkInitMessage(BYTE *entity, int, BYTE *player)
 	(*reinterpret_cast<SendInitMessage_t **>(entity))[SendInitMessage / 4](entity, player);
 }
 
+// A gun that is deleted while a player still has it left him with a pointer to nothing, and the
+// game crashed as soon as the memory was used again. So it is taken out of all pockets first.
+static void LetGoOf(void *player, CBasePlayerItem *gone)
+{
+	bool had = false;
+	for (uintptr_t hand = 0x252C; hand <= 0x2538; hand += 4) // Active, as the client knows it, last and next
+	{
+		if (auto &item = Member<CBasePlayerItem *>(player, hand); item == gone)
+			item = nullptr, had = true;
+	}
+	for (uintptr_t slot = 0x2514; slot < 0x252C; slot += 4)
+	{
+		auto item = &Member<CBasePlayerItem *>(player, slot);
+		for (int guard = 0; *item && guard < 32; guard++, item = &(*item)->m_pNext)
+		{
+			if (*item != gone)
+				continue;
+			*item = gone->m_pNext;
+			had = true;
+			break;
+		}
+	}
+	if (had)
+		G::Engine.Con_DPrintf(const_cast<char *>("%s was deleted while player had it.\n"), U::Ent::Str(gone->pev->classname));
+}
+
 // The game has a list of the things whose thinking or moving is still to be done in this
 // frame. One that was removed without the game's own clean-up, or went back into the list
 // after it, stayed there while its memory already belonged to something else. The next walk
@@ -382,6 +409,14 @@ static void hkFreePrivateData(edict_t *ent)
 				next(entity) = nullptr;
 				break;
 			}
+		}
+	}
+	if (entity && ent->v.classname && !strncmp(U::Ent::Str(ent->v.classname), "weapon_", 7))
+	{
+		for (int i = 1; i <= (*P::gGlobals)->maxClients; i++)
+		{
+			if (auto player = U::Ent::Get(i); player && !player->free && player->pvPrivateData)
+				LetGoOf(player->pvPrivateData, reinterpret_cast<CBasePlayerItem *>(entity));
 		}
 	}
 	// Whoever asks for Simon in the main menu gets nobody, not the one of the last map

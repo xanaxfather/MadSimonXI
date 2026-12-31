@@ -208,9 +208,16 @@ edict_t *Bots::LeaderOf(const Bot_t &bot)
 	return best;
 }
 
+// The hands in the water of the co-op campaign, which the game does not count as monsters. They
+// can only be hurt when they are out. The one of Simon's story can not be killed.
+static bool IsWatroOut(const edict_t *ent)
+{
+	return IsCoop() && ent->v.iuser1 && !ent->v.iuser2 && !strcmp(U::Ent::Str(ent->v.classname), "monster_watro");
+}
+
 bool Bots::IsFoe(const edict_t *ent)
 {
-	if (!ent || !ent->pvPrivateData || !(ent->v.flags & FL_MONSTER) || (ent->v.flags & (FL_CLIENT | FL_KILLME | FL_GODMODE)) || ent->v.deadflag != DEAD_NO || ent->v.health <= 0.0f
+	if (!ent || !ent->pvPrivateData || (!(ent->v.flags & FL_MONSTER) && !IsWatroOut(ent)) || (ent->v.flags & (FL_CLIENT | FL_KILLME | FL_GODMODE)) || ent->v.deadflag != DEAD_NO || ent->v.health <= 0.0f
 		|| ent->v.takedamage == DAMAGE_NO || (ent->v.effects & EF_NODRAW) || (ent->v.rendermode != kRenderNormal && ent->v.renderamt < 10.0f) 
 		|| (!Chaos::IsMonsterName(U::Ent::Str(ent->v.classname)) && strcmp(U::Ent::Str(ent->v.classname), "roofboss_head") && strcmp(U::Ent::Str(ent->v.classname), "monster_nerd")))
 		return false; // The last one is the bed that flies

@@ -616,8 +616,14 @@ void Bots::Move(Bot_t &bot, const Command_t &command)
 			bot.hop_side = -bot.hop_side;
 	}
 	bot.was_jumping = (buttons & IN_JUMP) != 0;
-	if (command.duck)
+	// The game only ducks when the key goes down, and not while somebody lands hard. So it is
+	// pressed again if that did nothing.
+	if (!command.duck || (ent->v.flags & FL_DUCKING))
+		bot.duck_since = Now();
+	if (command.duck && Now() - bot.duck_since < 0.9f)
 		buttons |= IN_DUCK;
+	else
+		bot.duck_since = Now();
 	if (command.use)
 		buttons |= IN_USE;
 	if (command.reload)

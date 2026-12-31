@@ -50,6 +50,7 @@ namespace Bots
 		float speed = 0.0f;
 		float climb = 0.0f; // Up or down on a ladder
 		bool jump = false, duck = false, use = false, attack = false, reload = false, sprint = false, hop = false;
+		bool careful = false; // No leaps: a hole to go down is ahead
 		Vector leap = Vector(0, 0, 0); // The dodge of the game, in this direction
 	};
 
@@ -67,6 +68,7 @@ namespace Bots
 		KIND_ANNOYING = 1 << 8,
 		KIND_REACH = 1 << 9,	// Fought, but never within reach of its arms
 		KIND_FLYER = 1 << 10,
+		KIND_ROOTED = 1 << 11,	// Stays where it is
 	};
 
 	struct Bot_t
@@ -120,7 +122,7 @@ namespace Bots
 		int back_crumb = -1;	// On the way back
 		float back_check = 0.0f;
 		Vector stuck_at = Vector(0, 0, 0);
-		float stuck_time = 0.0f, stuck_total = 0.0f, side_until = 0.0f, side = 1.0f, jump_until = 0.0f, duck_until = 0.0f;
+		float stuck_time = 0.0f, stuck_total = 0.0f, side_until = 0.0f, side = 1.0f, jump_until = 0.0f, duck_until = 0.0f, duck_since = 0.0f;
 		float lost_since = 0.0f, last_warp = -100.0f;
 		float closest = 0.0f, closer_at = 0.0f; // To the one it follows, and since when it gets no closer
 
@@ -225,7 +227,7 @@ namespace Bots
 	extern void ResetTrails();
 	extern void LeaveTrails();
 	extern bool Fits(const Vector &feet, bool ducked);
-	extern bool CanWalk(const Vector &from, const Vector &to);
+	extern bool CanWalk(const Vector &from, const Vector &to, bool ducked = false);
 	extern bool StepTo(const Vector &from, const Vector &to, Vector &end, bool ducked = false);
 	extern bool SpotBeside(const edict_t *person, Vector &feet);
 	extern void Follow(Bot_t &bot, edict_t *leader, float distance, Command_t &command);
@@ -263,6 +265,7 @@ namespace Bots
 	extern bool IsKind(const edict_t *ent, unsigned flags);
 	extern edict_t *EnemyOf(const edict_t *monster);
 	extern void Escape(Bot_t &bot, const edict_t *from, const Vector &wish, Command_t &command);
+	extern void Escape(Bot_t &bot, const Vector &from, const Vector &wish, Command_t &command);
 	extern float KeepsFrom(const edict_t *foe);
 	extern bool PrefersMelee(const Bot_t &bot, const edict_t *foe);
 	extern bool NeedsTwoGuns(const Bot_t &bot, const edict_t *foe);

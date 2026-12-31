@@ -69,7 +69,9 @@ The better their skill, the more of this they do, and the better their timing. N
 - Weak enemies such as babies and the drowned, and a single slow one, get the nightstick. That saves bullets.
 - They dodge the blows of the others, too.
 - **Tallers** are shot from far away. When one comes close, everybody runs, and nobody stands still beside it.
+- **Watros** in co-op are shot from where their arms don't reach. Who has no bullets, or has to follow you, runs past them. In Simon's story they can't be killed, so nobody tries.
 - They run and jump to catch up with you. Good ones jump again right as they land and turn in the air, which makes them faster, and they never get tired.
+- They go down wells and holes where you did, duck through low tunnels, and slow down before the edge instead of leaping over it.
 - They shoot in short bursts, and slower at what is far away.
 - Where it is dark, they switch on a light, but not with a big gun in a fight.
 

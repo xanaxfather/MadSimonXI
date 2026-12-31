@@ -34,7 +34,7 @@ static constexpr Kind_t c_kinds[] = {
 	{ "monster_taller", KIND_FAR | KIND_ANNOYING | KIND_REACH, 420.0f },
 	{ "monster_stranger", KIND_FAR | KIND_ANNOYING, 500.0f },
 	{ "monster_spitter", KIND_FAR, 0.0f },
-	{ "monster_watro", KIND_FAR, 0.0f },
+	{ "monster_watro", KIND_FAR | KIND_ROOTED, 250.0f },
 	{ "monster_nerd", KIND_FAR | KIND_FLYER, 0.0f },
 	{ "monster_suicider", KIND_SUICIDER, 0.0f },
 	{ "monster_crazybitch", KIND_WEAK | KIND_ANNOYING, 0.0f }, // The drowned only takes over who holds a gun
@@ -159,15 +159,17 @@ static Vector WayOut(Bot_t &bot, const Vector &from, const Vector &wish)
 	return bot.way_out = best;
 }
 
-void Bots::Escape(Bot_t &bot, const edict_t *from, const Vector &wish, Command_t &command)
+void Bots::Escape(Bot_t &bot, const Vector &from, const Vector &wish, Command_t &command)
 {
-	const Vector dir = WayOut(bot, Middle(from), wish);
+	const Vector dir = WayOut(bot, from, wish);
 	if (dir.Length() < 0.1f)
 		return;
 	command.move = dir;
 	command.speed = 330.0f;
 	command.climb = 0.0f;
 }
+
+void Bots::Escape(Bot_t &bot, const edict_t *from, const Vector &wish, Command_t &command) { Escape(bot, Middle(from), wish, command); }
 
 // Running, and what is faster than that: the leap of the game, kept up by jumping
 void Bots::Hurry(Bot_t &bot, Command_t &command)
@@ -176,7 +178,7 @@ void Bots::Hurry(Bot_t &bot, Command_t &command)
 	if (wits < 1 || command.speed < 200.0f || command.climb != 0.0f || command.duck)
 		return;
 	command.sprint = true;
-	if (wits < 2 || bot.Ent()->v.waterlevel > 0)
+	if (wits < 2 || command.careful || bot.Ent()->v.waterlevel > 0)
 		return;
 	const Vector &speed = bot.is_client ? bot.Ent()->v.velocity : bot.speed;
 	const float fast = Vector(speed.x, speed.y, 0.0f).Length();
@@ -200,6 +202,12 @@ void Bots::Hurry(Bot_t &bot, Command_t &command)
 }
 
 // Out of reach while somebody swings at it
+// Where the blow of a Watro lands: it hits everybody within 128 units of it who stands on the ground.
+static Vector BlowOf(const edict_t *foe)
+{
+	return foe->v.origin + Forward(Vector(0.0f, foe->v.angles.y, 0.0f)) * 100.0f;
+}
+
 static void DodgeSwing(Bot_t &bot, Command_t &command)
 {
 	static constexpr float c_chances[] = { 0.0f, 0.25f, 0.55f, 0.9f, 1.0f };
@@ -211,6 +219,18 @@ static void DodgeSwing(Bot_t &bot, Command_t &command)
 		auto foe = ref.Get();
 		if (!foe)
 			continue;
+		if (IsKind(foe, KIND_ROOTED))
+		{
+			const float left = foe->v.fuser1 - 0.55f - Now();
+			if (left < 0.0f || left > 0.25f || !(ent->v.flags & FL_ONGROUND) || (BlowOf(foe) - Middle(ent)).Length() > 165.0f)
+				continue;
+			bot.swing = Now() + 0.6f;
+			if (Random(0.0f, 1.0f) > c_chances[TalentOf(bot).wits])
+				continue;
+			bot.jump_until = Now() + 0.1f;
+			command.jump = true;
+			return;
+		}
 		const Vector to = Direction(Middle(foe), Middle(ent));
 		if (Flat(Middle(foe), Middle(ent)) > 100.0f + foe->v.size.x * 0.5f || fabsf(Middle(foe).z - Middle(ent).z) > 80.0f
 			|| DotProduct(Forward(Vector(0.0f, foe->v.angles.y, 0.0f)), to) < 0.5f || !IsSwinging(foe))
@@ -382,6 +402,8 @@ bool Bots::FightByPlan(Bot_t &bot, edict_t *foe, Command_t &command, float reach
 	const unsigned flags = KindOf(foe).flags;
 	if ((flags & KIND_SAW) && TalentOf(bot).wits)
 		return FightSaw(bot, foe, command, reach, is_ready), true;
+	if (flags & KIND_ROOTED)
+		return true; // From where they are. LeaveReach() moves them when that is too close.
 	return (flags & KIND_SUICIDER) && RushSuicider(bot, foe, command);
 }
 
@@ -408,8 +430,31 @@ bool Bots::RunAway(Bot_t &bot, edict_t *leader, Command_t &command)
 	return true;
 }
 
+// Nobody stops where a Watro strikes, whatever they do there. Dodging alone is no way to fight it:
+// it strikes every second, and whoever jumps can neither shoot nor load for almost as long.
+static void LeaveReach(Bot_t &bot, edict_t *leader, Command_t &command)
+{
+	const Vector here = Middle(bot.Ent());
+	const bool is_passing = command.speed > 200.0f && leader && (Middle(leader) - here).Length() > 400.0f;
+	if (!TalentOf(bot).wits || command.climb != 0.0f || is_passing)
+		return;
+	float dist = 180.0f;
+	Vector from;
+	for (auto &&ref : gFoes)
+	{
+		auto foe = ref.Get();
+		if (!foe || !IsKind(foe, KIND_ROOTED) || Flat(BlowOf(foe), here) >= dist)
+			continue;
+		from = BlowOf(foe);
+		dist = Flat(from, here);
+	}
+	if (dist < 180.0f && (command.speed < 50.0f || DotProduct(command.move, Direction(here, from)) > -0.3f))
+		Escape(bot, from, leader ? Direction(here, Middle(leader)) : G::ZeroVec, command);
+}
+
 void Bots::UseTricks(Bot_t &bot, edict_t *leader, Command_t &command)
 {
+	LeaveReach(bot, leader, command);
 	// Around those that are better left alone, whatever else it does
 	float dist = 480.0f;
 	// The one who helps goes closer: somebody else is being hunted.

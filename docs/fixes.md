@@ -74,6 +74,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | The game closes at once after Quit. Mad Simon XI crashed on the way out, and Windows could keep it for a minute to report that | own |
 | A crash at the next map if the last one was started with capital letters, as in `map C_start` | own |
 | A saved game with a TMP, MP5, FAMAS, axe or camera that is not unlocked could crash when it was loaded | own |
+| A crash when a weapon was removed while somebody still had it in the hands, as when a bot left with a rifle | own |
 | Doors of the last map could be drawn on the next one | B177 |
 | You can't get stuck in the wheelchair again after the last fight | B123, B006 |
 | Texts that the engine puts together no longer write over each other | B210 |
@@ -141,7 +142,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 |---|---|
 | Voice chat reaches the other players | B426 |
 | You see what you type into the chat | B580 |
-| Other players no longer block or pull you back while you move | B417, B440 |
+| Other players no longer block or pull you back while you move. Whoever ran into you, bots most of all, still stopped you for a moment | B417, B440 |
 | The game no longer loses the connection after you were on another server | B330 |
 | Votes are counted once and can no longer crash the game | B014, B015, B016, B371 |
 | Deaths and damage without a cause no longer crash the game | B432, B443 |

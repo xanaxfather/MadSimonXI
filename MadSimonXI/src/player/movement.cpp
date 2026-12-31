@@ -113,13 +113,12 @@ static const char *hkInfo(const char *info, const char *key)
 	return gState[C].orgInfo(info, key);
 }
 
-// In a game with others the server lets players walk through each other, and holds
-// them during phone calls and falls. The client did not know, so it ran ahead and
-// was pulled back (B417, B440).
-static void FollowServer(playermove_t *pm)
+// In a game with others the server lets players walk through each other, but only once
+// they have touched. Whoever ran into somebody stopped dead for that first moment, on the
+// server alone, and with a few bots around that was all the time. The client did not know
+// about others either way, so it ran ahead and was pulled back (B417, B500).
+static void PassPlayers(playermove_t *pm)
 {
-	pm->fuser3 = pm->vuser4[0];
-
 	int count = 0;
 	for (int i = 0; i < pm->numphysent; i++)
 	{
@@ -137,8 +136,13 @@ static void hkMove(playermove_t *pm, int server)
 {
 	auto &&s = gState[C];
 
-	if (C == COPY_CLIENT && pm->multiplayer)
-		FollowServer(pm);
+	if (pm->multiplayer)
+	{
+		PassPlayers(pm);
+		// The server holds the player during phone calls and falls (B440).
+		if (C == COPY_CLIENT)
+			pm->fuser3 = pm->vuser4[0];
+	}
 
 	s.pm = pm;
 	s.is_uncapped = GetKey(pm, "nbh") != 0;

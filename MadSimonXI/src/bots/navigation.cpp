@@ -19,6 +19,8 @@ struct Crumb_t
 	Vector feet;
 	bool is_ladder = false, is_ducked = false;
 	bool is_warp = false; // The player was put here, there is no way from the one before
+	bool is_drop = false; // He fell here, after he had left the ground at the edge
+	Vector edge = Vector(0, 0, 0);
 };
 
 struct Trail_t
@@ -27,6 +29,8 @@ struct Trail_t
 	int first = 0; // Number of the oldest one
 	float moved = 0.0f;
 	bool was_away = false; // Under water, where nobody follows
+	bool is_falling = false;
+	Vector edge = Vector(0, 0, 0);
 
 	int Last() const { return first + static_cast<int>(crumbs.size()) - 1; }
 	bool Has(int i) const { return i >= first && i <= Last(); }
@@ -58,7 +62,14 @@ void Bots::LeaveTrails()
 		}
 		const bool is_ladder = ent->v.movetype == MOVETYPE_FLY;
 		if (!is_ladder && !(ent->v.flags & FL_ONGROUND))
+		{
+			// Some holes are hardly wider than a player, so the exact place matters.
+			const Vector at = Feet(ent);
+			if (!trail.is_falling && !trail.crumbs.empty() && !trail.was_away && at.z < trail.crumbs.back().feet.z - 20.0f)
+				trail.is_falling = true, trail.edge = at;
 			continue;
+		}
+		const bool has_fallen = std::exchange(trail.is_falling, false);
 
 		Crumb_t crumb{ Feet(ent), is_ladder, (ent->v.flags & FL_DUCKING) != 0 };
 		if (!trail.crumbs.empty())
@@ -72,9 +83,11 @@ void Bots::LeaveTrails()
 			}
 			// Nobody runs that far, so it was a door to somewhere else. A long fall is slower.
 			crumb.is_warp = std::exchange(trail.was_away, false) || dist > 160.0f + 700.0f * (Now() - trail.moved);
+			crumb.is_drop = has_fallen && !crumb.is_warp && !is_ladder && height < -60.0f;
+			crumb.edge = trail.edge;
 			// Many ladders are a scene that ends at the other side, and nobody jumps that high.
 			if (!is_ladder && !before.is_ladder)
-				crumb.is_warp |= height > 70.0f || (height < -90.0f && Now() - trail.moved > 2.5f);
+				crumb.is_warp |= height > 70.0f || (height < -90.0f && !crumb.is_drop && Now() - trail.moved > 2.5f);
 		}
 		trail.moved = Now();
 		trail.crumbs.push_back(crumb);
@@ -144,7 +157,7 @@ bool Bots::StepTo(const Vector &from, const Vector &to, Vector &end, bool ducked
 	return true;
 }
 
-bool Bots::CanWalk(const Vector &from, const Vector &to)
+bool Bots::CanWalk(const Vector &from, const Vector &to, bool ducked)
 {
 	Vector way = to - from;
 	const float height = way.z;
@@ -160,7 +173,7 @@ bool Bots::CanWalk(const Vector &from, const Vector &to)
 	for (float gone = 0.0f; gone < dist;)
 	{
 		const float step = min(28.0f, dist - gone);
-		if (!StepTo(at, at + dir * step, at))
+		if (!StepTo(at, at + dir * step, at, ducked))
 			return false;
 		gone += step;
 	}
@@ -335,6 +348,32 @@ static float Flat(const Vector &a, const Vector &b)
 	return Vector(a.x - b.x, a.y - b.y, 0.0f).Length();
 }
 
+// What the game takes for a fall. Players only, the partners of the story land softly.
+static bool IsDeadly(const Bot_t &bot, float height)
+{
+	static cvar_t *const s_gravity = G::Engine.pfnGetCvarPointer("sv_gravity");
+	const float speed = sqrtf(2.0f * (s_gravity ? s_gravity->value : 800.0f) * max(height, 0.0f));
+	return bot.is_client && (speed - 580.0f) * 100.0f / (1024.0f - 580.0f) > bot.Ent()->v.health - 5.0f;
+}
+
+// Down where the player went down: slowly to that very place, or it runs across the hole.
+static void DropDown(Bot_t &bot, const Crumb_t &crumb, Command_t &command)
+{
+	const Vector feet = Feet(bot.Ent());
+	if (feet.z > crumb.edge.z && IsDeadly(bot, feet.z - crumb.feet.z))
+	{
+		CatchUp(bot);
+		return;
+	}
+	// Ducked players are three times as slow, so that is slow enough.
+	const float dist = Flat(crumb.edge, feet), least = command.duck && bot.is_client ? 320.0f : 80.0f;
+	if (dist > 1.5f)
+		Head(bot, crumb.edge, std::clamp(dist * 6.0f, least, 320.0f), command);
+	command.sprint = command.hop = false;
+	command.careful = true;
+	bot.lost_since = 0.0f;
+}
+
 // Along what the search has found. False if there is nothing.
 static bool AlongPath(Bot_t &bot, const Vector &goal, float speed, Command_t &command)
 {
@@ -448,10 +487,13 @@ void Bots::Follow(Bot_t &bot, edict_t *leader, float distance, Command_t &comman
 		bot.crumb = -1;
 	}
 
+	const bool is_low = !Fits(feet, false); // Where nobody can stand up
+	command.duck |= is_low;
+
 	if (Now() > bot.walk_check)
 	{
 		bot.walk_check = Now() + 0.2f;
-		bot.is_direct = CanWalk(feet, goal);
+		bot.is_direct = CanWalk(feet, goal, is_low);
 
 		// Cut corners, but never past a ladder or a door to somewhere else.
 		if (!bot.is_direct && trail.Has(bot.crumb))
@@ -460,8 +502,8 @@ void Bots::Follow(Bot_t &bot, edict_t *leader, float distance, Command_t &comman
 			{
 				bool is_plain = trail.Has(bot.crumb + ahead);
 				for (int i = bot.crumb; is_plain && i <= bot.crumb + ahead; i++)
-					is_plain = !trail.At(i).is_warp && !trail.At(i).is_ladder;
-				if (is_plain && CanWalk(feet, trail.At(bot.crumb + ahead).feet))
+					is_plain = !trail.At(i).is_warp && !trail.At(i).is_ladder && !trail.At(i).is_drop;
+				if (is_plain && CanWalk(feet, trail.At(bot.crumb + ahead).feet, is_low))
 				{
 					bot.crumb += ahead;
 					break;
@@ -474,10 +516,15 @@ void Bots::Follow(Bot_t &bot, edict_t *leader, float distance, Command_t &comman
 			int tries = 0;
 			for (int i = trail.Last(); i >= trail.first && tries < 12; i--)
 			{
-				if ((trail.At(i).feet - feet).Length() > 400.0f)
+				const Vector &at = trail.At(i).feet;
+				if ((at - feet).Length() > 400.0f)
+					continue;
+				// Too far below or above to walk there. Below a hole there were enough of them to use
+				// up all tries, and whoever had run past it never found back to it.
+				if (fabsf(at.z - feet.z) > Flat(at, feet) + 56.0f)
 					continue;
 				tries++;
-				if (CanWalk(feet, trail.At(i).feet))
+				if (CanWalk(feet, trail.At(i).feet, is_low))
 				{
 					bot.crumb = i;
 					break;
@@ -512,7 +559,14 @@ void Bots::Follow(Bot_t &bot, edict_t *leader, float distance, Command_t &comman
 		if (trail.Has(bot.crumb))
 		{
 			crumb = &trail.At(bot.crumb);
+			if (crumb->is_drop && feet.z > crumb->feet.z + 56.0f)
+			{
+				command.duck |= trail.Has(bot.crumb - 1) && trail.At(bot.crumb - 1).is_ducked;
+				return DropDown(bot, *crumb, command);
+			}
 			Head(bot, crumb->feet, 320.0f, command);
+			for (int i = bot.crumb; i <= bot.crumb + 8 && trail.Has(i); i++)
+				command.careful |= trail.At(i).is_drop;
 			command.duck |= crumb->is_ducked;
 			if (crumb->is_ladder || (bot.crumb > trail.first && trail.At(bot.crumb - 1).is_ladder))
 				command.climb = crumb->feet.z > feet.z + 4.0f ? 1.0f : crumb->feet.z < feet.z - 4.0f ? -1.0f : 0.0f;

@@ -36,20 +36,28 @@ static void LookForFoes(Bot_t &bot)
 		{
 			const Vector middle = Middle(foe);
 			const float dist = (middle - eyes).Length();
-			if (dist > (is_ordered ? 4000.0f : talent.sight))
+			// Those that never leave their place are only worth bullets where the way leads past them.
+			const bool is_rooted = IsKind(foe, KIND_ROOTED);
+			if (dist > (is_ordered ? 4000.0f : is_rooted ? 550.0f : talent.sight))
 				return;
+			if (is_rooted && !HasBullets(bot))
+				return; // No club reaches it from the pier
+			if (is_rooted && !is_ordered && leader && bot.order == ORDER_FOLLOW && (Middle(leader) - eyes).Length() > 400.0f)
+				return; // Nobody stays behind for one that can not follow anybody
 			if (foe != current && !is_ordered && dist > 180.0f && fabsf(Difference(AnglesTo(eyes, middle).y, bot.view.y)) > talent.view)
 				return;
 
 			// Those that have not noticed anybody are left alone, unless they are close.
 			// The flying ones notice everybody, and are gone before anybody was close.
-			const bool is_awake = EnemyOf(foe) || IsKind(foe, KIND_FLYER | KIND_CHASER | KIND_DEADLY);
+			const bool is_awake = is_rooted || EnemyOf(foe) || IsKind(foe, KIND_FLYER | KIND_CHASER | KIND_DEADLY);
 			if (!is_awake && !is_ordered && foe != current && style != STYLE_BOLD && dist > (style == STYLE_CAREFUL ? 250.0f : 500.0f))
 				return;
 
 			float score = dist - (foe == current ? 120.0f : 0.0f) - (is_ordered ? 5000.0f : 0.0f);
 			if (IsKind(foe, KIND_SAW) && foe->v.skin == 1)
 				score -= 2000.0f; // Now or never
+			if (is_rooted)
+				score += 200.0f; // Those that come closer first
 			if (IsKind(foe, KIND_CHASER | KIND_DEADLY))
 				score -= 700.0f; // It is only here if they can win, and only together
 			if (leader)
