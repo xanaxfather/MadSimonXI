@@ -34,6 +34,7 @@ These files in `cryoffear` hold your settings and can go, too:
 | `madsimon_presets` | Your [presets](menu.md#presets) |
 | `madsimon_recent.txt` | What you have spawned lately |
 | `madsimon/maps` | Pictures of the maps |
+| `madsimon/places` | Pictures of the places where you can save, for the launcher |
 | `madsimon/map_files.txt` | Which files each map needs, for faster map changes. Without it only a part of them is read early |
 | `madsimon_chaos.txt` | Chaos mode settings |
 | `madsimon_statistics.txt` | [Your statistics](statistics.md) |

@@ -1,0 +1,204 @@
+c_apartment1 -1707 2098 36 c_apartment1_1.jpg Apartments 1st Floor
+c_apartment2 -232 -301 318 c_apartment2_1.jpg Apartments 3rd Floor
+c_apartment2 -520 -415 -181 c_apartment2_2.jpg Apartments Basement
+c_apartment4 -238 -297 318 c_apartment4_1.jpg Apartments 2nd Floor
+c_apartment4 -520 -418 -181 c_apartment4_2.jpg Apartments Basement
+c_apartment4sick -238 -297 318 c_apartment4sick_1.jpg Apartments 2nd Floor
+c_apartment5 -46 226 426 c_apartment5_1.jpg Apartments 4th Floor
+c_apartmentsick -2241 2383 -681 c_apartmentsick_1.jpg Sick Apartments
+c_aresaka -768 272 64 c_aresaka_1.jpg Fucked Maze..
+c_arvooti -542 -201 1102 c_arvooti_1.jpg Storage
+c_arvuti -847 -216 -312 c_arvuti_1.jpg Fucked Forest
+c_asylum1 90 82 40 c_asylum1_1.jpg Mental Hospital
+c_asylum1 211 363 288 c_asylum1_2.jpg Mental Hospital 3rd Floor
+c_asylum1dark 90 82 40 c_asylum1dark_1.jpg Mental Hospital
+c_asylum1day 90 82 40 c_asylum1day_1.jpg Mental Hospital
+c_asylum1day 189 363 288 c_asylum1day_2.jpg Mental Hospital 3rd Floor
+c_avlopp 2484 -3346 -1507 c_avlopp_1.jpg Ronald Street Sewers
+c_avlopp 376 408 -32 c_avlopp_2.jpg Apartments Entrance
+c_base -2032 -120 -464 c_base_1.jpg Hallway
+c_basement -2996 2968 448 c_basement_1.jpg Basements
+c_basement -2967 -24 559 c_basement_2.jpg Basements
+c_bridge -1035.24 1305.31 -750.061 c_bridge_1.jpg Crashed Train
+c_buscity -1293 66 199 c_buscity_1.jpg Preston Road
+c_city -1983 151 159 c_city_1.jpg Ronald Street
+c_city 2208 -1762 144 c_city_2.jpg Sewer Passage
+c_city2 -1937 2895 -1240 c_city2_1.jpg Ronald Street Alleys
+c_doc_hallo_aom_1 -819 896 3 c_doc_hallo_aom_1_1.jpg Church Yard
+c_doc_hallo_e3 -2736 -230 -224 c_doc_hallo_e3_1.jpg Forest Bunker
+c_doc_hallo_e3 -2180 -204 -840 c_doc_hallo_e3_2.jpg Abandoned Bunker
+c_doc_hallo_e3 395 1211 -432 c_doc_hallo_e3_3.jpg Bunker Outside
+c_doc_hallo_e3 -3012 660 -160 c_doc_hallo_e3_4.jpg Old unknow place.
+c_down 3419 -273 -304 c_down_1.jpg Roped Off Apartment
+c_drean 40 -361 -660 c_drean_1.jpg Recbhunk's map
+c_ec11 -247 1785 32 c_ec11_1.jpg Sophie's House
+c_ec9bc 223 313 4 c_ec9bc_1.jpg Forest
+c_egypt1 497 1970 66 c_egypt1_1.jpg The Research Room
+c_egypt2 -2688 -1628 -136 c_egypt2_1.jpg Thy shall not survive...
+c_egypt2 -2694 -1878 -136 c_egypt2_2.jpg Thy shall not survive...
+c_egypt3 282 42 -1260 c_egypt3_1.jpg Unknown Location
+c_egypt3 283 -279 -1260 c_egypt3_2.jpg Unknown Location
+c_ending1 444 -2742 -25 c_ending1_1.jpg Home
+c_ending1b -3435 -370 -313 c_ending1b_1.jpg Dead
+c_ending1c 3009 586 474 c_ending1c_1.jpg Suicide
+c_ending1c 1734 -377 -714 c_ending1c_1.jpg Books
+c_ending2 444 -2742 -25 c_ending2_1.jpg Home
+c_ending2b -3435 -370 -313 c_ending2b_1.jpg Dead
+c_ending2c 3009 586 474 c_ending2c_1.jpg Suicide
+c_ending2c 1715 -381 -714 c_ending2c_1.jpg Books
+c_ending3 444 -2742 -25 c_ending3_1.jpg Home
+c_ending3b -3435 -370 -313 c_ending3b_1.jpg Dead
+c_ending3c 3009 586 474 c_ending3c_1.jpg Suicide
+c_ending3c 1711 -379 -714 c_ending3c_1.jpg Books
+c_ending4 444 -2736 -25 c_ending4_1.jpg Home
+c_ending5 -1913 297 -1986 c_ending5_1.jpg Nightmare
+c_ending5 29 1213 -1618 c_ending5_2.jpg Overdose
+c_ending5c -2379 -2076 -2987 c_ending5c_1.jpg Heaven Hell
+c_ending5c -325 -56 -3017 c_ending5c_2.jpg Heaven Gate
+c_esewer 254 1192 32 c_esewer_1.jpg Sewer
+c_forest3 -2428 1952 8 c_forest3_1.jpg Forest Field
+c_forest4 -1297 -172 34 c_forest4_1.jpg Abandoned Building
+c_forest5 -1164 679 14 c_forest5_1.jpg Deep Forest
+c_fsewer1 916 -1458 70 c_fsewer1_1.jpg Lake House
+c_fsewer1 -1642 790 -522 c_fsewer1_2.jpg Forest Sewer
+c_garden -744 2428 64 c_garden_1.jpg Shed
+c_hallo_carnc 4 1200 -256 c_hallo_carnc_1.jpg Fucked Tunnel
+c_hallo_carnc -347 -275 -256 c_hallo_carnc_2.jpg Dark Tunnel
+c_hallo_cofbrony -324 -339 -225 c_hallo_cofbrony_1.jpg My apartment
+c_hallo_cofbrony -1207 -1077 -16 c_hallo_cofbrony_2.jpg The padlocked room
+c_hallo_darkydude 210 -322 -123 c_hallo_darkydude_1.jpg Back Alley
+c_hallo_iambulletproof 958 787 -470 c_hallo_iambulletproof_1.jpg Principal Office
+c_hallo_nalopex 314 293 -208 c_hallo_nalopex_1.jpg Apartment
+c_hallo_theevina 1195 1764 -64 c_hallo_theevina_1.jpg Facebook
+c_hallo_zikshadow 1086 813 -528 c_hallo_zikshadow_1.jpg Mine
+c_hamn 456 -814 -184 c_hamn_1.jpg Sewer Tunnel
+c_hamn3 915 -1179 0 c_hamn3_1.jpg Harbor Road
+c_her3 22 -127 0 c_her3_1.jpg HER - The Prison
+c_her4 864 1375 256 c_her4_1.jpg HER - ???
+c_hole2 1280 528 -1016 c_hole2_1.jpg Courtyard
+c_hole3 1262 614 -728 c_hole3_1.jpg Caves
+c_hole3 1097 -1647 -2240 c_hole3_2.jpg Maze entrance
+c_hole3 976 -3572 -2240 c_hole3_3.jpg Maze exit
+c_hole4 -1441 -1441 -872 c_hole4_1.jpg Lower caves gate
+c_hole4 809 -2072 -2728 c_hole4_2.jpg Cave before door
+c_hole4 -3416 -1296 -1920 c_hole4_3.jpg The bottomless pit
+c_iambulletproof -3037 -223 -156 c_iambulletproof_1.jpg Sewers
+c_iambulletproof 214 164 -416 c_iambulletproof_2.jpg Tunnels
+c_is_farm1 96 -1448 64 c_is_farm1_1.jpg Chapter 1: Forest
+c_is_nm1 -192 -112 88 c_is_nm1_1.jpg School Nightmare
+c_is_park1 -876 -1352 20 c_is_park1_1.jpg Chapter 1: Parking Lot
+c_lobby 861 1073 -397 c_lobby_1.jpg Lobby
+c_lobbys 861 1073 -397 c_lobbys_1.jpg Lobby
+c_ls2 861 1073 -397 c_ls2_1.jpg Lobby
+c_nalopex 180 266 5 c_nalopex_1.jpg You're certain death.
+c_nightmare3 747 405 -426 c_nightmare3_1.jpg Motel
+c_outofit0 632 169 60 c_outofit0_1.jpg Out Of It
+c_outofit10 1159 -987 36 c_outofit10_1.jpg Basement Generator Room
+c_outofit10 -48 -1489 -724 c_outofit10_2.jpg Office
+c_outofit12 440 457 -324 c_outofit12_1.jpg Apartment
+c_outofit3 -739 725 -267 c_outofit3_1.jpg My Apartment?
+c_outofit5 -1050 -402 1 c_outofit5_1.jpg Restaurant Alley
+c_outofit7 -2011 1269 -92 c_outofit7_1.jpg Pool Hallway
+c_park 48 -1407 30 c_park_1.jpg Gustav Dahl Park
+c_park3 -2437 -2054 128 c_park3_1.jpg Waspet Gardens
+c_roofs 2203 57 1025 c_roofs_1.jpg Park Roofs
+c_roofs2 2203 57 1025 c_roofs2_1.jpg Park Roofs
+c_rumpel2 -924 418 166 c_rumpel2_1.jpg Cold Corridor
+c_sdkmap1 -149 631 8 c_sdkmap1_1.jpg SDK Map
+c_sdkmap2 -846 707 761 c_sdkmap2_1.jpg Before Boss
+c_sebcollab_1 -138 517 -825 c_sebcollab_1_1.jpg The Hotel
+c_sebcollab_1 -411 -10 -248 c_sebcollab_1_2.jpg Strange Building
+c_sewer 891 209 -100 c_sewer_1.jpg City Sewers
+c_sewer2 -2239 327 -1470 c_sewer2_1.jpg Construction Site
+c_sewer3 -934 410 -51 c_sewer3_1.jpg Cave Sewers
+c_sewer3 -327 642 -631 c_sewer3_2.jpg You will die
+c_stad -980 924 -111 c_stad_1.jpg Saxon Avenue
+c_start 1778.6 -3259.05 -775 c_start_1.jpg Storage Tunnel
+c_start 1735.85 -3429.36 -775 c_start_2.jpg Sewer Store
+c_subtunnel1 698 -730 -544 c_subtunnel1_1.jpg Subway Tunnels
+c_subtunnel1 1530 1073 236 c_subtunnel1_2.jpg Subway Tunnels
+c_subtunnel2 667 177 -321 c_subtunnel2_1.jpg Subway Tunnels
+c_subway1st1 999 -2070 -344 c_subway1st1_1.jpg Saxon Avenue Subway
+c_subway2st1 -1217 1629 -584 c_subway2st1_1.jpg Hansson Square Subway
+c_subway2st2 -1217 1629 -584 c_subway2st2_1.jpg Subway
+c_subway2st3 -384 43 -562 c_subway2st3_1.jpg Train
+c_subwaysick1 -43 -2074 -178 c_subwaysick1_1.jpg Subway
+c_subwaysick2 505 -3415 -349 c_subwaysick2_1.jpg You Will Not Survive
+c_tazo -375 -870 -447 c_tazo_1.jpg Dangerous place..
+c_the_stairway2 -179 -130 -96 c_the_stairway2_1.jpg Chained Sewer
+c_the_stairway2 2560 -92 -464 c_the_stairway2_2.jpg Sewer Boss
+c_the_stairway3 -2241 434 -124 c_the_stairway3_1.jpg Tunnel Sideways
+c_the_stairway3 204 2373 -160 c_the_stairway3_2.jpg Black Maze
+c_the_stairway3 1459 3275 -480 c_the_stairway3_3.jpg Live or Die
+c_theevina 122 105 64 c_theevina_1.jpg Unknown Area
+c_theevinas 110 287 72 c_theevinas_1.jpg circus
+c_trainride 1801 1968 232 c_trainride_1.jpg Train
+c_tricky 1484 -1031 -224 c_tricky_1.jpg Hanged Man
+c_village1 -421 -466 33 c_village1_1.jpg Kirkville
+c_volcomator2a -1661 692 -824 c_volcomator2a_1.jpg Hospital - Reception G Lobby
+c_volcomator2b -616 293 -828 c_volcomator2b_1.jpg Hospital - Morgue
+c_volcomator2b 17 -280 -762 c_volcomator2b_2.jpg Hospital - Reception G Lobby
+c_volcomator2c 86 -575 -1134 c_volcomator2c_1.jpg Hospital - Cafeteria
+c_volcomator3 -3690 3688 783 c_volcomator3_1.jpg Hospital - Reception H Side Hall
+c_vr_nalopex1 -2812 2964 0 c_vr_nalopex1_1.jpg Dreams
+c_vr_nalopex3 839 -527 103 c_vr_nalopex3_1.jpg No Hope
+c_zikshadow 425 77 -230 c_zikshadow_1.jpg Motel
+c_apartment3 35 -143 321 c_apartment3_1.jpg Apartments
+c_apartment3sick 449 266 -3 c_apartment3sick_1.jpg Apartments
+c_asylum2 487 -119 -327 c_asylum2_1.jpg Asylum
+c_asylum2dark 216 536 -35 c_asylum2dark_1.jpg Asylum
+c_asylumb 545 -405 -327 c_asylumb_1.jpg Asylum
+c_attic 330 342 325 c_attic_1.jpg Attic
+c_broscene -2332 -633 -675 c_bridge_1.jpg Bridge
+c_buscity2 -1426 -277 205 c_buscity2_1.jpg City
+c_carnie1 1210 937 -71 c_carnie1_1.jpg Carnival
+c_carnie2 -736 99 -17 c_carnie2_1.jpg Carnival
+c_college1 548 -221 45 c_college1_1.jpg College
+c_college1dark 605 -135 535 c_college1dark_1.jpg College
+c_college2 290 935 56 c_college2_1.jpg College
+c_doc_apartment3sick -772 -406 37 c_doc_apartment3sick_1.jpg Doctor mode
+c_doc_apartment4sick -655 -654 -73 c_doc_apartment4sick_1.jpg Doctor mode
+c_doc_appark -1141 1876 105 c_doc_appark_1.jpg Doctor mode
+c_doc_basement 891 -58 -63 c_doc_basement_1.jpg Doctor mode
+c_doc_ending 562 -402 339 c_doc_ending_1.jpg Doctor mode
+c_doc_hallo_aom_2 115 177 -296 c_doc_hallo_aom_2_1.jpg Doctor mode
+c_doc_sewer -1162 -1249 -1173 c_doc_sewer_1.jpg Doctor mode
+c_doc_sewer2 -940 784 -14 c_doc_sewer2_1.jpg Doctor mode
+c_doc_sewer3 -2897 165 -112 c_doc_sewer3_1.jpg Doctor mode
+c_doc_swift 406 68 8 c_doc_swift_1.jpg Doctor mode
+c_ec10 -2931 -3633 48 c_ec10_1.jpg Forest
+c_ending4b -2199 -1615 -83 c_ending4b_1.jpg Ending
+c_ending5b 1493 3833 -2303 c_ending5_1.jpg Ending
+c_forest1 176 -1490 57 c_forest1_1.jpg Forest
+c_forest2 -1970 1097 -51 c_forest2_1.jpg Forest
+c_forest6 -1530 -721 -81 c_forest6_1.jpg Forest
+c_forest7 -2204 -1587 -860 c_forest7_1.jpg Forest
+c_forestday 1651 -3036 85 c_forestday_1.jpg Forest
+c_genpat -372 0 64 c_genpat_1.jpg Hospital
+c_hamn2 -1564 -1202 -138 c_hamn2_1.jpg Harbor
+c_her1 -2241 1327 406 c_her1_1.jpg HER
+c_her2 -80 -880 488 c_her2_1.jpg HER
+c_her5 -48 3185 160 c_her5_1.jpg HER
+c_hole1 -2809 -1219 112 c_hole1_1.jpg The Hole
+c_lake 625 -3564 76 c_lake_1.jpg Lake
+c_nightmare 211 -412 -2545 c_nightmare_1.jpg Nightmare
+c_nightmare1 -2614 105 -459 c_nightmare1_1.jpg Nightmare
+c_nightmare2 -379 253 -467 c_nightmare2_1.jpg Nightmare
+c_nightmare4 828 262 -1490 c_nightmare4_1.jpg Nightmare
+c_nmare -3567 -3453 -384 c_nmare_1.jpg Nightmare
+c_outofit00 1 66 0 c_outofit00_1.jpg Out Of It
+c_outofit1 -586 -619 -17 c_outofit1_1.jpg Out Of It
+c_outofit11 -157 10 -58 c_outofit11_1.jpg Out Of It
+c_outofit2 -385 766 -87 c_outofit2_1.jpg Out Of It
+c_outofit4 111 251 78 c_outofit4_1.jpg Out Of It
+c_outofit6 281 -155 -94 c_outofit6_1.jpg Out Of It
+c_outofit8 447 -569 -173 c_outofit8_1.jpg Out Of It
+c_park2 205 -2249 66 c_park2_1.jpg Park
+c_rumpel1 578 420 33 c_rumpel1_1.jpg City
+c_start2 2428 -883 -728 c_start2_1.jpg Start
+c_the_stairway1 -448 504 -92 c_the_stairway1_1.jpg The Stairway
+c_the_stairway4 -691 -199 -200 c_the_stairway4_1.jpg The Stairway
+c_the_stairway5 -3228 1992 -276 c_the_stairway5_1.jpg The Stairway
+c_trainride2 1833 1968 251 c_trainride2_1.jpg Train
+c_village2 43 1408 -24 c_village2_1.jpg Village
+c_village3 2759 925 -43 c_village3_1.jpg Village

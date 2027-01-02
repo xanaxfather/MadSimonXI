@@ -73,7 +73,7 @@ Drop files into a folder, and choose them in the menu under **Setup → Custom c
 ### Picture and speed
 
 - **[Better picture](docs/world-camera.md#picture-options)**: softer lamps, real shadows, reflections, ambient occlusion, bloom, light shafts, wet ground and more, with [presets](docs/world-camera.md#graphics-presets) from Low to Ultra.
-- **[Launcher](docs/max-quality.md)**: choose the picture and the window before the game starts.
+- **[Launcher](docs/max-quality.md)**: go on right from your last save, and choose the picture and the window before the game starts.
 - **[Weapon blood](docs/weapon-blood.md)**: builds up over seven stages on all melee weapons.
 - **[Speed](docs/menu.md#speed)**: faster start and map changes, fewer stutters, less input delay, 4 GB of memory.
 - **[Bug fixes](docs/fixes.md)**: more than 100, also in co-op, with the [repaired models](docs/fixes.md#repaired-models-icons-and-sounds) of the Unofficial Patch, and [crash reports](docs/menu.md#when-the-game-crashes) that say what went wrong. The tool notices many bugs by itself, and one button [packs everything for a bug report](docs/menu.md#speed).

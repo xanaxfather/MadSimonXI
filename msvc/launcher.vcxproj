@@ -33,13 +33,15 @@
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <AdditionalDependencies>gdiplus.lib;dwmapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d2d1.lib;dwrite.lib;windowscodecs.lib;dwmapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>false</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\launcher\src\main.cpp" />
+    <ClCompile Include="..\launcher\src\draw.cpp" />
     <ClCompile Include="..\launcher\src\game.cpp" />
+    <ClCompile Include="..\launcher\src\saves.cpp" />
     <ClCompile Include="..\launcher\src\unlocks.cpp" />
     <ResourceCompile Include="..\launcher\src\launcher.rc" />
   </ItemGroup>

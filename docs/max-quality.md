@@ -2,18 +2,21 @@
 
 # Launcher and max quality
 
-<img src="images/launcher.jpg" alt="The launcher with its rows Graphics, Window and Unlockables" width="640">
+<img src="images/launcher.jpg" alt="The launcher with the place of the last save, the saved games and the options" width="800">
 
-It comes with the [release](installation.md) and belongs next to `cof.exe`. It needs the Mad Simon XI DLL and starts Steam if it has to. Use the mouse, or the arrow keys and Enter. It remembers what you chose for the picture and the window.
+It comes with the [release](installation.md) and belongs next to `cof.exe`. It needs the Mad Simon XI DLL and starts Steam if it has to. It shows the place where you saved last, as it looks in the game. Use the mouse, or the arrow keys, Tab and Enter. It remembers what you chose for the picture and the window.
 
 An antivirus may distrust a program that nobody else has. Ours stopped an early version. If yours does, build it yourself from [its source](../launcher/src), or do without it: the presets are in the menu of the tool as well.
 
 | | |
 |---|---|
+| **Continue** | Starts the game and loads the saved game that is chosen on the right. The newest one is chosen at first. |
+| **Main menu** | Starts the game as usual, for a new game, custom campaigns or co-op. |
+| **Saved games** | Your five newest ones: the slots of the game and the quick save, each with its place and time. They are only read. |
 | **Graphics** | **As in the game** changes nothing. **Low** to **Ultra** are the [presets](world-camera.md#graphics-presets). **Maximum** is the best picture the engine can show, see below. |
 | **Window** | Borderless, full screen or a window, or as you set it in the game. Maximum is always borderless. |
 | **Unlockables** | **All, this session** enables all 34 unlock settings and puts your own back when the game closes. |
-| **Reset unlockables** | Asks first, then locks everything again. The old file is kept as `cryoffear/scriptsettings.dat.before-reset-*.bak`. To undo it, close the game and copy that backup over `cryoffear/scriptsettings.dat`. |
+| **Reset unlockables** | In the list of the unlockables. Asks first, then locks everything again. The old file is kept as `cryoffear/scriptsettings.dat.before-reset-*.bak`. To undo it, close the game and copy that backup over `cryoffear/scriptsettings.dat`. |
 
 The launcher hides while you play and closes with the game. After a session with all unlockables it restores the entire `scriptsettings.dat` file, so new unlocks from that session do not carry over. Campaign save slots are separate. If it was interrupted, start it again: it restores them before anything else.
 

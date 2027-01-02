@@ -8,6 +8,7 @@ struct Choice_t
 	int graphics = 0; // Mine, Low, Medium, High, Ultra, Maximum
 	int window = 1; // Mine, Borderless, Full screen, Window
 	int unlocks = 0; // Mine, all for this session
+	std::string load; // The saved game to go on with, empty for the main menu
 };
 
 namespace Game

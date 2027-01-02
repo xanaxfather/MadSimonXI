@@ -38,7 +38,7 @@ Everything is in `MadSimonXI/src`:
 | `blood` | [Weapon blood](weapon-blood.md) uses `blood.cpp` to count hits, `blood_paint.cpp` to paint textures, `blood_pictures.cpp` to display them and `clean_button.cpp` for the inventory button. `decals.cpp` adds blood and marks of bullets to walls, with pictures from `gfx/decals`: gray 128 leaves the wall as it is. |
 | `utils` | Drawing (`gfx*.cpp`), memory, entities the list for the spawn menu (`catalog.cpp`), real time (`clock.hpp`), text (`text_utils.hpp`), functions for shaders (`shader_functions.hpp`), and files and the name of the map (`file_utils.cpp`). `picture_file.cpp` turns any picture into one that the game can read |
 
-The launcher is a program of its own in `launcher/src` (`msvc/launcher.vcxproj`) and is built along as `Mad Simon XI Launcher.exe`. `-picture file.png` saves its window as a picture, `-play` starts the game at once with the last choice.
+The launcher is a program of its own in `launcher/src` (`msvc/launcher.vcxproj`) and is built along as `Mad Simon XI Launcher.exe`. `-picture file.png` saves its window as a picture, after `-save 2`, `-open 1` or `-ask` with the second save, the first list or the question. `-play` starts the game at once with the last choice, with `-continue` from the newest save. `assets/cryoffear/madsimon/places/places.txt` has a line for each tape recorder: the map, where it is, its picture and the name of the place. A save shows the one next to the player.
 
 Files named `*_internal.hpp` are only for the files of the same part.
 

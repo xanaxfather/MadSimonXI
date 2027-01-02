@@ -151,6 +151,9 @@ bool Game::Play(const Choice_t &choice, const std::function<void(const wchar_t *
 		}
 	}
 
+	if (!choice.load.empty())
+		line += L" +load " + std::wstring(choice.load.begin(), choice.load.end());
+
 	SetEnvironmentVariableW(L"__COMPAT_LAYER", L"HighDpiAware"); // Real pixels, not stretched by Windows
 	SetEnvironmentVariableW(L"SHIM_MCCOMPAT", L"0x800000001"); // On laptops: the NVIDIA card
 
