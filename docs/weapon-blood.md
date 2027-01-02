@@ -2,15 +2,15 @@
 
 # Weapon blood
 
-In the original game, only the switchblade gets bloody. Mad Simon XI gives all seven melee weapons seven stages of blood buildup, even when you hold a weapon in each hand. At stage 7, blood reaches Simon's hands and sleeves.
+In the original game, only the switchblade gets bloody. With Mad Simon XI all seven melee weapons do, in seven stages, even when you hold one in each hand. At stage 7, the blood reaches Simon's hands and sleeves.
 
-All seven weapons use a stain layer at least 1024 pixels on its longest side. A light sharpening pass keeps droplets and streaks distinct. The pickaxe has the handle of the sledgehammer and gets the same stains on it, and its long point gets the most blood. At the final stage, smaller transfer marks follow the grip and fade along the sleeve on all melee weapons.
+The stains are painted in high resolution, so that drops and streaks stay sharp up close.
 
 ## How the weapons change
 
-- **Nightstick (baton)** — Blood starts at the end that you see while you hold it, then at the other one. Fine mist, thrown drops and wiped streaks build up mark by mark, and dark residue settles in the grooves. A nightstick with another model gets its blood painted like the other weapons.
-- **Axe, branch, sledgehammer, pickaxe and shovel** — The first splash lands near the striking end. Later hits spread flecks and smears toward the handle, leaving some of the wood grain and metal visible.
-- **Switchblade** — Stages 1–4 use the original textures. Stages 5–7 deepen the existing stains and add separate splashes near the hinge, clip and grip.
+- **Nightstick (baton):** the blood starts at the end that you see while you hold it, then comes to the other one. Mist, drops and wiped streaks build up, and dark blood settles in the grooves.
+- **Axe, branch, sledgehammer, pickaxe and shovel:** the first splash lands near the end that hits. Later ones spread toward the handle, with some of the wood and metal still visible. On the pickaxe, the long point gets the most.
+- **Switchblade:** stages 1 to 4 are those of the game. Stages 5 to 7 make the stains deeper and add splashes near the hinge, clip and grip.
 
 ## Comparison
 

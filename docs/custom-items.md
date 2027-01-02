@@ -2,11 +2,27 @@
 
 # Custom items
 
-Every file in `cryoffear\madsimon\items` adds a weapon or an item. No code is needed. The item works like one of the game, with its own models, pictures and texts.
+Add your own weapons and items to the game. Each one is a text file in `cryoffear\madsimon\items`, and no code is needed. It works like something the game already has, but with your models, pictures and texts.
+
+## What you need
+
+| | |
+|---|---|
+| **A base** | The weapon of the game that yours works like. Damage, ammunition, healing and sounds come from it |
+| **Two models** | One for the hand and one for the ground |
+| **An inventory script** | A text file with the name, description and pictures for the inventory |
+
+## Make one
+
+1. Put your models and your inventory script into folders below `cryoffear`. To see what a script looks like, open one of the game's in `inventoryitems/weapons`.
+2. Make a text file in `cryoffear\madsimon\items`. Its name is the name for the console: `weapon_medkit.txt` becomes `weapon_medkit`.
+3. Fill it in like the example below.
+4. Restart the game.
+5. Get your item from the **Spawn** tab, or with `give` and its name: `give weapon_medkit`.
 
 ## Example
 
-The file of the Medkit, [weapon_medkit.txt](../assets/cryoffear/madsimon/items/weapon_medkit.txt), in short:
+This is the [file of the Medkit](../assets/cryoffear/madsimon/items/weapon_medkit.txt), shortened:
 
 ```
 name         "Medkit"
@@ -23,44 +39,68 @@ hud_icon     cof_syringe_icon  sprites/cof_medkit_icon.spr  -8
 text  "Picked up a syringe"  "Picked up a medkit"
 ```
 
-The name of the file is the name for the console: `give weapon_medkit`.
+In words: the Medkit works like a syringe, but has its own models and its own page in the inventory. It shows its own icon instead of the one of the syringe, and its own text when you pick it up.
+
+- Paths start in `cryoffear`.
+- Put quotes around anything with spaces.
+- Everything after `//` is a comment.
 
 ## Keys
 
-| Key | |
-|---|---|
-| `base` | **Needed.** The weapon of the game that it works like. Damage, ammunition, healing and sounds come from it. |
-| `view_model` | **Needed.** The model in the hand. It must have the same animations in the same order as the one of the base. |
-| `world_model` | **Needed.** The model on the ground |
-| `script` | **Needed.** Name, description and pictures for the inventory, in the format of the files in `inventoryitems/weapons` |
-| `name` | Name in the spawn menu |
-| `help` | Description in the spawn menu |
-| `kind` | Where it is in the spawn menu: `weapon` (default), `item` or `ammo` |
-| `hud_icon` | An icon of the game, the sprite to show instead, and how far to move it down. Can be used several times. |
-| `text` | A text of the game, letter for letter, and the one to show instead. Can be used several times. |
+These four are **needed**:
 
-Paths start in `cryoffear`. Put quotes around anything with spaces. `//` starts a comment.
+| Key | What it is |
+|---|---|
+| `base` | The weapon of the game that it works like |
+| `view_model` | The model in the hand. It must have the same animations as the one of the base, in the same order |
+| `world_model` | The model on the ground |
+| `script` | The inventory script, in the format of the files in `inventoryitems/weapons`. Every item needs **its own**: the game takes two weapons with the same script for one |
+
+These are optional:
+
+| Key | What it is |
+|---|---|
+| `name`, `help` | Its name and description in the spawn menu |
+| `kind` | Its category in the spawn menu: `weapon` (default), `item` or `ammo` |
+| `hud_icon` | Swaps an icon on the screen. First the icon of the game, then your sprite, then how far to move it down |
+| `text` | Swaps a message. First the text of the game, letter for letter, then yours |
+
+You can use `hud_icon` and `text` as often as you like.
 
 ## Pictures
 
-The [Glass style](menu.md#style) of the menu shows a picture of every weapon. For your own ones, double-click `Make weapon icons.bat` in `cryoffear\madsimon\tools`. It renders the `world_model` of every item that has no picture yet, in both looks. It needs [Python](https://www.python.org/downloads/) and installs what else it needs by itself. Without it, the menu uses the picture of your script or turns the model into a simple one.
+The [Glass style](menu.md#style) of the menu shows a picture of every weapon. A small program makes them for your items:
 
-You can also drop a `.mdl` onto the file. For more, use the script from a command line in the same folder:
+1. Install [Python](https://www.python.org/downloads/) if you don't have it.
+2. Double-click `Make weapon icons.bat` in `cryoffear\madsimon\tools`. It installs the other things it needs by itself.
 
-| Command | |
+It makes a picture of the `world_model` of every item that has none yet, in both looks. To make only one, drop a `.mdl` file onto `Make weapon icons.bat`.
+
+Without these pictures, the menu uses the one from your inventory script, or makes a simple one from the model.
+
+You can also paint your own. They are normal PNG files of 300 x 220, named after the item: one in `madsimon\icons`, one in `madsimon\icons\studio`.
+
+For more control, open a command line in the `tools` folder:
+
+| Command | What it does |
 |---|---|
-| `python make_icons.py` | Everything without a picture |
-| `python make_icons.py weapon_mygun --again` | One item, also if it has a picture |
-| `--style inventory` or `--style studio` | Only one of the two looks |
-| `--mirror`, `--flip`, `--turn 90`, `--spin 15`, `--light 1.3` | If it faces the wrong way, stands on its head or is too dark |
-| `--inventory` | Also makes the two pictures for the inventory of the game, and says what to write into your script |
+| `python make_icons.py` | Makes every picture that is missing |
+| `python make_icons.py weapon_mygun --again` | Makes the pictures of one item, even if it has some |
 
-The pictures are normal PNG files in `madsimon\icons` and `madsimon\icons\studio`, 300 x 220, named after the item. You can paint your own.
+You can add these to either command:
+
+| Option | What it does |
+|---|---|
+| `--style inventory` or `--style studio` | Only one of the two looks |
+| `--mirror`, `--turn 90`, `--spin 15` | For a weapon that faces the wrong way |
+| `--flip` | For one that stands on its head |
+| `--light 1.3` | For one that is too dark |
+| `--inventory` | Also makes the two pictures for the game's own inventory, and says what to write into your script |
 
 ## Good to know
 
-- Restart the game after a change.
-- Each item needs **its own script file**. The game takes two weapons with the same script for one.
-- If something is wrong, the item is left out and the console says why.
-- An item shares its stack and ammunition with its base. If you carry syringes, a Medkit joins them, so use or drop them first. With one of the options for the [inventory](inventory.md) on, every item has its own stack and place, and only the spare ammunition is shared.
-- Everybody who loads a saved game with the item needs its files.
+- **Restart the game** after every change.
+- **If an item is missing**, something in its file is wrong. The console says what.
+- **Your item shares its stack and ammunition with its base.** If you carry syringes, a Medkit joins them and looks like one. Use or drop the syringes first.
+- **To give every item its own place**, switch on one of the options for the [inventory](inventory.md). Then only the spare ammunition is shared.
+- **Sharing a saved game?** Whoever loads it needs the files of the item as well.

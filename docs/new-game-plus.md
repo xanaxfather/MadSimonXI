@@ -1,14 +1,18 @@
 # New Game+ and ghost races
 
+Two ways to play the story again: with your weapons against tougher enemies, or against your own best time.
+
 Both are boxes on the difficulty screen of a new game, below "Enable developer commentary".
 
 <img src="images/new-game-plus.jpg" alt="The difficulty screen with the boxes New Game+ and Race against your ghost" width="560">
 
 ## New Game+
 
-The box is there once you have seen an ending. If that was before this version of the mod, Simon gets a pistol, some rounds and a nightstick, as nobody noted his weapons.
+The box appears once you have seen an ending.
 
-From now on your weapons are noted when you play from the first map to the credits, in single player. A game that you started from a chapter or with the console does not count.
+The mod remembers the weapons that you finish the story with. For that, you have to play from the first map to the credits, in single player. A game that you started from a chapter or with the console does not count.
+
+If you finished the story before you had this version of the mod, it doesn't know your weapons. Simon then gets a pistol, some rounds and a nightstick.
 
 - **Your weapons stay.** What Simon carried on the last map of the story lies around him when he wakes up in the alley. Take what you want.
 - **Enemies are tougher.** They take more, hit harder and are faster, a bit more with each level:

@@ -24,22 +24,23 @@ If nothing shows up on your profile, look at **Status** below the card. If it sa
 
 ## Options
 
-- **First line** and **Second line** have two parts each: map, chapter, game mode, health, damage taken, weapon, kills, deaths, distance walked, difficulty, chaos events, which try this part is, the playtime of all sessions or the endings you have seen. The other numbers count from the start of the game. A try ends with a death, and saving or the next map starts with the first one again.
+- **First line** and **Second line** show two things each. Choose from map, chapter, game mode, health, damage taken, weapon, kills, deaths, distance walked, difficulty, chaos events, the number of your try, the playtime of all sessions, or the endings you have seen. Most numbers count from the start of the game.
+- **Tries** go up with each death. Saving, or the next map, starts again with the first one.
 - **Playtime** counts since the start of the game or since the map has begun.
 - **Next to your name** is what the list of friends shows.
-- **Picture** and **Small picture**: the map or the cover, and in its corner your health or the game mode. **Text on the picture** appears when somebody points at it.
-- **Button to the shop** leads to Cry of Fear on Steam. Discord shows buttons to others, not to yourself.
-- **Custom campaigns** work by themselves, also ones that you install later. **Map** shows the name of the campaign as in the menu of the game, and **Chapter** the title that its maps show. A map without a campaign shows its own name.
-- **Big moments**: a boss fight ("Fighting Carcass, 60% left") or an ending takes the second line for as long as it lasts.
-- **Hide places** leaves out names, chapters and pictures of maps, and the names of bosses and endings, for friends who still want to play the game.
+- **Picture** is the map or the cover. **Small picture** in its corner is your health or the game mode. **Text on the picture** appears when somebody points at it.
+- **Button to the shop** leads to Cry of Fear on Steam. Discord shows it to others, but not to you.
+- **Custom campaigns** work by themselves. **Map** shows the name of the campaign, and **Chapter** the title that its maps show. A map without a campaign shows its own name.
+- **Big moments:** during a boss fight or an ending, the second line shows that instead, like "Fighting Carcass, 60% left".
+- **Hide places** is for friends who still want to play the game. It leaves out the names and pictures of maps and chapters, and the names of bosses and endings.
 
-The options are the same in both [menu styles](menu.md#style). Only the preview looks different. In Glass the card looks like the one on Discord, with its controller before the time. Its fonts are the closest free ones, in `madsimon/fonts`: Discord draws the real card itself, in its own font.
+The options are the same in both [menu styles](menu.md#style). In Glass, the preview looks like the card on Discord. The letters differ a little, as Discord has a font of its own. The ones here are in `madsimon/fonts`.
 
 <img src="images/discord-default.png" alt="The same page in the default style" width="560">
 
 ## Pictures of maps
 
-Discord shows only pictures that were uploaded to its application. Until then, everybody sees the cover. This has to be done once by the owner of the application, not by players:
+**Players don't have to do anything here.** This is for the owner of the Discord application, and only once. Discord shows only pictures that were uploaded to it. Until then, everybody sees the cover.
 
 1. `python tools/presence/make_pictures.py <folder>` makes them all: every map, the cover and the small pictures.
 2. Open the application in the [Discord developer portal](https://discord.com/developers/applications), then **Rich Presence**, **Art Assets**, and add the files. Their names have to stay, and 300 are allowed.

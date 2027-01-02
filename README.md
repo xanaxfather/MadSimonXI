@@ -34,7 +34,7 @@ Mad Simon XI is the continuation of [MadSimonX](https://github.com/kohtep/MadSim
 ### Play
 
 - **[Chaos mode](docs/chaos-mode.md)**: 405 random events with 1007 variations that overlap and combine.
-- **[New Game+ and ghost races](docs/new-game-plus.md)**: play the story again with your weapons against tougher enemies, or run against your own best time.
+- **[New Game+ and ghost races](docs/new-game-plus.md)**: play the story again with your weapons against tougher enemies, or race against your own best time.
 - **[Inventory](docs/inventory.md)**: larger and easier to read, with quick heal, document search and a reminder to save.
 - **[Movement](docs/movement.md)**: walk, duck and climb like in Half-Life 1, and skip the fades of doors.
 - **[Controller](docs/controller.md)**: Xbox controllers, with vibration and every menu.
@@ -46,10 +46,10 @@ Mad Simon XI is the continuation of [MadSimonX](https://github.com/kohtep/MadSim
 ### Practice and experiment
 
 - **[Menu](docs/menu.md)**: every cheat and option, with search, favorites, presets and your own keys. In a dark or a [Glass style](docs/menu.md#style).
-- **[Statistics](docs/statistics.md)**: a page in the main menu with your playtime, kills, deaths, boss fights and favorite weapon, for each campaign.
-- **[Discord profile](docs/discord.md)**: friends see your map, playtime, health and more. You choose what is on the card, with a live preview.
+- **[Statistics](docs/statistics.md)**: your playtime, kills, deaths, boss fights and favorite weapon, for each campaign. In the main menu.
+- **[Discord profile](docs/discord.md)**: friends see your map, playtime, health and more. You choose what is on the card.
 - **[Spawn menu](docs/menu.md#spawn-menu)**: weapons, monsters and items with turning 3D previews.
-- **[Bots](docs/bots.md)**: partners who follow you, fight and help in every campaign, and co-op games that are never empty. With a page of their own in the main menu, from noob to aimbot.
+- **[Bots](docs/bots.md)**: partners who follow you, fight and help in every campaign. They also fill up your co-op games. Their skill goes from noob to aimbot.
 - **[Enemy control](docs/menu.md#npc-and-enemy-control)**: play as a monster, let teams fight, make enemies friendly, freeze them.
 - **[World and camera](docs/world-camera.md)**: chapters, maps, weather, time, photo mode and outlines.
 - **[Practice tools](docs/practice-tools.md)**: saved positions, triggers, hitboxes and an event log.
@@ -60,15 +60,15 @@ Mad Simon XI is the continuation of [MadSimonX](https://github.com/kohtep/MadSim
 
 ### Your own content
 
-Drop files into a folder, and choose them in the menu under **Setup → Custom content**. No file of the game is replaced.
+Drop files into a folder and choose them in the menu, under **Setup → Custom content**. No file of the game is replaced. Each page shows you how, step by step.
 
 | | |
 |---|---|
-| **[Skin packs](docs/skins-and-sounds.md)** | Includes After Hours and Ariel Kruger's Modding Pack. Browse monster skins with Left and Right in Spawn or mix packs with the originals. |
+| **[Skin packs](docs/skins-and-sounds.md)** | New looks for the monsters. Two packs are included: After Hours and Ariel Kruger's Modding Pack. |
 | **[Sounds](docs/custom-sounds.md)** | Replace or mute any sound of the game, with any format that Windows can play. |
-| **[Outfits](docs/outfits.md)** | As many as you like: hoodie, sleeves, jeans and face. |
-| **[Entities](docs/custom-entities.md)** | Make monsters with custom models, textures, poses, sounds and drops. |
-| **[Items](docs/custom-items.md)** | Weapons and items made with a text file. |
+| **[Outfits](docs/outfits.md)** | New clothes for Simon: hoodie, sleeves, jeans and face. As many as you like. |
+| **[Entities](docs/custom-entities.md)** | Your own monsters and objects, with their own model, health, sounds and more. |
+| **[Items](docs/custom-items.md)** | Your own weapons and items. All it takes is a text file and models. |
 
 ### Picture and speed
 
@@ -76,7 +76,8 @@ Drop files into a folder, and choose them in the menu under **Setup → Custom c
 - **[Launcher](docs/max-quality.md)**: go on right from your last save, and choose the picture and the window before the game starts.
 - **[Weapon blood](docs/weapon-blood.md)**: builds up over seven stages on all melee weapons.
 - **[Speed](docs/menu.md#speed)**: faster start and map changes, fewer stutters, less input delay, 4 GB of memory.
-- **[Bug fixes](docs/fixes.md)**: more than 100, also in co-op, with the [repaired models](docs/fixes.md#repaired-models-icons-and-sounds) of the Unofficial Patch, and [crash reports](docs/menu.md#when-the-game-crashes) that say what went wrong. The tool notices many bugs by itself, and one button [packs everything for a bug report](docs/menu.md#speed).
+- **[Bug fixes](docs/fixes.md)**: more than 100, also in co-op, and [repaired models](docs/fixes.md#repaired-models-icons-and-sounds) from the Unofficial Patch.
+- **[Help when something goes wrong](docs/menu.md#when-the-game-crashes)**: crash reports that say what happened, and one button that [packs everything for a bug report](docs/menu.md#for-finding-out-what-went-wrong).
 
 <p align="center"><img src="docs/images/max-quality.jpg" alt="Attic and corridor: the original game on the left, max quality on the right" width="820"><br><sub>The original game, and <a href="docs/max-quality.md">max quality</a> with all lighting options</sub></p>
 

@@ -2,11 +2,15 @@
 
 Mad Simon XI fixes bugs of Cry of Fear while it runs. There is nothing to turn on, and no file of the game is changed. The fixes only repair mistakes. They don't change how the game is meant to look or play.
 
-Most of these bugs were found and first fixed by caixax for [ReCoF](https://github.com/caixax/ReCoF), which is built on [DeCoF](https://github.com/caixax/DeCoF), a reconstruction of the game's source. The fixes here are written again for the original game. The numbers are the ones of ReCoF's bug list.
+[Start, menus and sound](#start-menus-and-sound) · [Crashes](#crashes-and-getting-stuck) · [Monsters](#monsters) · [Player and story](#player-and-story) · [Co-op](#co-op) · [Picture](#picture) · [Repaired models](#repaired-models-icons-and-sounds) · [Speed and memory](#speed-and-memory) · [Limits of the engine](#limits-of-the-engine) · [Left out](#left-out)
+
+Most of these bugs were found and first fixed by caixax for [ReCoF](https://github.com/caixax/ReCoF), which is built on [DeCoF](https://github.com/caixax/DeCoF), a reconstruction of the game's source. The fixes here are written again for the original game.
+
+The column **Number** has the number of the bug in ReCoF's list. **own** means that it is not from there, but was found while making Mad Simon XI.
 
 ## Start, menus and sound
 
-| | |
+| Fix | Number |
 |---|---|
 | A % in a hint, a note, a player's name or a translation no longer crashes the game, and neither does a very long text | B590 |
 | Things that were removed stay out of the list of what still has to move or think. The game sometimes went on with one that was gone, and crashed, most of all right after a map had loaded | own |
@@ -44,7 +48,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Darkness Follows and Living Shadows are dark, but no longer completely black, and the shadows can be seen crawling | own |
 | Hands and phone keep their light during Big Heads, Statues of Metal, Glowing Monsters and X-Ray Vision | own |
 | The Black Hole of Chaos mode is a hole. It was only purple light, and it pulled Simon into its middle, where nothing could be seen | own |
-| The rounds of a gun in the inventory are right while it is held together with another weapon, for example a pistol with the knife. The game counts such a pair on its own and only tells the guns once it is put away, so the numbers were old until one of them was equipped alone. | own |
+| The rounds of a gun in the inventory are right while you hold it together with another weapon, such as a pistol with the knife. Before, the number stayed old until you equipped one of them alone | own |
 | The rounds, the marks under syringes and the signs for combining no longer show through the menu of an item (Equip, Combine, Drop). | own |
 | The Chaos events about bullets, from Explosive Bullets to Party Gun, work with two weapons and with Infinite ammo. They went by the magazine, so they noticed no shot at all there | own |
 | Through Their Eyes looks through a monster that sees Simon, and brings one along where there is none. In many rooms it showed a wall or nothing | own |
@@ -59,6 +63,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | Keys work at once after a level has loaded. The game ignored them for up to half a second when playing alone | B248 |
 | Notes are shown in the language you chose. The path of a translated one was too long and wrote over the next page | B150 |
 | After a fade, the sound comes back as fast as the map asked, not as fast as it went | B219 |
+| Gun sounds no longer go silent by chance. Every shot, every burst of the MP5 and the TMP, and every song used up a place for sounds for good. After about 760 there was none left | B173 |
 | Keypads and computers no longer take what you type into another program while the game is behind it | B068 |
 | The page of the unlockables takes clicks at once. It compared them with a time that was never set | B155 |
 | The 3D menu stays visible around the unlockables instead of a black screen. `smn_menu_background 0` brings the black back | own |
@@ -68,7 +73,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 ## Crashes and getting stuck
 
-| | |
+| Fix | Number |
 |---|---|
 | Crashes in the statue puzzle, the fight on the roof and with companions | B066, B069, B092 |
 | A crash between two maps | B573 |
@@ -84,7 +89,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 ## Monsters
 
-| | |
+| Fix | Number |
 |---|---|
 | The Sawrunner's chainsaw plays its hit sound on a hit and its miss sound on a miss, not the other way round | B046 |
 | A shot at the Faster's head makes sparks and the sound once, not twice | B027 |
@@ -105,7 +110,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 ## Player and story
 
-| | |
+| Fix | Number |
 |---|---|
 | God mode stays on after climbing a ladder. The ladder turned it off when Simon got off | own |
 | The revolver's reload sounds play in full. Each was cut off at once by a sound of the rifle | B137 |
@@ -140,7 +145,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 
 Most of these work on the computer that hosts the game. They were checked in a hosted game with one player, but not yet with several people.
 
-| | |
+| Fix | Number |
 |---|---|
 | Going back through a door right after a level change no longer ends in a black screen where nobody can move. Such doors led to a place that the new map does not have. They are shut now and say so | own |
 | Voice chat reaches the other players | B426 |
@@ -175,12 +180,12 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Cutscenes in co-op can be skipped: the host presses Enter | own |
 | The lobby shows the name of everybody. Its list was only filled when somebody's points changed, so whoever came in later had a "-" instead | own |
 | With bots, the lobby shows who is ready, also after a slow start. The game only repeated that for the first player | own |
-| What is said in a cutscene stops when it is skipped, also with Enter in the story, and so do its subtitles. The sound that was playing went on, and `smn_skip_cutscenes` and `smn_skip_scene` left the lines that were still to come | own |
+| What is said in a cutscene stops when you skip it, and so do its subtitles. Before, the sound went on. With `smn_skip_cutscenes` and `smn_skip_scene`, lines that were still to come were played as well | own |
 | The host can hold two weapons in co-op, as in the story. The game ignored it, and did not take the pair into the hands. `smn_coop_dual 0` is the original | own |
 
 ## Picture
 
-| | |
+| Fix | Number |
 |---|---|
 | Blood no longer shows up as white or black boxes, as when a window crawler or a Crazy Bitch was shot. The game drew it with the picture that it had used last | own |
 | One map without its sky no longer turns off all later skies | B586 |
@@ -198,6 +203,23 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Lamps that are only green light up walls | own |
 | Strong bloom no longer turns lit walls and windows plain white | own |
 | Lightning no longer shows the edges of the sky as lines, nor dark lines in the rain | own |
+| No fine lines in the light of the flashlight on walls right in front of Simon | own |
+| Graffiti, posters and blood on walls went in and out while walking, as they lay less in front of their wall than the depth of the picture can tell apart | own |
+| Shadows in corners flickered on thin and small things while walking or crouching, as each frame worked them out anew. They now carry over from one frame to the next | own |
+| The lake turned brown, with bright lines around everything in front of it, and patches of sky came and went while crouching. It has no ground, so the fog took it for the sky | own |
+| The boards of a pier in the rain were one large puddle, and the picture of the railing crept over them while crouching. Wood has no puddles now, and damp ground mirrors only lamps | own |
+| Dark patches at the left and right of the lake while crouching or looking down. What nobody has looked at yet takes the colors of the sky at the same height now | own |
+| The oars of the boat had a row of dark stripes below them in the water | own |
+| The reflected trees on the lake sparkled like static and turned blurry when Simon crouched behind the pier railing. Water now remembers the distant shore in more detail and only traces nearby objects, which also takes less time | own |
+| Ripples stretched the last column of the picture into streaks at both sides of the screen. Nearby reflections now fade into the surroundings at the edges | own |
+| Steam screenshots came out upside down. The game now sends Steam the finished picture from the top row down, including with supersampling on | own |
+| With Better Water off, a white outline followed Simon, the boat and the oars. Fog now stops at the surface drawn by the original water effect | own |
+| In the rain, Simon's hood and sleeves shone like a wet floor. Only the ground gets wet now | own |
+| Raindrops turned into wide flat wedges when Simon looked up, and right above him there were hardly any | own |
+| Slow doors, lifts and trains stood still in one picture and moved twice as far in the next, as their place arrives rounded to an eighth of a unit. They are drawn at the exact place now | own |
+| Shadows of lamps in cutscenes faded out and in again after each change of the camera, and in rooms with many lamps the one next to Simon could stay without. Now they are right at once, and twelve lamps have them instead of eight | own |
+| A big monster under a lamp, like the one with the chainsaw, lost its shadow as soon as its arms reached above the lamp | own |
+| Light dots along the edges of leaves, chairs and lamps in front of dark corners, which glittered while moving | own |
 
 ## Repaired models, icons and sounds
 
@@ -212,10 +234,36 @@ Its older Book Simon for the intro is left out. **Repaired models** in the menu,
 
 ## Speed and memory
 
-| | |
+**No more short stops**
+
+| Fix | Number |
 |---|---|
 | A new song is loaded in the background. The game stood still for up to a tenth of a second each time | B364 |
+| The loading picture appears at once. The game painted it one pixel at a time, which took over 3 seconds at 2560x1440. See [Quick start](menu.md#speed) | B257 |
+| The main menu and maps load faster: textures and the checksums of files are read in a fraction of the time, with the same result | own |
+| Picking up an item or reading a hint stutters less: the files of items, hints and weapons are read once in the background when the game starts | B363, B365 |
+| The first shot at a wall, the first hit and the first effects of a map no longer stop the picture for a moment: their marks, effects and programs are loaded with the map. The first shot took 18 ms, now 7 | own |
+| The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
+| A shot no longer waits for a song that is being loaded | own |
+| The first text in a new size stopped the picture for 45 to 70 ms. Its letters are drawn in the background now, and so are the notes of the stutter log | own |
+| The first use of the flashlight no longer stops the picture for about 8 ms | own |
+
+**An even frame rate**
+
+| Fix | Number |
+|---|---|
 | The game no longer stays at 20 frames per second after coming back from another program. That was one cause of it, there may be others | B366 |
+| Even frames with vertical sync. A frame limit below the refresh rate, such as 111 on a screen with 144 Hz, showed some pictures twice as long as others: a steady stutter. The screen sets the pace now, see [the frame limit](commands.md#vertical-sync-and-the-frame-limit) | own |
+| After one slow place, such as the lake, the frame rate no longer stays at 72 for up to two minutes on a screen with 144 Hz | own |
+| After switching to another window and back, the game stuttered for about seven seconds with vertical sync, as it judged the screen by its own slow frames in the background | own |
+| Where the graphics card was almost too slow, many pictures stayed for twice as long. One frame is kept in reserve there | own |
+| After a slow moment and after changes of the frame limit, even frames are back after one second instead of three to twelve | own |
+| **Less input delay** no longer makes a frame late every few seconds where the time is short. It leaves more time now, and stays off for a while where that is not enough | own |
+
+**Less work and memory**
+
+| Fix | Number |
+|---|---|
 | Sprites, such as smoke, are found at once instead of searching the list of all models in every frame | B253 |
 | A picture that is missing is looked for every 5 seconds, not in every frame | B197 |
 | The open inventory no longer reads the files of its items again and again | own |
@@ -228,47 +276,17 @@ Its older Book Simon for the intro is left out. **Repaired models** in the menu,
 | Smoke, sparks and blood no longer read their file from the disk each time, and no longer lose that memory | B193 |
 | Models that stand still in the maps, about four in five of them, no longer think ten times a second for nothing | B108 |
 | Scenes seen through a camera no longer search all things of the map in every frame | B111 |
-| The loading picture appears at once. The game painted it one pixel at a time, which took over 3 seconds at 2560x1440. See [Quick start](menu.md#speed) | B257 |
-| The main menu and maps load faster: textures and the checksums of files are read in a fraction of the time, with the same result | own |
-| Picking up an item or reading a hint stutters less: the files of items, hints and weapons are read once in the background when the game starts | B363, B365 |
-| The first shot at a wall, the first hit and the first effects of a map no longer stop the picture for a moment: their marks, effects and programs are loaded with the map. The first shot took 18 ms, now 7 | own |
-| Even frames with vertical sync: a frame limit below the refresh rate, such as 111 on a screen with 144 Hz, showed some pictures twice as long as others, a steady stutter. The screen sets the pace now, see `smn_vsync` in [commands](commands.md) | own |
-| After one slow place, such as the lake, the frame rate no longer stays at 72 for up to two minutes on a screen with 144 Hz | own |
-| No fine lines in the light of the flashlight on walls right in front of Simon | own |
-| Graffiti, posters and blood on walls went in and out while walking, as they lay less in front of their wall than the depth of the picture can tell apart | own |
-| Shadows in corners flickered on thin and small things while walking or crouching, as each frame worked them out anew. They now carry over from one frame to the next | own |
-| The lake turned brown, with bright lines around everything in front of it, and patches of sky came and went while crouching. It has no ground, so the fog took it for the sky | own |
-| The boards of a pier in the rain were one large puddle, and the picture of the railing crept over them while crouching. Wood has no puddles now, and damp ground mirrors only lamps | own |
 | Night vision costs the graphics card about half of what it did: the game copied the whole screen once more to make it gray, and drew a second view with nothing in it | B199 |
-| Dark patches at the left and right of the lake while crouching or looking down. What nobody has looked at yet takes the colors of the sky at the same height now | own |
-| The oars of the boat had a row of dark stripes below them in the water | own |
-| The reflected trees on the lake sparkled like static and turned blurry when Simon crouched behind the pier railing. Water now remembers the distant shore in more detail and only traces nearby objects, which also takes less time | own |
-| Ripples stretched the last column of the picture into streaks at both sides of the screen. Nearby reflections now fade into the surroundings at the edges | own |
-| Steam screenshots came out upside down. The game now sends Steam the finished picture from the top row down, including with supersampling on | own |
-| With Better Water off, a white outline followed Simon, the boat and the oars. Fog now stops at the surface drawn by the original water effect | own |
 | Looking back down the dock toward the trees made ambient occlusion more expensive. Smoothing the shadows now takes fewer samples and half the texture memory | own |
-| In the rain, Simon's hood and sleeves shone like a wet floor. Only the ground gets wet now | own |
-| Raindrops turned into wide flat wedges when Simon looked up, and right above him there were hardly any | own |
-| The first shot with each weapon no longer stops the picture for about 30 ms: the sounds of all weapons are read in the background | own |
-| A shot no longer waits for a song that is being loaded | own |
 | Finished effects of shots, blood and smoke were kept until the next map. Long fights made every frame a little slower | B189 |
-| Gun sounds no longer go silent by chance. Every shot, every burst of the MP5 and the TMP, and every song kept a piece of the sound program for good, and after about 760 there was none left for new sounds | B173 |
 | Monsters that look around them went through all 4096 places for things, most of them empty. Now only through the ones in use, with the same result | B107 |
-| Slow doors, lifts and trains stood still in one picture and moved twice as far in the next, as their place arrives rounded to an eighth of a unit. They are drawn at the exact place now | own |
-| For the light on each model the game asked for three of its options by their names, and each time compared the name with those of all options. With hundreds of models in view this took longer than drawing them: at the lake 2 of 4.5 ms per frame | own |
-| After switching to another window and back, the game stuttered for about seven seconds with vertical sync, as it judged the screen by its own slow frames in the background | own |
-| Shadows of lamps in cutscenes faded out and in again after each change of the camera, and in rooms with many lamps the one next to Simon could stay without. Now they are right at once, and twelve lamps have them instead of eight | own |
-| A big monster under a lamp, like the one with the chainsaw, lost its shadow as soon as its arms reached above the lamp | own |
-| Where the graphics card was almost too slow, many pictures stayed for twice as long. One frame is kept in reserve there | own |
-| The first text in a new size stopped the picture for 45 to 70 ms. Its letters are drawn in the background now, and so are the notes of the stutter log | own |
-| After a slow moment and after changes of the frame limit, even frames are back after one second instead of three to twelve | own |
-| The first use of the flashlight no longer stops the picture for about 8 ms | own |
-| Light dots along the edges of leaves, chairs and lamps in front of dark corners, which glittered while moving | own |
+| The light on models costs much less. For each model, the game searched all of its options for three names. With hundreds of models in view, that took longer than drawing them: at the lake 2 of 4.5 ms per frame | own |
 | Wet ground, wet blood and water share one copy of the screen instead of making one each. Lights far behind the fog are not worked out for trees any more, and lamp shadows with an even result take fewer samples | own |
-| **Less input delay** let a frame come too late every few seconds where the time was short, and switched itself on and off there. Each time one picture stayed for twice as long. It leaves more time now, and stays off for a while where the time does not suffice | own |
-| Automatic quality lowered the resolution on big screens, and light shafts and corner shadows were then drawn finer than before, which took more time instead of less. At 80% a frame takes the graphics card 2.8 ms and not 3.7 at 2560x1440 | own |
-| Corner shadows, wet ground, fog and wet blood took too much of the graphics card on big screens, most of all in fights in the forest. Above 70 frames per second they take turns now: each is worked out anew every second to fourth frame and follows the camera in between. Overlapping blood stains are drawn once and not up to ten times | own |
+| Automatic quality saves time on big screens as well. It lowered the resolution, but light shafts and corner shadows were then drawn finer than before. At 80% a frame takes the graphics card 2.8 ms and not 3.7 at 2560x1440 | own |
+| Corner shadows, wet ground, fog and wet blood need less of the graphics card on big screens, most of all in fights in the forest. Above 70 frames per second they take turns: each is worked out anew every second to fourth frame. Overlapping blood stains are drawn once and not up to ten times | own |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
+
+### Measurements
 
 How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:
 
@@ -294,7 +312,7 @@ You only see more frames per second where the processor was the limit, and not m
 
 ## Limits of the engine
 
-What came after these limits was left out without a word: monsters were not drawn, smoke and blood stayed away, a new sound cut off another one. This happens most in chaos mode.
+The engine has room for only so many things at once. Whatever came after that was left out without a word: monsters were not drawn, smoke and blood stayed away, a new sound cut off another one. This happens most in chaos mode.
 
 | | Game | Now |
 |---|---|---|
@@ -307,7 +325,7 @@ What came after these limits was left out without a word: monsters were not draw
 | Textures of models and sprites. The game keeps those of the whole session, and ended with "Texture Overflow" when they were too many | 4800 | 16384 |
 | Splashes of rain. With more, the game wrote hundreds of errors per second into the console | 4000 | 16000 |
 
-256 things near the player, 32 lamps, and 768 models and sounds per map can't be raised: other parts of the game have exactly that much room for their numbers.
+Three limits can't be raised, as other parts of the game have exactly that much room: 256 things near the player, 32 lamps, and 768 models and sounds per map.
 
 ## Left out
 
