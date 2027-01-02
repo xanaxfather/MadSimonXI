@@ -271,6 +271,29 @@ static void hkMessageEnd()
 	orgMessageEnd();
 }
 
+//
+// The picture that the engine has used last. It does not choose the same one again, but
+// the models of client.dll choose theirs without telling it.
+//
+
+static int *gLastTexture;
+
+void Fixes::ForgetTexture()
+{
+	if (gLastTexture)
+		*gLastTexture = -1;
+}
+
+static bool FixPictures(const Fixes::Module &engine)
+{
+	static constexpr BYTE c_bind[] = { 0x3B, 0x55, 0x08, 0x75, 0x02, 0xEB, 0x29, 0x8B, 0x45, 0x08, 0xA3 };
+	if (std::memcmp(engine.At(0x5D90C), c_bind, sizeof(c_bind)) || *engine.At<int *>(0x5D908) != engine.At<int>(0x1B50D8))
+		return false;
+
+	gLastTexture = engine.At<int>(0x1B50D8);
+	return true;
+}
+
 void Fixes::InstallOptions()
 {
 	Check("screen mode", InstallScreen());
@@ -301,6 +324,7 @@ void Fixes::InstallEngine()
 	const Module engine(M::GetEngine());
 	gEngine = engine.At<BYTE>(0);
 
+	Check("boxes of blood", FixPictures(engine));
 	Check("letters", engine.Hook(0x165C10, hkGetCharABCWidths, &orgGetCharABCWidths));
 	// B233: the wobble of the room echo set the left side twice, and never the right one.
 	Check("B233", engine.Address(0xCEE84, 0xA55BC8, engine.At(0xA55BD0)));

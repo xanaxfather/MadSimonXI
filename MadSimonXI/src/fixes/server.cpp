@@ -5,6 +5,7 @@
 #include <cstring>
 #include <iterator>
 #include <string>
+#include <utility>
 
 #include "core/global.hpp"
 #include "common/simon.h"
@@ -664,6 +665,91 @@ static void hkCampaignCommand(edict_t *player, char *command, ...)
 	G::Server.pfnClientCommand(player, const_cast<char *>("%s\n"), text.c_str());
 }
 
+//
+// Some doors lead to a place that is not in their map, like the one behind Simon at
+// the start of the asylum. They took him away from the screen and his controls, found
+// no place to put him, and never gave them back.
+//
+
+static constexpr uintptr_t c_door_locked_message = 0x194;
+
+static void(__fastcall *orgDoorStart)(void *);
+
+static bool LeadsNowhere(void *door)
+{
+	const char *target = STRING(Vars(door)->target);
+	if (!std::strncmp(target, "closegame", 9) || !std::strcmp(target, "endingcheck"))
+		return false; // The ends of the game
+
+	if (!*target)
+		return true;
+
+	const auto place = G::Server.pfnFindEntityByString(nullptr, "targetname", target);
+	return !place || place == G::Server.pfnPEntityOfEntIndex(0);
+}
+
+static void __fastcall hkDoorStart(void *door)
+{
+	auto pev = Vars(door);
+	if (!pev->owner || !LeadsNowhere(door))
+		return orgDoorStart(door);
+
+	const auto user = std::exchange(pev->owner, nullptr);
+	const auto message = Member<string_t>(door, c_door_locked_message);
+
+	ServerAt<void __cdecl(void *, const char *, int, int)>(0x119810)(user->pvPrivateData, message ? STRING(message) : "We don't have to go back.", 5, 0);
+	if (pev->noise2)
+		G::Server.pfnEmitSound(pev->pContainingEntity, CHAN_BODY, STRING(pev->noise2), 1.0f, ATTN_NORM, 0, PITCH_NORM);
+}
+
+//
+// Bodies vanished when they were looked at from some places. A monster is a narrow box
+// for the game, even when it lies on the ground: only the part of the map with its feet
+// had to be in view, and that can be the one behind a tree or a doorstep.
+//
+
+static void(__cdecl *gFindTouchedLeafs)(edict_t *, void *, int *);
+static BYTE **gServerWorld;
+
+bool Fixes::IsBodyInView(edict_t *entity, unsigned char *set)
+{
+	if (!gFindTouchedLeafs || !set || entity->free || !(entity->v.flags & FL_MONSTER) || entity->v.deadflag == DEAD_NO
+		|| !entity->v.modelindex || (entity->v.effects & EF_NODRAW) || !*gServerWorld)
+		return false;
+
+	// A copy, as the real box also counts for hits and touches
+	static edict_t s_body;
+	s_body = *entity;
+	s_body.v.absmin = entity->v.origin - Vector(72.0f, 72.0f, 8.0f);
+	s_body.v.absmax = entity->v.origin + Vector(72.0f, 72.0f, 40.0f);
+	s_body.headnode = -1;
+	s_body.num_leafs = 0;
+
+	int top = -1;
+	gFindTouchedLeafs(&s_body, *reinterpret_cast<void **>(*gServerWorld + 0xA4), &top);
+	if (s_body.num_leafs > MAX_ENT_LEAFS)
+	{
+		s_body.num_leafs = 0;
+		std::fill(std::begin(s_body.leafnums), std::end(s_body.leafnums), static_cast<short>(-1));
+		s_body.headnode = top;
+	}
+
+	return G::Server.pfnCheckVisibility(&s_body, set) != 0;
+}
+
+static bool FixBodies()
+{
+	const Fixes::Module engine(GetModuleHandleA("hw.dll"));
+	static constexpr BYTE c_find[] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x1C, 0x8B, 0x45, 0x0C, 0x83, 0x38, 0xFE };
+	static constexpr BYTE c_link[] = { 0x8B, 0x91, 0xA4, 0x00, 0x00, 0x00, 0x52, 0x8B, 0x45, 0x08, 0x50, 0xE8, 0x8F, 0xFD, 0xFF, 0xFF };
+	if (std::memcmp(engine.At(0x10FF1F), c_find, sizeof(c_find)) || std::memcmp(engine.At(0x110180), c_link, sizeof(c_link)))
+		return false;
+
+	gServerWorld = *engine.At<BYTE **>(0x11017C);
+	gFindTouchedLeafs = engine.At<void __cdecl(edict_t *, void *, int *)>(0x10FF1F);
+	return true;
+}
+
 void Fixes::InstallServer()
 {
 	const Module server(M::GetModLib());
@@ -759,6 +845,9 @@ void Fixes::InstallServer()
 
 	Check("B104", Module(GetModuleHandleA("hw.dll")).Hook(0x8405B, hkLoadGamestate, &orgLoadGamestate) && server.Code(0xF1774, { 0x85, 0xC0, 0x74, 0x12, 0x51 }, hkRestoreMusic));
 	Check("B063", server.Code(0x484D5, { 0xC7, 0x04, 0x24, 0x00, 0x00, 0x00, 0x00 }, hkDoorMusic));
+	Check("doors to nowhere", !std::memcmp(server.At(0x48CB0), "\x55\x8B\xEC\x83\xEC\x0C\x56\x8B\xF1\x8B\x46\x04", 12)
+		&& server.Hook(0x48CB0, hkDoorStart, &orgDoorStart));
+	Check("vanishing bodies", FixBodies());
 	Check("B110", server.Code(0x5349D, { 0xFF, 0x90, 0x98, 0x01, 0x00, 0x00 }, hkPhoneIdle));
 	orgScreenFade = reinterpret_cast<decltype(orgScreenFade)>(server.At(0x119C00));
 	Check("B112", server.Call(0xE2759, 0x119C00, hkStrangerFade) && server.Call(0xE2800, 0x119C00, hkStrangerFade)

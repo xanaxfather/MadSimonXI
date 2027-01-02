@@ -87,6 +87,31 @@ static Vector CenterOf(edict_t *ent, const mstudiobbox_t &box)
 	return at;
 }
 
+// Whether any large part of it can be seen. The box of one that climbs through a window lies mostly
+// inside the wall above, and the one of a dog in the stairs.
+bool Bots::SeesPart(const Vector &eyes, edict_t *foe, const edict_t *skip, Vector &at)
+{
+	const Body_t body(foe);
+	int best[4] = { -1, -1, -1, -1 };
+	float sizes[4] = {};
+	for (int i = 0; i < body.count; i++)
+	{
+		const float size = body.boxes[i].group == Armor ? 0.0f : Body_t::SizeOf(body.boxes[i]);
+		const auto least = std::min_element(std::begin(sizes), std::end(sizes)) - std::begin(sizes);
+		if (size > sizes[least])
+			sizes[least] = size, best[least] = i;
+	}
+	for (int box : best)
+	{
+		if (box < 0)
+			continue;
+		at = CenterOf(foe, body.boxes[box]);
+		if (Sees(eyes, at, skip))
+			return true;
+	}
+	return false;
+}
+
 // Picks what to aim at: the head if it can be hit, or else the largest part that can.
 bool Bots::FindSpot(Bot_t &bot, edict_t *foe)
 {

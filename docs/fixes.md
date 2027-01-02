@@ -99,6 +99,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | The fourth Twitcher and the Faceless use their own health and damage | B025, B026 |
 | Monsters of custom campaigns keep all of their sounds after loading | B050 |
 | The scene with the Crazy Bitch checks only the gun that Simon really holds | B052 |
+| The body of a dead monster no longer flickers or vanishes when you look at it from certain places. The game treated it as a small point on the ground and hid it when that point was out of sight | own |
 | The Camera of Death also sees monsters whose eyes are hidden, such as the spitters outside the train | B570 |
 
 ## Player and story
@@ -140,6 +141,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 
 | | |
 |---|---|
+| Going back through a door right after a level change no longer ends in a black screen where nobody can move. Such doors led to a place that the new map does not have. They are shut now and say so | own |
 | Voice chat reaches the other players | B426 |
 | You see what you type into the chat | B580 |
 | Other players no longer block or pull you back while you move. Whoever ran into you, bots most of all, still stopped you for a moment | B417, B440 |
@@ -179,6 +181,7 @@ Most of these work on the computer that hosts the game. They were checked in a h
 
 | | |
 |---|---|
+| Blood no longer shows up as white or black boxes, as when a window crawler or a Crazy Bitch was shot. The game drew it with the picture that it had used last | own |
 | One map without its sky no longer turns off all later skies | B586 |
 | Smoke, sparks and other effects no longer go missing at random | B542 |
 | They face the camera in scenes | B543 |
@@ -194,6 +197,17 @@ Most of these work on the computer that hosts the game. They were checked in a h
 | Lamps that are only green light up walls | own |
 | Strong bloom no longer turns lit walls and windows plain white | own |
 | Lightning no longer shows the edges of the sky as lines, nor dark lines in the rain | own |
+
+## Repaired models, icons and sounds
+
+These 76 files are from the [Cry of Fear: Unofficial Patch](https://www.moddb.com/mods/cry-of-fear-unofficial-patch) 1.1 by **Kralich**, **Jane Thrace** and **Maximustheone**, who let every project use them. They are in `madsimon/fixed`. The game gets them when it asks for its own, so nothing is replaced, and a file that you have changed yourself stays yours.
+
+- Simon's hands and sleeves with the nightstick, sledgehammer, hunting rifle, G43, MP5, flare and gas mask. The [blood on weapons](weapon-blood.md) fits them.
+- The weapons that lie on the ground, and those in the hands of the officers.
+- The officers of co-op and of the cutscenes, Book Simon, sick Simon, the doctor, the Faster, the Suicider, and some more.
+- The icons of the shotgun and the flare in the inventory, two sounds of the doctor's guns and the shot of the Glock.
+
+Its older Book Simon for the intro is left out. **Repaired models** in the menu, or `smn_fixed_files 0`, brings back the original files from the next start on.
 
 ## Speed and memory
 

@@ -11,6 +11,8 @@
 // play.
 //
 
+struct edict_s;
+
 namespace Fixes
 {
 	// As early as possible, before the game has drawn any text.
@@ -33,6 +35,13 @@ namespace Fixes
 	void ForgetParticle(void *system);
 	int ParticleSystems();
 
+	// Models are drawn past the engine, which then thinks that the last picture it used is
+	// still there. Blood became a box with the skin of a monster, white or black.
+	void ForgetTexture();
+
+	// Whether a dead monster can be seen although its feet cannot
+	bool IsBodyInView(edict_s *entity, unsigned char *set);
+
 	// When hl.dll and client.dll are loaded.
 	void Install();
 
@@ -50,6 +59,7 @@ namespace Fixes
 	void InstallClient();
 	void InstallCoop();
 	void InstallButtons();
+	bool InstallFiles();
 	void FreeProcessor();
 
 	// The line that is being typed into the chat.

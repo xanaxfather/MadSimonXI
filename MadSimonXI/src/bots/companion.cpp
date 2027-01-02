@@ -88,7 +88,7 @@ void Bots::TendHands(Bot_t &bot, const edict_t *foe)
 	if (Now() < bot.next_weapon || Now() < bot.act_until)
 		return;
 	const bool uses_melee = OwnsGun(bot) && foe && PrefersMelee(bot, foe);
-	const bool is_dual = gDual->value > 0.0f && OwnOf(bot).group != 2 && !uses_melee && !bot.has_light && foe && NeedsTwoGuns(bot, foe);
+	const bool is_dual = gDual->value > 0.0f && OwnOf(bot).group == 0 && !uses_melee && !bot.has_light && foe && NeedsTwoGuns(bot, foe);
 	if (uses_melee == bot.uses_melee && (is_dual == bot.is_dual || (foe && bot.is_dual && !bot.has_light && !uses_melee)))
 		return;
 	bot.next_weapon = Now() + 1.5f;
@@ -634,8 +634,8 @@ void Bots::UpdateCompanion(Bot_t &bot)
 		return;
 	}
 
-	if (Now() - bot.hurt_at > 6.0f && bot.health < 100.0f)
-		bot.health = min(bot.health + 2.5f * Passed(), 100.0f);
+	if (Now() - bot.hurt_at > 4.0f && bot.health < 100.0f)
+		bot.health = min(bot.health + 4.0f * Passed(), 100.0f);
 }
 
 // Drawing: the client can only move legs and upper body on their own for players, so
@@ -674,21 +674,82 @@ enum Pose_t { POSE_NONE, POSE_ARM, POSE_SECOND };
 static Pose_t gPose;
 static Vector gBeam; // Where the light in the hand has to point, or 0 for a gun
 
-// The flashlight is made to hit with, so it is turned from there to the front.
-static void TurnLight(float (*hand)[4])
+using Bones_t = float(*)[3][4];
+
+struct Arm_t
 {
-	const Vector tip(0.044f, -0.019f, 0.999f); // As the hand sees it
-	Vector from;
+	int upper = -1, lower = -1, hand = -1, right = -1;
+	int fingers[4] = { -1, -1, -1, -1 };
+};
+
+// Puts a bone somewhere else, with everything that hangs on it.
+static void PutBone(const mstudiobone_t *names, int count, Bones_t bones, int bone, const Vector (&to)[3])
+{
+	float turn[3][3];
 	for (int row = 0; row < 3; row++)
-		from[row] = hand[row][0] * tip.x + hand[row][1] * tip.y + hand[row][2] * tip.z;
-	const Vector half = (from + gBeam).Normalize();
+	{
+		for (int column = 0; column < 3; column++)
+			turn[row][column] = to[0][row] * bones[bone][column][0] + to[1][row] * bones[bone][column][1] + to[2][row] * bones[bone][column][2];
+	}
+	const Vector at(bones[bone][0][3], bones[bone][1][3], bones[bone][2][3]);
+	for (int i = bone; i < count; i++)
+	{
+		int parent = i;
+		while (parent > bone)
+			parent = names[parent].parent;
+		if (parent != bone)
+			continue;
+		for (int column = 0; column < 4; column++)
+		{
+			const Vector old = Vector(bones[i][0][column], bones[i][1][column], bones[i][2][column]) - (column == 3 ? at : Vector(0.0f, 0.0f, 0.0f));
+			for (int row = 0; row < 3; row++)
+				bones[i][row][column] = turn[row][0] * old.x + turn[row][1] * old.y + turn[row][2] * old.z + (column == 3 ? at[row] : 0.0f);
+		}
+	}
+}
+
+// Like a police officer: the fist beside the shoulder, and the flashlight comes out of it on the
+// side of the little finger. So neither the wrist has to bend, nor does the gun have to go.
+static void RaiseLight(const mstudiobone_t *names, int count, Bones_t bones, const Arm_t &arm)
+{
+	const Vector up(0.0f, 0.0f, 1.0f), flat = Vector(gBeam.x, gBeam.y, 0.0f).Normalize(), side(-flat.y, flat.x, 0.0f);
+	const auto place = [&](int bone) { return Vector(bones[bone][0][3], bones[bone][1][3], bones[bone][2][3]); };
+
+	// The shortest way from where the upper arm is to where it has to be
+	const Vector from = (place(arm.lower) - place(arm.upper)).Normalize(), to = (flat * 0.55f + side * 0.45f - up * 0.7f).Normalize();
+	const Vector half = (from + to).Normalize();
+	Vector axes[3];
 	for (int column = 0; column < 3; column++)
 	{
-		// Half a turn about the middle of both directions
-		const Vector axis(hand[0][column], hand[1][column], hand[2][column]);
-		const Vector turned = half * (2.0f * DotProduct(half, axis)) - axis;
+		const Vector axis(bones[arm.upper][0][column], bones[arm.upper][1][column], bones[arm.upper][2][column]);
+		const Vector mirrored = axis - from * (2.0f * DotProduct(axis, from)); // Two mirrors are one turn
+		axes[column] = mirrored - half * (2.0f * DotProduct(mirrored, half));
+	}
+	PutBone(names, count, bones, arm.upper, axes);
+
+	// The lower arm straight up, as seen from the light, and the hand in line with it
+	Vector along = up * 0.9f + flat * 0.1f - side * 0.05f;
+	along = (along - gBeam * DotProduct(along, gBeam)).Normalize();
+	const Vector hand[3] = { along, CrossProduct(gBeam, along), gBeam };
+	PutBone(names, count, bones, arm.lower, hand);
+	PutBone(names, count, bones, arm.hand, hand);
+
+	// A fist, the same one that the other hand makes around a nightstick
+	static constexpr float c_fist[4][3][4] = {
+		{ { 0.699f, -0.555f, 0.452f, 1.53f }, { 0.639f, 0.768f, -0.045f, 0.11f }, { -0.322f, 0.320f, 0.891f, -1.66f } },
+		{ { 0.699f, -0.555f, 0.452f, 2.18f }, { 0.639f, 0.768f, -0.045f, 0.70f }, { -0.322f, 0.320f, 0.891f, -1.96f } },
+		{ { 0.999f, 0.0f, -0.044f, 2.68f }, { 0.0f, 1.0f, 0.001f, -0.43f }, { 0.044f, -0.001f, 0.999f, -0.04f } },
+		{ { -0.266f, -0.957f, -0.115f, 4.12f }, { 0.945f, -0.283f, 0.167f, -0.43f }, { -0.193f, -0.064f, 0.979f, 0.02f } },
+	};
+	for (int i = 0; i < 4; i++)
+	{
+		if (arm.fingers[i] < 0)
+			continue;
 		for (int row = 0; row < 3; row++)
-			hand[row][column] = turned[row];
+		{
+			for (int column = 0; column < 4; column++)
+				bones[arm.fingers[i]][row][column] = hand[0][row] * c_fist[i][0][column] + hand[1][row] * c_fist[i][1][column] + hand[2][row] * c_fist[i][2][column] + (column == 3 ? bones[arm.hand][row][3] : 0.0f);
+		}
 	}
 }
 
@@ -697,22 +758,28 @@ void Bots::PoseBones(const studiohdr_t *header, float (*bones)[3][4])
 	if (gPose == POSE_NONE || !header || !bones)
 		return;
 	const auto names = reinterpret_cast<const mstudiobone_t *>(reinterpret_cast<const BYTE *>(header) + header->boneindex);
-	int shoulder = -1, left = -1, right = -1;
+	Arm_t arm;
+	const std::pair<const char *, int *> c_parts[] = { { "Bip01 L Arm1", &arm.upper }, { "Bip01 L Arm2", &arm.lower }, { "Bip01 L Hand", &arm.hand }, { "Bip01 R Hand", &arm.right },
+		{ "Bip01 L Finger0", &arm.fingers[0] }, { "Bip01 L Finger01", &arm.fingers[1] }, { "Bip01 L Finger1", &arm.fingers[2] }, { "Bip01 L Finger11", &arm.fingers[3] } };
 	for (int i = 0; i < header->numbones; i++)
 	{
-		if (!strcmp(names[i].name, "Bip01 L Arm1"))
-			shoulder = i;
-		else if (!strcmp(names[i].name, "Bip01 L Hand"))
-			left = i;
-		else if (!strcmp(names[i].name, "Bip01 R Hand"))
-			right = i;
+		for (auto &&[name, bone] : c_parts)
+		{
+			if (!strcmp(names[i].name, name))
+				*bone = i;
+		}
 	}
+	const int shoulder = arm.upper, left = arm.hand, right = arm.right;
 	if (shoulder < 0 || left < 0 || right < 0)
 		return;
 
+	const bool is_light = gBeam.Length() > 0.1f && arm.lower >= 0;
+	if (is_light)
+		RaiseLight(names, header->numbones, bones, arm);
+
 	constexpr float Turn = 0.7f; // About 40 degrees
 	const float c = cosf(Turn), s = sinf(Turn), x = bones[shoulder][0][3], y = bones[shoulder][1][3];
-	for (int i = shoulder; i < header->numbones; i++)
+	for (int i = shoulder; i < header->numbones && !is_light; i++)
 	{
 		int parent = i;
 		while (parent > shoulder)
@@ -732,6 +799,9 @@ void Bots::PoseBones(const studiohdr_t *header, float (*bones)[3][4])
 	}
 	if (gPose != POSE_SECOND)
 		return;
+	Vector axes[3]; // Of the left hand
+	for (int column = 0; column < 3; column++)
+		axes[column] = Vector(bones[left][0][column], bones[left][1][column], bones[left][2][column]);
 	for (int i = 0; i < header->numbones; i++)
 	{
 		for (int row = 0; row < 3; row++)
@@ -742,8 +812,17 @@ void Bots::PoseBones(const studiohdr_t *header, float (*bones)[3][4])
 				bones[i][row][3] = bones[left][row][3];
 		}
 	}
-	if (gBeam.Length() > 0.1f)
-		TurnLight(bones[right]);
+	if (is_light)
+	{
+		// From the right hand, for which it was made, into the fist of the left one
+		for (int row = 0; row < 3; row++)
+		{
+			const auto hand = bones[right][row];
+			for (int column = 0; column < 3; column++)
+				hand[column] = axes[column][row];
+			hand[3] += axes[0][row] * -0.36f + axes[1][row] * 0.2f + axes[2][row] * -2.5f;
+		}
+	}
 }
 
 Bot_t *Bots::DrawnClient(int index)
@@ -753,7 +832,7 @@ Bot_t *Bots::DrawnClient(int index)
 	for (auto &&bot : gBots)
 	{
 		if (bot->is_client && bot->body.index == index)
-			return bot->Ent() && (bot->is_dual || bot->has_light) && IsBotUp(*bot) ? bot.get() : nullptr;
+			return bot->Ent() && ((bot->is_dual && Now() > bot->heal_until && !HoldsBigGun(*bot)) || bot->has_light) && IsBotUp(*bot) ? bot.get() : nullptr;
 	}
 	return nullptr;
 }
@@ -768,6 +847,7 @@ int Bots::DrawClient(Bot_t &bot, int flags, entity_state_s *state, int (*draw)(i
 		return draw(flags, state);
 
 	const player_info_t before = *info;
+	gBeam = holds_light ? Forward(bot.view) : Vector(0.0f, 0.0f, 0.0f);
 	gPose = POSE_ARM;
 	const int result = draw(flags, state);
 	if (result && (flags & STUDIO_RENDER))
@@ -775,7 +855,6 @@ int Bots::DrawClient(Bot_t &bot, int flags, entity_state_s *state, int (*draw)(i
 		const player_info_t after = *info;
 		*info = before; // Or the legs would go twice as fast
 		gPose = POSE_SECOND;
-		gBeam = holds_light ? Forward(bot.view) : Vector(0.0f, 0.0f, 0.0f);
 		entity_state_s copy = *state;
 		copy.weaponmodel = second;
 		draw(STUDIO_RENDER, &copy);
@@ -808,13 +887,13 @@ int Bots::DrawCompanion(int flags)
 	const bool holds_light = bot.has_light && WeaponOf(bot).group == 0;
 	const bool has_second = !bot.is_down && Now() >= bot.reload_until && (bot.is_dual || holds_light);
 	player_info_t copy = *gDrawnInfo; // Or the legs would go twice as fast
+	gBeam = holds_light ? Forward(bot.view) : Vector(0.0f, 0.0f, 0.0f);
 	gPose = has_second ? POSE_ARM : POSE_NONE;
 	const int result = gRenderer->StudioDrawPlayer(flags, &state);
 	if (has_second && result && (flags & STUDIO_RENDER))
 	{
 		gDrawnInfo = &copy;
 		gPose = POSE_SECOND;
-		gBeam = holds_light ? Forward(bot.view) : Vector(0.0f, 0.0f, 0.0f);
 		if (holds_light)
 			state.weaponmodel = U::Ent::LateLoading::FindModel(LightModel);
 		gRenderer->StudioDrawPlayer(STUDIO_RENDER, &state);

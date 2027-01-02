@@ -178,7 +178,8 @@ See [Bots](bots.md).
 | `smn_bots_order <follow\|come\|wait\|go\|attack\|fetch\|toggle>` | Orders. `go`, `attack` and `fetch` are for what you look at, `toggle` changes between follow and wait. |
 | `smn_bots_menu` | Opens their page of the menu |
 | `smn_bots_share` | 1 by default. They hand ammunition and weapons to whoever needs them |
-| `smn_bots_dual` | 1 by default. Good ones shoot with two weapons, of any kind |
+| `smn_bots_supplies` | 1 by default. In co-op they have a magazine when they run low, and another syringe 30 seconds after the last one |
+| `smn_bots_dual` | 1 by default. Good ones shoot with two pistols or other small guns |
 | `smn_coop_dual` | 1 by default. You can hold two weapons in co-op, if you are the host |
 | `smn_bots_story` | Partners in the story, 0 to 3. 0 by default. |
 | `smn_bots_count` | Bots at the start of a co-op game, 3 by default |
@@ -282,6 +283,7 @@ See [Bots](bots.md).
 | `smn_skins map` | What the monsters of the map wear |
 | `smn_sounds` | [Your own sounds](custom-sounds.md#good-to-know): lists, mutes and replaces |
 | `smn_own_sounds` | 1 by default. 0 switches your own sounds off |
+| `smn_fixed_files` | 1 by default. The [repaired models, icons and sounds](fixes.md#repaired-models-icons-and-sounds). Counts from the next start of the game |
 | `smn_outfit [<name>\|none]` | Lists [your outfits](outfits.md#your-own-outfits) or puts one on |
 | `smn_entities [new\|place\|unplace\|reload]` | [Your own entities](custom-entities.md): lists them, makes a file for one, puts one on the map |
 | `smn_vsync` | Vertical sync, 1 by default. Every picture stays for the same number of refreshes, the one closest to `fps_max`: with 111 on a screen with 144 Hz the game runs at 144, with 60 at 72. The tool tries this for a second first and stays at `fps_max` if the screen does not hold the pace. If the graphics card can't keep up, it draws as fast as it can. A picture that comes too late shows at once and may tear; 2 never tears. 0 is off, `fps_max` counts alone. The settings of the graphics card can override it: with **Vertical sync** on **On** in the NVIDIA settings, late pictures wait for the next refresh, and slow places drop from 144 to 72. Set it to **Use the 3D application setting** there. |

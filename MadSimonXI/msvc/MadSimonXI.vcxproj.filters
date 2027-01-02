@@ -447,6 +447,9 @@
     <ClCompile Include="..\src\fixes\engine.cpp">
       <Filter>src\fixes</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\fixes\files.cpp">
+      <Filter>src\fixes</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\fixes\fixes.cpp">
       <Filter>src\fixes</Filter>
     </ClCompile>

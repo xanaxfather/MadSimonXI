@@ -38,7 +38,7 @@ namespace
 				{ "Skill", "smn_bots_skill", "Counts for all of them. Noobs miss and panic, an aimbot never misses.", { { 0, "Noob" }, { 1, "Rookie" }, { 2, "Regular" }, { 3, "Veteran" }, { 4, "Aimbot" }, { 5, "Mixed" } } },
 				{ "Behavior", "smn_bots_style", "Careful ones stay close to you. Bold ones look for enemies.", { { 0, "Mixed" }, { 1, "Balanced" }, { 2, "Careful" }, { 3, "Bold" } } },
 				{ "Weapons", "smn_bots_weapons", "What they bring along.", { { 0, "Pistols" }, { 1, "Random" }, { 2, "Big guns" }, { 3, "Melee only" } } },
-				{ "Two weapons at once", "smn_bots_dual", "Good ones take a second gun, of any kind.", c_yes },
+				{ "Two weapons at once", "smn_bots_dual", "Good ones take a second pistol or small gun.", c_yes },
 				{ "Distance to you", "smn_bots_distance", "How far behind they stay.", { { 80, "Very close" }, { 140, "Normal" }, { 240, "Far" }, { 400, "Very far" } } },
 				{ "Come when lost", "smn_bots_catch_up", "If they are stuck, or you went where they can not go.", { { 0, "Only far away" }, { 1, "Normal" }, { 2, "At once" } } },
 				{ "Flashlights", "smn_bots_light", "They switch them on where it is dark.", c_yes },
@@ -59,6 +59,7 @@ namespace
 			},
 			{
 				{ "Hand things out", "smn_bots_share", "Ammunition and weapons, to whoever needs them, you or another bot.", c_yes },
+				{ "Own supplies", "smn_bots_supplies", "A magazine when they run low, and a new syringe after a while.", c_yes },
 				{ "Revive players", "smn_bots_revive", "They run to whoever lies on the ground.", c_yes },
 				{ "Morphine for Simon", "smn_bots_medic", "In the story, when you are badly hurt.", c_yes },
 				{ "Pick things up", "smn_bots_loot", "Weapons, ammunition and morphine, in co-op.", { { 0, "Never" }, { 1, "What you leave" }, { 2, "Everything" } } },

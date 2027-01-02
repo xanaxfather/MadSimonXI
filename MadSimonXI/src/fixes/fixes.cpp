@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "common/settings.hpp"
 #include "core/global.hpp"
 
 static int gCount;
@@ -20,6 +21,7 @@ void Fixes::Check(const char *name, bool is_installed)
 
 void Fixes::Install()
 {
+	Settings::Register("smn_fixed_files", "1"); // Counts from the next start, see InstallFiles
 	InstallServer();
 	InstallClient();
 	InstallOptions();

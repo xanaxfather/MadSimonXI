@@ -16,8 +16,8 @@ using namespace Bots;
 using Fixes::Member;
 
 constexpr uintptr_t GameRules = 0x222EE4, InLobby = 0xA8, Ready = 0xA9;
-constexpr uintptr_t PlayerSlots = 0x21FC, PlayerItems = 0x2514, PlayerAmmo = 0x2540;
-constexpr int SlotCount = 32;
+constexpr uintptr_t PlayerSlots = 0x21FC, PlayerItems = 0x2514, PlayerAmmo = 0x2540, PlayerThree = 0x1E9C;
+constexpr int SlotCount = 7; // From 1. What stands behind them are no names.
 
 static int gWanted; // How many should be there, as long as the server runs
 static float gNextJoin;
@@ -278,7 +278,7 @@ static void ForItems(edict_t *ent, Func_t func)
 static int SlotOf(edict_t *ent, const char *name)
 {
 	const std::string wanted = std::string(name) + ".txt";
-	for (int i = 0; i < SlotCount; i++)
+	for (int i = 1; i < SlotCount; i++)
 	{
 		const string_t text = Member<string_t>(ent->pvPrivateData, PlayerSlots + i * 4);
 		if (text && strstr(STRING(text), wanted.c_str()))
@@ -287,13 +287,15 @@ static int SlotOf(edict_t *ent, const char *name)
 	return -1;
 }
 
+// What the inventory does, but without its click. Everybody around heard that one.
 static void Equip(edict_t *ent, const char *name)
 {
-	if (const int slot = SlotOf(ent, name); slot >= 0)
-		reinterpret_cast<void(__thiscall *)(void *, int)>(reinterpret_cast<BYTE *>(M::GetModLib().Handle) + 0xE40E0)(ent->pvPrivateData, slot);
+	if (SlotOf(ent, name) < 0 || ent->v.movetype == MOVETYPE_FLY || ent->v.fuser3 == 10.0f)
+		return;
+	reinterpret_cast<void(__thiscall *)(void *, const char *)>(reinterpret_cast<BYTE *>(M::GetModLib().Handle) + 0xF1A50)(ent->pvPrivateData, U::Ent::KeepName(name));
 }
 
-// The game clicks each time, also when it does not give the weapon. So nobody asks for long.
+// The game does not always give the weapon, like in the middle of a reload.
 static void Ask(Bot_t &bot, const char *name)
 {
 	const int slot = SlotOf(bot.Ent(), name);
@@ -324,6 +326,19 @@ static bool HasMelee(edict_t *ent)
 	return std::any_of(std::begin(c_melee), std::end(c_melee), [=](auto name) { return SlotOf(ent, name) >= 0; });
 }
 
+// What is given to somebody with full pockets ends up on the ground.
+static bool HasRoom(edict_t *ent)
+{
+	const int count = Member<bool>(ent->pvPrivateData, PlayerThree) ? 3 : 6;
+	for (int i = 1; i <= count; i++)
+	{
+		const string_t text = Member<string_t>(ent->pvPrivateData, PlayerSlots + i * 4);
+		if (!text || strlen(STRING(text)) <= 1)
+			return true;
+	}
+	return false;
+}
+
 static void Arm(Bot_t &bot)
 {
 	auto ent = bot.Ent();
@@ -347,6 +362,61 @@ static void Arm(Bot_t &bot)
 		U::Ent::GiveTo(ent, gun[1]);
 }
 
+// There is never enough in a map for everybody. So the bots have a little of their own: a magazine
+// now and then when they run low, and another dose of morphine a while after the last one.
+static void Supply(Bot_t &bot)
+{
+	auto ent = bot.Ent();
+	if (gSupplies->value <= 0.0f || !bot.was_armed || bot.is_reviving)
+		return;
+
+	if (Now() > bot.next_bullets && gLoadout->value != 3.0f)
+	{
+		bot.next_bullets = Now() + 2.0f;
+		const Gun_t *best = nullptr;
+		CBasePlayerWeapon *best_item = nullptr;
+		ForItems(ent, [&](CBasePlayerWeapon *item)
+			{
+				if (auto gun = GunOf(item->m_iId); gun && (!best || gun->rank > best->rank))
+					best = gun, best_item = item;
+			});
+		const int type = best ? best_item->m_iPrimaryAmmoType : -1;
+		if (type >= 0 && type < 32 && AmmoOf(ent, best_item) < best->clip * 2)
+		{
+			auto &spare = Member<int>(ent->pvPrivateData, PlayerAmmo + type * 4);
+			spare = max(spare, 0) + best->clip;
+			bot.next_bullets = Now() + 12.0f;
+		}
+	}
+
+	if (Now() > bot.next_dose && ent->v.health < 80.0f && Now() > bot.heal_until && SlotOf(ent, "weapon_syringe") < 0)
+	{
+		bot.next_dose = Now() + 2.0f;
+		if (HasRoom(ent))
+		{
+			U::Ent::GiveTo(ent, "weapon_syringe");
+			bot.next_dose = Now() + 30.0f;
+		}
+		else if (ent->v.health <= TalentOf(bot).heal_at)
+		{
+			// No pocket is free, so it uses it at once.
+			ent->v.health = min(ent->v.health + 40.0f, 100.0f);
+			G::Server.pfnEmitSound(ent, CHAN_ITEM, "player/police/MorphineInjection/Morphine1.wav", 1.0f, ATTN_NORM, 0, 100);
+			bot.next_dose = Now() + 30.0f;
+		}
+	}
+}
+
+// Enough to spend some on those that a club would do for, too
+bool Bots::HasPlenty(const Bot_t &bot)
+{
+	if (!bot.is_client)
+		return OwnsGun(bot);
+	bool has = false;
+	ForItems(bot.Ent(), [&](CBasePlayerWeapon *item) { auto gun = GunOf(item->m_iId); has |= gun && AmmoOf(bot.Ent(), item) >= gun->clip; });
+	return has;
+}
+
 bool Bots::HasBullets(const Bot_t &bot)
 {
 	if (!bot.is_client)
@@ -368,6 +438,7 @@ bool Bots::HoldsBigGun(const Bot_t &bot)
 void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
 {
 	const bool in_fight = foe != nullptr;
+	Supply(bot);
 	if (Now() < bot.next_weapon || Now() < bot.heal_until || bot.is_reviving)
 		return;
 	auto ent = bot.Ent();
@@ -384,9 +455,10 @@ void Bots::TendWeapons(Bot_t &bot, const edict_t *foe)
 	const bool only_melee = gLoadout->value == 3.0f || (foe && PrefersMelee(bot, foe) && HasMelee(ent));
 	const auto in_hand = U::Ent::HeldItem(ent);
 	const auto gun_now = in_hand ? GunOf(in_hand->m_iId) : nullptr;
-	if (foe && gDual->value > 0.0f && gun_now && !bot.has_light && !only_melee && NeedsTwoGuns(bot, foe) && AmmoOf(ent, reinterpret_cast<CBasePlayerWeapon *>(in_hand)) > gun_now->clip)
+	// Nobody holds a shotgun in one hand.
+	if (foe && gDual->value > 0.0f && gun_now && !gun_now->is_big && !bot.has_light && !only_melee && NeedsTwoGuns(bot, foe) && AmmoOf(ent, reinterpret_cast<CBasePlayerWeapon *>(in_hand)) > gun_now->clip)
 		bot.is_dual = true;
-	else if (!gun_now || only_melee || bot.has_light || (!foe && Now() - bot.target_seen > 6.0f))
+	else if (!gun_now || gun_now->is_big || only_melee || bot.has_light || (!foe && Now() - bot.target_seen > 6.0f))
 		bot.is_dual = false;
 	// The next one is often only a moment away
 	if (!foe && in_hand && !gun_now && bot.target_seen > 0.0f && Now() - bot.target_seen < 4.0f && HasMelee(ent))
@@ -443,7 +515,7 @@ bool Bots::CanFire(Bot_t &bot, bool &reload, bool &is_melee)
 		reload = AmmoOf(ent, held) > 0 && Now() > bot.reload_at;
 		if (reload)
 			bot.reload_at = Now() + 0.6f;
-		else if (AmmoOf(ent, held) <= 0)
+		else if (AmmoOf(ent, held) <= 0 && !bot.asks) // Or it would ask again in every frame
 			bot.next_weapon = min(bot.next_weapon, Now());
 		return false;
 	}
@@ -491,8 +563,14 @@ bool Bots::Heal(Bot_t &bot, Command_t &command)
 	if (!is_healing)
 	{
 		auto foe = bot.target.Get();
-		if (ent->v.health > TalentOf(bot).heal_at || !(ent->v.weapons & (1 << 8)) || (foe && (Middle(foe) - Middle(ent)).Length() < 220.0f) || SlotOf(ent, "weapon_syringe") < 0)
+		const auto &talent = TalentOf(bot);
+		// When nothing happens, nobody waits until it gets worse.
+		const bool is_calm = !foe && Now() - bot.target_seen > 3.0f && talent.wits > 0;
+		if (ent->v.health > (is_calm ? max(talent.heal_at, 75.0f) : talent.heal_at) || !(ent->v.weapons & (1 << 8)) || SlotOf(ent, "weapon_syringe") < 0)
 			return false;
+		if (foe && (Middle(foe) - Middle(ent)).Length() < (ent->v.health < 40.0f ? 0.0f : 110.0f)) // A bite costs less than it gives
+			return false;
+		bot.is_dual = false;
 		bot.heal_until = Now() + 6.0f;
 		bot.last_health = ent->v.health;
 	}
@@ -546,6 +624,8 @@ static void TendSecond(Bot_t &bot)
 	if (!bot.second_shot || Now() < bot.second_shot)
 		return;
 	bot.second_shot = 0.0f;
+	if (gun && gun->is_big)
+		return;
 	const int type = gun ? held->m_iPrimaryAmmoType : -1;
 	if (!bot.is_dual || !gun || type < 0 || type >= 32 || !bot.target)
 		return;

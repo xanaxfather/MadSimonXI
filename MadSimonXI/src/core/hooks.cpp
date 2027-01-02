@@ -455,6 +455,8 @@ static int hkHUD_Redraw(float Time, int Intermission)
 
 static void hkDrawTransparentTriangles()
 {
+	Fixes::ForgetTexture();
+
 	// Only the left hand is drawn. The water went over the walls here, and the picture was
 	// blurred as a whole, as nothing seemed to be in front of it.
 	if (Picture::IsHandPass())
@@ -680,7 +682,9 @@ static int hkAddToFullPack(entity_state_s *state, int e, edict_t *ent, edict_t *
 	if (!player && Npc::HidesEntity(ent))
 		return 0;
 
-	const int is_sent = G::EntityInterface.pfnAddToFullPack(state, e, ent, host, flags, player, set);
+	int is_sent = G::EntityInterface.pfnAddToFullPack(state, e, ent, host, flags, player, set);
+	if (!is_sent && !player && Fixes::IsBodyInView(ent, set))
+		is_sent = G::EntityInterface.pfnAddToFullPack(state, e, ent, host, flags, player, nullptr);
 	if (is_sent && !player)
 		state->body = Skins::BodyOf(e, state->body);
 
@@ -982,6 +986,7 @@ void ApplyCoreHooks()
 	U::Memory::WritePointer(&P::Client->pHudFrame, hkHUD_Frame_Init);
 
 	Crash::Install();
+	Fixes::Check("files", Fixes::InstallFiles());
 	Fixes::InstallEngine();
 	Fixes::InstallLimits();
 	Fixes::Check("loading", Speed::InstallLoading(Fixes::Module(M::GetEngine())));

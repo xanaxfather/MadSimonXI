@@ -31,8 +31,10 @@ Choose a map and press **Start co-op**. The bots join on their own, and in the l
 
 - They revive you and each other, you first. Where they can't get to you, they suddenly stand beside you, as long as **Catch up** is on.
 - If a saw runner or a saw crazy is next to whoever lies there, one of them becomes the bait: it shoots at him, runs, and keeps him busy far away. Another one waits until he is gone and helps. If he comes back too soon, they start over. A bot that is left alone has to do both, and that does not always work.
-- They heal themselves, reload, and use their stronger guns in a fight.
-- Good ones shoot a second gun with the other hand, of any kind. `smn_bots_dual 0` stops that.
+- They heal themselves. When it is quiet they do it early, and in a fight as soon as nobody is right next to them. They keep moving while they do it, and take the syringes that lie near you when they are hurt.
+- They reload, and use their stronger guns in a fight. With enough ammunition they use them for everybody, also for Sewmos in a narrow hallway. When it gets low, they save it and take the nightstick for the weak ones.
+- They bring a few supplies of their own, as no map has enough for four: a magazine when they run low, and another syringe 30 seconds after the last one. `smn_bots_supplies 0` stops that, and they only have what they find.
+- Good ones shoot a second pistol or another small gun with the other hand. Big guns need both hands. `smn_bots_dual 0` stops that.
 - They hand ammunition and weapons to whoever needs them, you or another bot, and keep enough for themselves. `smn_bots_share 0` stops that. In the story you get ammunition for weapons that you own.
 - You can hold two weapons yourself, which the game allows only in the story. That is for the one who hosts the game, and `smn_coop_dual 0` stops it. The game has pictures of Simon with two weapons only for its own pairs of small ones.
 - **Enter** skips the cutscene that is running, with what is being said, for everybody. Only the host can do it. With `smn_skip_cutscenes 1` all of them are skipped.
@@ -64,6 +66,8 @@ The better their skill, the more of this they do, and the better their timing. N
 - **The saw boss** is hit with melee weapons. They keep away from it, come in while it is after somebody else, and leave again before it strikes. When it is down, all of them go for its back.
 - **Saw runners** and **saw crazies** are fought if they can win: they add up the bullets and guns of all bots nearby, what their skill makes of them, his health, and how long they can stay away from him. For a saw crazy a few pistols are enough. A saw runner has 2000 health and takes good guns with a lot of ammunition. Otherwise everybody runs from him, with you, and keeps away from the saw crazy. You can still order an attack.
 - **Flying ones** lie under a bed of iron that stops bullets. They shoot past it, at the head if they can.
+- **Window crawlers** in the train and others who show only a part of themselves are shot at whatever can be seen of them.
+- Whoever stands in front ducks when somebody behind them has no free shot, as in the hallways of the train.
 - **Mace**: they jump right before the charge of the generator.
 - **Carcass**: they shoot the heads that come close first, and use their guns, not their fists.
 - Weak enemies such as babies and the drowned, and a single slow one, get the nightstick. That saves bullets.
@@ -73,7 +77,7 @@ The better their skill, the more of this they do, and the better their timing. N
 - They run and jump to catch up with you. Good ones jump again right as they land and turn in the air, which makes them faster, and they never get tired.
 - They go down wells and holes where you did, duck through low tunnels, and slow down before the edge instead of leaping over it.
 - They shoot in short bursts, and slower at what is far away.
-- Where it is dark, they switch on a light, but not with a big gun in a fight.
+- Where it is dark, they switch on a light, but not with a big gun in a fight. They hold it in the fist beside the shoulder, as officers do.
 
 Enemies go for the bots like for you. **Enemies go for them** can leave out the annoying ones: saw runners, saw crazies, tallers, strangers and the drowned. **Sawrunner goes for them** and **Saw crazy goes for them** are switches for just these two. Who doesn't go for the bots doesn't hurt them either, not even with a blow that was meant for you. In [chaos mode](chaos-mode.md) they are pushed, hurt, healed and confused like you, which **Chaos hits them, too** turns off.
 

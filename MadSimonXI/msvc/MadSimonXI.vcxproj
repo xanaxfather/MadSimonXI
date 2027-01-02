@@ -227,6 +227,7 @@
     <ClCompile Include="..\src\fixes\menus.cpp" />
     <ClCompile Include="..\src\fixes\stutter.cpp" />
     <ClCompile Include="..\src\fixes\engine.cpp" />
+    <ClCompile Include="..\src\fixes\files.cpp" />
     <ClCompile Include="..\src\fixes\fixes.cpp" />
     <ClCompile Include="..\src\fixes\patch.cpp" />
     <ClCompile Include="..\src\entities\entity_info.cpp" />

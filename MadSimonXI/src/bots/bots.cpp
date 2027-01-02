@@ -13,7 +13,7 @@ using namespace Bots;
 
 std::vector<std::unique_ptr<Bot_t>> Bots::gBots;
 cvar_t *Bots::gCount, *Bots::gStory, *Bots::gSkill, *Bots::gStyle, *Bots::gDistance, *Bots::gLoadout, *Bots::gLoot, *Bots::gRevive, *Bots::gMedic, *Bots::gDamage, *Bots::gImmortal,
-	*Bots::gCatchUp, *Bots::gTalk, *Bots::gNames, *Bots::gHoldFire, *Bots::gHunted, *Bots::gRunnerHunts, *Bots::gCrazyHunts, *Bots::gHurtBots, *Bots::gHurtPlayer, *Bots::gLight, *Bots::gFetch, *Bots::gChaos, *Bots::gShare, *Bots::gDual;
+	*Bots::gCatchUp, *Bots::gTalk, *Bots::gNames, *Bots::gHoldFire, *Bots::gHunted, *Bots::gRunnerHunts, *Bots::gCrazyHunts, *Bots::gHurtBots, *Bots::gHurtPlayer, *Bots::gLight, *Bots::gFetch, *Bots::gChaos, *Bots::gShare, *Bots::gSupplies, *Bots::gDual;
 
 static int gNextId = 1;
 static float gNow, gPassed, gNextAppear;
@@ -21,11 +21,11 @@ static bool gIsMapRunning;
 
 static constexpr Talent_t c_talents[] = {
 	//  name      reaction turn    error pause  sight    view    strafe heal  panic  head   tidy   wits
-	{ "Noob",	  0.90f, 170.0f, 7.0f, 0.50f,  800.0f,  55.0f, 0.0f, 15.0f, 0.55f, false, false, 0 },
-	{ "Rookie",	  0.50f, 270.0f, 3.0f, 0.25f, 1200.0f,  65.0f, 0.2f, 25.0f, 0.20f, false, false, 1 },
-	{ "Regular",  0.24f, 540.0f, 1.0f, 0.08f, 2000.0f,  90.0f, 0.6f, 40.0f, 0.02f, true,  true,  2 },
-	{ "Veteran",  0.08f, 1000.0f, 0.2f, 0.02f, 3200.0f, 140.0f, 0.9f, 55.0f, 0.00f, true, true,  3 },
-	{ "Aimbot",	  0.00f, 9000.0f, 0.0f, 0.00f, 4096.0f, 181.0f, 1.0f, 60.0f, 0.00f, true, true,  4 },
+	{ "Noob",	  0.90f, 170.0f, 7.0f, 0.50f,  800.0f,  55.0f, 0.0f, 30.0f, 0.55f, false, false, 0 },
+	{ "Rookie",	  0.50f, 270.0f, 3.0f, 0.25f, 1200.0f,  65.0f, 0.2f, 45.0f, 0.20f, false, false, 1 },
+	{ "Regular",  0.24f, 540.0f, 1.0f, 0.08f, 2000.0f,  90.0f, 0.6f, 60.0f, 0.02f, true,  true,  2 },
+	{ "Veteran",  0.08f, 1000.0f, 0.2f, 0.02f, 3200.0f, 140.0f, 0.9f, 70.0f, 0.00f, true, true,  3 },
+	{ "Aimbot",	  0.00f, 9000.0f, 0.0f, 0.00f, 4096.0f, 181.0f, 1.0f, 75.0f, 0.00f, true, true,  4 },
 };
 
 // Small things
@@ -810,6 +810,7 @@ void Bots::Register()
 	gStory = Settings::Register("smn_bots_story", "0");
 	gSkill = Settings::Register("smn_bots_skill", "2");
 	gShare = Settings::Register("smn_bots_share", "1");
+	gSupplies = Settings::Register("smn_bots_supplies", "1");
 	gDual = Settings::Register("smn_bots_dual", "1");
 	Settings::Register("smn_coop_dual", "1"); // See fixes/coop.cpp
 	gStyle = Settings::Register("smn_bots_style", "0");

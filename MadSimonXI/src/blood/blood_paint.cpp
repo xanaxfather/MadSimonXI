@@ -109,7 +109,8 @@ static bool IsStockNightstick(const Shape_t &shape, int texture)
 			hash = hash * 31 + point;
 		sum += hash;
 	}
-	return sum == 3972173144u || sum == 2018454029u; // In the hand, and lying on the ground
+	return sum == 3972173144u || sum == 2018454029u // In the hand, and lying on the ground
+		|| sum == 375627817u || sum == 3952378956u; // The repaired ones, see fixes/files.cpp
 }
 
 std::shared_ptr<const Shape_t> Blood::ReadShape(const std::vector<uint8_t> &model, const std::string &name, int body,

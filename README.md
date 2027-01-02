@@ -76,7 +76,7 @@ Drop files into a folder, and choose them in the menu under **Setup → Custom c
 - **[Launcher](docs/max-quality.md)**: choose the picture and the window before the game starts.
 - **[Weapon blood](docs/weapon-blood.md)**: builds up over seven stages on all melee weapons.
 - **[Speed](docs/menu.md#speed)**: faster start and map changes, fewer stutters, less input delay, 4 GB of memory.
-- **[Bug fixes](docs/fixes.md)**: more than 100, also in co-op, and [crash reports](docs/menu.md#when-the-game-crashes) that say what went wrong.
+- **[Bug fixes](docs/fixes.md)**: more than 100, also in co-op, with the [repaired models](docs/fixes.md#repaired-models-icons-and-sounds) of the Unofficial Patch, and [crash reports](docs/menu.md#when-the-game-crashes) that say what went wrong.
 
 <p align="center"><img src="docs/images/max-quality.jpg" alt="Attic and corridor: the original game on the left, max quality on the right" width="820"><br><sub>The original game, and <a href="docs/max-quality.md">max quality</a> with all lighting options</sub></p>
 
@@ -110,6 +110,8 @@ Most of the bug fixes are based on [ReCoF](https://github.com/caixax/ReCoF) and 
 The fonts in `assets/cryoffear/madsimon/fonts` are Public Sans and IBM Plex Mono, under the SIL Open Font License that is beside them.
 
 The idea of the [bots](docs/bots.md) comes from the CoF Bots in [CryOfFear-Coop-Mods](https://github.com/gitAngelHub123/CryOfFear-Coop-Mods) by Angel (gitAngelHub123). The code here is new.
+
+The repaired models, icons and sounds in `assets/cryoffear/madsimon/fixed` are from the [Cry of Fear: Unofficial Patch](https://www.moddb.com/mods/cry-of-fear-unofficial-patch) by Kralich, Jane Thrace and Maximustheone, who made them free for every project. Thank you! They are not covered by the license of this project.
 
 The custom monsters and weapon sounds in `assets/cryoffear/madsimon/skins/arielkruger` are from the [Modding Pack](https://www.moddb.com/mods/modding-pack) by ArielKruger on ModDB, which collects the work of several authors. The credit for the skins and models belongs to their original creators. They are not covered by the license of this project.
 

@@ -85,7 +85,7 @@ static void LookForFoes(Bot_t &bot)
 			if (!Sees(eyes, at, ent))
 			{
 				at = talent.head ? middle : head;
-				if (!Sees(eyes, at, ent))
+				if (!Sees(eyes, at, ent) && (dist > 1500.0f || !SeesPart(eyes, foe, ent, at)))
 					return;
 			}
 			best = foe;
@@ -139,6 +139,22 @@ static void LookForFoes(Bot_t &bot)
 	else
 	{
 		Say(bot, SAY_SPOT, 0.35f);
+	}
+}
+
+// In a corridor only the first one could shoot. So it ducks, and the others shoot over its head.
+static void AskToDuck(const Bot_t &bot, const Vector &from, const Vector &dir, float dist)
+{
+	for (auto &&other : gBots)
+	{
+		auto ent = other->Ent();
+		auto foe = other->target.Get();
+		if (other.get() == &bot || !ent || !foe || !IsBotUp(*other) || TalentOf(*other).wits < 2 || (Middle(foe) - Middle(ent)).Length() < 170.0f)
+			continue;
+		const Vector to = Middle(ent) - from;
+		const float along = DotProduct(to, dir);
+		if (along > 0.0f && along < dist && (to - dir * along).Length() < 30.0f)
+			other->low_until = Now() + 1.2f;
 	}
 }
 
@@ -218,6 +234,9 @@ static void Fight(Bot_t &bot, edict_t *foe, Command_t &command, bool can_move)
 		bot.blocked_since = 0.0f;
 	else if (!bot.blocked_since)
 		bot.blocked_since = Now();
+	if (is_blocked && Now() > bot.low_until)
+		AskToDuck(bot, eyes, (at - eyes).Normalize(), dist);
+	command.duck = Now() < bot.low_until && dist > 150.0f && !is_melee;
 
 	// It steps aside first. Where that takes too long and nobody can be hurt, it shoots all the same.
 	const bool is_free = !is_blocked || (Now() - bot.blocked_since > 1.2f && gHurtPlayer->value <= 0.0f);
@@ -370,8 +389,9 @@ static bool Loot(Bot_t &bot, Command_t &command)
 			const float dist = (other->v.origin - Middle(ent)).Length();
 			if (dist > best || (leader && (other->v.origin - Middle(leader)).Length() > 700.0f))
 				continue;
-			// What the players have not taken, they leave behind.
-			if (mode == 1 && leader && (other->v.origin - Middle(leader)).Length() < 350.0f)
+			// What the players have not taken, they leave behind. Unless it bleeds.
+			const bool needs_it = ent->v.health < 60.0f && !strcmp(U::Ent::Str(other->v.classname), "weapon_syringe");
+			if (mode == 1 && !needs_it && leader && (other->v.origin - Middle(leader)).Length() < 350.0f)
 				continue;
 			if (!Sees(Eyes(ent), other->v.origin + Vector(0.0f, 0.0f, 6.0f), ent))
 				continue;
@@ -511,7 +531,17 @@ static void Decide(Bot_t &bot, edict_t *leader, Command_t &command)
 	if (RunAway(bot, leader, command))
 		return LookAround(bot, command);
 	if (Heal(bot, command))
+	{
+		// Walking is no problem for it, but running is.
+		if (foe && (Middle(foe) - Middle(ent)).Length() < 450.0f)
+			Escape(bot, foe, Vector(0.0f, 0.0f, 0.0f), command);
+		else if (leader && bot.order == ORDER_FOLLOW)
+			Follow(bot, leader, std::clamp(gDistance->value, 50.0f, 600.0f), command);
+		command.speed = min(command.speed, 250.0f);
+		command.sprint = command.jump = command.hop = false;
+		command.leap = Vector(0.0f, 0.0f, 0.0f);
 		return;
+	}
 
 	const float distance = std::clamp(gDistance->value, 50.0f, 600.0f) * (style == STYLE_CAREFUL ? 0.8f : 1.0f);
 	const float from_leader = leader ? (Middle(leader) - Middle(ent)).Length() : 0.0f;

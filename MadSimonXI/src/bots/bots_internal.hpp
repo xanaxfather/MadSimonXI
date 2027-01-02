@@ -105,6 +105,7 @@ namespace Bots
 		Vector error = Vector(0, 0, 0), next_error = Vector(0, 0, 0);
 		float error_time = 0.0f;
 		float strafe_until = 0.0f, strafe = 0.0f;
+		float low_until = 0.0f;	// Ducks for somebody behind it who shoots
 		float blocked_since = 0.0f; // Somebody stands in the line of fire
 
 		// Where it looks
@@ -163,6 +164,7 @@ namespace Bots
 		// Hands
 		float next_shot = 0.0f, next_weapon = 0.0f, heal_until = 0.0f, reload_at = 0.0f;
 		int burst = 0;			// Shots since the last rest
+		float next_bullets = 0.0f, next_dose = 0.0f; // Of its own, see Supply
 		int asked_for = 0, asks = 0; // The weapon it wants in its hands, and how often it did not get it
 		float second_shot = 0.0f; // Of the other gun
 		int old_gun = 0, old_clip = 0;
@@ -198,7 +200,7 @@ namespace Bots
 	};
 
 	extern std::vector<std::unique_ptr<Bot_t>> gBots;
-	extern cvar_t *gCount, *gStory, *gSkill, *gStyle, *gDistance, *gLoadout, *gLoot, *gRevive, *gMedic, *gDamage, *gImmortal, *gCatchUp, *gTalk, *gNames, *gHoldFire, *gHunted, *gRunnerHunts, *gCrazyHunts, *gHurtBots, *gHurtPlayer, *gLight, *gFetch, *gChaos, *gShare, *gDual;
+	extern cvar_t *gCount, *gStory, *gSkill, *gStyle, *gDistance, *gLoadout, *gLoot, *gRevive, *gMedic, *gDamage, *gImmortal, *gCatchUp, *gTalk, *gNames, *gHoldFire, *gHunted, *gRunnerHunts, *gCrazyHunts, *gHurtBots, *gHurtPlayer, *gLight, *gFetch, *gChaos, *gShare, *gSupplies, *gDual;
 
 	// bots.cpp
 	extern float Now();
@@ -244,6 +246,7 @@ namespace Bots
 	extern void Turn(Bot_t &bot, const Vector &wanted, float speed);
 
 	// aim.cpp
+	extern bool SeesPart(const Vector &eyes, edict_t *foe, const edict_t *skip, Vector &at);
 	extern bool FindSpot(Bot_t &bot, edict_t *foe); // False if no bullet would hurt it
 	extern Vector SpotNow(const Bot_t &bot, edict_t *foe);
 	extern bool IsWorthIt(Bot_t &bot, edict_t *foe); // A bullet
@@ -298,6 +301,7 @@ namespace Bots
 	extern bool CanFire(Bot_t &bot, bool &reload, bool &is_melee);
 	extern bool NeedsReload(const Bot_t &bot);
 	extern bool HasBullets(const Bot_t &bot);
+	extern bool HasPlenty(const Bot_t &bot); // At least a magazine
 	extern bool HoldsBigGun(const Bot_t &bot);
 	extern bool Heal(Bot_t &bot, Command_t &command);
 	extern bool NeedsAmmo(const Bot_t &bot, const char *name); // Itself, or somebody it could give it to

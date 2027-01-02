@@ -14,6 +14,7 @@
 #include "entities/trigger_viewer.hpp"
 #include "player/weapons.hpp"
 #include "feel/feel.hpp"
+#include "fixes/fixes.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
@@ -47,8 +48,15 @@ static r_studio_interface_t *gInterface;
 static int (*orgDrawModel)(int flags);
 static int (*orgDrawPlayer)(int, entity_state_t *);
 
+// However it is left, see Fixes::ForgetTexture
+struct ForgetTexture_t
+{
+	~ForgetTexture_t() { Fixes::ForgetTexture(); }
+};
+
 static int hkDrawPlayer(int flags, entity_state_t *state)
 {
+	const ForgetTexture_t forget;
 	if (auto bot = state ? Bots::DrawnClient(state->number) : nullptr)
 		return Bots::DrawClient(*bot, flags, state, orgDrawPlayer);
 	const float scale = Movement::PlayerScale();
@@ -390,6 +398,7 @@ void Blood::EndWipe()
 
 static int hkDrawModel(int flags)
 {
+	const ForgetTexture_t forget;
 	const auto held = gStudio->GetCurrentEntity();
 	if (held && Bots::IsDrawnAsPlayer(held->index))
 		return Bots::DrawCompanion(flags);

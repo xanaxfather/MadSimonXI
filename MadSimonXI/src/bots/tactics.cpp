@@ -315,7 +315,7 @@ bool Bots::PrefersMelee(const Bot_t &bot, const edict_t *foe)
 		return true;
 	const float health = bot.is_client ? bot.Ent()->v.health : bot.health;
 	// A bullet is better than a bruise, as long as there are some
-	return (flags & KIND_SLOW) && wits >= 2 && !HasBullets(bot) && health > 45.0f && (Middle(foe) - Middle(bot.Ent())).Length() < 420.0f && CloseTo(Middle(foe), 300.0f) < 2;
+	return (flags & KIND_SLOW) && wits >= 2 && !HasPlenty(bot) && health > 45.0f && (Middle(foe) - Middle(bot.Ent())).Length() < 420.0f && CloseTo(Middle(foe), 300.0f) < 2;
 }
 
 bool Bots::NeedsTwoGuns(const Bot_t &bot, const edict_t *foe)

@@ -1107,7 +1107,7 @@ static void AddBots()
 	AddNumber("Distance to you", "smn_bots_distance", 20, 60, 600, "How far behind they stay.");
 	AddChoice("Weapons", "smn_bots_weapons", { { 0, "Pistols" }, { 1, "Random" }, { 2, "Big guns" }, { 3, "Melee only" } }, "For the next bot that comes. The row below changes it now.");
 	AddAction("Change weapons now", "smn_bot weapons", "", "Everybody gets something else of this kind.");
-	AddToggle("Two weapons at once", "smn_bots_dual", "Good ones take a second gun, of any kind.");
+	AddToggle("Two weapons at once", "smn_bots_dual", "Good ones take a second pistol or another small gun.");
 	AddToggle("Two weapons for you in co-op", "smn_coop_dual", "The game does not allow it there. For the one who hosts the game.");
 	AddChoice("Damage", "smn_bots_damage", { { 0, "None" }, { 0.5f, "x0.5" }, { 1, "x1" }, { 2, "x2" }, { 5, "x5" } }, "Of partners in the story. In co-op they have the weapons of the game.");
 	AddToggle("Hold fire", "smn_bots_hold_fire", "They only shoot at what you order them to attack.");
@@ -1123,6 +1123,7 @@ static void AddBots()
 
 	AddSection("Helping", "What they do between the fights.");
 	AddToggle("Hand things out", "smn_bots_share", "Ammunition and weapons, to you and each other, as soon as somebody needs them.");
+	AddToggle("Supplies of their own", "smn_bots_supplies", "In co-op. A magazine when they run low, and another syringe a while after the last one.");
 	AddToggle("Revive players", "smn_bots_revive", "In co-op they run to whoever lies on the ground.");
 	AddToggle("Morphine for Simon", "smn_bots_medic", "In the story one of them helps when you are badly hurt, every 90 seconds.");
 	AddChoice("Pick things up", "smn_bots_loot", { { 0, "Never" }, { 1, "What you leave" }, { 2, "Everything" } }, "In co-op. They only take weapons, ammunition and morphine.");
@@ -1419,6 +1420,7 @@ static void AddSetup()
 		"Half stay original on average. The rest draw from the available versions in the selected pack or all packs.");
 	AddPack("Music", "smn_custom_music", Skins::KIND_MUSIC, "The soundtrack. The song that plays starts again in its other version.");
 	AddPack("Weapon sounds", "smn_custom_weapon_sounds", Skins::KIND_WEAPONS, "Shots, reloading and hits.");
+	AddToggle("Repaired models", "smn_fixed_files", "Hands, weapons, officers and icons from the Unofficial Patch. Counts from the next start of the game.");
 
 	AddSection("Information", "Text about what is going on.");
 	AddToggle("Info text", "smn_showinfo", "The text on the right: health, speed, weapon and map.");
