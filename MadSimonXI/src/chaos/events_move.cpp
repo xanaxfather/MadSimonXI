@@ -473,7 +473,7 @@ void Chaos::AddMoveEvents()
 				r.f[0] = 1.0f;
 
 			auto &&v = Me()->v;
-			const bool fires = (v.button & IN_JUMP) && r.f[0] > 0.0f;
+			const bool fires = (Buttons() & IN_JUMP) && r.f[0] > 0.0f;
 			if (fires)
 			{
 				v.velocity.z = min(v.velocity.z + 1500.0f * r.dt, 260.0f);

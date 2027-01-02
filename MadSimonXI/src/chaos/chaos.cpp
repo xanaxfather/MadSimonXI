@@ -1109,6 +1109,9 @@ void Chaos::Register()
 	AddShowEvents();
 	AddGameEvents();
 	AddOddEvents();
+	AddLuckyEvents();
+	AddSillyEvents();
+	AddWeirdEvents();
 	AddGlitchEvents();
 	AddPlaceEvents();
 	AddCameraEvents();

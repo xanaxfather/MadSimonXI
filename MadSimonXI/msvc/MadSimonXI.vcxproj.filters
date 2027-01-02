@@ -594,6 +594,15 @@
     <ClCompile Include="..\src\chaos\events_odd.cpp">
       <Filter>src\chaos</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\chaos\events_weird.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_silly.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\chaos\events_lucky.cpp">
+      <Filter>src\chaos</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\chaos\events_glitch.cpp">
       <Filter>src\chaos</Filter>
     </ClCompile>
@@ -849,6 +858,9 @@
       <Filter>src\chaos</Filter>
     </ClInclude>
     <ClInclude Include="..\src\chaos\fun_internal.hpp">
+      <Filter>src\chaos</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\chaos\odd_internal.hpp">
       <Filter>src\chaos</Filter>
     </ClInclude>
     <ClInclude Include="..\src\chaos\shaders.hpp">

@@ -33,7 +33,7 @@ Mad Simon XI is the continuation of [MadSimonX](https://github.com/kohtep/MadSim
 
 ### Play
 
-- **[Chaos mode](docs/chaos-mode.md)**: 405 random events with 1007 variations that overlap and combine.
+- **[Chaos mode](docs/chaos-mode.md)**: 505 random events with 1210 variations that overlap and combine.
 - **[New Game+ and ghost races](docs/new-game-plus.md)**: play the story again with your weapons against tougher enemies, or race against your own best time.
 - **[Inventory](docs/inventory.md)**: larger and easier to read, with quick heal, document search and a reminder to save.
 - **[Movement](docs/movement.md)**: walk, duck and climb like in Half-Life 1, and skip the fades of doors.

@@ -1033,7 +1033,7 @@ void Chaos::AddPartyEvents()
 		[](Run_t &r)
 		{
 			// Left and right turn, like in an old horror game.
-			const int buttons = Me()->v.button;
+			const int buttons = Buttons();
 			const float turn = (buttons & IN_MOVELEFT ? 1.0f : 0.0f) - (buttons & IN_MOVERIGHT ? 1.0f : 0.0f);
 			gFrame.side_scale = 0.0f;
 			gFrame.yaw_scale = 0.05f;

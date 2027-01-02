@@ -222,7 +222,7 @@ static void BulletHell(Run_t &r)
 static void Hook(Run_t &r)
 {
 	if (r.first)
-		r.i[1] = Me()->v.button;
+		r.i[1] = Buttons();
 	const int pressed = Pressed(r.i[1]);
 
 	TraceResult tr;

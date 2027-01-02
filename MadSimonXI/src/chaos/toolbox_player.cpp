@@ -17,6 +17,13 @@ edict_t *Chaos::Me()
 	return CSimon::Instance().GetEntity();
 }
 
+int Chaos::Buttons()
+{
+	// The input buffer and the automatic jumps hide the jump key from the game while it is
+	// pressed in the air, so that one is asked itself.
+	return (Me()->v.button & ~IN_JUMP) | (P::in_jump->state & 1 ? IN_JUMP : 0);
+}
+
 CBasePlayer *Chaos::Player()
 {
 	return CSimon::Instance().GetPlayer();

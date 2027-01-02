@@ -26,7 +26,7 @@ namespace Chaos::Fun
 	// Buttons that went down since the last frame. Only one event of a kind runs at once.
 	inline int Pressed(int &previous)
 	{
-		const int now = Me()->v.button;
+		const int now = Buttons();
 		const int down = now & ~previous;
 		previous = now;
 		return down;

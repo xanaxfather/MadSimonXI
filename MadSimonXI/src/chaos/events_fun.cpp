@@ -698,7 +698,7 @@ void Chaos::AddFunEvents()
 				Sound("ambience/new_chapter.wav", 0.8f);
 
 			// Holding jump fills the bar, which never helps.
-			if (Me()->v.button & IN_JUMP)
+			if (Buttons() & IN_JUMP)
 				r.f[0] += r.dt;
 			else
 				r.f[0] = max(0.0f, r.f[0] - r.dt * 2.0f);

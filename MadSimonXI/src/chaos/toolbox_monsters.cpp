@@ -73,6 +73,30 @@ std::vector<edict_t *> Chaos::Monsters(float range)
 	return found;
 }
 
+std::vector<edict_t *> Chaos::KnownMonsters(float range)
+{
+	static std::vector<Ref_t> s_known;
+	static float s_looked = -1.0f;
+
+	// The time starts again with every map.
+	if (Now() < s_looked || Now() > s_looked + 0.2f)
+	{
+		s_looked = Now();
+		s_known.clear();
+		for (auto ent : Monsters(8192.0f))
+			s_known.push_back(ent);
+	}
+
+	std::vector<edict_t *> found;
+	const Vector me = Me()->v.origin;
+	for (auto &&ref : s_known)
+	{
+		if (auto ent = ref.Get(); ent && IsMonster(ent) && (ent->v.origin - me).Length() < range)
+			found.push_back(ent);
+	}
+	return found;
+}
+
 void Chaos::HurtMonster(edict_t *ent, float damage)
 {
 	auto monster = ent->pvPrivateData;

@@ -146,6 +146,9 @@ namespace Chaos
 	extern void AddShowEvents();
 	extern void AddGameEvents();
 	extern void AddOddEvents();
+	extern void AddLuckyEvents();
+	extern void AddSillyEvents();
+	extern void AddWeirdEvents();
 	extern void AddGlitchEvents();
 	extern void AddPlaceEvents();
 	extern void AddCameraEvents();
@@ -319,6 +322,7 @@ namespace Chaos
 	// Player
 
 	extern edict_t *Me();
+	extern int Buttons(); // Those that are held, IN_...
 	extern CBasePlayer *Player();
 	extern Vector Eyes();
 	extern Vector Forward();
@@ -352,6 +356,7 @@ namespace Chaos
 	extern bool IsMonsterName(const char *classname); // Not furniture or actors
 	extern bool IsBossName(const char *classname);
 	extern std::vector<edict_t *> Monsters(float range = 2500.0f); // The nearest goes first
+	extern std::vector<edict_t *> KnownMonsters(float range = 2500.0f); // The same, but new ones are only looked for a few times a second
 	extern void HurtMonster(edict_t *ent, float damage);
 	extern void HurtMonstersAround(const Vector &at, float radius, float damage); // Less with the distance
 

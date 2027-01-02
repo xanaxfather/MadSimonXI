@@ -363,6 +363,8 @@ To check a change, compare both sides at [stages 2, 4 and 7](weapon-blood.md#set
 
 Add an entry to the `events_*.cpp` file that fits. It has an id, a name, a category, its length in seconds, flags, a list of variations, and a function that runs every frame. What it sets for a frame is gone when it ends.
 
+Ask `Buttons()` for the keys, not the player himself: the input buffer hides jumps that are pressed in the air. A monster that has just died still has health, so look at its `deadflag` too, as `IsDead` does.
+
 Try it with `smn_chaos_event <id> [variation]`.
 
 ## Adding a weapon or an item
