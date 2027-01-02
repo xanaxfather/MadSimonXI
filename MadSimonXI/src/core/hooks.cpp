@@ -71,6 +71,8 @@
 #include "menu/menu.hpp"
 #include "player/movement.hpp"
 #include "sync.hpp"
+#include "log/black_box.hpp"
+#include "log/problems.hpp"
 #include "log/stutter_log.hpp"
 #include "menu/outfits.hpp"
 #include "common/settings.hpp"
@@ -318,6 +320,7 @@ static void hkHUD_Frame(double time)
 {
 	const Stutter::Span span(Stutter::TOOL);
 	Crash::Update();
+	Session::Frame();
 	UpdateVSync();
 	Settings::Update();
 	Quality::Update();
@@ -341,6 +344,7 @@ static void hkHUD_Frame(double time)
 		EntEdit::Update();
 		EventLog::Update();
 		Session::Update();
+		BlackBox::Update();
 		Camera::Update();
 		World::Update();
 		Chaos::Update();
@@ -384,6 +388,7 @@ static bool gIsClosing;
 static void hkShutdown()
 {
 	gIsClosing = true;
+	Crash::Closing();
 	Quality::Shutdown();
 	Statistics::Write();
 	G::Client.pShutdown();
@@ -627,7 +632,7 @@ static int hkRestoreEntity(edict_t *ent, SAVERESTOREDATA *data, int global)
 
 static void hkServerActivate(edict_t *edicts, int count, int max_clients)
 {
-	Crash::Note("%s loaded, %d objects", STRING((*P::gGlobals)->mapname), count);
+	Session::OnMap(STRING((*P::gGlobals)->mapname), count);
 	G::EntityInterface.pfnServerActivate(edicts, count, max_clients);
 
 	NewGamePlus::OnMapStart();
@@ -670,7 +675,7 @@ static void hkSave(edict_t *ent, SAVERESTOREDATA *data)
 static void hkParmsChangeLevel()
 {
 	// The game is about to be saved, with all that was changed in it.
-	Crash::Note("Saving, or going to another map");
+	Session::OnLeave();
 	Chaos::OnSave();
 	Npc::OnSave();
 	Statistics::OnSave();
@@ -919,6 +924,7 @@ static void hkCL_CreateMove(float frametime, usercmd_t *cmd, bool active)
 	Pad::BeforeCreateMove(frametime);
 	Feel::BeforeCreateMove();
 	G::Client.pCL_CreateMove(frametime, cmd, active);
+	BlackBox::OnButtons(cmd->buttons);
 	Feel::AfterCreateMove(cmd);
 	Pad::AfterCreateMove(cmd);
 	RawInput::AfterMove();
@@ -1026,6 +1032,7 @@ void ApplyHooks()
 	Fixes::Check("statistics in the main menu", Statistics::InstallPage());
 	Fixes::Check("main menu", MainMenu::Install());
 	Fixes::Check("speed", Speed::Install());
+	Fixes::Check("hidden warnings", Problems::Install(Fixes::Module(M::GetEngine())));
 	Fixes::Check("stutter log", Stutter::Install(Fixes::Module(M::GetEngine())));
 	Fixes::Check("speed in the background", InstallBackground(Fixes::Module(M::GetEngine())));
 	Fixes::Check("picture", Picture::Install());

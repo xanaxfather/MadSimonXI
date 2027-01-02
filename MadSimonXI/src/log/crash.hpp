@@ -14,11 +14,13 @@ namespace Crash
 	// The first as early as possible, the second when the game is running
 	extern void Install();
 	extern bool InstallGame(const Fixes::Module &engine);
+	extern void Closing(); // From here on a crash is nothing that the player has to hear about
 	extern void Remove();
 
 	extern void Register();
 	extern void Update(); // Every frame
 
+	extern bool HasComputer(); // There is a graphics card to speak of
 	extern std::string Computer(); // Graphics card, processor and Windows
 
 	// Something that may explain a crash a moment later. The report shows the last ones.

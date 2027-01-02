@@ -8,6 +8,7 @@ Mad Simon XI from the map file of the last build, if the report is from that bui
 import bisect
 import csv
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -27,11 +28,20 @@ def game():
 	return table
 
 
+def stamp():
+	dll = (ROOT / 'msvc/bin/Release/Win32/CrashRpt.dll').read_bytes()
+	return '%08X' % struct.unpack_from('<I', dll, struct.unpack_from('<I', dll, 0x3C)[0] + 8)
+
+
 def ours(report):
-	path = ROOT / 'msvc/bin/Release/Win32/CrashRpt.map'
+	# tools/install.sh keeps the files of every build that was installed. The last build of all may be newer.
+	version = re.search(r'Mad ?Simon XI? ([\d.]+)(?: \(build (\w+)\))?', report)
+	path = ROOT.parent / 'builds' / ('%s-%s' % version.groups() if version else '-') / 'CrashRpt.map'
 	build = re.search(r'#define PRODUCTVER_STR "([\d.]+)', (ROOT / 'MadSimonXI/resources/resource.h').read_text())
-	if not path.exists() or not build or not re.search(r'Mad ?Simon XI? ' + re.escape(build[1]), report):
-		print('(The names of CrashRpt.dll are left out: the report is from another build.)')
+	if not path.exists() and version and build and version[1] == build[1] and version[2] in (None, stamp()):
+		path = ROOT / 'msvc/bin/Release/Win32/CrashRpt.map'
+	if not path.exists():
+		print('(The names of CrashRpt.dll are left out: the files of build %s were not kept.)' % (version[1] if version else '?'))
 		return []
 	text = path.read_text(errors='replace')
 	base = int(re.search(r'Preferred load address is (\w+)', text)[1], 16)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 
 //
@@ -9,6 +10,7 @@
 namespace TextLog
 {
 	extern void Append(const char *name, const std::string &text); // In the folder of the mod
+	extern void Later(std::function<void()> work); // Something slow for the same thread
 	extern void Flush(); // Now, on this thread. For the end of the game and crashes
 
 	// The first line of a session. Deletes the file before if it has become too big

@@ -231,6 +231,24 @@
     <ClCompile Include="..\src\speed\option_lookups.cpp">
       <Filter>src\speed</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\log\black_box.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\outside.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\details.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\problems.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\log\report.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\bots\bot_log.cpp">
+      <Filter>src\bots</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\log\text_log.cpp">
       <Filter>src\log</Filter>
     </ClCompile>

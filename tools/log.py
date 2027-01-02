@@ -13,10 +13,10 @@ import argparse, base64, collections, datetime, glob, html, io, os, re, sys, web
 STEAM = r'C:\Program Files (x86)\Steam\steamapps\common\Cry of Fear\cryoffear'
 TEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'test-game', 'cryoffear')
 
-PROBLEMS = ['MARK', 'DEATH', 'WARN', 'HITCH', 'GAME']
-COLORS = dict(MARK='#ff5d5d', DEATH='#ff5d5d', WARN='#ffb454', HITCH='#ffb454', GAME='#d2a6ff', EVENT='#7fd962', MAP='#59c2ff',
+PROBLEMS = ['CRASH', 'MARK', 'DEATH', 'WARN', 'HITCH', 'GAME']
+COLORS = dict(CRASH='#ff5d5d', SAVE='#59c2ff', BOT='#7fd962', TRIGGER='#8a919c', MARK='#ff5d5d', DEATH='#ff5d5d', WARN='#ffb454', HITCH='#ffb454', GAME='#d2a6ff', EVENT='#7fd962', MAP='#59c2ff',
               SCENE='#59c2ff', END='#59c2ff', HURT='#f29668', HAND='#8a919c', SCREEN='#8a919c', OPTION='#8a919c', MINUTE='#8a919c', PICTURE='#ff5d5d')
-ANSI = dict(MARK='91', DEATH='91', WARN='93', HITCH='93', GAME='95', EVENT='92', MAP='96', SCENE='96', END='96', HURT='33')
+ANSI = dict(CRASH='91', SAVE='96', BOT='92', MARK='91', DEATH='91', WARN='93', HITCH='93', GAME='95', EVENT='92', MAP='96', SCENE='96', END='96', HURT='33')
 
 Line = collections.namedtuple('Line', 'at kind text')  # Seconds since midnight; more after a day has ended
 
@@ -28,7 +28,7 @@ def sessions(path):
         if not os.path.exists(name):
             continue
         with open(name, encoding='latin1') as f:
-            parts = re.split(r'^=+\nSESSION (.*)\n=+\n', f.read(), flags=re.M)
+            parts = re.split(r'^=+(?:\nSESSION | )(.*?)(?:\n=+| =+)\n', f.read(), flags=re.M)
         for date, body in zip(parts[1::2], parts[2::2]):
             head, lines, add = [], [], 0
             for row in body.splitlines():
@@ -73,8 +73,9 @@ def crashes(folder, date):
 def summary(folder, date, head, lines):
     print('SESSION', date)
     print('\n'.join(head))
-    ended = any(l.kind == 'END' for l in lines)
-    print('\n%s, %d minutes. %s' % ('Closed normally' if ended else 'NO END: it still runs, crashed or was stopped by force',
+    crashed = [l for l in lines if l.kind == 'CRASH']
+    ended = crashed or any(l.kind == 'END' for l in lines)
+    print('\n%s, %d minutes. %s' % ('CRASHED' if crashed else 'Closed normally' if ended else 'NO END: it still runs, crashed or was stopped by force',
           (lines[-1].at - lines[0].at) / 60 if lines else 0,
           ', '.join('%d %s' % (n, k) for k, n in collections.Counter(l.kind for l in lines).most_common())))
     for f in crashes(folder, date):
@@ -142,7 +143,7 @@ li[data-kind=MARK]{background:#2a1719;border-radius:6px;margin:8px 0}img{max-wid
 <div class="bar"><button id="problems">Only problems</button>%(chips)s<input id="find" type="search" aria-label="Search" placeholder="Search, for example c_buscity or 18:03"></div>
 <ul>%(rows)s</ul><p id="none" hidden>Nothing fits. Turn a kind on again or clear the search.</p><script>
 const chips=[...document.querySelectorAll('button[data-kind]')],rows=[...document.querySelectorAll('li')],find=document.getElementById('find'),only=document.getElementById('problems')
-const P=['MARK','PICTURE','DEATH','WARN','HITCH','GAME'];let few=false
+const P=['CRASH','MARK','PICTURE','DEATH','WARN','HITCH','GAME'];let few=false
 function show(){const on=new Set(chips.filter(c=>c.ariaPressed=='true').map(c=>c.dataset.kind)),q=find.value.toLowerCase();let n=0
 for(const r of rows){r.hidden=!on.has(r.dataset.kind)||!r.textContent.toLowerCase().includes(q);n+=!r.hidden}document.getElementById('none').hidden=n>0}
 for(const c of chips)c.onclick=()=>{c.ariaPressed=c.ariaPressed=='true'?'false':'true';show()}
@@ -159,11 +160,12 @@ def main():
     args.add_argument('--back', type=int, default=0)
     args.add_argument('--html', action='store_true')
     args.add_argument('--no-open', action='store_true', help='only write the page')
+    args.add_argument('--details', action='store_true', help='madsimon_details.txt: what each bot did, and what the map fired')
     args.add_argument('--test', action='store_true')
     args.add_argument('--file')
     a = args.parse_args()
 
-    path = a.file or os.path.join(TEST if a.test else STEAM, 'madsimon_session.txt')
+    path = a.file or os.path.join(TEST if a.test else STEAM, 'madsimon_details.txt' if a.details else 'madsimon_session.txt')
     folder = os.path.dirname(os.path.abspath(path))
     found = sessions(path)
     if a.back < 0 or a.back >= len(found):

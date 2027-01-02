@@ -254,7 +254,7 @@ bool Bots::Lure(Bot_t &bot, Command_t &command)
 	// Alone it has to do both, and leaves him behind when he is far enough.
 	if (gPlan.is_alone && to_patient > max(900.0f, 1800.0f - 40.0f * (Now() - bot.lure_since)) && to_me > 250.0f)
 	{
-		if (IsClear(bot) || (gCatchUp->value > 0.0f && CatchUp(bot, patient)))
+		if (IsClear(bot) || (gCatchUp->value > 0.0f && CatchUp(bot, patient, "somebody needs help and it gets no closer")))
 		{
 			gPlan.bait = 0;
 			gPlanAt = Now() + HelpTime + 1.0f;
@@ -404,7 +404,7 @@ bool Bots::Revive(Bot_t &bot, Command_t &command)
 		}
 		if (Now() - bot.patient_closer > 2.5f || (dist > 1200.0f && Now() - bot.patient_since > 4.0f))
 		{
-			if (gCatchUp->value > 0.0f && CatchUp(bot, patient))
+			if (gCatchUp->value > 0.0f && CatchUp(bot, patient, "somebody needs help and it gets no closer"))
 			{
 				bot.patient_dist = 1e9f;
 				bot.patient_closer = bot.patient_since = Now();

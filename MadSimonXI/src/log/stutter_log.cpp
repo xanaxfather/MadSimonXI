@@ -10,15 +10,18 @@
 
 #include <Windows.h>
 
+#include "bots/bots.hpp"
 #include "common/settings.hpp"
 #include "core/quality.hpp"
 #include "core/sync.hpp"
 #include "session_log.hpp"
 #include "text_log.hpp"
+#include "picture/materials.hpp"
 #include "picture/picture.hpp"
 #include "picture/auto_quality.hpp"
 #include "speed/frame_pacing.hpp"
 #include "utils/clock.hpp"
+#include "utils/ent_utils.hpp"
 #include "utils/file_utils.hpp"
 #include "utils/gfx.hpp"
 #include "utils/rendering.hpp"
@@ -43,7 +46,7 @@ struct Loaded_t
 static std::vector<Loaded_t> gLoaded;
 
 constexpr const char *c_names[COUNT] = { "commands", "server", "messages", "things", "tool", "world", "walls", "props and monsters", "HUD", "sound",
-	"files", "textures", "models", "sounds", "shaders", "waiting for the screen", "waiting for the right moment", "a pause of a chaos event" };
+	"files", "textures", "models", "sounds", "shaders", "waiting for the screen", "waiting for the right moment", "a pause of a chaos event", "logs" };
 
 // All of it is on the thread of the game. Others may load files, too, and are none of our business.
 static bool IsGameThread()
@@ -121,11 +124,12 @@ struct Note_t
 	std::string where;
 	float ms, usual, goal, parts[COUNT], more[COUNT], awake, gpu; // More than on average
 	std::vector<Loaded_t> loaded;
+	std::string load, effects;
 	int wait; // Frames until the times of the graphics card are there
 };
 static std::vector<Note_t> gNotes;
 static int gCount, gReasons[6];
-static float gWorst;
+static float gWorst, gWorstLogs;
 static ULONGLONG gMapStart;
 
 static void Write(const std::string &text)
@@ -136,6 +140,50 @@ static void Write(const std::string &text)
 		TextLog::Append(FILE_NAME, Format("\n==== %s. %d x %d, a frame may take %.1f ms. %s ====\n", TextLog::Begin(FILE_NAME, 256 * 1024).c_str(),
 			U::Draw::ScreenWidth(), U::Draw::ScreenHeight(), Pace::Goal() * 1000.0, Sync::Describe()));
 	TextLog::Append(FILE_NAME, text);
+}
+
+// The ones that take the graphics card the longest, and how much more that is than it was before
+static std::string Effects()
+{
+	auto parts = Picture::Costs().parts;
+	std::ranges::sort(parts, std::greater(), &Picture::Costs_t::Part_t::ms);
+	std::string text;
+	for (size_t i = 0, shown = 0; i < parts.size() && shown < 4; i++)
+		if (parts[i].ms >= 0.1f && parts[i].name != "wait")
+			text += Format("%s %s %.1f ms", shown++ ? "," : "", parts[i].name.c_str(), parts[i].ms);
+	return text;
+}
+
+// Counted at most once in a second, there can be many stutters in a row.
+static std::string Things()
+{
+	static ULONGLONG s_next;
+	static std::string s_text;
+	if (!*P::sv_edicts)
+		return "A guest";
+	if (GetTickCount64() < s_next)
+		return s_text;
+	s_next = GetTickCount64() + 1000;
+	int monsters = 0, bodies = 0, sprites = 0;
+	const auto simon = *P::sv_edicts + 1;
+	const int most = min(G::Server.pfnNumberOfEntities() + 64, (*P::gGlobals)->maxEntities);
+	for (int i = 2; i < most; i++)
+	{
+		const auto ent = *P::sv_edicts + i;
+		if (ent->free || (ent->v.origin - simon->v.origin).Length() > 2000.0f)
+			continue;
+		if (ent->v.flags & FL_MONSTER)
+			(ent->v.deadflag ? bodies : monsters)++;
+		else if (const auto model = U::Ent::Str(ent->v.model); ent->v.modelindex && strstr(model, ".spr"))
+			sprites++;
+	}
+	return s_text = Format("Nearby %d monsters, %d bodies, %d sprites, %d bots, wet blood on %d places", monsters, bodies, sprites, static_cast<int>(Bots::List().size()), Shine::CountBlood());
+}
+
+std::string Stutter::Load()
+{
+	const auto effects = Effects();
+	return Things() + (effects.empty() ? "" : ". Effects:" + effects);
 }
 
 static std::string Reason(const Note_t &note, int &kind)
@@ -184,7 +232,7 @@ static void Finish(const Note_t &note)
 		if (note.parts[i] >= 0.2f)
 			text += Format(" %s %.1f,", c_names[i], note.parts[i]);
 	text.back() = '.';
-	text += '\n';
+	text += "\n  " + note.load + (note.effects.empty() ? "" : ". Effects:" + note.effects) + ".\n";
 	for (size_t i = 0; i < note.loaded.size() && i < 6; i++)
 		text += Format("  Loaded: %s, %.1f ms\n", note.loaded[i].name.c_str(), note.loaded[i].ms);
 	Write(text);
@@ -257,7 +305,11 @@ void Stutter::EndFrame(bool is_game)
 	for (auto it = gNotes.begin(); it != gNotes.end();)
 	{
 		if (is_measured)
+		{
+			if (costs.gpu > it->gpu)
+				it->effects = Effects();
 			it->gpu = max(it->gpu, costs.gpu);
+		}
 		if (--it->wait > 0)
 		{
 			++it;
@@ -288,6 +340,7 @@ void Stutter::EndFrame(bool is_game)
 		usual = sorted[count / 2];
 	}
 
+	gWorstLogs = max(gWorstLogs, parts[LOGS]);
 	if (known >= 32 && ms > usual * 1.8f && ms > usual + 6.0f)
 	{
 		gCount++;
@@ -295,7 +348,7 @@ void Stutter::EndFrame(bool is_game)
 		if (gNotes.size() < 8)
 		{
 			std::ranges::sort(gLoaded, std::greater(), &Loaded_t::ms);
-			Note_t note { Where(), ms, usual, static_cast<float>(Pace::Goal() * 1000.0), {}, {}, awake, 0.0f, gLoaded, 10 };
+			Note_t note { Where(), ms, usual, static_cast<float>(Pace::Goal() * 1000.0), {}, {}, awake, 0.0f, gLoaded, Things(), "", 10 };
 			std::copy_n(parts, COUNT, note.parts);
 			for (int i = 0; i < COUNT; i++)
 				note.more[i] = parts[i] - gMean[i];
@@ -331,6 +384,8 @@ static void Stutters_f()
 		return G::Engine.Con_Printf("The stutter log is off, see smn_stutter_log.\n");
 	G::Engine.Con_Printf("%d stutters since the start, the longest %.1f ms. Loading %d, graphics card %d, processor %d, screen or driver %d, others %d, chaos events on purpose %d.\n",
 		gCount, gWorst, gReasons[0], gReasons[1], gReasons[2], gReasons[3], gReasons[4], gReasons[5]);
+	G::Engine.Con_Printf("The logs take %.3f ms of a frame, and never took more than %.2f.\n", gMean[LOGS], gWorstLogs);
+	gWorstLogs = 0.0f;
 	G::Engine.Con_Printf("All of them are in %s.\n", U::File::InMod("madsimon_stutters.txt").c_str());
 }
 

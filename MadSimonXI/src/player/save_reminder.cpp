@@ -2,6 +2,7 @@
 
 #include "common/comfort.hpp"
 #include "fixes/patch.hpp"
+#include "log/session_log.hpp"
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
 
@@ -66,7 +67,9 @@ static void Saved()
 
 static int __cdecl hkSaveGameSlot(const char *name, const char *comment)
 {
+	Session::BeforeSave();
 	const int result = orgSaveGameSlot(name, comment);
+	Session::OnSave(name, result != 0);
 	if (result)
 		Saved();
 	return result;
@@ -78,7 +81,11 @@ static int __cdecl hkHostLoad(const char *name)
 {
 	Saved();
 	s_start = s_end = -1; // Another map, perhaps
-	return orgHostLoad(name);
+	Session::OnLoad(name);
+	const int result = orgHostLoad(name);
+	if (!result)
+		Session::Note(Session::SAVE, "Loading \"%s\" did not work", name ? name : "");
+	return result;
 }
 
 // The node graph of the map, which the monsters walk on

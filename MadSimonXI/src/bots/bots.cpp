@@ -372,7 +372,7 @@ static void StayTogether(Bot_t &bot)
 	const bool is_no_closer = mode > 0 && Now() - bot.closer_at > 5.0f * patience;
 	if (is_far || is_stuck || is_lost || is_in_wall || is_no_closer)
 	{
-		if (!CatchUp(bot))
+		if (!CatchUp(bot, nullptr, is_far ? "too far away" : is_in_wall ? "it is in a wall" : is_stuck ? "it is stuck" : is_lost ? "it finds no way" : "it gets no closer"))
 			bot.last_warp = Now() - 0.5f; // No room there, soon again
 	}
 }
@@ -573,7 +573,7 @@ void Bots::ServerFrame()
 		{
 			// Left behind in another place
 			bot.down_since = Now() - 100.0f;
-			CatchUp(bot);
+			CatchUp(bot, nullptr, "it was left behind, down");
 		}
 		MoveCompanion(bot, command);
 	}
@@ -680,7 +680,7 @@ static void Order(const std::string &what)
 			bot->order = ORDER_FOLLOW;
 			bot->ordered = {};
 			if (what == "come" && IsBotUp(*bot))
-				CatchUp(*bot);
+				CatchUp(*bot, nullptr, "it was called");
 		}
 		else if (what == "wait" || what == "go")
 		{

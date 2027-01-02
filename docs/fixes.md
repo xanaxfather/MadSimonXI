@@ -51,6 +51,7 @@ Most of these bugs were found and first fixed by caixax for [ReCoF](https://gith
 | The Pickaxe shows Simon's arms and [outfit](outfits.md) instead of other arms, outside the doctor's maps and Out of It. Needs the [asset files](installation.md) | own |
 | The game no longer freezes for about 18 seconds before the main menu | B301 |
 | Any key or click skips the whole intro, and the window no longer hangs while it plays. Closing the window during the intro ends the game. See [Quick start](menu.md#speed) | own |
+| Crashes that gave no [report](menu.md#when-the-game-crashes) have one now, also those where Windows ends the game at once and those while it is closed | own |
 | Closing the window ends the game properly instead of with a crash | B352 |
 | Sounds and voices go on where they stopped when you leave the pause menu | B544 |
 | The game may use all processor cores, not only the first | B254 |

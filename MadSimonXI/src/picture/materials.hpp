@@ -22,6 +22,7 @@ namespace Shine
 	extern bool IsWood(const char *texture);
 
 	extern void OnBlood(const Vector &at, const Vector &normal);
+	extern int CountBlood(); // Places that are still wet
 	extern bool NeedsLamps();
 	extern void StartFrame(const ref_params_s *view);
 	extern void AddLamp(const Vector &origin, const Vector &angles, float degrees, float reach);

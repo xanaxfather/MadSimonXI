@@ -1449,7 +1449,9 @@ static void AddSetup()
 	AddToggle("Full speed in background", "smn_background_speed", "The game keeps its frame rate while another window is in front. Off, it drops to about 30 frames per second.");
 	AddToggle("Stutter log", "smn_stutter_log", "Writes down each long frame, with the place and the reason: madsimon_stutters.txt in the folder cryoffear. smn_stutters counts them.");
 	AddToggle("Session log", "smn_session_log", "Writes down what happens and when, like maps, cutscenes, chaos events and deaths: madsimon_session.txt in the folder cryoffear. It costs no frame rate.");
-	AddKey("Something is wrong key", gMarkKey, "Press it when you see a bug: takes a picture and writes the place, the lamps, the chaos events and all options into madsimon_session.txt.");
+	AddToggle("Black box", "smn_black_box", "Remembers the last minute: where everything was, which keys you held, what was heard. It is only written when you press the key below, or when the game notices a bug.");
+	AddKey("Something is wrong key", gMarkKey, "Press it when you see a bug: takes a picture and writes down the last minute, everything nearby, the lamps, the chaos events and all options.");
+	AddAction("Make a bug report", "smn_report", "", "Puts the logs, crash reports and last pictures into one file and shows it: cryoffear\\bugreports. Your name is not in it. Look at the pictures before you send it.");
 	AddToggle("Quick start", "smn_quick_start", "Any key or click skips the intro, and the loading picture shows at once. Works from the next start on.");
 	AddToggle("Faster map changes", "smn_fast_map_changes", "Reads the maps behind the exits in the background while you play, so that an exit takes a moment and not seconds.");
 	AddAction("4 GB of memory", "smn_more_memory", Speed::HasMoreMemory() ? "On" : "Off", "Stops crashes and black textures from full memory. Changes one flag in cof.exe, after a restart. Press again for the normal 2 GB.");

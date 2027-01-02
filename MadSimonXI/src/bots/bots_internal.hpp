@@ -238,7 +238,8 @@ namespace Bots
 	extern bool IsSwimming(const edict_t *ent);
 	extern bool IsDeep(const Vector &feet); // Over the head
 	extern void Unstick(Bot_t &bot, Command_t &command);
-	extern bool CatchUp(Bot_t &bot, edict_t *leader = nullptr); // Suddenly beside him
+	extern bool CatchUp(Bot_t &bot, edict_t *leader = nullptr, const char *reason = "there is no other way"); // Suddenly beside him
+	extern void NoteWarp(const Bot_t &bot, const Vector &from, const Vector &to, const char *reason);
 	extern bool RunBack(Bot_t &bot, int whose, const Vector &danger, Command_t &command);
 
 	// brain.cpp

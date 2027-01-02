@@ -362,7 +362,7 @@ static void DropDown(Bot_t &bot, const Crumb_t &crumb, Command_t &command)
 	const Vector feet = Feet(bot.Ent());
 	if (feet.z > crumb.edge.z && IsDeadly(bot, feet.z - crumb.feet.z))
 	{
-		CatchUp(bot);
+		CatchUp(bot, nullptr, "the way down is too deep");
 		return;
 	}
 	// Ducked players are three times as slow, so that is slow enough.
@@ -409,7 +409,7 @@ bool Bots::WalkTo(Bot_t &bot, const Vector &goal, float distance, Command_t &com
 	return false;
 }
 
-bool Bots::CatchUp(Bot_t &bot, edict_t *leader)
+bool Bots::CatchUp(Bot_t &bot, edict_t *leader, const char *reason)
 {
 	if (!leader)
 		leader = LeaderOf(bot);
@@ -418,6 +418,7 @@ bool Bots::CatchUp(Bot_t &bot, edict_t *leader)
 	if (!leader || !ent || !SpotBeside(leader, feet))
 		return false;
 
+	NoteWarp(bot, Feet(ent), feet, reason);
 	if (bot.is_client)
 	{
 		G::Server.pfnSetOrigin(ent, feet + Vector(0.0f, 0.0f, 37.0f));
@@ -552,7 +553,7 @@ void Bots::Follow(Bot_t &bot, edict_t *leader, float distance, Command_t &comman
 			bot.crumb++;
 			if (trail.Has(bot.crumb) && trail.At(bot.crumb).is_warp)
 			{
-				CatchUp(bot);
+				CatchUp(bot, nullptr, "the player was moved by the map here");
 				return;
 			}
 		}

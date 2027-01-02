@@ -3,12 +3,18 @@
 #include "../../resources/resource.h"
 
 #include "common/settings.hpp"
+#include "outside.hpp"
 #include "session_log.hpp"
 #include "fixes/fixes.hpp"
+#include "utils/file_utils.hpp"
 
+#include <csignal>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <exception>
+#include <stdexcept>
+#include <thread>
 #include <utility>
 
 #include <DbgHelp.h>
@@ -25,25 +31,11 @@ namespace
 	{
 		CRASH,
 		ENGINE_ERROR, // The engine gave up by itself, and said why
+		OWN_ERROR, // This tool did
 		FREEZE,
 	};
 
-	// What the report says about the game, kept while everything still works
-	struct State_t
-	{
-		char map[64];
-		float place[3], angles[2];
-		float health;
-		float seconds; // Of the map
-		int width, height;
-		bool is_playing;
-	};
-
-	struct Note_t
-	{
-		DWORD time;
-		char text[120];
-	};
+	using Outside::Shared; // What the report says about the game is kept there while everything still works
 
 	constexpr DWORD FROZEN = 25000; // Milliseconds without a picture
 	constexpr int REPORTS = 10; // More are deleted
@@ -51,8 +43,9 @@ namespace
 	BYTE *gEngine;
 	bool gIsInstalled;
 	HANDLE gThread, gEvent, gMainHandle;
-	DWORD gThreadId, gMainThread, gStart;
+	DWORD gThreadId, gMainThread;
 	LPTOP_LEVEL_EXCEPTION_FILTER gOldFilter;
+	void *gFirstFilter;
 	volatile LONG gIsCrashing, gFrames;
 
 	Kind_t gKind;
@@ -62,17 +55,9 @@ namespace
 	DWORD gCrashedThread;
 	char gError[512];
 
-	State_t gState;
-	char gCard[256], gProcessor[64], gWindows[64], gUser[64];
-
-	Note_t gNotes[16];
-	unsigned gNoteCount;
-	char gConsole[6000]; // A ring
-	unsigned gConsoleAt;
-
 	char gReport[60000], gText[60000];
 	size_t gLength;
-	char gFolder[MAX_PATH], gFile[MAX_PATH], gDump[MAX_PATH];
+	char gFile[MAX_PATH], gDump[MAX_PATH];
 
 	int gTest;
 
@@ -265,6 +250,8 @@ namespace
 			Add("The game has not drawn a picture for %lu seconds.\n", FROZEN / 1000);
 		else if (gKind == ENGINE_ERROR)
 			Add("The engine gave up: %s\n", gError);
+		else if (gKind == OWN_ERROR)
+			Add("Mad Simon XI gave up: %s\n", gError);
 		else if (code == EXCEPTION_ACCESS_VIOLATION)
 		{
 			const DWORD address = gRecord.ExceptionInformation[1];
@@ -284,17 +271,17 @@ namespace
 
 		SYSTEMTIME now;
 		GetLocalTime(&now);
-		const DWORD minutes = (GetTickCount() - gStart) / 60000;
+		const DWORD minutes = (GetTickCount() - Shared().start) / 60000;
 		Add("  When            %04d-%02d-%02d %02d:%02d:%02d, the game ran for ", now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
 		if (minutes >= 60)
 			Add("%lu h %lu min\n", minutes / 60, minutes % 60);
 		else
 			minutes ? Add("%lu min\n", minutes) : Add("less than a minute\n");
 
-		if (gState.is_playing)
-			Add("  Map             %s, at %.0f %.0f %.0f\n", gState.map, gState.place[0], gState.place[1], gState.place[2]);
+		if (Shared().state.is_playing)
+			Add("  Map             %s, at %.0f %.0f %.0f\n", Shared().state.map, Shared().state.place[0], Shared().state.place[1], Shared().state.place[2]);
 		else
-			Add("  Map             %s\n", gState.map[0] ? "Loading, or in the main menu" : "None yet");
+			Add("  Map             %s\n", Shared().state.map[0] ? "Loading, or in the main menu" : "None yet");
 
 		Add("  Memory          %u MB used, %u MB left, %u MB of it in one piece%s\n", memory.used, memory.open, memory.largest, is_full ? ". That is not enough." : "");
 
@@ -318,7 +305,7 @@ namespace
 		else
 			Add("Load your last save. If it happens again at the same place, please report it with this file.\n");
 
-		Add("  Version         Mad Simon XI %s\n", PRODUCTVER_STR);
+		Add("  Version         Mad Simon XI %s\n", Outside::Version());
 	}
 
 	//
@@ -397,16 +384,16 @@ namespace
 	void AddState()
 	{
 		Title("The game");
-		if (gState.is_playing)
-			Add("  Map %s for %.0f s, health %.0f, looks to %.0f %.0f\n", gState.map, gState.seconds, gState.health, gState.angles[0], gState.angles[1]);
-		Add("  Picture %d x %d, %ld pictures drawn\n", gState.width, gState.height, gFrames);
+		if (Shared().state.is_playing)
+			Add("  Map %s for %.0f s, health %.0f, looks to %.0f %.0f\n", Shared().state.map, Shared().state.seconds, Shared().state.health, Shared().state.angles[0], Shared().state.angles[1]);
+		Add("  Picture %d x %d, %ld pictures drawn\n", Shared().state.width, Shared().state.height, gFrames);
 
 		Title("What happened before");
-		const unsigned most = _countof(gNotes);
+		const unsigned most = _countof(Shared().notes);
 		const DWORD now = GetTickCount();
-		for (unsigned i = gNoteCount > most ? gNoteCount - most : 0; i < gNoteCount; i++)
-			Add("  %6.1f s before: %s\n", (now - gNotes[i % most].time) / 1000.0f, gNotes[i % most].text);
-		if (!gNoteCount)
+		for (unsigned i = Shared().note_count > most ? Shared().note_count - most : 0; i < Shared().note_count; i++)
+			Add("  %6.1f s before: %s\n", (now - Shared().notes[i % most].time) / 1000.0f, Shared().notes[i % most].text);
+		if (!Shared().note_count)
 			Add("  Nothing\n");
 
 		Title("Options that are not at their normal value");
@@ -427,24 +414,24 @@ namespace
 
 		Title("The computer");
 		Add("  Windows    %s\n  Processor  %s\n  Memory     %llu MB, %llu MB of it free\n  Graphics   %s\n  The game may use %u GB\n",
-			gWindows, gProcessor, status.ullTotalPhys >> 20, status.ullAvailPhys >> 20, gCard[0] ? gCard : "Not started yet", memory.limit);
+			Shared().windows, Shared().processor, status.ullTotalPhys >> 20, status.ullAvailPhys >> 20, Shared().card[0] ? Shared().card : "Not started yet", memory.limit);
 	}
 
 	void AddConsole()
 	{
 		Title("The last lines of the console");
-		const unsigned size = sizeof(gConsole);
-		unsigned i = gConsoleAt > size ? gConsoleAt - size : 0;
+		const unsigned size = sizeof(Shared().console);
+		unsigned i = Shared().console_at > size ? Shared().console_at - size : 0;
 
 		// The first line is cut off.
 		if (i)
-			while (i < gConsoleAt && gConsole[i % size] != '\n')
+			while (i < Shared().console_at && Shared().console[i % size] != '\n')
 				i++;
 
 		bool is_start = true;
-		for (; i < gConsoleAt && gLength + 8 < sizeof(gReport); i++)
+		for (; i < Shared().console_at && gLength + 8 < sizeof(gReport); i++)
 		{
-			const char c = gConsole[i % size];
+			const char c = Shared().console[i % size];
 			if (c == '\n')
 				is_start = true;
 			else if (static_cast<unsigned char>(c) >= 32)
@@ -487,11 +474,11 @@ namespace
 	// The report may be sent to others, so nobody's name should be in it.
 	void HideName()
 	{
-		const size_t length = strlen(gUser);
+		const size_t length = strlen(Shared().user);
 		if (length < 3)
 			return;
 		for (char *at = gReport; *at; at++)
-			if (!_strnicmp(at, gUser, length))
+			if (!_strnicmp(at, Shared().user, length))
 				memset(at, '*', length);
 	}
 
@@ -548,7 +535,7 @@ namespace
 			WIN32_FIND_DATAA found;
 			int count = 0;
 
-			sprintf_s(pattern, "%s\\crash-*.txt", gFolder);
+			sprintf_s(pattern, "%s\\crash-*.txt", Shared().folder);
 			const HANDLE search = FindFirstFileA(pattern, &found);
 			if (search == INVALID_HANDLE_VALUE)
 				return;
@@ -564,7 +551,7 @@ namespace
 				return;
 
 			char path[MAX_PATH];
-			sprintf_s(path, "%s\\%s", gFolder, oldest);
+			sprintf_s(path, "%s\\%s", Shared().folder, oldest);
 			if (!DeleteFileA(path))
 				return;
 			strcpy_s(strrchr(path, '.'), 5, ".dmp");
@@ -576,12 +563,14 @@ namespace
 	{
 		SYSTEMTIME now;
 		GetLocalTime(&now);
-		CreateDirectoryA(gFolder, nullptr);
+		CreateDirectoryA(Shared().folder, nullptr);
 
 		const char *kind = gKind == FREEZE ? "freeze" : "crash";
-		sprintf_s(gFile, "%s\\%s-%04d-%02d-%02d-%02d%02d%02d.txt", gFolder, kind, now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
+		sprintf_s(gFile, "%s\\%s-%04d-%02d-%02d-%02d%02d%02d.txt", Shared().folder, kind, now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
 		strcpy_s(gDump, gFile);
 		strcpy_s(strrchr(gDump, '.'), 5, ".dmp");
+		strcpy_s(Shared().report, gFile);
+		Shared().has_report = 1; // The process outside has nothing to add but the black box
 
 		gLength = 0;
 		const auto memory = LookAtMemory();
@@ -646,6 +635,8 @@ namespace
 	// The window of a freeze closes by itself when the game goes on.
 	HANDLE gIsAwake;
 
+	volatile LONG gHasThawed; // For the thread of the game, the log is only for that one
+
 	void LookForFreeze()
 	{
 		static LONG last_frames;
@@ -657,8 +648,13 @@ namespace
 		{
 			last_frames = gFrames;
 			last_change = now;
-			if (std::exchange(is_reported, false) && gIsAwake)
-				SetEvent(gIsAwake);
+			if (std::exchange(is_reported, false))
+			{
+				Shared().has_report = 0;
+				gHasThawed = 1;
+				if (gIsAwake)
+					SetEvent(gIsAwake);
+			}
 			return;
 		}
 
@@ -746,6 +742,43 @@ namespace
 		return EXCEPTION_EXECUTE_HANDLER;
 	}
 
+	// Windows ends the game without asking the filter when its memory is damaged. Here it still asks.
+	LONG WINAPI FirstFilter(EXCEPTION_POINTERS *pointers)
+	{
+		if (pointers->ExceptionRecord->ExceptionCode == 0xC0000374 && !IsDebuggerPresent())
+			Hand(CRASH, *pointers->ExceptionRecord, *pointers->ContextRecord);
+		return EXCEPTION_CONTINUE_SEARCH;
+	}
+
+	// The same for mistakes that C++ itself notices, in this tool and on any of its threads
+	void GiveUp()
+	{
+		CONTEXT context = {};
+		RtlCaptureContext(&context);
+		EXCEPTION_RECORD record = {};
+		record.ExceptionCode = 0xC0000409;
+		record.ExceptionAddress = reinterpret_cast<void *>(context.Eip);
+		Hand(OWN_ERROR, record, context);
+	}
+
+	void OnAbort(int)
+	{
+		strcpy_s(gError, "something went wrong that nobody handled");
+		if (const auto error = std::current_exception())
+		{
+			try { std::rethrow_exception(error); }
+			catch (const std::exception &what) { strncpy_s(gError, what.what(), _TRUNCATE); }
+			catch (...) {}
+		}
+		GiveUp();
+	}
+
+	void OnBadParameter(const wchar_t *, const wchar_t *, const wchar_t *, unsigned, uintptr_t)
+	{
+		strcpy_s(gError, "a function of C++ got something that it can not use");
+		GiveUp();
+	}
+
 	// The engine catches everything that happens in its own thread. It wrote a file into the
 	// folder of Steam then, and stood still without a word.
 	void(*orgMiniDump)(unsigned, EXCEPTION_POINTERS *);
@@ -795,7 +828,7 @@ namespace
 		va_end(args);
 
 		for (const char *c = text; *c; c++)
-			gConsole[gConsoleAt++ % sizeof(gConsole)] = *c;
+			Shared().console[Shared().console_at++ % sizeof(Shared().console)] = *c;
 		orgConPrintf("%s", text);
 		Session::OnConsole(text);
 	}
@@ -810,11 +843,14 @@ namespace
 		return *value < 0 ? 0 : Endless(&room[*value & 255]) + room[0];
 	}
 
+	bool gBreaksAtEnd;
+
 	void Test_f()
 	{
 		gTest = G::Engine.Cmd_Argc() > 1 ? atoi(G::Engine.Cmd_Argv(1)) : 0;
 		if (!gTest)
-			G::Engine.Con_Printf("Breaks the game to try the report: 1 bad memory, 2 error of the engine, 3 endless calls, 4 in another thread, 5 freeze\n");
+			G::Engine.Con_Printf("Breaks the game to try the report: 1 bad memory, 2 error of the engine, 3 endless calls, 4 in another thread, 5 freeze,\n"
+				"6 mistake of C++ in a thread, 7 damaged memory, 8 buffer overrun, 9 while the game is closed\n");
 	}
 
 	void Break()
@@ -837,6 +873,17 @@ namespace
 		case 4:
 			CloseHandle(CreateThread(nullptr, 0, [](LPVOID) -> DWORD { return *reinterpret_cast<volatile DWORD *>(8); }, nullptr, 0, nullptr));
 			break;
+		case 6:
+			std::thread([] { throw std::runtime_error("a test of the crash report"); }).detach();
+			break;
+		case 7:
+			RaiseException(0xC0000374, EXCEPTION_NONCONTINUABLE, 0, nullptr); // What Windows does then
+			break;
+		case 8:
+			__fastfail(FAST_FAIL_FATAL_APP_EXIT);
+		case 9:
+			gBreaksAtEnd = true;
+			break;
 		case 5:
 			for (const DWORD start = GetTickCount(); GetTickCount() - start < 45000;)
 				one = one + 1;
@@ -848,7 +895,8 @@ namespace
 void Crash::Install()
 {
 	gEngine = reinterpret_cast<BYTE *>(GetModuleHandleA("hw.dll"));
-	gStart = GetTickCount();
+	Shared().size = sizeof(Shared());
+	Shared().start = GetTickCount();
 	gMainThread = GetCurrentThreadId();
 }
 
@@ -857,22 +905,22 @@ bool Crash::InstallGame(const Fixes::Module &engine)
 	if (G::Engine.CheckParm("-nocrashreport", nullptr))
 		return true;
 
-	sprintf_s(gFolder, "%s\\crashes", G::Engine.pfnGetGameDirectory());
+	sprintf_s(Shared().folder, "%s\\crashes", G::Engine.pfnGetGameDirectory());
 	char full[MAX_PATH];
-	if (GetFullPathNameA(gFolder, sizeof(full), full, nullptr))
-		strcpy_s(gFolder, full);
+	if (GetFullPathNameA(Shared().folder, sizeof(full), full, nullptr))
+		strcpy_s(Shared().folder, full);
 
-	DWORD size = sizeof(gUser);
-	GetUserNameA(gUser, &size);
+	DWORD size = sizeof(Shared().user);
+	GetUserNameA(Shared().user, &size);
 
-	size = sizeof(gProcessor);
-	RegGetValueA(HKEY_LOCAL_MACHINE, "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", "ProcessorNameString", RRF_RT_REG_SZ, nullptr, gProcessor, &size);
+	size = sizeof(Shared().processor);
+	RegGetValueA(HKEY_LOCAL_MACHINE, "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", "ProcessorNameString", RRF_RT_REG_SZ, nullptr, Shared().processor, &size);
 
 	OSVERSIONINFOW version = { sizeof(version) };
 	const auto get = reinterpret_cast<LONG(WINAPI *)(OSVERSIONINFOW *)>(GetProcAddress(GetModuleHandleA("ntdll.dll"), "RtlGetVersion"));
 	if (get)
 		get(&version);
-	sprintf_s(gWindows, "%s, build %lu", version.dwBuildNumber >= 22000 ? "11" : version.dwMajorVersion == 10 ? "10" : version.dwMajorVersion == 6 ? "7 or 8" : "Unknown", version.dwBuildNumber);
+	sprintf_s(Shared().windows, "%s, build %lu", version.dwBuildNumber >= 22000 ? "11" : version.dwMajorVersion == 10 ? "10" : version.dwMajorVersion == 6 ? "7 or 8" : "Unknown", version.dwBuildNumber);
 
 	const bool ok = !memcmp(engine.At(0xF4BF2), "\x55\x8B\xEC\x81\xEC\x00\x01\x00\x00\x68", 10) && engine.Hook(0xF4BF2, hkMiniDump, &orgMiniDump)
 		&& !memcmp(engine.At(0xF2656), "\x55\x8B\xEC\x81\xEC\x04\x04\x00\x00", 9) && engine.Hook(0xF2656, hkSysError, &orgSysError)
@@ -888,17 +936,34 @@ bool Crash::InstallGame(const Fixes::Module &engine)
 	SetThreadStackGuarantee(&room);
 
 	gOldFilter = SetUnhandledExceptionFilter(Filter);
+	gFirstFilter = AddVectoredExceptionHandler(0, FirstFilter);
+	_set_abort_behavior(0, _WRITE_ABORT_MSG);
+	signal(SIGABRT, OnAbort);
+	_set_invalid_parameter_handler(OnBadParameter);
 	gIsInstalled = true;
+
+	Outside::Version(); // Ready before anything breaks
+	strcpy_s(Shared().session, U::File::InMod("madsimon_session.txt").c_str());
+	if (GetFullPathNameA(Shared().session, sizeof(full), full, nullptr))
+		strcpy_s(Shared().session, full);
+	Outside::Start(); // Without it there is only the report from in here
 	return ok && gThread;
 }
+
+void Crash::Closing() { Shared().is_closing = 1; }
 
 void Crash::Remove()
 {
 	if (!gIsInstalled)
 		return;
 
+	if (gBreaksAtEnd)
+		*reinterpret_cast<volatile int *>(4) = 1;
+
 	// It would go on in code that is not there anymore. It only waits, and holds nothing.
 	SetUnhandledExceptionFilter(gOldFilter);
+	RemoveVectoredExceptionHandler(gFirstFilter);
+	signal(SIGABRT, SIG_DFL);
 	TerminateThread(gThread, 0);
 	CloseHandle(gThread);
 	CloseHandle(gEvent);
@@ -913,6 +978,9 @@ void Crash::Register()
 
 void Crash::Update()
 {
+	if (gHasThawed && InterlockedExchange(&gHasThawed, 0))
+		Session::Note(Session::WARN, "The game stood still for more than 25 seconds, and goes on now. %s", strrchr(gFile, '\\') ? strrchr(gFile, '\\') + 1 : "");
+
 	InterlockedIncrement(&gFrames);
 	if (gTest)
 		Break();
@@ -924,12 +992,12 @@ void Crash::Update()
 		return;
 	last = now;
 
-	if (!gCard[0])
+	if (!Shared().card[0])
 	{
 		const auto get = reinterpret_cast<const char *(WINAPI *)(unsigned)>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "glGetString"));
 		const char *card = get ? get(0x1F01) : nullptr; // GL_RENDERER, GL_VERSION
 		if (card)
-			sprintf_s(gCard, "%s, OpenGL %s", card, get(0x1F02));
+			sprintf_s(Shared().card, "%s, OpenGL %s", card, get(0x1F02));
 	}
 
 	// Others set their own when they start, like the drivers and Steam.
@@ -938,40 +1006,43 @@ void Crash::Update()
 
 	SCREENINFO screen = { sizeof(screen) };
 	G::Engine.pfnGetScreenInfo(&screen);
-	gState.width = screen.iWidth;
-	gState.height = screen.iHeight;
+	Shared().state.width = screen.iWidth;
+	Shared().state.height = screen.iHeight;
 
-	gState.is_playing = *P::cstate == ca_active;
-	const auto player = gState.is_playing ? G::Engine.GetLocalPlayer() : nullptr;
+	Shared().state.is_playing = *P::cstate == ca_active;
+	const auto player = Shared().state.is_playing ? G::Engine.GetLocalPlayer() : nullptr;
 	if (!player)
 		return;
 
 	const auto level = G::Engine.pfnGetLevelName();
-	strncpy_s(gState.map, level ? FileOf(level) : "", _TRUNCATE);
-	if (const auto dot = strrchr(gState.map, '.'))
+	strncpy_s(Shared().state.map, level ? FileOf(level) : "", _TRUNCATE);
+	if (const auto dot = strrchr(Shared().state.map, '.'))
 		*dot = 0;
 	for (int i = 0; i < 3; i++)
-		gState.place[i] = player->origin[i];
-	gState.angles[0] = player->angles[0];
-	gState.angles[1] = player->angles[1];
-	gState.seconds = G::Engine.GetClientTime();
+		Shared().state.place[i] = player->origin[i];
+	Shared().state.angles[0] = player->angles[0];
+	Shared().state.angles[1] = player->angles[1];
+	Shared().state.seconds = G::Engine.GetClientTime();
 	if (const auto simon = G::Server.pfnPEntityOfEntIndex(1); simon && !simon->free)
-		gState.health = simon->v.health;
+		Shared().state.health = simon->v.health;
 }
+
+bool Crash::HasComputer() { return Shared().card[0] != 0; }
 
 std::string Crash::Computer()
 {
-	return std::string(gCard[0] ? gCard : "unknown graphics card") + "; " + gProcessor + "; Windows " + gWindows;
+	return std::string(Shared().card[0] ? Shared().card : "unknown graphics card") + "; " + Shared().processor + "; Windows " + Shared().windows;
 }
 
 void Crash::Note(const char *format, ...)
 {
-	auto &note = gNotes[gNoteCount % _countof(gNotes)];
+	auto &note = Shared().notes[Shared().note_count % _countof(Shared().notes)];
 	va_list args;
 	va_start(args, format);
 	_vsnprintf_s(note.text, _TRUNCATE, format, args);
 	va_end(args);
 	note.time = GetTickCount();
-	gNoteCount++;
-	Session::Note(!strncmp(note.text, "Chaos", 5) ? Session::EVENT : Session::MAP, "%s", note.text);
+	Shared().note_count++;
+	const auto is = [&note](const char *word) { return !strncmp(note.text, word, strlen(word)); };
+	Session::Note(is("Chaos") ? Session::EVENT : is("Saved") || is("NOT saved") || is("Loads") ? Session::SAVE : Session::MAP, "%s", note.text);
 }

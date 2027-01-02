@@ -21,7 +21,7 @@ Everything is in `MadSimonXI/src`:
 | `menu` | The menu: `menu.cpp` runs it, `menu_rows.cpp` has all rows with their help texts, `menu_draw.cpp` draws it, `menu_glass.cpp` the Glass style. Also favorites, presets, the outfit screen and the tab in the options of the game (`game_options.cpp`). `own_outfits.cpp` finds the outfits of the player and gives their pictures to the game |
 | `player` | Movement, ladders, weapon controls, god mode, saved positions, raw mouse input, doors that were found locked, skipping the black screen of doors (`door_skip.cpp`) and the save reminder |
 | `entities` | Creating, finding and changing entities (`entity_commands.cpp`, `entity_editor.cpp`, `entity_info.cpp`), models that maps don't have (`precache.cpp`), and drawing triggers and hitboxes (`trigger_viewer.cpp`). `own_entities.cpp` makes the [entities of the player](custom-entities.md), `own_entity_files.cpp` reads their files |
-| `log` | What helps with [finding a bug](#finding-a-bug). `session_log.cpp` is the timeline, `stutter_log.cpp` measures the parts of each frame and writes down the long ones, `event_log.cpp` shows what entities do. `crash.cpp` writes the [crash reports](menu.md#when-the-game-crashes), `crash_window.cpp` shows them: Windows starts this DLL once more for it, as the game itself is gone then. `text_log.cpp` writes files in the background |
+| `log` | What helps with [finding a bug](#finding-a-bug). `session_log.cpp` is the timeline, `stutter_log.cpp` measures the parts of each frame and writes down the long ones, `event_log.cpp` shows what entities do. `crash.cpp` writes the [crash reports](menu.md#when-the-game-crashes), `crash_window.cpp` shows them: Windows starts this DLL once more for it, as the game itself is gone then. `outside.cpp` does the same to wait for the end of the game, and has the memory that both share. `black_box.cpp` keeps the last minute in there, `details.cpp` describes everything nearby, `problems.cpp` looks for bugs and reads the hidden warnings of the game, `report.cpp` packs the bug report. `text_log.cpp` writes files in the background |
 | `fixes` | [Bug fixes](fixes.md) of the game. Each one checks the code first and stays off if it is not what it expects. `limits.cpp` has more room for objects, effects and sounds, `files.cpp` gives the game the repaired files of `assets/cryoffear/madsimon/fixed`, where `files.txt` lists the size of each original |
 | `items` | [Custom items](custom-items.md): reading their files, and the hooks that make them work |
 | `inventory` | [Inventory](inventory.md). `pages.cpp` keeps the pages around the six places of the game and the variants of a weapon, `stacks.cpp` the limits, `saved_pages.cpp` adds both to saved games, `clear.cpp` clears and undoes, `gear.cpp` lists what Simon carries for New Game+, `panel.cpp` draws into the inventory screen. |
@@ -44,7 +44,9 @@ Files named `*_internal.hpp` are only for the files of the same part.
 
 `MadSimonXI/vendor` has the third-party code.
 
-`tools/test` builds the DLL, starts a copy of the game with it and checks things in it. The comments at the top of the scripts explain how. `python tools/test/patches.py` looks through all code of the game that the running copy has changed, and tells whether other code jumps into the middle of a change, which crashes. `python tools/crash/names.py <report.txt>` puts the names of functions into a crash report, out of DeCoF and the map file of the same build. `tools/presence/make_pictures.py` makes the icons of the Glass menu and the pictures for [Discord](discord.md#pictures-of-maps), `assets/cryoffear/madsimon/tools/make_icons.py` the [pictures of weapons](custom-items.md#pictures). `tools/skins` makes the files for [skins and sounds](skins-and-sounds.md#from-a-mod-that-replaces-files) out of other mods.
+`tools/test` builds the DLL, starts a copy of the game with it and checks things in it. The comments at the top of the scripts explain how. `python tools/test/patches.py` looks through all code of the game that the running copy has changed, and tells whether other code jumps into the middle of a change, which crashes. `python tools/crash/names.py <report.txt>` puts the names of functions into a crash report, out of DeCoF and the map file of the same build. `bash tools/install.sh` puts a build into the Steam game and keeps its `.map` and `.pdb` in `../builds` for that, for the last 30 builds.
+
+`python -B tools/test/bugs.py` looks in the running test copy whether old bugs have come back, `bugs.py coop` does it with bots. Add a check for each bug that is fixed. `tools/presence/make_pictures.py` makes the icons of the Glass menu and the pictures for [Discord](discord.md#pictures-of-maps), `assets/cryoffear/madsimon/tools/make_icons.py` the [pictures of weapons](custom-items.md#pictures). `tools/skins` makes the files for [skins and sounds](skins-and-sounds.md#from-a-mod-that-replaces-files) out of other mods.
 
 ### Finding a bug
 
@@ -57,9 +59,12 @@ Files named `*_internal.hpp` are only for the files of the same part.
 | `--kind WARN,GAME` | Only these kinds of lines |
 | `--all` | Everything |
 | `--back 1` | The session before |
+| `--details` | What the bots did, and every door and trigger, out of `madsimon_details.txt` |
 | `--test` | The log of the test copy |
 
-Each line is `time  KIND  text`. The kinds are `MAP`, `EVENT` (Chaos mode), `SCENE` (cutscenes), `SCREEN` (inventory and notes), `HAND`, `HURT`, `DEATH`, `OPTION`, `MINUTE` (frame rate, memory), `HITCH` (over 100 ms), `GAME` (what the game complains about), `WARN`, `MARK`, `PICTURE` and `END`. A session without `END` crashed, hung or was stopped by force. In code, `Session::Note` adds a line.
+Each line is `time  KIND  text`. The kinds are `MAP`, `EVENT` (Chaos mode), `SCENE` (cutscenes), `SCREEN` (inventory and notes), `HAND`, `HURT`, `DEATH`, `OPTION`, `MINUTE` (frame rate, memory), `HITCH` (over 100 ms), `GAME` (what the game complains about), `WARN`, `MARK`, `PICTURE`, `SAVE` (saved and loaded games), `BOT`, `TRIGGER` (only in the details), `CRASH` and `END`. A session without `END` or `CRASH` hung or was stopped by force. In code, `Session::Note` adds a line, `Session::Detail` one for the details, `BlackBox::Event` one that is only written when something goes wrong, and `Problems::Report` writes down a bug together with the last minute.
+
+A mark and each bug that is noticed name a file in `cryoffear/blackbox`. It has the reason, then Simon, the bots and everything within 1000 units: what the game believes (`game`), how it should be drawn (`drawn`) and what is in the picture (`picture`). Bugs are often where those two differ. After that comes the last minute, line by line.
 
 ### Weapon blood textures
 

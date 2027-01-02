@@ -76,7 +76,7 @@ Drop files into a folder, and choose them in the menu under **Setup → Custom c
 - **[Launcher](docs/max-quality.md)**: choose the picture and the window before the game starts.
 - **[Weapon blood](docs/weapon-blood.md)**: builds up over seven stages on all melee weapons.
 - **[Speed](docs/menu.md#speed)**: faster start and map changes, fewer stutters, less input delay, 4 GB of memory.
-- **[Bug fixes](docs/fixes.md)**: more than 100, also in co-op, with the [repaired models](docs/fixes.md#repaired-models-icons-and-sounds) of the Unofficial Patch, and [crash reports](docs/menu.md#when-the-game-crashes) that say what went wrong.
+- **[Bug fixes](docs/fixes.md)**: more than 100, also in co-op, with the [repaired models](docs/fixes.md#repaired-models-icons-and-sounds) of the Unofficial Patch, and [crash reports](docs/menu.md#when-the-game-crashes) that say what went wrong. The tool notices many bugs by itself, and one button [packs everything for a bug report](docs/menu.md#speed).
 
 <p align="center"><img src="docs/images/max-quality.jpg" alt="Attic and corridor: the original game on the left, max quality on the right" width="820"><br><sub>The original game, and <a href="docs/max-quality.md">max quality</a> with all lighting options</sub></p>
 

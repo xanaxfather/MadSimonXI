@@ -1,4 +1,5 @@
 #include "events.hpp"
+#include "log/black_box.hpp"
 #include "player/movement.hpp"
 
 #include <algorithm>
@@ -148,7 +149,7 @@ static void OnSound(P::Internal::StartSound_t play, int entity, int channel, voi
 		&& !_strnicmp(sound->name, "player/", 7) && strstr(sound->name, "breath"))
 		return;
 	if (sound && !gIsEcho && flags == PlainFlags && *sound->name && volume > 0.02f)
-		Remember(sound->name);
+		Remember(sound->name), BlackBox::OnSound(entity, sound->name);
 
 	const bool is_changed = gPitch != 1.0f || gWobble > 0.0f || gMode;
 

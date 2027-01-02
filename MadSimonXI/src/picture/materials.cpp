@@ -290,6 +290,7 @@ void Shine::OnBlood(const Vector &at, const Vector &normal)
 	gSpots.push_back({ at, normal, gTime });
 }
 
+int Shine::CountBlood() { return static_cast<int>(gSpots.size()); }
 bool Shine::NeedsLamps() { return IsOn() && !gSpots.empty(); }
 
 void Shine::StartFrame(const ref_params_t *view)

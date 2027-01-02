@@ -7,6 +7,7 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 #include <Windows.h>
 
@@ -18,6 +19,7 @@ struct Queue_t
 	std::mutex lock;
 	std::condition_variable has_text;
 	std::map<std::string, std::string> texts; // By path
+	std::vector<std::function<void()>> work;
 	bool has_thread = false;
 };
 
@@ -40,6 +42,15 @@ static void WriteAll(const std::map<std::string, std::string> &texts)
 	}
 }
 
+static void DoAll(const std::vector<std::function<void()>> &all)
+{
+	for (const auto &work : all)
+	{
+		try { work(); }
+		catch (const std::exception &) {} // No memory, or a disk that is gone
+	}
+}
+
 static void Work()
 {
 	auto &queue = Queue();
@@ -47,12 +58,15 @@ static void Work()
 	for (;;)
 	{
 		std::map<std::string, std::string> texts;
+		std::vector<std::function<void()>> work;
 		{
 			std::unique_lock hold(queue.lock);
-			queue.has_text.wait(hold, [&] { return !queue.texts.empty(); });
+			queue.has_text.wait(hold, [&] { return !queue.texts.empty() || !queue.work.empty(); });
 			texts.swap(queue.texts);
+			work.swap(queue.work);
 		}
 		WriteAll(texts);
+		DoAll(work);
 		std::this_thread::sleep_for(std::chrono::milliseconds(250)); // Several notes at once
 	}
 }
@@ -69,15 +83,29 @@ void TextLog::Append(const char *name, const std::string &text)
 	queue.has_text.notify_one();
 }
 
+void TextLog::Later(std::function<void()> work)
+{
+	auto &queue = Queue();
+	{
+		std::scoped_lock hold(queue.lock);
+		queue.work.push_back(std::move(work));
+		if (!std::exchange(queue.has_thread, true))
+			std::thread(Work).detach();
+	}
+	queue.has_text.notify_one();
+}
+
 void TextLog::Flush()
 {
 	auto &queue = Queue();
 	std::map<std::string, std::string> texts;
+	std::vector<std::function<void()>> work;
 
 	// In a crash the other thread may hold it for good.
 	if (std::unique_lock hold(queue.lock, std::try_to_lock); hold)
-		texts.swap(queue.texts);
+		texts.swap(queue.texts), work.swap(queue.work);
 	WriteAll(texts);
+	DoAll(work);
 }
 
 std::string TextLog::Begin(const char *name, unsigned most_bytes)

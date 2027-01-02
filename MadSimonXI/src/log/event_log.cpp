@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "common/ui.hpp"
+#include "session_log.hpp"
 
 #include "utils/ent_utils.hpp"
 #include "utils/gfx.hpp"
@@ -109,21 +110,31 @@ void EventLog::OnFire(const char *target, CBaseEntity *activator, CBaseEntity *c
 {
 	constexpr int USE_NOT = 6; // The game ignores such calls
 
-	if (!IsEnabled() || !target || !*target || useType == USE_NOT)
+	if (!target || !*target || useType == USE_NOT)
 		return;
 
 	static const char *c_types[] = { "off", "on", "set", "toggle" };
 	const char *type = (useType >= 0 && useType < ARRAYSIZE(c_types)) ? c_types[useType] : "other";
 
+	Session::OnTrigger("fires", target, type, NameOf(caller), NameOf(activator));
+	if (!IsEnabled())
+		return;
 	Add(ColorFire, "fire %s (%s) by %s, activator %s", target, type, NameOf(caller), NameOf(activator));
 }
 
 void EventLog::OnTouch(const edict_t *touched, const edict_t *other)
 {
-	if (!IsEnabled() || !gHasBaseline || !touched || !other)
+	if (!touched || !other || touched->v.solid != SOLID_TRIGGER || !(other->v.flags & FL_CLIENT))
 		return;
 
-	if (touched->v.solid != SOLID_TRIGGER || !(other->v.flags & FL_CLIENT))
+	const int number = U::Ent::IndexOf(touched);
+	if (static int s_last; number != std::exchange(s_last, number)) // The same one in each frame
+	{
+		char name[96];
+		sprintf_s(name, "%.48s #%d%s%.32s", U::Ent::Str(touched->v.classname), number, *U::Ent::Str(touched->v.target) ? " -> " : "", U::Ent::Str(touched->v.target));
+		Session::OnTrigger("touched", name, "", "", "");
+	}
+	if (!IsEnabled() || !gHasBaseline)
 		return;
 
 	const size_t index = U::Ent::IndexOf(touched);

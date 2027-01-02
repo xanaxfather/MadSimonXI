@@ -159,6 +159,12 @@
     <ClCompile Include="..\src\log\stutter_log.cpp" />
     <ClCompile Include="..\src\log\session_log.cpp" />
     <ClCompile Include="..\src\log\text_log.cpp" />
+    <ClCompile Include="..\src\bots\bot_log.cpp" />
+    <ClCompile Include="..\src\log\report.cpp" />
+    <ClCompile Include="..\src\log\problems.cpp" />
+    <ClCompile Include="..\src\log\details.cpp" />
+    <ClCompile Include="..\src\log\outside.cpp" />
+    <ClCompile Include="..\src\log\black_box.cpp" />
     <ClCompile Include="..\src\picture\film_grain.cpp" />
     <ClCompile Include="..\src\picture\surroundings.cpp" />
     <ClCompile Include="..\src\picture\ambient_occlusion.cpp" />

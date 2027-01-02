@@ -22,6 +22,8 @@ namespace Bots
 	extern void InitDrawing(void *studio, void *renderer); // The tables of the client
 
 	extern void ServerFrame(); // Before the game thinks
+	extern void Watch();	// Once in a second, for the log
+	extern std::string Report(); // All about them, for a bug report
 	extern void Draw();		// Names, and what they say
 	extern void OnMapStart();
 	extern void OnMapEnd();

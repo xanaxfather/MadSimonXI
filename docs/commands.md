@@ -205,7 +205,7 @@ See [Bots](bots.md).
 |---|---|
 | `find` | Search for console commands and variables by substring. |
 | `smn_about` | Displays product information. |
-| `smn_crashtest` | Ends the game with a mistake, to try the [crash report](menu.md#when-the-game-crashes): 1 memory, 2 an error of the engine, 3 endless calls, 4 another thread. 5 stands still for 45 seconds. Unsaved progress is lost. |
+| `smn_crashtest` | Ends the game with a mistake, to try the [crash report](menu.md#when-the-game-crashes): 1 memory, 2 an error of the engine, 3 endless calls, 4 another thread, 6 a mistake of C++ in a thread, 7 damaged memory, 8 a mistake where Windows ends the game at once, 9 while the game is closed. 5 stands still for 45 seconds. Unsaved progress is lost. |
 | `smn_kohtep` | The original author's favorite weapon. |
 | `smn_kohtep2` | Drops weapons, items and ammunition in front of you. |
 | `smn_showinfo` | The info text on the right: health, speed, weapon, map. **Home** does the same, or the key you have [chosen](menu.md#other-keys). |
@@ -258,9 +258,11 @@ See [Bots](bots.md).
 | `smn_smooth_distance` | 1 by default. Smaller pictures for trees and other things far away, so they flicker less. |
 | `smn_background_speed` | 0 by default. 1: full speed while another window is in front. |
 | `smn_stutter_log`, `smn_stutters` | 1 by default. Writes each long frame and its reason to `cryoffear/madsimon_stutters.txt`. `smn_stutters` counts them since the start. |
-| `smn_session_log` | 1 by default. Writes what happens and when into `cryoffear/madsimon_session.txt`, see [Speed](menu.md#speed). |
+| `smn_session_log` | 1 by default. Writes what happens and when into `cryoffear/madsimon_session.txt`, and what the bots and the map do into `cryoffear/madsimon_details.txt`, see [Speed](menu.md#speed). |
 | `smn_log` | Prints the last 40 lines of the session log into the console. |
 | `smn_mark [words]`, `smn_mark_key` | Writes everything about this moment into the session log, with your words, and takes a picture. The key for it is a Windows key code: `119` F8 (default), `0` none. |
+| `smn_black_box` | 1 by default. Keeps the last minute in memory: where Simon and everything close to him was, the keys of the game that were held, sounds, triggers and bots. `smn_mark`, a crash or a bug that the tool notices writes it into `cryoffear/blackbox`. |
+| `smn_report [quiet]` | Makes one file with the logs, crash reports, black boxes, options and last pictures in `cryoffear/bugreports`, and shows it. With `quiet`, it only makes it. |
 | `smn_lamps` | Lists the lamps that shine right now, how strong their shadows are, and what throws shadows. |
 | `smn_less_input_delay` | 1 by default. Reads the mouse just before the picture is needed. Only while the game is in front; 2 always, for tests. Where the graphics card is almost too slow, it keeps one frame in reserve. |
 | `smn_frame_graph` | Shows the frame time graph. |
