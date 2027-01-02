@@ -69,7 +69,7 @@ struct Span_t
 
 struct Slot_t
 {
-	Span_t spans[64];
+	Span_t spans[128];
 	int count;
 	bool is_asked;
 	float cpu;
@@ -129,6 +129,8 @@ const Picture::Costs_t &Picture::Costs()
 
 // smn_picture_times adds up this many frames
 static int gTimesLeft, gTimes;
+static bool gTimesPasses; // Each step of an effect by itself
+static std::map<GLuint, const char *> gNames;
 static double gSums[2];
 static std::map<std::string, double> gParts;
 
@@ -256,6 +258,7 @@ void Picture::EndFrame()
 static void PictureTimes_f()
 {
 	gTimes = gTimesLeft = std::clamp(G::Engine.Cmd_Argc() > 1 ? atoi(G::Engine.Cmd_Argv(1)) : 100, 1, 1000);
+	gTimesPasses = G::Engine.Cmd_Argc() > 2;
 	gParts.clear();
 	gSums[0] = gSums[1] = 0.0;
 }
@@ -271,7 +274,9 @@ void Picture::ReadyPrograms()
 }
 
 // Share the depth and distances until either water renderer writes the surface.
-static bool gKeepsDepth, gHasDepth, gHasDistances, gHasWorld;
+static bool gKeepsDepth, gHasDepth, gHasDistances, gHasWorld, gHasSmallWorld;
+
+Copy_t Picture::gDistances = COPY_FAR;
 
 bool Picture::ReadyDistances(const View_t &view)
 {
@@ -296,7 +301,9 @@ void main()
 	if (!gKeepsDepth || !gHasDistances)
 	{
 		Prepare(COPY_DEPTH, view);
-		if (!DrawInto(COPY_FAR, view))
+		// Not over the ones that the air was made with
+		gDistances = gLayers.air_far == COPY_FAR ? COPY_FAR_2 : COPY_FAR;
+		if (!DrawInto(gDistances, view))
 		{
 			has_failed = true;
 			return false;
@@ -308,7 +315,7 @@ void main()
 		DrawBack(view);
 		gHasDistances = true;
 	}
-	Bind(2, COPY_FAR);
+	Bind(2, gDistances);
 	U::Gfx::gl.ActiveTexture(0x84C0);
 	return true;
 }
@@ -360,6 +367,9 @@ bool Picture::HasGl()
 	LOAD(BindFramebuffer); LOAD(FramebufferTexture2D); LOAD(CheckFramebufferStatus); LOAD(GenerateMipmap);
 #undef LOAD
 
+	if (get)
+		gl.BlitFramebuffer = reinterpret_cast<decltype(gl.BlitFramebuffer)>(get("glBlitFramebuffer"));
+
 	orgGetUniformLocation = gl.GetUniformLocation;
 	gl.GetUniformLocation = FindUniform;
 
@@ -400,10 +410,12 @@ GLuint Picture::MakeProgram(const char *name, const char *vertex, const char *fr
 
 	gl.LinkProgram(program);
 	gl.GetProgramiv(program, 0x8B82, &ok);
+	gNames[program] = name;
 	return ok ? program : 0;
 }
 
 const char *Picture::c_common = R"(
+#extension GL_ARB_texture_gather : enable
 uniform sampler2D scene, depth, distances;
 uniform vec4 lens, frame; // Projection. Size of a pixel, range of the depth
 float raw(vec2 uv) { return (texture2D(depth, uv).r - frame.z) / frame.w; }
@@ -415,6 +427,17 @@ float small_far(vec2 uv) { return texture2D(distances, uv).r; } // 100000 for th
 vec2 pixel_middle(vec2 p) { return (floor(p / frame.xy + 0.25) + 0.5) * frame.xy; }
 vec3 place(vec2 uv, float z) { return vec3((uv * 2.0 - 1.0) / lens.xy * z, -z); }
 float grid(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }
+
+// The first number of the four pixels around a corner: left and right below, left and right above
+vec4 four(sampler2D what, vec2 corner, vec2 size)
+{
+#ifdef GL_ARB_texture_gather
+	return textureGather(what, corner).wzxy;
+#else
+	vec2 low = corner - size * 0.5, high = corner + size * 0.5;
+	return vec4(texture2D(what, low).r, texture2D(what, vec2(high.x, low.y)).r, texture2D(what, vec2(low.x, high.y)).r, texture2D(what, high).r);
+#endif
+}
 )";
 
 View_t Picture::GetView()
@@ -466,11 +489,19 @@ void Picture::KeepDepth(bool on)
 {
 	gKeepsDepth = on;
 	StartAround();
-	gHasDepth = gHasDistances = gHasWorld = false;
+	gHasDepth = gHasDistances = gHasWorld = gHasSmallWorld = false;
 }
 
 // Wet ground, blood and water mirror or bend what is behind them. For that one copy is enough,
 // they need not see each other in it.
+static int gSizes[COPY_COUNT][2];
+
+static bool IsCopyReady(Copy_t copy, const View_t &view)
+{
+	const int divide = Divide(copy, view);
+	return gSizes[copy][0] == (view.box[2] + divide - 1) / divide && gSizes[copy][1] == (view.box[3] + divide - 1) / divide;
+}
+
 void Picture::PrepareWorld(const View_t &view)
 {
 	static int last[2];
@@ -482,11 +513,62 @@ void Picture::PrepareWorld(const View_t &view)
 	gHasWorld = gKeepsDepth;
 }
 
+static int gColorFrame = -2; // When the whole color was copied last
+
+void Picture::PreparePart(const View_t &view, const int (&part)[4])
+{
+	if (gHasWorld || gFrame - gColorFrame > 1 || !IsCopyReady(COPY_COLOR, view))
+		return PrepareWorld(view);
+
+	Bind(0, COPY_COLOR);
+	const int x = std::clamp(part[0], 0, view.box[2]), y = std::clamp(part[1], 0, view.box[3]);
+	const int w = std::clamp(part[2], 0, view.box[2]) - x, h = std::clamp(part[3], 0, view.box[3]) - y;
+	const Cost cost("copies");
+	if (w > 0 && h > 0)
+		gl.CopyTexSubImage2D(GL_TEXTURE_2D, 0, x, y, view.box[0] + x, view.box[1] + y, w, h);
+}
+
+// A ninth of the pixels on a big screen. The mirrors look at it from a picture of that size anyway.
+Copy_t Picture::PrepareSmallWorld(const View_t &view)
+{
+	static GLint screen = -1, samples;
+	if (screen != view.screen)
+	{
+		screen = view.screen;
+		gl.GetIntegerv(0x80A9, &samples); // Several for each pixel can't be made smaller in one step
+	}
+	if (gHasSmallWorld)
+	{
+		Bind(0, COPY_WORLD);
+		return COPY_WORLD;
+	}
+	if (gHasWorld || samples || !gl.BlitFramebuffer || Quality::IsOn() || !DrawInto(COPY_WORLD, view))
+	{
+		PrepareWorld(view);
+		return COPY_COLOR;
+	}
+
+	const Cost cost("copies");
+	const int divide = Divide(COPY_WORLD, view);
+	U::Gfx::gl.PushAttrib(GL_SCISSOR_BIT);
+	U::Gfx::gl.Disable(GL_SCISSOR_TEST);
+	gl.BindFramebuffer(0x8CA8, view.screen); // Only to read from
+	gl.BlitFramebuffer(view.box[0], view.box[1], view.box[0] + view.box[2], view.box[1] + view.box[3],
+		0, 0, (view.box[2] + divide - 1) / divide, (view.box[3] + divide - 1) / divide, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+	U::Gfx::gl.PopAttrib();
+	DrawBack(view);
+	Bind(0, COPY_WORLD);
+	gHasSmallWorld = gKeepsDepth;
+	return COPY_WORLD;
+}
+
 void Picture::Prepare(Copy_t copy, const View_t &view)
 {
 	if (copy == COPY_COLOR)
+	{
 		gHasWorld = false;
-	static int sizes[COPY_COUNT][2];
+		gColorFrame = gFrame;
+	}
 	constexpr GLenum CLAMP = 0x812F;
 
 	const auto &draw = U::Gfx::gl;
@@ -494,24 +576,24 @@ void Picture::Prepare(Copy_t copy, const View_t &view)
 	const int w = (view.box[2] + divide - 1) / divide, h = (view.box[3] + divide - 1) / divide;
 
 	Bind(0, copy);
-	if (copy == COPY_DEPTH && gKeepsDepth && gHasDepth && sizes[copy][0] == w && sizes[copy][1] == h)
+	if (copy == COPY_DEPTH && gKeepsDepth && gHasDepth && gSizes[copy][0] == w && gSizes[copy][1] == h)
 		return;
-	if (sizes[copy][0] != w || sizes[copy][1] != h)
+	if (gSizes[copy][0] != w || gSizes[copy][1] != h)
 	{
 		const bool shade = copy >= COPY_SHADE && copy <= COPY_SHADE_NEW;
-		const GLenum filter = copy == COPY_DEPTH || copy == COPY_FAR || shade ? GL_NEAREST : GL_LINEAR;
+		const GLenum filter = copy == COPY_DEPTH || copy == COPY_FAR || copy == COPY_FAR_2 || shade ? GL_NEAREST : GL_LINEAR;
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, CLAMP);
 		draw.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, CLAMP);
-		sizes[copy][0] = w;
-		sizes[copy][1] = h;
+		gSizes[copy][0] = w;
+		gSizes[copy][1] = h;
 
 		if (divide > 1)
 		{
 			// The four shade textures only need light and distance, both at 16 bits.
 			constexpr GLenum RG16 = 0x822C, R32F = 0x822E;
-			const GLenum format = shade ? RG16 : copy == COPY_HALF ? GL_RGBA8 : copy == COPY_FAR ? R32F : GL_RGBA16;
+			const GLenum format = shade ? RG16 : copy == COPY_HALF || copy == COPY_WORLD ? GL_RGBA8 : copy == COPY_FAR || copy == COPY_FAR_2 ? R32F : GL_RGBA16;
 			draw.TexImage2D(GL_TEXTURE_2D, 0, format, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 		}
 		else
@@ -534,6 +616,16 @@ void main() { uv = gl_Vertex.xy; gl_Position = vec4(gl_Vertex.xy * 2.0 - 1.0, 0.
 
 void Picture::DrawQuad()
 {
+	const char *name = nullptr;
+	if (gTimesLeft && gTimesPasses)
+	{
+		GLint program = 0;
+		gl.GetIntegerv(0x8B8D, &program); // CURRENT_PROGRAM
+		const auto it = gNames.find(program);
+		name = it != gNames.end() ? it->second : nullptr;
+	}
+	const Cost cost(name);
+
 	const auto &draw = U::Gfx::gl;
 	draw.Begin(GL_QUADS);
 	draw.Vertex2f(0, 0);
@@ -798,6 +890,7 @@ void Picture::BounceLight(const ref_params_t *view)
 	gIsNewFrame = true;
 	StartSoft();
 	StartPolish();
+	StartLayers();
 	Focus(view);
 	ImproveFlashlight(view);
 	Air::Frame(view);

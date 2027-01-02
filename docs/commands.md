@@ -265,7 +265,7 @@ See [Bots](bots.md).
 | `smn_less_input_delay` | 1 by default. Reads the mouse just before the picture is needed. Only while the game is in front; 2 always, for tests. Where the graphics card is almost too slow, it keeps one frame in reserve. |
 | `smn_frame_graph` | Shows the frame time graph. |
 | `smn_memory` | Memory, textures, particle systems and handles in use. They should not keep growing in a long session. |
-| `smn_picture_times` | Measures how long the graphics card takes for each picture effect, then for the whole frame, together with the processor and the delay from the mouse to the picture. |
+| `smn_picture_times` | Measures how long the graphics card takes for each picture effect, then for the whole frame, together with the processor and the delay from the mouse to the picture. `smn_picture_times 150 passes` measures every drawing step by itself, over 150 frames. |
 | `smn_quick_start` | 1 by default. Any key skips the intro, and the loading picture shows at once. 0 puts the two files of the game back. |
 | `smn_fast_map_changes` | 1 by default. Reads the next maps in the background, see [Speed](menu.md#speed). |
 | `smn_next_maps` | Shows which maps were read, and how much. |

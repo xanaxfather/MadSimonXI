@@ -125,6 +125,7 @@
     <ClCompile Include="..\src\feel\hit_feedback.cpp" />
     <ClCompile Include="..\src\feel\input_buffer.cpp" />
     <ClCompile Include="..\src\feel\controller.cpp" />
+    <ClCompile Include="..\src\picture\layers.cpp" />
     <ClCompile Include="..\src\picture\light_shafts.cpp" />
     <ClCompile Include="..\src\picture\auto_quality.cpp" />
     <ClCompile Include="..\src\picture\glowing_eyes.cpp" />

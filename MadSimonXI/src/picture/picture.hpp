@@ -51,6 +51,7 @@ namespace Picture
 	extern void StartWorld();
 
 	// The world is drawn, and nothing transparent is there yet.
+	extern void DrawGround(); // The dark corners and the wet ground, as far as they are ready
 	extern void DrawOcclusion();
 	extern void DrawOcclusionView(); // Nothing but that, for smn_occlusion_view
 

@@ -292,20 +292,29 @@ void Picture::DrawPolish()
 	const auto view = GetView();
 	Prepare(COPY_COLOR, view);
 
+	// The wide glow is so soft, and the even picture only counts where it fits, that with many
+	// frames in a second one of them in each is enough.
+	static int last_box[2], last_frame;
+	const bool is_new = gTurns == 1 || gFrame != last_frame + 1 || last_box[0] != view.box[2] || last_box[1] != view.box[3];
+	const bool needs_wide = is_new || gFrame % 2 == 0, needs_even = is_new || !needs_wide;
+	last_frame = gFrame;
+	last_box[0] = view.box[2];
+	last_box[1] = view.box[3];
+
 	if (parts[1] > 0.0f || parts[2] > 0.0f)
 	{
 		// The same part of the screen in every size. It was the same number of pixels, and so the
 		// contrast got weaker the larger the picture was.
 		const float reach = view.box[3] / 720.0f;
 		const bool ok = Pass(pick, COPY_COLOR, COPY_GLOW, view)
-			&& Pass(shrink, COPY_GLOW, COPY_WIDE, view)
-			&& Pass(spread, COPY_GLOW, COPY_GLOW_2, view, 4 * reach, 0) && Pass(spread, COPY_GLOW_2, COPY_GLOW, view, 0, 4 * reach)
-			&& Pass(spread, COPY_WIDE, COPY_WIDE_2, view, 16 * reach, 0) && Pass(spread, COPY_WIDE_2, COPY_WIDE, view, 0, 16 * reach)
-			&& Pass(spread, COPY_WIDE, COPY_WIDE_2, view, 32 * reach, 0) && Pass(spread, COPY_WIDE_2, COPY_WIDE, view, 0, 32 * reach);
-		has_failed = !ok;
+			&& (!needs_wide || Pass(shrink, COPY_GLOW, COPY_WIDE, view))
+			&& Pass(spread, COPY_GLOW, COPY_GLOW_2, view, 4 * reach, 0) && Pass(spread, COPY_GLOW_2, COPY_GLOW, view, 0, 4 * reach);
+		const bool ok_wide = !ok || !needs_wide || (Pass(spread, COPY_WIDE, COPY_WIDE_2, view, 16 * reach, 0) && Pass(spread, COPY_WIDE_2, COPY_WIDE, view, 0, 16 * reach)
+			&& Pass(spread, COPY_WIDE, COPY_WIDE_2, view, 32 * reach, 0) && Pass(spread, COPY_WIDE_2, COPY_WIDE, view, 0, 32 * reach));
+		has_failed = !ok || !ok_wide;
 	}
 
-	if (parts[3] > 0.0f && !has_failed)
+	if (parts[3] > 0.0f && needs_even && !has_failed)
 		has_failed = !Pass(lessen, COPY_COLOR, COPY_SMALL, view) || !Pass(steps, COPY_SMALL, COPY_STEPS, view);
 
 	if (!has_failed)

@@ -266,6 +266,7 @@ Its older Book Simon for the intro is left out. **Repaired models** in the menu,
 | Wet ground, wet blood and water share one copy of the screen instead of making one each. Lights far behind the fog are not worked out for trees any more, and lamp shadows with an even result take fewer samples | own |
 | **Less input delay** let a frame come too late every few seconds where the time was short, and switched itself on and off there. Each time one picture stayed for twice as long. It leaves more time now, and stays off for a while where the time does not suffice | own |
 | Automatic quality lowered the resolution on big screens, and light shafts and corner shadows were then drawn finer than before, which took more time instead of less. At 80% a frame takes the graphics card 2.8 ms and not 3.7 at 2560x1440 | own |
+| Corner shadows, wet ground, fog and wet blood took too much of the graphics card on big screens, most of all in fights in the forest. Above 70 frames per second they take turns now: each is worked out anew every second to fourth frame and follows the camera in between. Overlapping blood stains are drawn once and not up to ten times | own |
 | The game can use 4 GB of memory instead of 2. Off until you [switch it on](menu.md#speed) | B277 |
 
 How much processor time one frame took for walls and models, measured with `smn_frame_times` on one PC:
@@ -278,6 +279,15 @@ How much processor time one frame took for walls and models, measured with `smn_
 | Subway, `c_buscity` | 1.1 ms, 1408 | 0.5 ms, 263 |
 
 Trees and other props are drawn from the closest to the farthest, and the gaps between their leaves are not lit. With the lantern in `c_forest1` a whole frame takes the graphics card 3.5 ms and not 4.6 at 2560x1440.
+
+How much time of the graphics card (RTX 3050 Laptop) a whole frame took in fights with three bots, measured with `smn_picture_times`:
+
+| | Before | Now |
+|---|---|---|
+| `c_cof_forestday`, 2560x1440 | 5.1 ms | 4.0 ms |
+| The same at 1920x1080 | 4.0 ms | 3.1 ms |
+| The same at 1280x720 | 3.0 ms | 2.5 ms |
+| `c_buscity` with much blood, 2560x1440 | 4.1 ms | 2.9 ms |
 
 You only see more frames per second where the processor was the limit, and not more than your screen shows with vertical sync.
 

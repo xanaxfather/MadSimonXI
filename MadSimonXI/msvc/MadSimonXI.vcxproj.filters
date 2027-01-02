@@ -138,6 +138,9 @@
     <ClCompile Include="..\src\core\graphics.cpp">
       <Filter>src\core</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\picture\layers.cpp">
+      <Filter>src\picture</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\picture\light_shafts.cpp">
       <Filter>src\picture</Filter>
     </ClCompile>

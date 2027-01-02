@@ -465,6 +465,7 @@ static void hkDrawTransparentTriangles()
 	Picture::KeepDepth(true);
 	{ Picture::Cost cost("ambient occlusion"); Picture::DrawOcclusion(); }
 	{ Picture::Cost cost("wet ground"); Wet::Draw(); }
+	{ Picture::Cost cost("ground"); Picture::DrawGround(); }
 	{ Picture::Cost cost("wet blood"); Shine::DrawBlood(); }
 	{ Picture::Cost cost("water"); Picture::DrawWaterFirst(); }
 	G::Client.pDrawTransparentTriangles();

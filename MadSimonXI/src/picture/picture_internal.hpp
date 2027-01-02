@@ -18,6 +18,7 @@ namespace Picture
 		decltype(&::glGetTexImage) GetTexImage;
 		decltype(&::glGetTexLevelParameteriv) GetTexLevelParameteriv;
 		decltype(&::glGetTexParameteriv) GetTexParameteriv;
+		void(APIENTRY *BlitFramebuffer)(GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum); // May be missing
 		decltype(&::glIsEnabled) IsEnabled;
 		decltype(&::glViewport) Viewport;
 		decltype(&::glPushMatrix) PushMatrix;
@@ -64,7 +65,9 @@ namespace Picture
 		COPY_SHADE_OLD, // The last frame, and this one
 		COPY_SHADE_NEW,
 		COPY_WET,
+		COPY_WORLD, // The color, for mirrors
 		COPY_FAR, // How far away things are, see ReadyDistances
+		COPY_FAR_2,
 		COPY_AIR,
 		COPY_AIR_2,
 		COPY_GLOW,
@@ -90,11 +93,14 @@ namespace Picture
 	extern void DrawFlat(); // Over the whole picture: no depth, blending or cutting. After PushAttrib
 	extern void Prepare(Copy_t copy, const View_t &view);
 	extern void PrepareWorld(const View_t &view); // The color, as it was when the world was complete. Once in each frame
+	extern void PreparePart(const View_t &view, const int (&part)[4]); // Only this part is from now, the rest from the last frame. Left, bottom, right, top
+	extern Copy_t PrepareSmallWorld(const View_t &view); // Enough for a mirror. Which copy it is in, and bound
 	extern void Bind(int unit, Copy_t copy);
 
 	// Distances in the size of the shadows and the air, once in each frame. Points all over the
 	// full size take long to read. Leaves the first texture unit active.
 	extern bool ReadyDistances(const View_t &view);
+	extern Copy_t gDistances; // The last ones
 
 	// Between these two, everything goes into one of the smaller pictures.
 	extern bool DrawInto(Copy_t copy, const View_t &view);
@@ -112,9 +118,35 @@ namespace Picture
 	extern const char *c_look_around;
 	extern void ResetAround(); // A new map
 	extern void StartAround(); // A new frame
-	extern bool PaintAround(const View_t &view);
+	extern bool PaintAround(const View_t &view, Copy_t world = COPY_COLOR);
 	extern void BindAround(GLuint program); // Units 4 and 6
 	extern void SendCamera(GLuint program); // right, up, back
+
+	// What is made in smaller pictures first and then goes over the whole one. With many
+	// frames in a second each is made anew in every second to fourth one, and moved in between.
+	enum Layer_t : int
+	{
+		LAYER_SHADE,
+		LAYER_WET,
+		LAYER_AIR,
+		LAYER_COUNT,
+	};
+
+	struct Layers_t
+	{
+		bool has[LAYER_COUNT]; // In this frame
+		Copy_t shade, air_far; // Where the last ones are. The distances belong to the air
+		float strength; // Of the shade
+		float state[4]; // Of the ground: wet, rain, time, strength
+	};
+	extern Layers_t gLayers;
+	extern void StartLayers(); // A new frame
+	extern int gFrame, gTurns; // Turns: in how many frames each is made once
+	extern bool IsLayerDue(Layer_t layer, const View_t &view); // No: the last one is used again
+	extern void KeepLayer(Layer_t layer, const View_t &view, bool has_any);
+	extern void LayAir(const View_t &view); // Over the picture, see DrawAir
+	extern void WayBack(const float (&then)[16], const float (&now)[16], float (&out)[12]); // From the eyes now to the eyes then
+	extern const char *c_ground; // Starts with uv. Where the ground is open to the rain
 
 	extern void RegisterLens();
 	extern void RegisterOcclusionView();

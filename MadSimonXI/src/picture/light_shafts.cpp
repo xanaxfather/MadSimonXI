@@ -500,29 +500,6 @@ void main()
 }
 )";
 
-	// Four times the points in the full size was the most expensive part of the picture. Now
-	// each pixel only takes the four around it, and of these the ones as far away as itself.
-	const char *c_over = R"(
-varying vec2 uv;
-uniform vec2 texel;
-void main()
-{
-	float z = far_at(uv), weights = 0.0001;
-	vec2 at = uv / texel - 0.5, part = fract(at), first = (floor(at) + 0.5) * texel;
-	vec4 sum = vec4(0.0);
-	for (int i = 0; i < 4; i++)
-	{
-		vec2 side = vec2(i == 1 || i == 3 ? 1.0 : 0.0, i > 1 ? 1.0 : 0.0), p = first + side * texel, share = mix(1.0 - part, part, side);
-		float weight = (share.x * share.y + 0.01) * (0.002 + max(1.0 - abs(small_far(p) - z) / (6.0 + z * 0.06), 0.0));
-		sum += texture2D(scene, p) * weight;
-		weights += weight;
-	}
-	sum /= weights;
-	sum.rgb = sum.rgb / (1.0 + max(sum.r, max(sum.g, sum.b)) * 1.1);
-	gl_FragColor = vec4(sum.rgb + (grid(gl_FragCoord.xy + 17.0) - 0.5) / 255.0, sum.a);
-}
-)";
-
 	struct Turn_t
 	{
 		float m[16];
@@ -586,7 +563,7 @@ bool Picture::NeedsDepth()
 
 void Picture::DrawAir()
 {
-	static GLuint beams, mist, calm, over;
+	static GLuint beams, mist, calm;
 	static bool has_failed;
 
 	if (has_failed || !gShafts || !U::Gfx::IsReady() || !HasGl())
@@ -605,6 +582,10 @@ void Picture::DrawAir()
 	const float wanted = fog * max(foggy, gOutside * 0.55f);
 	gMist += (wanted - gMist) * min(1.0f, gStep * 1.2f);
 
+	const auto view = GetView();
+	if (!IsLayerDue(LAYER_AIR, view))
+		return LayAir(view);
+
 	const float strength = min(3.0f, gShafts->value) + 0.7f * gMist;
 	if (strength > 0.0f)
 		for (const auto &lamp : gLamps)
@@ -617,15 +598,14 @@ void Picture::DrawAir()
 
 	const bool has_mist = gMist > 0.01f;
 	if (gBeams.empty() && !has_mist)
-		return;
+		return KeepLayer(LAYER_AIR, view, false);
 
 	if (!beams)
 	{
 		beams = MakeProgram("beam", c_place, c_beam);
 		mist = MakeProgram("mist", c_whole, c_mist);
 		calm = MakeProgram("calm air", c_whole, c_calm);
-		over = MakeProgram("air", c_whole, c_over);
-		if (!beams || !mist || !calm || !over)
+		if (!beams || !mist || !calm)
 		{
 			has_failed = true;
 			return;
@@ -635,7 +615,6 @@ void Picture::DrawAir()
 	const auto &draw = U::Gfx::gl;
 	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
 
-	const auto view = GetView();
 	Turn_t turn;
 	gl.GetFloatv(GL_MODELVIEW_MATRIX, turn.m);
 	Prepare(COPY_DEPTH, view);
@@ -734,13 +713,9 @@ void Picture::DrawAir()
 			DrawQuad();
 		DrawBack(view);
 
-		Bind(0, COPY_AIR_2);
-		draw.Enable(GL_BLEND);
-		draw.BlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-		gl.UseProgram(over);
-		SetView(over, view);
-		gl.Uniform2f(gl.GetUniformLocation(over, "texel"), texel[0], texel[1]);
-		DrawQuad();
+		gLayers.air_far = gDistances;
+		KeepLayer(LAYER_AIR, view, !has_failed);
+		LayAir(view);
 	}
 	else
 	{

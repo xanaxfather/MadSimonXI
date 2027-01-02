@@ -88,15 +88,18 @@ varying vec4 screen;
 uniform vec3 eye, normal, middle;
 uniform vec4 right, up, back; // The camera, and where it is
 uniform vec4 lamp_at[2], lamp_way[2]; // With the reach, and the cone
+uniform vec4 others[8]; // Stains beside this one. 1: comes later, 0: earlier, -1: none
 uniform float amount, size, age, lit; // Age from 0 to 1, and how much light is there
 
-float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+// Each corner of a box has its own number. All eight at once, as most of it is the same for two
 float noise(vec3 p)
 {
-	vec3 i = floor(p), f = fract(p);
+	vec3 i = floor(p), f = fract(p), a = fract(i * 0.3183 + 0.1) * 17.0, b = fract((i + 1.0) * 0.3183 + 0.1) * 17.0;
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+	vec4 both = vec4(a.x, b.x, a.x, b.x) * vec4(a.y, a.y, b.y, b.y), sum = vec4(a.x, b.x, a.x, b.x) + vec4(a.y, a.y, b.y, b.y);
+	vec4 h = mix(fract(both * a.z * (sum + a.z)), fract(both * b.z * (sum + b.z)), f.z);
+	vec2 v = mix(h.xy, h.zw, f.y);
+	return mix(v.x, v.y, f.x);
 }
 
 // What is in the picture where the way goes, and if nothing is, what was seen there before
@@ -109,7 +112,7 @@ vec3 mirror(vec3 way)
 		float z = -dot(p, back.xyz);
 		vec2 at = vec2(dot(p, right.xyz), dot(p, up.xyz)) * lens.xy / max(z, 1.0) * 0.5 + 0.5;
 		if (z < 2.0 || at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0) break;
-		float behind = z - far_at(at);
+		float behind = z - small_far(at);
 		if (behind > 0.0 && behind < 4.0 + t * 0.45)
 		{
 			vec2 rim = min(at, 1.0 - at);
@@ -119,19 +122,31 @@ vec3 mirror(vec3 way)
 	return look_around(way).rgb;
 }
 
-float red(vec2 at)
+float red(vec3 c)
 {
-	vec3 c = texture2D(scene, at).rgb;
 	float other = max(c.g, c.b);
 	return smoothstep(1.5, 2.6, c.r / max(other, 0.008)) * smoothstep(0.012, 0.05, c.r);
 }
-float black(vec2 at) { return 1.0 - smoothstep(0.02, 0.06, dot(texture2D(scene, at).rgb, vec3(0.4))); }
-float cover(vec2 at) { return max(red(at), black(at)); }
+float red(vec2 at) { return red(texture2D(scene, at).rgb); }
+float black(vec3 c) { return 1.0 - smoothstep(0.02, 0.06, dot(c, vec3(0.4))); }
+float cover(vec2 at) { vec3 c = texture2D(scene, at).rgb; return max(red(c), black(c)); }
 
 void main()
 {
 	vec2 at = screen.xy / screen.w * 0.5 + 0.5;
-	float there = red(at), dark = black(at);
+	float own = length(world - middle), edge = (1.0 - smoothstep(size * 0.75, size, own)) * amount;
+	if (edge < 0.002) discard;
+
+	// Each point belongs to one stain: the last one that it is well inside of, or else the closest
+	for (int i = 0; i < 8; i++)
+	{
+		if (others[i].w < 0.0) break;
+		float apart = length(world - others[i].xyz);
+		if (apart < size * 0.74 ? others[i].w > 0.5 || own >= size * 0.74 : apart < own) discard;
+	}
+
+	vec3 color = texture2D(scene, at).rgb;
+	float there = red(color), dark = black(color);
 	if (there + dark < 0.05) discard;
 
 	// A film of blood lies flat, only its edge is round. A stain is as thick as there is blood
@@ -143,6 +158,8 @@ void main()
 	vec2 x = vec2(near_.x, 0.0), y = vec2(0.0, near_.y);
 	float corners = (red(at + wide_) + red(at - wide_) + red(at + vec2(wide_.x, -wide_.y)) + red(at + vec2(-wide_.x, wide_.y))) * 0.25;
 	float close = (red(at + near_) + red(at - near_)) * 0.5;
+	// Only a dark place without any blood around. Most of a forest at night is
+	if (there < 0.05 && max(corners, close) <= 0.10) discard;
 	// Where a lot of it lies it is nearly black, only what is around tells that it is blood
 	there = max(there, dark * smoothstep(0.10, 0.35, max(corners, close)));
 	// From two distances, or every pixel of the stain would be a hill
@@ -173,23 +190,25 @@ void main()
 
 	// Wet blood is darker and deeper red, the more of it the darker, with a dark rim where it
 	// has dried. What is around mirrors in it, most of all from the side.
-	vec3 color = texture2D(scene, at).rgb;
 	float rim = 4.0 * there * (1.0 - there);
 	color *= mix(vec3(1.0), vec3(0.95, 0.60, 0.58) * (1.0 - 0.15 * thick), wet);
 	color *= 1.0 - 0.25 * rim * (1.0 - 0.5 * wet);
 	color = mix(color, color * vec3(0.78, 0.86, 0.80), 1.0 - wet); // Brown when it is dry
 	float grazing = 0.17 + 0.83 * pow(1.0 - max(dot(n, look), 0.0), 2.2);
-	vec3 mirrored = mirror(reflect(-look, n));
-	mirrored *= 2.0 * smoothstep(0.05, 0.34, dot(mirrored, vec3(0.3, 0.59, 0.11))); // Only what is bright is seen in it
-	// Most rooms are too dark for that. Soft patches of light from above then make it look wet, bent
-	// by its surface: they glide over it as one walks by
-	vec3 back_ = reflect(-look, n);
-	float soft = smoothstep(0.60, 0.88, noise(back_ * 5.0 + 5.0)) + 0.7 * smoothstep(0.70, 0.80, noise(back_ * 13.0 + 9.0));
-	mirrored = max(mirrored * grazing, vec3(1.0, 0.95, 0.92) * lit * soft * (0.26 + 1.1 * grazing));
-	color += wet * smoothstep(0.35, 0.85, thick) * (mirrored + vec3(0.85, 0.78, 0.74) * min(sharp, 1.0) + vec3(0.10, 0.018, 0.014) * wide);
+	float shiny = wet * smoothstep(0.35, 0.85, thick);
+	if (shiny > 0.003)
+	{
+		vec3 mirrored = mirror(reflect(-look, n));
+		mirrored *= 2.0 * smoothstep(0.05, 0.34, dot(mirrored, vec3(0.3, 0.59, 0.11))); // Only what is bright is seen in it
+		// Most rooms are too dark for that. Soft patches of light from above then make it look wet, bent
+		// by its surface: they glide over it as one walks by
+		vec3 back_ = reflect(-look, n);
+		float soft = smoothstep(0.60, 0.88, noise(back_ * 5.0 + 5.0)) + 0.7 * smoothstep(0.70, 0.80, noise(back_ * 13.0 + 9.0));
+		mirrored = max(mirrored * grazing, vec3(1.0, 0.95, 0.92) * lit * soft * (0.26 + 1.1 * grazing));
+		color += shiny * (mirrored + vec3(0.85, 0.78, 0.74) * min(sharp, 1.0) + vec3(0.10, 0.018, 0.014) * wide);
+	}
 
-	float edge = 1.0 - smoothstep(size * 0.75, size, length(world - middle));
-	gl_FragColor = vec4(color, there * edge * amount);
+	gl_FragColor = vec4(color, there * edge);
 }
 )";
 }
@@ -305,6 +324,62 @@ bool Shine::Ready()
 	return gProgram != 0;
 }
 
+// Of the square that it is drawn with, one after the other
+static void CornersOf(const Spot_t &spot, Vector (&corners)[4])
+{
+	const Vector up = fabsf(spot.normal.z) > 0.7f ? Vector(1, 0, 0) : Vector(0, 0, 1);
+	const Vector right = CrossProduct(up, spot.normal).Normalize(), top = CrossProduct(spot.normal, right);
+	const Vector middle = spot.at + spot.normal * 0.6f;
+	constexpr int SIDES[4][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
+	for (int i = 0; i < 4; i++)
+		corners[i] = middle + right * (SIDES[i][0] * Size) + top * (SIDES[i][1] * Size);
+}
+
+// The stains only look at the picture close by. What they mirror may be one frame old.
+using Part_t = int[4];
+static const Part_t &WhereOnScreen(const std::vector<const Spot_t *> &seen, const View_t &view)
+{
+	static Part_t part;
+	float m[16], low[2] = { 1.0f, 1.0f }, high[2] = { 0.0f, 0.0f };
+	gl.GetFloatv(GL_MODELVIEW_MATRIX, m);
+	for (const auto *spot : seen)
+	{
+		Vector corners[4], eyes[4];
+		CornersOf(*spot, corners);
+		for (int i = 0; i < 4; i++)
+			for (int k = 0; k < 3; k++)
+				(&eyes[i].x)[k] = m[k] * corners[i].x + m[k + 4] * corners[i].y + m[k + 8] * corners[i].z + m[k + 12];
+
+		// What is behind the eyes has no place on the screen, so the sides end just before them
+		const auto add = [&](const Vector &p)
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				const float at = 0.5f - 0.5f * view.projection[i] * (i ? p.y : p.x) / p.z;
+				low[i] = min(low[i], at);
+				high[i] = max(high[i], at);
+			}
+		};
+		constexpr float FRONT = -3.0f;
+		for (int i = 0; i < 4; i++)
+		{
+			const Vector &a = eyes[i], &b = eyes[(i + 1) % 4];
+			if (a.z <= FRONT)
+				add(a);
+			if ((a.z <= FRONT) != (b.z <= FRONT))
+				add(a + (b - a) * ((FRONT - a.z) / (b.z - a.z)));
+		}
+	}
+
+	constexpr int ROOM = 34; // As far as the shader looks around, in pixels
+	for (int i = 0; i < 2; i++)
+	{
+		part[i] = static_cast<int>(std::clamp(low[i], 0.0f, 1.0f) * view.box[2 + i]) - ROOM;
+		part[i + 2] = static_cast<int>(std::clamp(high[i], 0.0f, 1.0f) * view.box[2 + i]) + ROOM;
+	}
+	return part;
+}
+
 void Shine::DrawBlood()
 {
 	if (gSpots.empty() || !IsOn() || !U::Gfx::IsReady() || !HasGl())
@@ -332,9 +407,14 @@ void Shine::DrawBlood()
 	draw.PushAttrib(GL_ALL_ATTRIB_BITS);
 	draw.ActiveTexture(0x84C0);
 	const auto view = GetView();
-	PrepareWorld(view);
+	PreparePart(view, WhereOnScreen(s_seen, view));
 	Prepare(COPY_DEPTH, view);
 	PaintAround(view);
+	if (!ReadyDistances(view))
+	{
+		draw.PopAttrib();
+		return;
+	}
 	Bind(1, COPY_DEPTH);
 	Bind(0, COPY_COLOR);
 
@@ -370,16 +450,38 @@ void Shine::DrawBlood()
 		place(ways[i], is_there ? gLamps[i].ahead : Vector(1, 0, 0), is_there ? gLamps[i].cone : 0.9f);
 	}
 
-	for (const auto spot : s_seen)
+	const auto how_much = [&](const Spot_t &spot) { return std::clamp(gOn->value, 0.0f, 1.0f) * std::clamp((1.0f - (gTime - spot.born) / Dry) * 4.0f, 0.0f, 1.0f); };
+	static std::vector<std::pair<float, size_t>> s_others;
+	for (size_t n = 0; n < s_seen.size(); n++)
 	{
-		const Vector up = fabsf(spot->normal.z) > 0.7f ? Vector(1, 0, 0) : Vector(0, 0, 1);
-		const Vector right = CrossProduct(up, spot->normal).Normalize(), top = CrossProduct(spot->normal, right);
+		const auto spot = s_seen[n];
 		const Vector middle = spot->at + spot->normal * 0.6f;
 
 		three("normal", spot->normal);
 		three("middle", middle);
+
+		// Where a wall was hit many times, each pixel was made up to ten times
+		constexpr size_t MOST = 8;
+		s_others.clear();
+		for (size_t k = 0; k < s_seen.size(); k++)
+			if (const float apart = (s_seen[k]->at - spot->at).Length(); k != n && apart < Size * 2.0f && DotProduct(s_seen[k]->normal, spot->normal) > 0.99f && how_much(*s_seen[k]) > 0.99f)
+				s_others.push_back({ apart, k });
+		std::ranges::sort(s_others);
+		float others[MOST][4] = {};
+		for (size_t k = 0; k < MOST; k++)
+		{
+			others[k][3] = -1.0f;
+			if (k >= s_others.size())
+				break;
+			const auto &other = *s_seen[s_others[k].second];
+			const Vector at = other.at + other.normal * 0.6f;
+			const float four[] = { at.x, at.y, at.z, s_others[k].second > n ? 1.0f : 0.0f };
+			std::copy_n(four, 4, others[k]);
+		}
+		gl.Uniform4fv(gl.GetUniformLocation(program, "others"), MOST, others[0]);
+
 		const float age = (gTime - spot->born) / Dry;
-		gl.Uniform1f(gl.GetUniformLocation(program, "amount"), std::clamp(gOn->value, 0.0f, 1.0f) * std::clamp((1.0f - age) * 4.0f, 0.0f, 1.0f));
+		gl.Uniform1f(gl.GetUniformLocation(program, "amount"), how_much(*spot));
 		gl.Uniform1f(gl.GetUniformLocation(program, "age"), std::clamp(age, 0.0f, 1.0f));
 		float light[3] = { 60.0f, 60.0f, 60.0f };
 		Vector above = spot->at + spot->normal * 4.0f;
@@ -387,11 +489,10 @@ void Shine::DrawBlood()
 		gl.Uniform1f(gl.GetUniformLocation(program, "lit"), std::clamp((light[0] + light[1] + light[2]) / 765.0f, 0.03f, 0.8f));
 
 		draw.Begin(GL_QUADS);
-		for (const auto [x, y] : { std::pair(-1, -1), std::pair(1, -1), std::pair(1, 1), std::pair(-1, 1) })
-		{
-			const Vector corner = middle + right * (x * Size) + top * (y * Size);
+		Vector corners[4];
+		CornersOf(*spot, corners);
+		for (const auto &corner : corners)
 			draw.Vertex3f(corner.x, corner.y, corner.z);
-		}
 		draw.End();
 	}
 

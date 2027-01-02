@@ -104,7 +104,7 @@ void Picture::StartAround()
 }
 
 // The copies of the color and the depth have to be there.
-bool Picture::PaintAround(const View_t &view)
+bool Picture::PaintAround(const View_t &view, Copy_t world)
 {
 	constexpr int SIZE = 512, FILL = 96;
 	constexpr GLuint TEXTURE = 0x4D575000;
@@ -114,6 +114,12 @@ bool Picture::PaintAround(const View_t &view)
 
 	if (has_failed || gIsPainted)
 		return !has_failed;
+
+	// It is the mean of a long time anyway
+	static int last_frame;
+	if (gTurns > 1 && gFrame - last_frame == 1 && !gIsEmpty)
+		return true;
+	last_frame = gFrame;
 
 	const auto &draw = U::Gfx::gl;
 	static const auto pfnClear = reinterpret_cast<decltype(&::glClear)>(GetProcAddress(GetModuleHandleA("opengl32.dll"), "glClear"));
@@ -149,7 +155,7 @@ bool Picture::PaintAround(const View_t &view)
 		DrawFlat();
 
 		Bind(1, COPY_DEPTH);
-		Bind(0, COPY_COLOR);
+		Bind(0, world);
 		gl.BindFramebuffer(FRAMEBUFFER, target);
 		Quality::TextureViewport(SIZE, SIZE);
 		if (gIsEmpty)
